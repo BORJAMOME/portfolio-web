@@ -155,9 +155,12 @@ const rels = [...relaciones.values()];
 /* ── 9. toda relación de osp_relaciones existe en los datos ── */
 {
   const empieza = (st, c) => {const a = T.normalize(st), b = T.normalize(c); return a === b || a.startsWith(b + '-') || a.startsWith(b + ' ');};
-  const pares = [...servicios.variants.map(v => [v.origin, v.destination]),
-    ...rutas.rutas.map(x => [rutas.estaciones[x.o]?.n, rutas.estaciones[x.d]?.n])].filter(([o, d]) => o && d);
-  const falta = T.ospRelaciones.filter(r => !pares.some(([o, d]) => (empieza(o, r.origen) && empieza(d, r.destino)) || (empieza(o, r.destino) && empieza(d, r.origen))))
+  // Una relación OSP existe si algún recorrido para en las dos estaciones, también como paradas intermedias
+  // (Cuenca va dentro de Madrid–Valencia; Plasencia–Cáceres, dentro de Madrid–Badajoz). Alias: nombre de la estación en Renfe.
+  const recorridos = [...servicios.variants.map(v => v.calls.map(c => servicios.stations[c.s]?.name).filter(Boolean)),
+    ...rutas.rutas.map(x => [rutas.estaciones[x.o]?.n, rutas.estaciones[x.d]?.n].filter(Boolean))];
+  const es = (st, nombre, alias = []) => [nombre, ...alias].some(n => empieza(st, n));
+  const falta = T.ospRelaciones.filter(r => !recorridos.some(n => n.some(x => es(x, r.origen)) && n.some(x => es(x, r.destino, r.alias))))
     .map(r => `${r.origen}–${r.destino} (${r.regimen}) no aparece: puede haber cambiado la oferta`);
   results.push({n: 9, title: 'Las relaciones de osp_relaciones existen en los datos', ok: !falta.length, problems: falta, info: [], advisory: true});
 }
