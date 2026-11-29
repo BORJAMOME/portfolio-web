@@ -306,7 +306,8 @@
   function variantInfo(v){
     const s=services(),commercial=v.calls.filter(c=>!c.x);
     const flags=c=>c.p?' (solo bajada)':c.d?' (solo subida)':'';
-    const km={hs:0,conv:0,unknown:0};for(const fid of v.edges){const p=rail(fid)?.properties;if(p)km[p.f_p||'unknown']+=p.length_m;}
+    const km={hs:0,conv:0,unknown:0,ext:0};for(const fid of v.edges){const p=rail(fid)?.properties;if(p)km[p.f_p in km?p.f_p:'unknown']+=p.length_m;}
+    for(const x of v.legs_ext||[])if(x)km.ext+=x.km*1000;   // etapas fuera del IGN (SNCF Réseau u OpenStreetMap): cuentan en el recorrido
     const siblings=s.variants.filter(x=>x.relation===v.relation&&variantStatus(x)==='current');
     const fam=familyOfVariant(v),brand=CFG.brands.find(b=>b.id===(fam.familia==='alta'?fam.hijo:null));
     const val=v.validity;
@@ -329,7 +330,7 @@
     if(v.numbers?.length)fields['Números de tren ('+v.numbers.length+')']=v.numbers.join(', ');
     if(v.aliases?.length)fields['Denominación anterior']=v.aliases.join(', ');
     const title=s.stations[v.calls[0].s].name+' → '+s.stations[v.calls.at(-1).s].name;
-    const total=(km.hs+km.conv+km.unknown)/1000;
+    const total=(km.hs+km.conv+km.unknown+km.ext)/1000;
     const opts={subtitle:v.operator,chips:[{label:v.published_brand||brand?.name||'Ruta',color:trenStyle(trenKey({...fam})).color}],
        facts:[{value:String(commercial.length),label:'paradas comerciales'},{value:number.format(Math.round(total))+' km',label:'recorrido dibujado'},...(v.trips?[{value:number.format(v.trips),label:'circulaciones'}]:[])]};
     showInfo('Ruta · '+(v.published_brand||'Tren'),title,fields,opts);

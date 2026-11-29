@@ -150,6 +150,28 @@ def main():
             cache[k] = None if result is None else [red.edges[e]["fid"] for e in result[2]]
         return cache[k]
 
+    by_fid = {e["fid"]: i for i, e in enumerate(red.edges)}
+
+    def ends_of(fids, pa):
+        """Nodos de salida y de llegada del camino de una etapa (el IGN solo tiene nodos en los extremos de cada tramo)."""
+        first, last = red.edges[by_fid[fids[0]]], red.edges[by_fid[fids[-1]]]
+        if len(fids) == 1:
+            s0 = min((first["a"], first["b"]), key=lambda n: haversine(red.coords[n], pa))
+            return s0, first["b"] if s0 == first["a"] else first["a"]
+        nxt, prv = red.edges[by_fid[fids[1]]], red.edges[by_fid[fids[-2]]]
+        s0 = first["a"] if first["a"] not in (nxt["a"], nxt["b"]) else first["b"]
+        e0 = last["a"] if last["a"] not in (prv["a"], prv["b"]) else last["b"]
+        return s0, e0
+
+    def bridge(n1, n2):
+        """Une el final de una etapa con el inicio de la siguiente: si la estación cae en medio de un tramo IGN, la etapa
+        que llega termina en el nodo anterior y la que sale empieza en el posterior, y ese tramo no lo dibujaba nadie."""
+        k = ("bridge", n1, n2)
+        if k not in cache:
+            chain = red.between(n1, n2, 5000)
+            cache[k] = [red.edges[e]["fid"] for e in chain] if chain else []
+        return cache[k]
+
     def winding(a, b, kind):
         """Etapa española corta y sinuosa (rampa de Pajares, salida de Alicante): el IGN tiene la vía, pero el camino
         supera 2,2 veces la recta. Se acepta hasta 4 veces si el exceso no pasa de 10 km; los cortes reales del IGN
@@ -174,12 +196,14 @@ def main():
         names = [catalog["stations"][c]["name"] for c in ids]
         # Camino ordenado por etapa y sentido (A19): se guarda antes de deduplicar; null = etapa pendiente.
         edges, pending, legs, ext = [], 0, [], []
+        prev_end = None   # nodo IGN donde terminó la etapa anterior (None si no fue por el IGN)
         if geometry is None:
             for (a, b), ina, inb in zip(zip(ids, ids[1:]), inside_spain, inside_spain[1:]):
                 seg = segment(a, b, kind)
                 if seg is None and ina and inb:
                     seg = winding(a, b, kind)
                 if seg is None:
+                    prev_end = None
                     legs.append(None)
                     # Etapa con algún extremo fuera de España: red de SNCF Réseau (Francia), nunca una recta.
                     pa_, pb_ = catalog["stations"][a]["coordinates"], catalog["stations"][b]["coordinates"]
@@ -209,6 +233,13 @@ def main():
                         ext.append(None)
                         pending += 1
                 else:
+                    if seg:
+                        start, end = ends_of(seg, catalog["stations"][a]["coordinates"])
+                        if prev_end is not None and prev_end != start:
+                            link = bridge(prev_end, start)
+                            if link:
+                                seg = link + seg   # camino ordenado: el enlace termina donde empieza la etapa
+                        prev_end = end
                     edges.extend(seg)
                     legs.append(seg)
                     ext.append(None)

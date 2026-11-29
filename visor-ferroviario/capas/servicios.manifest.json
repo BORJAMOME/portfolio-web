@@ -1,6 +1,6 @@
 {
- "output": "servicios.json",
- "sha256": "74d1526e9e86a36da0390568f59a0d454da3a884077f11eb5aa5f016f04bc8fe",
+ "output": "n3.json",
+ "sha256": "86c39bbe50e39204e2e2962fb18ebce56e4250a25e34a2e56004f8dfe2d0d80c",
  "cutoff": "2026-11-28",
  "inputs": {
   "renfe-national": {
