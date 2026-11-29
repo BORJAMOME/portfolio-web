@@ -234,7 +234,7 @@
   /* ── Vías: facetas canónicas por tramo, expresión del mapa y selector ── */
   const GAUGE_CONFIRMED=new Set(['adif','ign']);
   /* Propiedades canónicas de un tramo IGN (se precalculan una vez al cargar datos.json). */
-  function prepareSegment(f){
+  function prepareSegment(f,i){
     const p=f.properties;
     let g;
     if(p.gauge_fix&&GAUGE_CONFIRMED.has(p.gauge_src))g=p.gauge_fix==='narrow'?'narrow':E.claseAncho({mm:/^\d+$/.test(p.gauge_fix)?Number(p.gauge_fix):null,categoria:p.gauge_fix==='mixed'?'mixed':undefined});
@@ -248,14 +248,15 @@
     p.f_s=p.st||'unknown';
     const tr=p.filter_tracks;p.f_v=/^\d+$/.test(tr)?tr:'unknown';
     const el=p.filter_electric;p.f_el=el==='yes'||el==='no'?el:'unknown';
+    p.f_ej=(i!==undefined&&ejes?.lectura[i])||p.f_ej||'unknown';   // eje de Adif: capas/ejes.json (setEjes), por índice del tramo
     return f;
   }
   const NEVER=['==',['get','f_g'],'__ninguno__'];
-  const PROP={ancho:'f_g',entidad:'f_e',tipo:'f_t',prestaciones:'f_p',corredor:'f_c',estado:'f_s',vias:'f_v',electrificacion:'f_el'};
+  const PROP={ancho:'f_g',entidad:'f_e',tipo:'f_t',prestaciones:'f_p',corredor:'f_c',eje:'f_ej',estado:'f_s',vias:'f_v',electrificacion:'f_el'};
   function canonical(f){
     const p=f.properties;
     return {id:f.properties.id,ancho:p.f_g,titular:p.f_e==='none'?null:p.f_e,gestor:p.f_e==='none'?null:p.f_e,tipo:p.f_t,prestaciones:p.f_p,
-      corredores:p.f_c?p.f_c.split(',').filter(Boolean):[],estado:p.f_s,vias:p.f_v,electrificacion:p.f_el,len:p.attr?Number(p.length_m)||0:0,confirmado:!p.f_inf};
+      corredores:p.f_c?p.f_c.split(',').filter(Boolean):[],eje:p.f_ej||'unknown',estado:p.f_s,vias:p.f_v,electrificacion:p.f_el,len:p.attr?Number(p.length_m)||0:0,confirmado:!p.f_inf};
   }
   /* Expresión MapLibre equivalente a E.segmentPasses para tramos de valor único (tools/visor/test-vias-expr.mjs lo comprueba). */
   function viasExpression(state=S){
@@ -534,7 +535,7 @@
       const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='vias-color';i.value=id;i.checked=S.color===id;
       i.onchange=()=>setState(E.setColor(S,id));l.append(i,document.createTextNode(' '+d.name));seg.append(l);}
     const h=document.createElement('p');h.className='type-group';h.textContent='Colorear por';box.append(h,seg);
-    const segs=segments(),order=['corredor','estado','ancho','entidad','tipo','prestaciones','electrificacion','vias'];
+    const segs=segments(),order=['corredor','eje','estado','ancho','entidad','tipo','prestaciones','electrificacion','vias'];
     for(const key of order){
       const def=E.GRUPOS_VIAS[key];
       const counts=E.facetCounts(segs,S,key);
@@ -543,6 +544,7 @@
       const fs=groupControl({layer:'vias',group:key,title:def.name,items,counts});
       if(key==='entidad')fs.append(note('Coincide con el titular o el gestor documentado. «Privada» depende del titular; «Sin identificar» no se cuenta como privada.'));
       if(key==='ancho')fs.append(note('Solo una medida confirmada (Adif o IGN) da Métrico, Estándar o Ibérico. El ancho inferido por la topología queda «Sin determinar» y se indica en la ficha.'));
+      if(key==='eje')fs.append(note(ejesState==='ok'?'Eje de lectura del catálogo de Adif (diccionario único). Las redes que no son de Adif quedan «Sin eje».':ejesState==='error'?'No se han podido cargar los ejes: todos los tramos cuentan como «Sin eje».':'Cargando los ejes de Adif…'));
       if(key==='estado')fs.append(note('En servicio: tramo del catálogo de Adif o de una red con horario vigente. En obras y en proyecto: Hermes 2024. Sin acreditar no entra al elegir un estado.'));
       box.append(fs);
     }
@@ -665,7 +667,7 @@
   }
   function init(options){
     ({map,dataset,showInfo,onChange,legacy}=options);
-    for(const f of dataset.rail.features)if(f.properties.f_g===undefined)prepareSegment(f);
+    dataset.rail.features.forEach((f,i)=>{if(f.properties.f_g===undefined)prepareSegment(f,i);});
     ensureLayers();
     for(const b of document.querySelectorAll('[data-rail-width]'))b.onclick=()=>setWidth(b.dataset.railWidth);
   }
@@ -683,6 +685,11 @@
   }
   const selection=()=>({...(ui.variant&&{v:ui.variant}),...(ui.experience&&{x:ui.experience})});
   /* Resultado lógico de la consulta (exportación, 3D, Activas y pruebas): IDs y métricas del mismo selector. */
+  /* Eje de lectura de cada tramo (capas/ejes.json, tools/visor/build-ejes.mjs; listas alineadas con dataset.rail.features).
+     atlas.js la descarga a la vez que datos.json; si falla, todo tramo cuenta como «Sin eje» y el filtro lo indica. */
+  let ejesState='loading',ejes=null;
+  // atlas.js la llama con capas/ejes.json antes de preparar los tramos (null si no se ha podido descargar).
+  function setEjes(e){ejes=e;ejesState=e?'ok':'error';}
   function result(){
     if(!dataset)return {state:E.serialize(S),vias:{on:S.vias.on,ids:[],tramos:0,metros:0,reason:'loading',empty:[]},tren:{on:S.tren.on,ids:[],relations:0,edges:[],metros:0,lines:[],reason:'loading',empty:[]},loads:{}};
     const v=lastVias||selectVias();
@@ -702,6 +709,6 @@
   const filteredFeatures=()=>{const ids=new Set(lastVias?.ids||[]);return [...dataset.rail.features,...extraFeatures()].filter(f=>ids.has(f.properties.id));};
   root.AtlasCapas={init,scene3d,hasStation,loadServices,legend,legendItems,getState,getCanonical,restore,result,selection,clearSelection,
     setState:(next,o)=>setState(next,o),setWidth,trafficOn,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
-    filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
+    filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);

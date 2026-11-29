@@ -182,6 +182,14 @@ $("#toggle-panel").onclick=function(){
 };
 if(CFG.compact())$("#toggle-panel").click();
 
+// Móvil: los filtros son una hoja inferior; el mapa reserva su altura y se centra en la parte visible.
+{
+  const panel=$("#tools");let last=-1;
+  const fit=()=>{if(!map)return;const h=CFG.compact()&&!panel.hidden?Math.round(panel.getBoundingClientRect().height):0;
+    if(h===last)return;last=h;map.easeTo({padding:{top:0,left:0,right:0,bottom:h},duration:motion(250)});};
+  new MutationObserver(fit).observe(panel,{attributes:true,attributeFilter:["hidden"]});
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(panel);
+}
 /* ── ficha (hoja inferior en móvil) ── */
 function clearSelection(){
   if(selectedId!==null&&map?.getSource("rail"))map.setFeatureState({source:"rail",id:selectedId},{selected:false});
@@ -602,6 +610,9 @@ function applyGauge(features,gauge){
 }
 // Opcional: sin este archivo el visor funciona igual, solo sin los atributos de línea de Adif.
 const adifPromise=fetch("capas/lineas-adif.json").then(r=>r.ok?r.json():null).catch(()=>null);
+// Eje de Adif de cada tramo (filtro «Eje de Adif» de Vías): se descarga a la vez que la red y se asigna antes de crear la fuente,
+// para no reconstruir la capa de vías después (60.000 tramos tardan varios segundos en volver a teselarse).
+const ejesPromise=fetch("capas/ejes.json").then(r=>r.ok?r.json():null).catch(()=>null);
 let adifLines=null;
 /* Tramos IGN de Adif sin electrificación o ancho: se completan con el valor de su línea cuando es uniforme
    (regla y recuento en tools/visor-atlas-adif.mjs). Se marcan con fill_e / fill_g para decirlo en la ficha. */
@@ -615,8 +626,9 @@ if(map)map.on("load",async()=>{
     dataset=await dataPromise;
     applyGauge(dataset.rail.features,await gaugePromise);
     const adif=await adifPromise;adifLines=adif?.lineas||null;
+    AtlasCapas.setEjes(await ejesPromise);
     // Toda España: ningún tramo ni estación se descarta por estar fuera de la península (v3, MAP 09).
-    for(const f of dataset.rail.features){fillFromLine(f.properties,adif?.relleno);AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f);}
+    dataset.rail.features.forEach((f,i)=>{fillFromLine(f.properties,adif?.relleno);AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f,i);});
     map.addSource("land",{type:"geojson",data:dataset.boundary});
     map.addLayer({id:"land",type:"fill",source:"land",paint:{"fill-color":"#f5f7fa"}});
     map.addSource("topography",{type:"raster",tileSize:256,

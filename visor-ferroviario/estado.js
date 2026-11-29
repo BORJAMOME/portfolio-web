@@ -94,8 +94,12 @@
   const ELECTRIFICACION = [{id: 'yes', name: 'Electrificada'}, {id: 'no', name: 'Sin electrificar'}, {id: 'unknown', name: 'Sin información'}];
   const VIAS = [{id: '1', name: 'Vía única'}, {id: '2', name: 'Vía doble'}, {id: '4', name: 'Cuatro vías'}, {id: 'unknown', name: 'Sin información'}];
 
+  // Eje de lectura de Adif (diccionario único, taxonomia.js; datos en capas/ejes.json). Fuera de la red de Adif: «unknown».
+  const TXE = root.AtlasTaxonomia || (typeof require !== 'undefined' ? require('./taxonomia.js') : null);
+  const EJE = [...(TXE?.ejeLectura || []).map(e => ({id: e.id, name: e.name})), {id: 'unknown', name: 'Sin eje (fuera de la red de Adif)'}];
   const GRUPOS_VIAS = {
     corredor: {name: 'Corredores', items: CORREDOR},
+    eje: {name: 'Eje de Adif', items: EJE},
     estado: {name: 'Estado', items: ESTADO},
     ancho: {name: 'Ancho de vía', items: ANCHO},
     entidad: {name: 'Titularidad y gestión', items: ENTIDAD},
