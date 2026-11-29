@@ -39,6 +39,18 @@ jobs:
       - name: Rutas (descarga los GTFS y genera rutas.json y oferta.json)
         run: node --max-old-space-size=6144 tools/build-rutas.mjs --download
 
+      # Mapa y tabla salen de la misma cadena (especificación v3, A18 y A20): servicios.json se regenera aquí con los
+      # mismos GTFS que la tabla. Se valida en una salida temporal; si falla, se conserva el servicios.json anterior.
+      - name: Servicios del mapa (servicios.json con calendarios, permisos, OUIGO, iryo, Francia y Portugal)
+        working-directory: tools/visor/servicios
+        run: |
+          node ouigo-patrones.mjs
+          python3 -X utf8 preparar_servicios.py --national ../../../.cache/rutas/renfe.zip --commuter ../../../.cache/rutas/cercanias.zip \
+            --out "$RUNNER_TEMP/services-catalog.json" --cutoff "$(date -u +%F)"
+          python3 -X utf8 preparar_capa_servicios.py --catalog "$RUNNER_TEMP/services-catalog.json" --out "$RUNNER_TEMP/servicios.json" \
+            --rfn fuentes/sncf-rfn-lineas.geojson --iryo ../../../.cache/rutas/iryo.zip --osm fuentes/osm-lfp.json fuentes/osm-minho.json
+          cp "$RUNNER_TEMP/servicios.json" "$RUNNER_TEMP/servicios.manifest.json" ../../../visor-ferroviario/capas/
+
       - name: Trenes por tramo (grosor «por trenes al día» del visor; genera trafico-tramos.json)
         run: node tools/visor/trafico-tramos.mjs
 
@@ -64,12 +76,16 @@ jobs:
           node tools/rutas/test-heatmap.mjs
           node tools/version-assets.mjs --check
           node tools/visor/trafico-tramos.mjs --check
+          node tools/check-taxonomia.mjs --strict
+          node --test tools/visor/test-gtfs-reglas.mjs tools/visor/test-estado.mjs
+          node tools/visor/versionar.mjs --check
 
       - name: Publicar en main si hay cambios
         run: |
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json \
-                  visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html
+                  visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html \
+                  visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos: no se confirma nada." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
