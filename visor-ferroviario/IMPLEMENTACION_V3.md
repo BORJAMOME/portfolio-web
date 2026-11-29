@@ -1,0 +1,60 @@
+# Implementación de la especificación v3 del visor ferroviario · estado y trazabilidad
+
+Fecha: 28-11-2026. Base P `claude/project-thread-s1xkm2-fase2` @ d993acf, M `t9-economia-reestructuracion` @ 5ca0ec3 (cambios locales, sin commit). Estados: Conforme, Fallo, Bloqueado (causa), Pendiente.
+
+**Conclusión: la implementación NO está completada.** No se cumplen estas condiciones de cierre: inventario nacional sin reconciliar del todo: 18 de 22 redes de control integradas (`INVENTARIO_REDES.md`). Añadidas el 28-11-2026 con GTFS oficial: TRAM Barcelona (opendata.tram.cat), metro de Barcelona (TMB, réplica pública de MobilityData porque la descarga directa pide clave), metros de Málaga (calendario caducado el 07-07-2026), Sevilla y Granada, y tranvías de Zaragoza y Murcia (NAP vía réplica de MobilityData); Parla ya estaba como ML4 del CRTM. Pendientes sin GTFS localizado: tranvía de Jaén, tren-tranvía de la Bahía de Cádiz, Metrocentro de Sevilla y Ferrocarril de Sóller. Limitación conocida del clasificador: donde un trazado GTFS urbano va a menos de 35 m de una vía de Adif (p. ej. 22 tramos junto a Sants con TMB) manda el más próximo; se evaluó dar prioridad al catálogo de Adif y se descartó porque reasignaba mal Parla, Granada e Irun. Por decisión del usuario, la etapa LFP (frontera–Perpignan) y el tramo portugués del Celta usan geometría COMUNITARIA de OpenStreetMap, identificada como tal, porque no hay geometría oficial abierta (revisados RFN de SNCF, IGN, Hermes, TEN-T, GISCO y dados.gov.pt).
+
+## Pruebas (evidencia: `tools/visor/evidencia-v3/resultados.json` y capturas)
+| Prueba | Estado | Comando o evidencia |
+|---|---|---|
+| L01–L13 (+4 de URL y estado) | Conforme 17/17 | `node --test tools/visor/test-estado.mjs` |
+| G01–G08 (+ regresión real 02075) | Conforme 9/9 | `node --test tools/visor/test-gtfs-reglas.mjs` (Python y Node con el mismo ZIP) |
+| T01–T04, T06–T16 | Conforme 15/16 (pasada final completa: `evidencia-v3/pasada-final.txt`; en una pasada anterior T04 agotó los 120 s de carga y pasó en dos repeticiones aisladas: inestabilidad de carga anotada) | `node tools/visor/test-visor-v3.mjs` (Chromium 156, 1440×1000, 390×844 y 844×390, peticiones externas bloqueadas) |
+| T05 Francia | Conforme con salvedad: 32 km de LFP con geometría comunitaria de OSM (base del 28-11-2026); antes: | Etapas francesas trazadas sobre SNCF Réseau RFN (Perpignan–Narbonne–Montpellier–Nîmes–Avignon–Aix–Marsella, 346 km; …–Valence–Lyon, 479 km). Pendiente en las 8 variantes solo la etapa Figueres–Perpignan: la sección francesa de LFP Perthus no está en el RFN ni en IGN/Hermes/TEN-T ni en el catálogo de SNCF |
+| T07 Operadores | Conforme (con nivel de verificación «comunitario») | FGC RL1/RL2 integradas (Regional, Balaguer, Tremp, La Pobla). iryo: 31 variantes (28 vigentes en el corte), 14 relaciones, trazado completo por IGN, desde el GTFS comunitario de @deryclem (sha256 3ea33031…), identificado como no oficial. Las 13 ciudades con parada coinciden con iryo.eu/es/destinos (28-11-2026); los pares y horarios NO están verificados con una fuente oficial de iryo. Accidente de Urda confirmado por la nota de iryo del 29-10-2026, que no menciona suspensión: la suspensión Madrid–Andalucía de la nota anterior no se acredita y no se aplica |
+| Checks | Conformes: build-en, check-links, version-assets, versionar, check-a11y (35 páginas), check-incidencias, check-heatmap, test-heatmap, sanity y `check-taxonomia --strict` (1 a 5, la 5 ya obligatoria: conciliación relación a relación en la semana 30-11/06-12; 46 diferencias explicadas: 42 Rodalies Regional como línea en el mapa, 4 por rango de vigencia frente a días con trenes; 0 sin explicar) |
+
+## Hallazgos A01–A23
+| ID | Corrección | Archivos | Prueba | Estado |
+|---|---|---|---|---|
+| A01 | Base P/M confirmada; MapLibre 5.24.1 sin cambios; exportador de M protege módulos de P | `M/mapa/exportar_visor_web.py` | T16 | Conforme |
+| A02 | 9 secciones en orden; sin TEN-T ni tema exclusivo | `index.html`, `panel.js` | T01, T06 | Conforme (FILTROS_ARQUITECTURA.md queda superado por este documento) |
+| A03 | Tren y Vías independientes sobre `estado.js` | `estado.js`, `capas.js`, `panel.js` | L09, T01, T10 | Conforme |
+| A04 | Vías aplica todas las facetas; color no altera IDs; mapa = selector | `capas.js` (`viasExpression`) | L02, L12, T02 | Conforme |
+| A05 | Modo Todos / Selección / capa apagada separados | `estado.js` | L10, L11 | Conforme |
+| A06 | URL v2 con espacios de nombres (`tr`, `vi`, `col`, `gr`, `dem`…) y migración v1 | `estado.js`, `atlas.js` | T11 | Conforme |
+| A07 | Resaltado por prestaciones documentadas; leyenda nombra el atributo | `capas.js` | T04, T12 | Conforme |
+| A08 | Sin correspondencia → prestaciones y tipo sin determinar | `M/preparar_clasificacion_red.py` | G06 | Conforme |
+| A09 | Estrecho sin medida ≠ 1.000; inferencia topológica no confirma | `M/preparar_capa_ancho.py`, `capas.js` | L13, G06 | Conforme |
+| A10 | Familias canónicas; AVE Euromed en AVE; R11–R17 con una lista común | `taxonomia.js`, `capas.js`, `build-rutas.mjs` | T06 | Conforme. Contraste oficial parcial (rodalies.gencat.cat, 28-11-2026): R11–R17 figuran en «servicios regionales y de cercanías del Camp de Tarragona, Girona y Lleida», no en Cercanías de Barcelona; la página no separa regionales de cercanías dentro de ese grupo |
+| A11 | Sin recortes peninsulares en datos, cámara, URL, búsqueda y generadores | `capas-config.js`, `view-state.js`, `atlas.js`, `ruta.js`, `preparar_*` | T09 | Conforme (búsqueda «La Laguna» no encuentra paradas del tranvía) |
+| A12 | Celta con aviso CP contrastado; Francia trazada sobre SNCF Réseau con excepción registrada en Sète | `preparar_capa_servicios.py`, `red_francia.py`, `servicios-fuentes.json` | T05, T13 | T13 Conforme · **T05: 1 etapa bloqueada (LFP)** · Celta: tramo portugués sin red oficial integrada |
+| A13 | Paradas añadidas reutilizadas; FGC, ETS, FGV, Metro Bilbao, SFM y Tenerife en el catálogo | `M/preparar_catalogo_operadores.py`, `themes.js` | T07, T08, T10 | Parcial: **iryo pendiente** |
+| A14 | Corredores desde IDEAdif (ejes A.V.) + puentes topológicos registrados | `M/preparar_clasificacion_red.py` | T03 | Conforme (Hermes solo para obras/proyecto) |
+| A15 | Calendarios efectivos (calendar + calendar_dates); corte derivado | `calendario.py`, `gtfs.mjs`, `capas.js` | G01, G02, T13 | Conforme |
+| A16 | Permisos de subida y bajada en Node y Python | `gtfs.mjs`, `build-rutas.mjs`, `heatmap.mjs`, `calendario.py` | G03 | Conforme |
+| A17 | Procedencia real con huella; números completos; `trip_id` aparte | `preparar_*servicios.py`, `servicios.manifest.json` | G04, G07 | Conforme |
+| A18 | Conciliación obligatoria con la misma unidad, corte y taxonomía; OUIGO del mapa desde la misma reconstrucción que la tabla (dos sentidos); CHARTER fuera de la tabla, como en el mapa | `check-taxonomia.mjs`, `ouigo-patrones.mjs`, `build-rutas.mjs` | --strict | Conforme |
+| A19 | Huella del orden de la red; etapas ordenadas (`legs`) | `preparar_capa_servicios.py`, `capas.js` | G05 | Conforme (489.314 uniones, 0 > 10 m) |
+| A20 | Exportador protegido; actualización segura; la tarea semanal regenera servicios.json con la misma cadena que la tabla y exige la conciliación estricta | `exportar_visor_web.py`, `fuentes-seguras.mjs`, `rutas-semanal.yml`, `servicios/fuentes/` | G08 | Conforme en local (paso reproducido: 1.302 variantes, IDs idénticos); sin ejecutar en GitHub (no hay push) |
+| A21 | Error por recurso con reintento; sin «Cargando…» indefinido | `capas.js` | T14 | Conforme |
+| A22 | Clon con selected y trains comprobados; GeoJSON del universo lógico | `export-map.js`, `atlas.js` | T12 | Conforme |
+| A23 | Pruebas nuevas en CI: L, G, `check-taxonomia --strict` y versionar en «contenido»; trabajo nuevo «visor» con T01–T16 y evidencias como artefacto | `.github/workflows/checks.yml`, `test-gtfs-reglas.mjs` (python3 en Linux) | — | Conforme en local (YAML válido); sin ejecutar en GitHub (no hay push). La tarea semanal (`rutas-semanal.yml`) sigue sin regenerar servicios.json: la edita otra sesión |
+
+## Datos y fuentes (descargados el 28-11-2026, `M/mapa/gtfs/2026-11-28/`)
+Renfe AV/LD/MD sha256 19d13cd2… (calendario 27-11-2026…29-09-2027; distinto del 27-11) · Renfe Cercanías 2887588b… · Renfe estaciones 1b47d1c6… · FGC 263acc8a… (feed 27-11, sin calendar) · CTM Mallorca dfd56ce6… (feed_info hasta 27-05-2027) · Tenerife 4dbedcc3… (calendario caducado el 15-07-2025). Coinciden con el documento salvo las dos de Renfe (nueva edición). Aviso CP del Celta: leído en cp.pt el 28-11-2026. IDEAdif (catálogo de tramos, julio 2026) como inventario de corredores.
+
+SNCF Réseau RFN (formes-des-lignes-du-rfn, ODbL, modificado el 24-03-2022, sha256 872afbb9…) y liste-des-gares (fc584b7d…), descargados el 28-11-2026 en `M/mapa/gtfs/2026-11-28/sncf/`. Vigencia limitada: edición de 2022.
+
+Corrección posterior: con Vías apagada, MapLibre rechazaba el filtro `["==",1,0]` y seguía dibujando la red. Ahora se usa una expresión falsa válida y T05 comprueba que no se pinta ningún tramo.
+
+## Anexo A (`tools/visor/conciliacion/`)
+482 recorridos y 1.602 números conservados como texto. 1.600 en el GTFS y 1.600 en el mapa. 480 Verificado (número, extremos y marca), 1 Corregido (35875 termina en Madrid-Atocha Cercanías), 1 Pendiente (Jaén→Cádiz, 35035 y 35083 sin coincidencia; no prueba retirada). Verificado no incluye la geometría: la cobertura va en una columna aparte (Francia y Portugal pendientes).
+
+## Siguiente tarea
+Integrar la geometría de SNCF Réseau (R24/R25) para T05 y contrastar iryo (R23) para T07, rediseñar la comprobación 4 de `check-taxonomia` (relaciones frente a líneas, mismo corte) y añadir las pruebas al CI. Validación: T05, T07 y `--strict` conformes.
+
+
+Actualización 28-11-2026 (noche): T01–T16 conformes 16/16 en la pasada final; LFP y Celta con geometría comunitaria de OSM unida al IGN en la frontera (hueco ≤ 300 m sin rellenar); Celta: 0 de 5 etapas pendientes.
+
+Actualización 28-11-2026 (cierre de pendientes): Trambahía (renfe-31-T1) reclasificado en Cercanías Cádiz; Metrocentro (Tussam) integrado con paradas y horario y trazado pendiente (GTFS sin shapes y sin vía completa en el IGN); paradas de otras redes con municipio para la búsqueda («La Laguna» encuentra el tranvía de Tenerife). Inventario: 19 de 22 integradas, 1 parcial (Metrocentro); pendientes Jaén (sin servicio comercial acreditado) y Ferrocarril de Sóller (sin GTFS).

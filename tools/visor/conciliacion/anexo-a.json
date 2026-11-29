@@ -1,0 +1,5005 @@
+{
+ "fuente": "Especificación v3, anexo A (28-11-2026)",
+ "recorridos": 482,
+ "numeros": 1602,
+ "totales": {
+  "AVE": {
+   "recorridos": 57,
+   "numeros": 235
+  },
+  "AVLO": {
+   "recorridos": 16,
+   "numeros": 29
+  },
+  "Intercity": {
+   "recorridos": 69,
+   "numeros": 127
+  },
+  "Avant": {
+   "recorridos": 39,
+   "numeros": 273
+  },
+  "Regional": {
+   "recorridos": 301,
+   "numeros": 938
+  }
+ },
+ "routes": [
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Atocha",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "3061",
+    "3063",
+    "3071",
+    "3081",
+    "3083",
+    "3091",
+    "3103",
+    "3113",
+    "3123",
+    "3131",
+    "3141",
+    "3151",
+    "3153",
+    "3161",
+    "3171",
+    "3173",
+    "3183",
+    "3191",
+    "3193",
+    "3201",
+    "3263",
+    "3301",
+    "3303",
+    "3305",
+    "3309",
+    "3311",
+    "3373",
+    "10123"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Barcelona-Sants",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "3052",
+    "3060",
+    "3062",
+    "3070",
+    "3080",
+    "3082",
+    "3102",
+    "3112",
+    "3122",
+    "3130",
+    "3140",
+    "3142",
+    "3150",
+    "3152",
+    "3160",
+    "3170",
+    "3172",
+    "3180",
+    "3182",
+    "3190",
+    "3202",
+    "3252",
+    "3304",
+    "3308",
+    "3310",
+    "3322",
+    "10122"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Atocha",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "2070",
+    "2080",
+    "2100",
+    "2110",
+    "2120",
+    "2130",
+    "2140",
+    "2160",
+    "2180",
+    "2190",
+    "2200",
+    "2210",
+    "2270",
+    "2360",
+    "2380"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "2061",
+    "2071",
+    "2081",
+    "2091",
+    "2101",
+    "2111",
+    "2121",
+    "2141",
+    "2151",
+    "2161",
+    "2171",
+    "2191",
+    "2261",
+    "2361",
+    "2371"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Atocha",
+   "destino": "Málaga María Zambrano",
+   "numeros": [
+    "2072",
+    "2082",
+    "2092",
+    "2112",
+    "2122",
+    "2142",
+    "2152",
+    "2162",
+    "2172",
+    "2192",
+    "2202",
+    "2212"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Málaga María Zambrano",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "2063",
+    "2073",
+    "2083",
+    "2093",
+    "2123",
+    "2153",
+    "2163",
+    "2173",
+    "2183",
+    "2193",
+    "2203",
+    "2213"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "València-Joaquín Sorolla",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "5061",
+    "5081",
+    "5101",
+    "5131",
+    "5161",
+    "5181",
+    "5191",
+    "5271",
+    "5721"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Alicante",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "5063",
+    "5083",
+    "5093",
+    "5113",
+    "5143",
+    "5153",
+    "5193",
+    "5203"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Chamartín",
+   "destino": "València-Joaquín Sorolla",
+   "numeros": [
+    "5070",
+    "5100",
+    "5110",
+    "5120",
+    "5140",
+    "5160",
+    "5210",
+    "5750"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Chamartín",
+   "destino": "Alicante",
+   "numeros": [
+    "5072",
+    "5102",
+    "5142",
+    "5152",
+    "5162",
+    "5182",
+    "5192"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Figueres-Vilafant",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "3092",
+    "3162",
+    "3192",
+    "3270",
+    "3302",
+    "3662"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Atocha",
+   "destino": "Figueres-Vilafant",
+   "numeros": [
+    "3073",
+    "3093",
+    "3143",
+    "3163",
+    "3181"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Alicante",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "1092",
+    "1112",
+    "1162",
+    "1192"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Gijón-Sanz Crespo",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4060",
+    "4110",
+    "4200",
+    "4280"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Granada",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "2067",
+    "2077",
+    "2167",
+    "2197"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Chamartín",
+   "destino": "Vigo Urzaiz",
+   "numeros": [
+    "4475",
+    "4505",
+    "4515",
+    "4565"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "A Coruña",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4314",
+    "4364",
+    "4404"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Barcelona-Sants",
+   "destino": "Alicante",
+   "numeros": [
+    "1071",
+    "1161",
+    "1181"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Chamartín",
+   "destino": "A Coruña",
+   "numeros": [
+    "4345",
+    "4375",
+    "4395"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Chamartín",
+   "destino": "Gijón-Sanz Crespo",
+   "numeros": [
+    "4151",
+    "4161",
+    "4361"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Atocha",
+   "destino": "Granada",
+   "numeros": [
+    "2076",
+    "2136",
+    "2196"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Atocha",
+   "destino": "Murcia del Carmen",
+   "numeros": [
+    "5742",
+    "5912",
+    "10044"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Murcia del Carmen",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "5863",
+    "5903",
+    "10405"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "València-Estació del Nord",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "1072",
+    "1152",
+    "1182"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Vigo Urzaiz",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4254",
+    "4384",
+    "4464"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Barcelona-Sants",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "3940",
+    "3942"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Castelló de la Plana",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "5871",
+    "5951"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Huesca",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "3272",
+    "10272"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "León",
+   "destino": "Alicante",
+   "numeros": [
+    "5092",
+    "5312"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "León",
+   "destino": "València-Joaquín Sorolla",
+   "numeros": [
+    "5170",
+    "5200"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Atocha",
+   "destino": "Castelló de la Plana",
+   "numeros": [
+    "5890",
+    "5990"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Atocha",
+   "destino": "Huesca",
+   "numeros": [
+    "3393",
+    "10393"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "3941",
+    "3943"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Alicante",
+   "destino": "León",
+   "numeros": [
+    "5183"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Alicante",
+   "destino": "Ourense",
+   "numeros": [
+    "5273"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Barcelona-Sants",
+   "destino": "Granada",
+   "numeros": [
+    "3932"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Barcelona-Sants",
+   "destino": "Lyon Part Dieu",
+   "numeros": [
+    "9737"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Barcelona-Sants",
+   "destino": "Málaga María Zambrano",
+   "numeros": [
+    "3990"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Barcelona-Sants",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "1201"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Burgos-Rosa Manzano",
+   "destino": "Murcia del Carmen",
+   "numeros": [
+    "5792"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Burgos-Rosa Manzano",
+   "destino": "València-Joaquín Sorolla",
+   "numeros": [
+    "5080"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Figueres-Vilafant",
+   "destino": "Alicante",
+   "numeros": [
+    "1101"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Figueres-Vilafant",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "1081"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Granada",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "3933"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Lyon Part Dieu",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "9742"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Chamartín",
+   "destino": "León",
+   "numeros": [
+    "4149"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Chamartín",
+   "destino": "Murcia del Carmen",
+   "numeros": [
+    "5962"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Madrid Atocha",
+   "destino": "Marseille St Charles",
+   "numeros": [
+    "9725"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Málaga María Zambrano",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "3991"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Marseille St Charles",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "9730"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Murcia del Carmen",
+   "destino": "Burgos-Rosa Manzano",
+   "numeros": [
+    "5763"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Murcia del Carmen",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "5843"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Ourense",
+   "destino": "Alicante",
+   "numeros": [
+    "5382"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "València-Joaquín Sorolla",
+   "numeros": [
+    "3981"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "València-Joaquín Sorolla",
+   "destino": "Burgos-Rosa Manzano",
+   "numeros": [
+    "5171"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "València-Joaquín Sorolla",
+   "destino": "León",
+   "numeros": [
+    "5071"
+   ]
+  },
+  {
+   "grupo": "AVE",
+   "origen": "València-Joaquín Sorolla",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "3982"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Madrid Chamartín",
+   "destino": "València-Joaquín Sorolla",
+   "numeros": [
+    "5064",
+    "5124",
+    "5184"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Madrid Atocha",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "2096",
+    "2156",
+    "2176"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "2137",
+    "2187",
+    "2217"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "València-Joaquín Sorolla",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "5095",
+    "5155",
+    "5215"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "A Coruña",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4154",
+    "4334"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Madrid Chamartín",
+   "destino": "A Coruña",
+   "numeros": [
+    "4295",
+    "4405"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Madrid Chamartín",
+   "destino": "Vigo Urzaiz",
+   "numeros": [
+    "4575",
+    "4975"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Madrid Atocha",
+   "destino": "Málaga María Zambrano",
+   "numeros": [
+    "2108",
+    "2188"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Málaga María Zambrano",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "2109",
+    "2149"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Alicante",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "5217"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Gijón-Sanz Crespo",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4190"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Madrid Chamartín",
+   "destino": "Gijón-Sanz Crespo",
+   "numeros": [
+    "4121"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Madrid Chamartín",
+   "destino": "Murcia del Carmen",
+   "numeros": [
+    "5668"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Murcia del Carmen",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "5817"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Alicante",
+   "numeros": [
+    "5178"
+   ]
+  },
+  {
+   "grupo": "AVLO",
+   "origen": "Vigo Urzaiz",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4494"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Pamplona/Iruña",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "600",
+    "602",
+    "606",
+    "608",
+    "610",
+    "672",
+    "800",
+    "802",
+    "808"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Atocha",
+   "destino": "Pamplona/Iruña",
+   "numeros": [
+    "601",
+    "603",
+    "605",
+    "609",
+    "613",
+    "801",
+    "805"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Badajoz",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "291",
+    "293",
+    "295",
+    "297",
+    "299"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Salamanca",
+   "numeros": [
+    "4809",
+    "4899",
+    "4909",
+    "4929",
+    "4969"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Salamanca",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4868",
+    "4898",
+    "4918",
+    "4958",
+    "4988"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Cádiz",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "2075",
+    "2135",
+    "2165",
+    "2175"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Atocha",
+   "destino": "Cádiz",
+   "numeros": [
+    "2074",
+    "2104",
+    "2124",
+    "2164"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Huelva",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "2285",
+    "2365",
+    "2375"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Irun",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4086",
+    "4166",
+    "4176"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Logroño",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "752",
+    "764",
+    "772"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Badajoz",
+   "numeros": [
+    "190",
+    "192",
+    "194"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Irun",
+   "numeros": [
+    "4087",
+    "4167",
+    "4257"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Santander",
+   "numeros": [
+    "4073",
+    "4153",
+    "4193"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Santander",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4142",
+    "4162",
+    "4192"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Albacete-Los Llanos",
+   "destino": "Cartagena",
+   "numeros": [
+    "11092",
+    "11182"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Barcelona-Sants",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "463",
+    "1131"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Bilbao Abando",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4186",
+    "4366"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Cartagena",
+   "destino": "Albacete-Los Llanos",
+   "numeros": [
+    "11093",
+    "11183"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "El Chorro-Caminito del Rey",
+   "destino": "Málaga María Zambrano",
+   "numeros": [
+    "10312",
+    "10412"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Bilbao Abando",
+   "numeros": [
+    "4187",
+    "4267"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Gijón-Sanz Crespo",
+   "numeros": [
+    "4071",
+    "4261"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Atocha",
+   "destino": "Huelva",
+   "numeros": [
+    "2384",
+    "2494"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Málaga María Zambrano",
+   "destino": "El Chorro-Caminito del Rey",
+   "numeros": [
+    "10303",
+    "10403"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Porto Campanha - O Porto Campaña",
+   "destino": "Vigo-Guixar",
+   "numeros": [
+    "421",
+    "423"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "València-Estació del Nord",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "460",
+    "1382"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Vigo-Guixar",
+   "destino": "Porto Campanha - O Porto Campaña",
+   "numeros": [
+    "420",
+    "422"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Águilas",
+   "destino": "Murcia del Carmen",
+   "numeros": [
+    "88418"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Algeciras",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "9331"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Alicante",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "1402"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Alicante",
+   "destino": "Gijón-Sanz Crespo",
+   "numeros": [
+    "4181"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Alicante",
+   "destino": "Santander",
+   "numeros": [
+    "4143"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Almería",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "2087"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Avilés",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4170"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Barcelona-Sants",
+   "destino": "Alicante",
+   "numeros": [
+    "1371"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Barcelona-Sants",
+   "destino": "Bilbao Abando",
+   "numeros": [
+    "438"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Barcelona-Sants",
+   "destino": "Córdoba",
+   "numeros": [
+    "697"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Barcelona-Sants",
+   "destino": "Pamplona/Iruña",
+   "numeros": [
+    "562"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Barcelona-Sants",
+   "destino": "San Sebastián",
+   "numeros": [
+    "530"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Barcelona-Sants",
+   "destino": "Vigo Urzaiz",
+   "numeros": [
+    "622"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Bilbao Abando",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "437"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Bilbao Abando",
+   "destino": "Miranda de Ebro",
+   "numeros": [
+    "283"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Cartagena",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "1460"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Córdoba",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "694"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Gijón-Sanz Crespo",
+   "destino": "Alicante",
+   "numeros": [
+    "4140"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Gijón-Sanz Crespo",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4080"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Logroño",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4786"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Lugo",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4114"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Lugo",
+   "destino": "Ourense",
+   "numeros": [
+    "558"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Avilés",
+   "numeros": [
+    "4091"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Logroño",
+   "numeros": [
+    "4687"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Lugo",
+   "numeros": [
+    "4325"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Chamartín",
+   "destino": "Ponferrada",
+   "numeros": [
+    "4179"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Atocha",
+   "destino": "Algeciras",
+   "numeros": [
+    "9366"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Atocha",
+   "destino": "Almería",
+   "numeros": [
+    "2366"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Madrid Atocha",
+   "destino": "Logroño",
+   "numeros": [
+    "757"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Miranda de Ebro",
+   "destino": "Bilbao Abando",
+   "numeros": [
+    "280"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Murcia del Carmen",
+   "destino": "Águilas",
+   "numeros": [
+    "88146"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Ourense",
+   "destino": "Lugo",
+   "numeros": [
+    "560"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Pamplona/Iruña",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "563"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Ponferrada",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4088"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Salamanca",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "631"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "San Sebastián",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "533"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "San Sebastián",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "4056"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "San Sebastián",
+   "destino": "Vitoria-Gasteiz",
+   "numeros": [
+    "281"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Santander",
+   "destino": "Alicante",
+   "numeros": [
+    "4072"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "València-Estació del Nord",
+   "destino": "Cartagena",
+   "numeros": [
+    "1463"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Vigo Urzaiz",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "621"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Vitoria-Gasteiz",
+   "destino": "San Sebastián",
+   "numeros": [
+    "282"
+   ]
+  },
+  {
+   "grupo": "Intercity",
+   "origen": "Zaragoza Delicias",
+   "destino": "Salamanca",
+   "numeros": [
+    "632"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "8058",
+    "8068",
+    "8078",
+    "8088",
+    "8098",
+    "8118",
+    "8148",
+    "8158",
+    "8168",
+    "8178",
+    "8198",
+    "8208",
+    "8278",
+    "34080",
+    "34088",
+    "34176",
+    "34310",
+    "34366",
+    "34392"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Madrid Chamartín",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "8069",
+    "8079",
+    "8109",
+    "8129",
+    "8139",
+    "8159",
+    "8169",
+    "8179",
+    "8189",
+    "8199",
+    "8209",
+    "8219",
+    "8359",
+    "8389",
+    "34101",
+    "34171",
+    "34183"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Barcelona-Sants",
+   "destino": "Figueres-Vilafant",
+   "numeros": [
+    "8287",
+    "8297",
+    "8377",
+    "34023",
+    "34073",
+    "34093",
+    "34113",
+    "34123",
+    "34125",
+    "34137",
+    "34143",
+    "34153",
+    "34163",
+    "34309",
+    "34381",
+    "34609"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Figueres-Vilafant",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "8316",
+    "8336",
+    "8396",
+    "34082",
+    "34092",
+    "34102",
+    "34130",
+    "34142",
+    "34182",
+    "34192",
+    "34262",
+    "34292",
+    "34302",
+    "34662",
+    "34712"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Ourense",
+   "destino": "A Coruña",
+   "numeros": [
+    "9090",
+    "9120",
+    "9140",
+    "9160",
+    "9400",
+    "9470",
+    "9480",
+    "9550",
+    "9590",
+    "34295",
+    "34345",
+    "34375",
+    "34395",
+    "34405"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Toledo",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "8063",
+    "8073",
+    "8093",
+    "8103",
+    "8123",
+    "8133",
+    "8153",
+    "8173",
+    "8183",
+    "8193",
+    "8203",
+    "8213",
+    "8273",
+    "8283"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Madrid Atocha",
+   "destino": "Toledo",
+   "numeros": [
+    "8062",
+    "8082",
+    "8102",
+    "8132",
+    "8142",
+    "8152",
+    "8162",
+    "8172",
+    "8182",
+    "8192",
+    "8212",
+    "8292",
+    "8322"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Puertollano",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "8061",
+    "8071",
+    "8081",
+    "8101",
+    "8111",
+    "8151",
+    "8161",
+    "8171",
+    "8181",
+    "8191",
+    "8211",
+    "8261",
+    "8271"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "A Coruña",
+   "destino": "Ourense",
+   "numeros": [
+    "9061",
+    "9071",
+    "9101",
+    "9131",
+    "9171",
+    "9201",
+    "9351",
+    "34154",
+    "34314",
+    "34334",
+    "34364",
+    "34404"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Madrid Atocha",
+   "destino": "Puertollano",
+   "numeros": [
+    "8080",
+    "8100",
+    "8130",
+    "8140",
+    "8150",
+    "8170",
+    "8180",
+    "8190",
+    "8200",
+    "8220",
+    "8260"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Puertollano",
+   "destino": "Madrid-Atocha Cercanías",
+   "numeros": [
+    "35801",
+    "35805",
+    "35809",
+    "35811",
+    "35813",
+    "35817",
+    "35825",
+    "35833",
+    "35835",
+    "35845",
+    "35865"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Alicante",
+   "destino": "Murcia del Carmen",
+   "numeros": [
+    "9075",
+    "9085",
+    "9105",
+    "9125",
+    "9155",
+    "9175",
+    "9195",
+    "9215",
+    "34442",
+    "34912"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Madrid-Atocha Cercanías",
+   "destino": "Puertollano",
+   "numeros": [
+    "35812",
+    "35814",
+    "35816",
+    "35820",
+    "35822",
+    "35824",
+    "35826",
+    "35828",
+    "35832",
+    "35834"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Murcia del Carmen",
+   "destino": "Alicante",
+   "numeros": [
+    "9067",
+    "9087",
+    "9107",
+    "9127",
+    "9157",
+    "9167",
+    "9197",
+    "9217",
+    "34863",
+    "34903"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Barcelona-Sants",
+   "destino": "Lleida-Pirineus",
+   "numeros": [
+    "8166",
+    "8186",
+    "8206",
+    "8216",
+    "34062",
+    "34122",
+    "34622",
+    "34842"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Lleida-Pirineus",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "8077",
+    "8087",
+    "8187",
+    "8207",
+    "34433",
+    "34621",
+    "34813",
+    "34823"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Segovia-Guiomar",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "8358",
+    "34186",
+    "34792",
+    "34868",
+    "34898",
+    "34958",
+    "34988"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Madrid Chamartín",
+   "destino": "Segovia-Guiomar",
+   "numeros": [
+    "34763",
+    "34809",
+    "34899",
+    "34909",
+    "34929",
+    "34969"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Málaga María Zambrano",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "8664",
+    "8694",
+    "8704",
+    "8744",
+    "8764",
+    "8784"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Requena-Utiel",
+   "destino": "València-Joaquín Sorolla",
+   "numeros": [
+    "34074",
+    "34120",
+    "34140",
+    "34184",
+    "34210",
+    "34890"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Málaga María Zambrano",
+   "numeros": [
+    "8075",
+    "8085",
+    "8125",
+    "8155",
+    "8175",
+    "8195"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Calatayud",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "34853",
+    "34913",
+    "34943",
+    "34963",
+    "34993"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "València-Joaquín Sorolla",
+   "destino": "Requena-Utiel",
+   "numeros": [
+    "34061",
+    "34181",
+    "34215",
+    "34301",
+    "34951"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Zaragoza Delicias",
+   "destino": "Calatayud",
+   "numeros": [
+    "34862",
+    "34942",
+    "34962",
+    "34972",
+    "34982"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Granada",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "8475",
+    "8505",
+    "8525",
+    "8575"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Granada",
+   "numeros": [
+    "8275",
+    "8295",
+    "8335",
+    "8395"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Granada",
+   "destino": "Málaga María Zambrano",
+   "numeros": [
+    "8915",
+    "8935",
+    "8955"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Málaga María Zambrano",
+   "destino": "Granada",
+   "numeros": [
+    "8815",
+    "8835",
+    "8855"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Albacete-Los Llanos",
+   "destino": "Toledo",
+   "numeros": [
+    "8072",
+    "8312"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Albacete-Los Llanos",
+   "destino": "Madrid Atocha",
+   "numeros": [
+    "8095"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Barcelona-Sants",
+   "destino": "Tortosa",
+   "numeros": [
+    "35968"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Ciudad Real",
+   "destino": "Puertollano",
+   "numeros": [
+    "35800"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Córdoba",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "8654"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Madrid Atocha",
+   "destino": "Albacete-Los Llanos",
+   "numeros": [
+    "8184"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Ourense",
+   "destino": "Santiago de Compostela",
+   "numeros": [
+    "34475"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Puertollano",
+   "destino": "Ciudad Real",
+   "numeros": [
+    "35875"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Córdoba",
+   "numeros": [
+    "8215"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Toledo",
+   "destino": "Albacete-Los Llanos",
+   "numeros": [
+    "8163"
+   ]
+  },
+  {
+   "grupo": "Avant",
+   "origen": "Tortosa",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "35869"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Portbou",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "15852",
+    "15854",
+    "15858",
+    "15860",
+    "15862",
+    "15864",
+    "15866",
+    "15870",
+    "15872",
+    "15876",
+    "15880",
+    "15882",
+    "15884",
+    "15886",
+    "15888"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Reus",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "15000",
+    "15002",
+    "15004",
+    "15006",
+    "15010",
+    "15012",
+    "15014",
+    "15016",
+    "15018",
+    "15020",
+    "15022",
+    "15024",
+    "15034"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alcoi",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "14410",
+    "14412",
+    "14414",
+    "14416",
+    "14418",
+    "14420",
+    "35410",
+    "35412",
+    "35414",
+    "35416",
+    "35418",
+    "35420"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Medina del Campo",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "17227",
+    "17229",
+    "38201",
+    "38203",
+    "38221",
+    "38310",
+    "38311",
+    "38312",
+    "38314",
+    "38321",
+    "38324",
+    "38402"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Alcoi",
+   "numeros": [
+    "14411",
+    "14413",
+    "14415",
+    "14417",
+    "14419",
+    "14421",
+    "35411",
+    "35413",
+    "35415",
+    "35417",
+    "35419",
+    "35421"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vigo Urzaiz",
+   "destino": "A Coruña",
+   "numeros": [
+    "9072",
+    "9082",
+    "9092",
+    "9112",
+    "9132",
+    "9142",
+    "9162",
+    "9172",
+    "9182",
+    "9192",
+    "9212",
+    "12512"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vinaròs",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "14433",
+    "14435",
+    "14437",
+    "14443",
+    "14461",
+    "14463",
+    "14465",
+    "14467",
+    "38014",
+    "38018",
+    "38022",
+    "38093"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "A Coruña",
+   "destino": "Vigo Urzaiz",
+   "numeros": [
+    "9073",
+    "9083",
+    "9093",
+    "9103",
+    "9113",
+    "9143",
+    "9153",
+    "9173",
+    "9183",
+    "9203",
+    "9223"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "Reus",
+   "numeros": [
+    "15001",
+    "15003",
+    "15005",
+    "15007",
+    "15011",
+    "15015",
+    "15017",
+    "15019",
+    "15021",
+    "15023",
+    "15033"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona-Sants",
+   "destino": "Figueres",
+   "numeros": [
+    "15702",
+    "15720",
+    "15722",
+    "15724",
+    "15726",
+    "15728",
+    "15730",
+    "15732",
+    "15734",
+    "15736",
+    "15808"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona-Sants",
+   "destino": "Portbou",
+   "numeros": [
+    "15738",
+    "15800",
+    "15802",
+    "15804",
+    "15806",
+    "15810",
+    "15812",
+    "15814",
+    "15816",
+    "15818",
+    "15820"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Figueres",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "15770",
+    "15774",
+    "15776",
+    "15778",
+    "15780",
+    "15782",
+    "15784",
+    "15786",
+    "15788",
+    "15850",
+    "30572"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Vinaròs",
+   "numeros": [
+    "14430",
+    "14432",
+    "14444",
+    "14446",
+    "14450",
+    "14452",
+    "14462",
+    "14464",
+    "38016",
+    "38020",
+    "38096"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona-Sants",
+   "destino": "Cerbère",
+   "numeros": [
+    "15900",
+    "15902",
+    "15904",
+    "15906",
+    "15908",
+    "15910",
+    "15912",
+    "15914",
+    "15916",
+    "15918"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cartagena",
+   "destino": "Murcia del Carmen",
+   "numeros": [
+    "14515",
+    "14517",
+    "14519",
+    "14521",
+    "14541",
+    "14545",
+    "14547",
+    "37460",
+    "38302",
+    "38604"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cerbère",
+   "destino": "Portbou",
+   "numeros": [
+    "30900",
+    "30902",
+    "30904",
+    "30906",
+    "30908",
+    "30910",
+    "30912",
+    "30914",
+    "30916",
+    "30918"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Murcia del Carmen",
+   "destino": "Cartagena",
+   "numeros": [
+    "14510",
+    "14512",
+    "14514",
+    "14516",
+    "14518",
+    "14542",
+    "14544",
+    "14546",
+    "37463",
+    "38623"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Villena",
+   "destino": "Alicante",
+   "numeros": [
+    "14470",
+    "14472",
+    "14474",
+    "14476",
+    "14478",
+    "38003",
+    "38081",
+    "38123",
+    "38181",
+    "38523"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alicante",
+   "destino": "Villena",
+   "numeros": [
+    "14471",
+    "14473",
+    "14475",
+    "14477",
+    "14479",
+    "38083",
+    "38183",
+    "38202",
+    "38504"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "Tortosa",
+   "numeros": [
+    "18055",
+    "18121",
+    "18123",
+    "18125",
+    "18127",
+    "18129",
+    "18131",
+    "18133",
+    "18135"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cádiz",
+   "destino": "Jaén",
+   "numeros": [
+    "13001",
+    "13009",
+    "13011",
+    "13017",
+    "35001",
+    "35003",
+    "35009",
+    "35011",
+    "35017"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Tortosa",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "18054",
+    "18120",
+    "18122",
+    "18124",
+    "18126",
+    "18128",
+    "18130",
+    "18132",
+    "18134"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Medina del Campo",
+   "numeros": [
+    "17226",
+    "38004",
+    "38200",
+    "38218",
+    "38300",
+    "38304",
+    "38316",
+    "38318",
+    "38322"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Campus Universitario de Rabanales",
+   "destino": "Córdoba",
+   "numeros": [
+    "13222",
+    "13250",
+    "13252",
+    "13254",
+    "13256",
+    "13260",
+    "13262",
+    "13264"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Jaén",
+   "destino": "Cádiz",
+   "numeros": [
+    "13035",
+    "13073",
+    "13079",
+    "13083",
+    "35035",
+    "35073",
+    "35079",
+    "35083"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Atocha Cercanías",
+   "destino": "Segovia",
+   "numeros": [
+    "17123",
+    "17125",
+    "17127",
+    "17129",
+    "17131",
+    "17133",
+    "17135",
+    "17139"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Príncipe Pío",
+   "destino": "Salamanca-La Alamedilla",
+   "numeros": [
+    "18901",
+    "18903",
+    "18905",
+    "18907",
+    "18909",
+    "18911",
+    "18913",
+    "18921"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Palencia",
+   "destino": "Medina del Campo",
+   "numeros": [
+    "18218",
+    "38002",
+    "38006",
+    "38010",
+    "38066",
+    "38112",
+    "38114",
+    "38308"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Salou-Port Aventura",
+   "destino": "Tarragona",
+   "numeros": [
+    "15210",
+    "15212",
+    "15214",
+    "15216",
+    "15218",
+    "15220",
+    "15222",
+    "15224"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Segovia",
+   "destino": "Madrid-Atocha Cercanías",
+   "numeros": [
+    "17120",
+    "17122",
+    "17124",
+    "17126",
+    "17128",
+    "17130",
+    "17132",
+    "17134"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Tarragona",
+   "destino": "Salou-Port Aventura",
+   "numeros": [
+    "15211",
+    "15213",
+    "15215",
+    "15217",
+    "15219",
+    "15221",
+    "15223",
+    "15225"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Badajoz",
+   "destino": "Cáceres",
+   "numeros": [
+    "17031",
+    "17033",
+    "37391",
+    "37393",
+    "37395",
+    "37397",
+    "37399"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Calatayud",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "18752",
+    "35252",
+    "35552",
+    "35850",
+    "35852",
+    "35854",
+    "35856"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Córdoba",
+   "destino": "Campus Universitario de Rabanales",
+   "numeros": [
+    "13251",
+    "13253",
+    "13255",
+    "13259",
+    "13261",
+    "13263",
+    "13265"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Medina del Campo",
+   "destino": "Palencia",
+   "numeros": [
+    "38005",
+    "38007",
+    "38061",
+    "38063",
+    "38065",
+    "38303",
+    "38306"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Salamanca",
+   "destino": "Madrid-Príncipe Pío",
+   "numeros": [
+    "18900",
+    "18902",
+    "18904",
+    "18906",
+    "18908",
+    "18910",
+    "18912"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cádiz",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "13005",
+    "13007",
+    "13013",
+    "13019",
+    "13021",
+    "13393"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cervera",
+   "destino": "Lleida-Pirineus",
+   "numeros": [
+    "15609",
+    "15613",
+    "15621",
+    "15633",
+    "15635",
+    "15639"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Lleida-Pirineus",
+   "destino": "Cervera",
+   "numeros": [
+    "15610",
+    "15630",
+    "15632",
+    "15634",
+    "15636",
+    "15638"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Málaga María Zambrano",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "13901",
+    "13903",
+    "13905",
+    "13907",
+    "13909",
+    "13911"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Palencia",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "18212",
+    "18216",
+    "38102",
+    "38104",
+    "38500",
+    "38602"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Palma del Río",
+   "destino": "Villa del Río",
+   "numeros": [
+    "13203",
+    "38001",
+    "38009",
+    "38011",
+    "38017",
+    "38103"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Salamanca",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "18302",
+    "18310",
+    "18312",
+    "18314",
+    "18324",
+    "37431"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Cádiz",
+   "numeros": [
+    "13000",
+    "13002",
+    "13008",
+    "13010",
+    "13014",
+    "13394"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Málaga María Zambrano",
+   "numeros": [
+    "13900",
+    "13902",
+    "13904",
+    "13906",
+    "13908",
+    "13910"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Villarrubia de Córdoba",
+   "destino": "Alcolea de Córdoba",
+   "numeros": [
+    "13207",
+    "13209",
+    "13211",
+    "13213",
+    "13227",
+    "13241"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "A Coruña",
+   "destino": "Ferrol",
+   "numeros": [
+    "12680",
+    "12682",
+    "12684",
+    "12690",
+    "12692"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "A Coruña",
+   "destino": "Vigo-Guixar",
+   "numeros": [
+    "12411",
+    "12421",
+    "12431",
+    "12441",
+    "12453"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alcolea de Córdoba",
+   "destino": "Villarrubia de Córdoba",
+   "numeros": [
+    "13206",
+    "13212",
+    "13216",
+    "13218",
+    "13240"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Algeciras",
+   "destino": "Antequera AV",
+   "numeros": [
+    "13063",
+    "13065",
+    "13077",
+    "35065",
+    "35077"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Almería",
+   "destino": "Granada",
+   "numeros": [
+    "13951",
+    "13953",
+    "13955",
+    "13957",
+    "37087"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Antequera AV",
+   "destino": "Algeciras",
+   "numeros": [
+    "13062",
+    "13064",
+    "13076",
+    "35062",
+    "35064"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "Lleida-Pirineus",
+   "numeros": [
+    "15041",
+    "15043",
+    "15045",
+    "15047",
+    "15053"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cáceres",
+   "destino": "Badajoz",
+   "numeros": [
+    "17030",
+    "17032",
+    "37390",
+    "37392",
+    "37394"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cáceres",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "37091",
+    "37093",
+    "37095",
+    "37097",
+    "37099"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "El Chorro-Caminito del Rey",
+   "destino": "Málaga María Zambrano",
+   "numeros": [
+    "38900",
+    "38902",
+    "38904",
+    "38906",
+    "38908"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ferrol",
+   "destino": "A Coruña",
+   "numeros": [
+    "12681",
+    "12683",
+    "12685",
+    "12687",
+    "12689"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Granada",
+   "destino": "Almería",
+   "numeros": [
+    "13940",
+    "13942",
+    "13944",
+    "13946",
+    "37366"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Huesca",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "15659",
+    "15751",
+    "15753",
+    "15757",
+    "15759"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Illescas",
+   "destino": "Madrid-Atocha Cercanías",
+   "numeros": [
+    "17191",
+    "17193",
+    "38021",
+    "38026",
+    "38807"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Lleida-Pirineus",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "15040",
+    "15042",
+    "15044",
+    "15046",
+    "15052"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Atocha Cercanías",
+   "destino": "Illescas",
+   "numeros": [
+    "17190",
+    "17192",
+    "38000",
+    "38012",
+    "38802"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ricla-La Almunia",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "35152",
+    "35750",
+    "35752",
+    "35754",
+    "35756"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Soria",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "17301",
+    "17303",
+    "17305",
+    "17307",
+    "35531"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Terrassa Estació del Nord",
+   "destino": "Lleida-Pirineus",
+   "numeros": [
+    "15623",
+    "15625",
+    "15627",
+    "15629",
+    "15631"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Palencia",
+   "numeros": [
+    "18211",
+    "18217",
+    "18219",
+    "38105",
+    "38401"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Villa del Río",
+   "destino": "Palma del Río",
+   "numeros": [
+    "13202",
+    "38035",
+    "38073",
+    "38079",
+    "38283"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Calatayud",
+   "numeros": [
+    "18753",
+    "35703",
+    "35753",
+    "35803",
+    "35853"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Albacete-Los Llanos",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "18041",
+    "18043",
+    "18045",
+    "18049"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Almazán-Villa",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "35431",
+    "35433",
+    "35435",
+    "35437"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Altsasu",
+   "destino": "Miranda de Ebro",
+   "numeros": [
+    "16022",
+    "16024",
+    "16026",
+    "16204"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Huelva",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "13041",
+    "13043",
+    "13045",
+    "13049"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Jaén",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "18031",
+    "18033",
+    "18035",
+    "18037"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "León",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "37092",
+    "37140",
+    "37210",
+    "37312"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Logroño",
+   "destino": "Zaragoza-Miraflores",
+   "numeros": [
+    "16070",
+    "18072",
+    "18076",
+    "18078"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Almazán-Villa",
+   "numeros": [
+    "35430",
+    "35432",
+    "35434",
+    "35436"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Jaén",
+   "numeros": [
+    "18030",
+    "18032",
+    "18034",
+    "18036"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Sigüenza",
+   "numeros": [
+    "17402",
+    "17408",
+    "35402",
+    "35408"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Soria",
+   "numeros": [
+    "17300",
+    "17302",
+    "17304",
+    "17306"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Málaga María Zambrano",
+   "destino": "El Chorro-Caminito del Rey",
+   "numeros": [
+    "38903",
+    "38905",
+    "38907",
+    "38909"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Miranda de Ebro",
+   "destino": "Altsasu",
+   "numeros": [
+    "16021",
+    "16023",
+    "16025",
+    "16207"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Pamplona/Iruña",
+   "destino": "Zaragoza-Miraflores",
+   "numeros": [
+    "16020",
+    "18022",
+    "18046",
+    "18074"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Santander",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "18100",
+    "18102",
+    "18104",
+    "37072"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Huelva",
+   "numeros": [
+    "13039",
+    "13095",
+    "13097",
+    "13099"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Tortosa",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "14014",
+    "14018",
+    "14022",
+    "14304"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Salamanca-La Alamedilla",
+   "numeros": [
+    "18300",
+    "18304",
+    "18316",
+    "18318"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vigo-Guixar",
+   "destino": "A Coruña",
+   "numeros": [
+    "12526",
+    "12528",
+    "12538",
+    "12554"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Huesca",
+   "numeros": [
+    "15646",
+    "15750",
+    "15756",
+    "15758"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Lleida-Pirineus",
+   "numeros": [
+    "15506",
+    "15510",
+    "15550",
+    "17052"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Albacete-Los Llanos",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "14400",
+    "14404",
+    "14406"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ávila",
+   "destino": "Madrid-Atocha Cercanías",
+   "numeros": [
+    "17102",
+    "17104",
+    "17154"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "Salou-Port Aventura",
+   "numeros": [
+    "15061",
+    "15063",
+    "15065"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Bilbao la Concordia",
+   "destino": "Santander",
+   "numeros": [
+    "71870",
+    "71872",
+    "71874"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cádiz",
+   "destino": "Córdoba",
+   "numeros": [
+    "13003",
+    "13015",
+    "13031"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Canfranc",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "15645",
+    "15653",
+    "15655"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Córdoba",
+   "destino": "Cádiz",
+   "numeros": [
+    "13020",
+    "13030",
+    "13032"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Córdoba",
+   "destino": "Palma del Río",
+   "numeros": [
+    "38030",
+    "38032",
+    "38120"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "León",
+   "destino": "Ponferrada",
+   "numeros": [
+    "12601",
+    "12603",
+    "12613"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Lleida-Pirineus",
+   "destino": "Manresa",
+   "numeros": [
+    "15622",
+    "15624",
+    "15626"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Lleida-Pirineus",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "15507",
+    "15509",
+    "17503"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Logroño",
+   "destino": "Alfaro",
+   "numeros": [
+    "37752",
+    "37764",
+    "37772"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Albacete-Los Llanos",
+   "numeros": [
+    "18040",
+    "18042",
+    "18044"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Cáceres",
+   "numeros": [
+    "37090",
+    "37094",
+    "37492"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "35050",
+    "35052",
+    "35054"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Miranda de Ebro",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "37086",
+    "37186",
+    "37632"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ponferrada",
+   "destino": "León",
+   "numeros": [
+    "12600",
+    "12604",
+    "37188"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Salou-Port Aventura",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "15060",
+    "15062",
+    "15064"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Santander",
+   "destino": "Bilbao la Concordia",
+   "numeros": [
+    "71851",
+    "71853",
+    "71855"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Santiago de Compostela",
+   "destino": "Vigo-Guixar",
+   "numeros": [
+    "12455",
+    "12459",
+    "12461"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Talavera de la Reina",
+   "destino": "Madrid-Atocha Cercanías",
+   "numeros": [
+    "17703",
+    "17705",
+    "17707"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Albacete-Los Llanos",
+   "numeros": [
+    "14401",
+    "14405",
+    "14407"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Tortosa",
+   "numeros": [
+    "14016",
+    "14020",
+    "14302"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "18502",
+    "18504",
+    "18506"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "León",
+   "numeros": [
+    "37101",
+    "37171",
+    "37221"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Miranda de Ebro",
+   "numeros": [
+    "37167",
+    "37267",
+    "37631"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Santander",
+   "numeros": [
+    "18101",
+    "18105",
+    "37193"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vigo-Guixar",
+   "destino": "Santiago de Compostela",
+   "numeros": [
+    "12480",
+    "12484",
+    "12488"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Arcos de Jalón",
+   "numeros": [
+    "18755",
+    "35755",
+    "35855"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Canfranc",
+   "numeros": [
+    "15640",
+    "15642",
+    "15648"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "18511",
+    "18515",
+    "18523"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza-Miraflores",
+   "destino": "Pamplona/Iruña",
+   "numeros": [
+    "18023",
+    "18039",
+    "18077"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alcázar de San Juan",
+   "destino": "Ciudad Real",
+   "numeros": [
+    "17042",
+    "17044"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alcolea de Córdoba",
+   "destino": "Córdoba",
+   "numeros": [
+    "13224",
+    "13236"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alcolea de Córdoba",
+   "destino": "Palma del Río",
+   "numeros": [
+    "13230",
+    "13234"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alicante",
+   "destino": "Ciudad Real",
+   "numeros": [
+    "18083",
+    "18183"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Arcos de Jalón",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "18750",
+    "18754"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ávila",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "17100",
+    "17106"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ávila",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "17203",
+    "17221"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Baides",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "35601",
+    "35603"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Baides",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "35150",
+    "35154"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "Móra la Nova",
+   "numeros": [
+    "15031",
+    "15039"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "17501",
+    "17505"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cabeza del Buey",
+   "destino": "Badajoz",
+   "numeros": [
+    "17806",
+    "17812"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cartagena",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "14202",
+    "35604"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Castejón de Ebro",
+   "destino": "Zaragoza-Miraflores",
+   "numeros": [
+    "18048",
+    "18068"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ciudad Real",
+   "destino": "Alcázar de San Juan",
+   "numeros": [
+    "17043",
+    "17045"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ciudad Real",
+   "destino": "Alicante",
+   "numeros": [
+    "18081",
+    "18181"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Córdoba",
+   "destino": "Alcolea de Córdoba",
+   "numeros": [
+    "13215",
+    "13229"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Córdoba",
+   "destino": "Villa del Río",
+   "numeros": [
+    "13221",
+    "13233"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ferrol",
+   "destino": "Oviedo",
+   "numeros": [
+    "71811",
+    "71813"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ferrol",
+   "destino": "Ribadeo",
+   "numeros": [
+    "71801",
+    "71803"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Gijón-Sanz Crespo",
+   "destino": "León",
+   "numeros": [
+    "12102",
+    "37190"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Girona",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "15710",
+    "15874"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Irun",
+   "destino": "Madrid-Príncipe Pío",
+   "numeros": [
+    "18012",
+    "18014"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Irun",
+   "destino": "Miranda de Ebro",
+   "numeros": [
+    "16000",
+    "16004"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "León",
+   "destino": "Madrid-Príncipe Pío",
+   "numeros": [
+    "18002",
+    "18006"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Llanes",
+   "destino": "Oviedo",
+   "numeros": [
+    "71820",
+    "71822"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Lleida-Pirineus",
+   "destino": "Terrassa Estació del Nord",
+   "numeros": [
+    "15620",
+    "15628"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Lugo",
+   "destino": "Ourense",
+   "numeros": [
+    "12696",
+    "37114"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Atocha Cercanías",
+   "destino": "Ávila",
+   "numeros": [
+    "17113",
+    "17151"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Atocha Cercanías",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "17902",
+    "35902"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Atocha Cercanías",
+   "destino": "Talavera de la Reina",
+   "numeros": [
+    "17702",
+    "17706"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Príncipe Pío",
+   "destino": "Irun",
+   "numeros": [
+    "18061",
+    "18063"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Príncipe Pío",
+   "destino": "León",
+   "numeros": [
+    "18003",
+    "18005"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Príncipe Pío",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "18001",
+    "18011"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Miranda de Ebro",
+   "destino": "Zaragoza-Miraflores",
+   "numeros": [
+    "16011",
+    "18029"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Móra la Nova",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "15030",
+    "15036"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Móra la Nova",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "15309",
+    "15311"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "O Carballiño",
+   "destino": "Ourense",
+   "numeros": [
+    "12961",
+    "12963"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ourense",
+   "destino": "Lugo",
+   "numeros": [
+    "12694",
+    "37325"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ourense",
+   "destino": "O Carballiño",
+   "numeros": [
+    "12962",
+    "12968"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Oviedo",
+   "destino": "Ferrol",
+   "numeros": [
+    "71830",
+    "71832"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Oviedo",
+   "destino": "Llanes",
+   "numeros": [
+    "71821",
+    "71823"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Oviedo",
+   "destino": "Santander",
+   "numeros": [
+    "71831",
+    "71833"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Palma del Río",
+   "destino": "Alcolea de Córdoba",
+   "numeros": [
+    "13201",
+    "13223"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Palma del Río",
+   "destino": "Córdoba",
+   "numeros": [
+    "38015",
+    "38031"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ponferrada",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "12602",
+    "37088"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ribadeo",
+   "destino": "Ferrol",
+   "numeros": [
+    "71800",
+    "71802"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Santander",
+   "destino": "Oviedo",
+   "numeros": [
+    "71850",
+    "71852"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Santiago de Compostela",
+   "destino": "Vilagarcía de Arousa",
+   "numeros": [
+    "12451",
+    "12457"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Madrid-Atocha Cercanías",
+   "numeros": [
+    "17907",
+    "35807"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Ávila",
+   "numeros": [
+    "17200",
+    "17218"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Gijón-Sanz Crespo",
+   "numeros": [
+    "12101",
+    "37071"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vigo-Guixar",
+   "destino": "Ponferrada",
+   "numeros": [
+    "12608",
+    "12614"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vilagarcía de Arousa",
+   "destino": "Santiago de Compostela",
+   "numeros": [
+    "12482",
+    "12590"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zafra",
+   "destino": "Mérida",
+   "numeros": [
+    "17815",
+    "17817"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "17050",
+    "17056"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "35501",
+    "35503"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza-Miraflores",
+   "destino": "Castejón de Ebro",
+   "numeros": [
+    "18019",
+    "18079"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza-Miraflores",
+   "destino": "Logroño",
+   "numeros": [
+    "18073",
+    "18075"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza-Miraflores",
+   "destino": "Miranda de Ebro",
+   "numeros": [
+    "18021",
+    "18071"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "A Coruña",
+   "destino": "Monforte de Lemos",
+   "numeros": [
+    "12642"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "A Coruña",
+   "destino": "Ourense",
+   "numeros": [
+    "12644"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Albacete-Los Llanos",
+   "destino": "Madrid-Atocha Cercanías",
+   "numeros": [
+    "18047"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alcázar de San Juan",
+   "destino": "Badajoz",
+   "numeros": [
+    "18330"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alcázar de San Juan",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "18171"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alcázar de San Juan",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "18018"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alfaro",
+   "destino": "Logroño",
+   "numeros": [
+    "37757"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Alicante",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "14209"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Almería",
+   "destino": "Linares-Baeza",
+   "numeros": [
+    "35279"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Altsasu",
+   "destino": "Madrid-Príncipe Pío",
+   "numeros": [
+    "18010"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ariza",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "18756"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ávila",
+   "destino": "Valladolid Universidad",
+   "numeros": [
+    "17201"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Badajoz",
+   "destino": "Alcázar de San Juan",
+   "numeros": [
+    "18331"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Badajoz",
+   "destino": "Cabeza del Buey",
+   "numeros": [
+    "17803"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Badajoz",
+   "destino": "Ciudad Real",
+   "numeros": [
+    "18777"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Badajoz",
+   "destino": "Villanueva de la Serena",
+   "numeros": [
+    "17801"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "Caspe",
+   "numeros": [
+    "15035"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "Flix",
+   "numeros": [
+    "15009"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "La Plana-Picamoixons",
+   "numeros": [
+    "15055"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "18093"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona Estació de França",
+   "destino": "Vinaròs",
+   "numeros": [
+    "18189"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Barcelona-Sants",
+   "destino": "Girona",
+   "numeros": [
+    "15700"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Bilbao la Concordia",
+   "destino": "Feve-León",
+   "numeros": [
+    "71876"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Binéfar",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "15657"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Burgos-Rosa Manzano",
+   "destino": "Pamplona/Iruña",
+   "numeros": [
+    "16019"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cáceres",
+   "destino": "Madrid-Atocha Cercanías",
+   "numeros": [
+    "17021"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cáceres",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "18775"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cáceres",
+   "destino": "Valencia de Alcántara",
+   "numeros": [
+    "17028"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Campus Universitario de Rabanales",
+   "destino": "Palma del Río",
+   "numeros": [
+    "13258"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Campus Universitario de Rabanales",
+   "destino": "Villarrubia de Córdoba",
+   "numeros": [
+    "13226"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Caspe",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "15032"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Castejón de Ebro",
+   "destino": "Logroño",
+   "numeros": [
+    "16071"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Castejón de Ebro",
+   "destino": "Miranda de Ebro",
+   "numeros": [
+    "16027"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Cercedilla",
+   "destino": "Segovia",
+   "numeros": [
+    "17121"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ciudad Real",
+   "destino": "Badajoz",
+   "numeros": [
+    "18770"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ciudad Real",
+   "destino": "València-Estació del Nord",
+   "numeros": [
+    "18024"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Córdoba",
+   "destino": "Jaén",
+   "numeros": [
+    "13337"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Córdoba",
+   "destino": "Villarrubia de Córdoba",
+   "numeros": [
+    "13266"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Feve-León",
+   "destino": "Bilbao la Concordia",
+   "numeros": [
+    "71891"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Flaçà",
+   "destino": "Barcelona-Sants",
+   "numeros": [
+    "15868"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Flix",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "15038"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Gijón-Sanz Crespo",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "12100"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Huelva",
+   "destino": "Jabugo-Galaroza",
+   "numeros": [
+    "13089"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Huelva",
+   "destino": "Zafra",
+   "numeros": [
+    "13087"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Jabugo-Galaroza",
+   "destino": "Huelva",
+   "numeros": [
+    "13084"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Jaén",
+   "destino": "Córdoba",
+   "numeros": [
+    "13331"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "La Plana-Picamoixons",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "15050"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "León",
+   "destino": "Gijón-Sanz Crespo",
+   "numeros": [
+    "37121"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "León",
+   "destino": "Palencia",
+   "numeros": [
+    "18214"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Linares-Baeza",
+   "destino": "Almería",
+   "numeros": [
+    "35276"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Lleida-Pirineus",
+   "destino": "Tarragona",
+   "numeros": [
+    "15054"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Atocha Cercanías",
+   "destino": "Alcázar de San Juan",
+   "numeros": [
+    "17008"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Atocha Cercanías",
+   "destino": "Cáceres",
+   "numeros": [
+    "17018"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Atocha Cercanías",
+   "destino": "Mérida",
+   "numeros": [
+    "17012"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Alcázar de San Juan",
+   "numeros": [
+    "17000"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Ávila",
+   "numeros": [
+    "17161"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid Chamartín",
+   "destino": "Puertollano",
+   "numeros": [
+    "18170"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Príncipe Pío",
+   "destino": "Altsasu",
+   "numeros": [
+    "18065"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Príncipe Pío",
+   "destino": "Palencia",
+   "numeros": [
+    "18007"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Madrid-Príncipe Pío",
+   "destino": "Vitoria-Gasteiz",
+   "numeros": [
+    "18009"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Medina del Campo",
+   "destino": "Valladolid Universidad",
+   "numeros": [
+    "38301"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Medina del Campo",
+   "destino": "Venta de Baños",
+   "numeros": [
+    "38209"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Mérida",
+   "destino": "Madrid-Atocha Cercanías",
+   "numeros": [
+    "17026"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Mérida",
+   "destino": "Zafra",
+   "numeros": [
+    "17823"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Miranda de Ebro",
+   "destino": "Burgos-Rosa Manzano",
+   "numeros": [
+    "16018"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Miranda de Ebro",
+   "destino": "Castejón de Ebro",
+   "numeros": [
+    "16111"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Miranda de Ebro",
+   "destino": "Irun",
+   "numeros": [
+    "16001"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Miranda de Ebro",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "37437"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Monforte de Lemos",
+   "destino": "A Coruña",
+   "numeros": [
+    "12641"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Osuna",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "13051"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ourense",
+   "destino": "A Coruña",
+   "numeros": [
+    "12646"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ourense",
+   "destino": "Santiago de Compostela",
+   "numeros": [
+    "12960"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ourense",
+   "destino": "Vigo Urzaiz",
+   "numeros": [
+    "37722"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ourense",
+   "destino": "Vigo-Guixar",
+   "numeros": [
+    "12623"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Palencia",
+   "destino": "León",
+   "numeros": [
+    "18215"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Palencia",
+   "destino": "Madrid-Príncipe Pío",
+   "numeros": [
+    "18066"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Palencia",
+   "destino": "Salamanca-La Alamedilla",
+   "numeros": [
+    "18308"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Palma del Río",
+   "destino": "Campus Universitario de Rabanales",
+   "numeros": [
+    "13219"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Pamplona/Iruña",
+   "destino": "Miranda de Ebro",
+   "numeros": [
+    "16017"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Plasencia",
+   "destino": "Sevilla-Santa Justa",
+   "numeros": [
+    "18773"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ponferrada",
+   "destino": "Ourense",
+   "numeros": [
+    "12611"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Ponferrada",
+   "destino": "Vigo-Guixar",
+   "numeros": [
+    "12607"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Puebla de Sanabria",
+   "destino": "Valladolid-Campo Grande",
+   "numeros": [
+    "18321"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Puertollano",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "17041"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Salamanca",
+   "destino": "Palencia",
+   "numeros": [
+    "18306"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Santiago de Compostela",
+   "destino": "Ourense",
+   "numeros": [
+    "12967"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Segovia",
+   "destino": "Cercedilla",
+   "numeros": [
+    "17136"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Osuna",
+   "numeros": [
+    "13052"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Sevilla-Santa Justa",
+   "destino": "Plasencia",
+   "numeros": [
+    "18779"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Sigüenza",
+   "destino": "Madrid Chamartín",
+   "numeros": [
+    "35403"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Sigüenza",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "35452"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Tarragona",
+   "destino": "Lleida-Pirineus",
+   "numeros": [
+    "15051"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Teruel",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "18500"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valencia de Alcántara",
+   "destino": "Cáceres",
+   "numeros": [
+    "17029"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Alcázar de San Juan",
+   "numeros": [
+    "18027"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Alicante",
+   "numeros": [
+    "14003"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "18096"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Cartagena",
+   "numeros": [
+    "35623"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "València-Estació del Nord",
+   "destino": "Murcia del Carmen",
+   "numeros": [
+    "14123"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Madrid-Príncipe Pío",
+   "numeros": [
+    "18004"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Ponferrada",
+   "numeros": [
+    "37179"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Puebla de Sanabria",
+   "numeros": [
+    "18322"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Valladolid-Campo Grande",
+   "destino": "Salamanca",
+   "numeros": [
+    "37432"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Venta de Baños",
+   "destino": "Medina del Campo",
+   "numeros": [
+    "38008"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vigo Urzaiz",
+   "destino": "Ourense",
+   "numeros": [
+    "37621"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vigo Urzaiz",
+   "destino": "Santiago de Compostela",
+   "numeros": [
+    "37464"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Villa del Río",
+   "destino": "Córdoba",
+   "numeros": [
+    "13232"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Villa del Río",
+   "destino": "Villarrubia de Córdoba",
+   "numeros": [
+    "13208"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Villanueva de la Serena",
+   "destino": "Badajoz",
+   "numeros": [
+    "17810"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Villarrubia de Córdoba",
+   "destino": "Campus Universitario de Rabanales",
+   "numeros": [
+    "13235"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Villarrubia de Córdoba",
+   "destino": "Córdoba",
+   "numeros": [
+    "13217"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vinaròs",
+   "destino": "Barcelona Estació de França",
+   "numeros": [
+    "18084"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vitoria-Gasteiz",
+   "destino": "Madrid-Príncipe Pío",
+   "numeros": [
+    "18008"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Vitoria-Gasteiz",
+   "destino": "Zaragoza Delicias",
+   "numeros": [
+    "37721"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zafra",
+   "destino": "Huelva",
+   "numeros": [
+    "13086"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Binéfar",
+   "numeros": [
+    "15650"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Miranda de Ebro",
+   "numeros": [
+    "37438"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Móra la Nova",
+   "numeros": [
+    "15308"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Teruel",
+   "numeros": [
+    "18517"
+   ]
+  },
+  {
+   "grupo": "Regional",
+   "origen": "Zaragoza Delicias",
+   "destino": "Vitoria-Gasteiz",
+   "numeros": [
+    "37622"
+   ]
+  }
+ ]
+}
