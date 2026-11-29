@@ -172,6 +172,20 @@ def main():
             cache[k] = [red.edges[e]["fid"] for e in chain] if chain else []
         return cache[k]
 
+    metres_of = lambda fids: sum(red.edges[by_fid[f]]["len"] for f in fids)
+
+    def chained(n0, a, b, kind):
+        """Etapa que sale del nodo exacto donde terminó la anterior: evita saltar a una vía paralela (alta velocidad y
+        convencional en Vila-seca, Catoira o Ateca). Mismo límite de rodeo; si no hay camino razonable, None."""
+        k = ("chain", n0, b, kind)
+        if k not in cache:
+            pa, pb = catalog["stations"][a]["coordinates"], catalog["stations"][b]["coordinates"]
+            weights = [weight_for("any"), weight_for("metric")] if kind == "regional" else [weight_for(kind)]
+            options = [x for x in (red.route(pa, pb, w, start=n0) for w in weights) if x]
+            best = min(options, key=lambda x: x[1]) if options else None
+            cache[k] = [red.edges[e]["fid"] for e in best[2]] if best and best[2] else None
+        return cache[k]
+
     def winding(a, b, kind):
         """Etapa española corta y sinuosa (rampa de Pajares, salida de Alicante): el IGN tiene la vía, pero el camino
         supera 2,2 veces la recta. Se acepta hasta 4 veces si el exceso no pasa de 10 km; los cortes reales del IGN
@@ -200,6 +214,10 @@ def main():
         if geometry is None:
             for (a, b), ina, inb in zip(zip(ids, ids[1:]), inside_spain, inside_spain[1:]):
                 seg = segment(a, b, kind)
+                ch = chained(prev_end, a, b, kind) if prev_end is not None and ina and inb else None
+                # El encadenado solo se acepta si no alarga la etapa: como mucho un 15 % o 1,5 km más que la normal.
+                if ch and (seg is None or metres_of(ch) <= max(1.15 * metres_of(seg), metres_of(seg) + 1500)):
+                    seg = ch
                 if seg is None and ina and inb:
                     seg = winding(a, b, kind)
                 if seg is None:

@@ -72,13 +72,15 @@ class Red:
         found.sort()
         return [n for _, n in found[:12]]
 
-    def route(self, a, b, weight, limit_factor=2.2):
-        """Camino de menor coste entre dos puntos. Devuelve (coords, metros, edges) o None."""
-        starts, ends = self.nearest(a), self.nearest(b)
+    def route(self, a, b, weight, limit_factor=2.2, start=None):
+        """Camino de menor coste entre dos puntos. Devuelve (coords, metros, edges) o None.
+        start: nodo exacto de salida (el final de la etapa anterior), para encadenar etapas sin saltos entre vías paralelas."""
+        starts, ends = ([start] if start is not None else self.nearest(a)), self.nearest(b)
         # Paradas a menos de ~3 km: los dos radios de enganche se solapan y un nodo cercano a ambas valía de salida y de
         # llegada, con lo que la etapa salía vacía y no se dibujaba (457 etapas). Cada nodo se queda con la parada más próxima.
         if starts and ends and haversine(a, b) > 50:
-            starts = [n for n in starts if haversine(self.coords[n], a) <= haversine(self.coords[n], b)]
+            if start is None:
+                starts = [n for n in starts if haversine(self.coords[n], a) <= haversine(self.coords[n], b)]
             ends = [n for n in ends if haversine(self.coords[n], b) < haversine(self.coords[n], a)]
         ends = set(ends)
         if not starts or not ends:
