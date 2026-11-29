@@ -288,7 +288,7 @@
    ]
   }
  ],
- "iryo_note": "Relaciones y estaciones tomadas del buscador de iryo.eu y de sus notas de prensa (17-02, 23-04, 27-04 y 31-08-2026). No hay horario público por tren ni GTFS abierto: no se sabe qué trenes paran en Camp de Tarragona, Cuenca o Albacete, por eso no se dibujan. Barcelona–Sevilla y Barcelona–Málaga: paradas deducidas del recorrido. Antequera no figura entre las estaciones de iryo. Madrid–Andalucía suspendido tras el accidente de Urda (28-10-2026).",
+ "iryo_note": "Relaciones, paradas y horarios del GTFS comunitario de Clément Desouche (@deryclem), no oficial ni relacionado con iryo. Las 13 ciudades con parada coinciden con iryo.eu/es/destinos (consulta del 28-11-2026); esa lista no verifica los pares, las frecuencias ni los horarios. Trazado inferido sobre la red IGN. Accidente de Urda (28-10-2026): confirmado por la nota de prensa de iryo del 29-10-2026, que no menciona suspensiones de servicio; la suspensión Madrid–Andalucía que citaba la nota anterior no se ha podido acreditar el 28-11-2026 y no se aplica como aviso.",
  "alvia": {
   "status": "Renfe integra Alvia en Intercity «con el mismo nivel de servicio»; la nueva organización empezó a implantarse el 13-11-2026, antes del corte. Para viajes anteriores al 25-01-2027 se sigue comprando «como hasta ahora».",
   "detail": "El GTFS del 16-11-2026 ya publica estos trenes como «Intercity» (y algunos como «AVE»). La capa Alvia los localiza con su denominación anterior: Intercity cuyo número de tren pertenece a la serie 04xxx, la numeración histórica de Alvia. Es un criterio del visor, no una etiqueta del horario.",
@@ -302,5 +302,27 @@
  "renames": {
   "note": "Arquitectura de servicios de Renfe (trenes.renfe.com): 6 servicios en 3 familias. Alta velocidad: AVE, Avlo, Avant. Distancias largas y medias: Intercity (absorbe Alvia) y Regional (absorbe Media Distancia, Regional, Regional Exprés y Proximidad). Movilidad metropolitana: Cercanías. Euromed pasa temporalmente a «AVE Euromed» y será AVE al terminar las obras del corredor en 2027. Rodalies de Catalunya y Lottu mantienen su identidad.",
   "source": "renfe-arquitectura"
- }
+ },
+ "notices": [
+  {
+   "id": "cp-celta-2026",
+   "numbers": [
+    "00420",
+    "00421",
+    "00422",
+    "00423"
+   ],
+   "text": "Obras en España: transbordo por autobús sin paradas intermedias entre Vigo Guixar y Valença do Minho, del 06-04-2026 al 07-04-2027. El autobús no se dibuja como vía.",
+   "from": "2026-04-06",
+   "to": "2027-04-07",
+   "substitute": {
+    "mode": "bus",
+    "from": "Vigo-Guixar",
+    "to": "Valença do Minho"
+   },
+   "source": "CP · Comboios de Portugal, aviso «International - Celta train»",
+   "url": "https://cp.pt/en/detalhe-aviso/transbordo-celta-2026-2027",
+   "consulted": "2026-11-28"
+  }
+ ]
 }

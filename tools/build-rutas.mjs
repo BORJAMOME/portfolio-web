@@ -13,8 +13,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {readGtfs,serviceDays,minutes,unzip,columns} from './rutas/gtfs.mjs';
+import {createRequire} from 'node:module';
+import {commercial,readGtfs,serviceDays,minutes,unzip,columns} from './rutas/gtfs.mjs';
 import {loadRed} from './rutas/red.mjs';
+// Diccionario común de clasificación (mismas reglas que el visor y los generadores Python).
+const TAX=createRequire(import.meta.url)('../visor-ferroviario/taxonomia.js');
 import {routeActivity} from './rutas/heatmap.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -69,15 +72,20 @@ function trainsFrom(src,g,opts){
   const days=serviceDays(g),route=new Map(g.routes.map(r=>[r.route_id,r])),byTrip=new Map();
   const st=g.stop_times;
   for(let i=0;i<st.trip_id.length;i++){let a=byTrip.get(st.trip_id[i]);if(!a)byTrip.set(st.trip_id[i],a=[]);
-    a.push([+st.stop_sequence[i],opts.code(st.stop_id[i]),minutes(st.arrival_time[i]),minutes(st.departure_time[i])]);}
+    a.push([+st.stop_sequence[i],opts.code(st.stop_id[i]),minutes(st.arrival_time[i]),minutes(st.departure_time[i]),st.pickup_type?.[i]||'0',st.drop_off_type?.[i]||'0']);}
   const out=[],bad={bus:[],incomplete:[]};
   for(const t of g.trips){
     const r=route.get(t.route_id),calls=byTrip.get(t.trip_id);
     if(r&&opts.skip?.(r)){bad.bus.push(days.get(t.service_id));continue;}
     if(!r||!calls||calls.length<2){bad.incomplete.push(days.get(t.service_id));continue;}   // sin paradas u horas: no se puede mostrar
     calls.sort((a,b)=>a[0]-b[0]);
-    const dep=calls[0][3]??calls[0][2],arr=calls.at(-1)[2]??calls.at(-1)[3];
-    out.push({src,...opts.describe(r,t,calls),dep,arr,stops:calls.map(c=>c[1]),times:calls.map(c=>c[3]??c[2]),number:opts.number?.(t)||null,days:days.get(t.service_id)||new Set()});
+    // Pasos sin parada comercial (1/1) fuera de paradas, subidas, bajadas y destinos; se cuentan aparte.
+    const {calls:com,via}=commercial(calls.map(c=>({c,pickup:c[4],dropoff:c[5]})));
+    if(com.length<2){bad.incomplete.push(days.get(t.service_id));continue;}
+    const cc=com.map(x=>x.c);
+    const dep=cc[0][3]??cc[0][2],arr=cc.at(-1)[2]??cc.at(-1)[3];
+    out.push({src,...opts.describe(r,t,cc),dep,arr,stops:cc.map(c=>c[1]),times:cc.map(c=>c[3]??c[2]),board:com.map(x=>x.board),alight:com.map(x=>x.alight),pasos:via.length,
+      number:opts.number?.(t)||null,trip:src+':'+t.trip_id,days:days.get(t.service_id)||new Set()});
   }
   return {trains:out,bad};
 }
@@ -107,11 +115,12 @@ function build(today){
 
   const bad={};
   const add=(k,res)=>{all.push(...res.trains);bad[k]=res.bad;sources[k]={...SOURCES[k],file:undefined,trains:res.trains.length};};
-  add('renfe',trainsFrom('renfe',G.renfe,{code:id,number:t=>t.trip_short_name,
+  // CHARTER: tren fletado, no es un servicio comercial publicado; el mapa también lo rechaza (preparar_capa_servicios.py).
+  add('renfe',trainsFrom('renfe',G.renfe,{code:id,number:t=>t.trip_short_name,skip:r=>r.route_short_name.trim().toUpperCase()==='CHARTER',
     describe:r=>{const marca=BRAND[r.route_short_name.trim().toUpperCase()]||r.route_short_name.trim();return {operador:'Renfe',marca,familia:FAMILY[marca]||'Regional'};}}));
   add('cercanias',trainsFrom('cercanias',G.cercanias,{code:id,
     skip:r=>r.route_type==='3',   // autobuses de sustitución: no son trenes
-    describe:(r,t)=>{const n=r.route_id.slice(0,2);return {operador:'Renfe',marca:r.route_short_name,familia:'Cercanías',nucleo:nuc[n]||('Núcleo '+n),line:n+'|'+r.route_short_name,long:r.route_long_name.replace(/\s+/g,' ').trim(),color:r.route_color?'#'+r.route_color:null,shape:t.shape_id||null};}}));
+    describe:(r,t)=>{const n=r.route_id.slice(0,2);return {operador:'Renfe',marca:r.route_short_name,familia:TAX.familiaTren(n,r.route_short_name)==='regional'?'Regional':'Cercanías',nucleo:nuc[n]||('Núcleo '+n),line:n+'|'+r.route_short_name,long:r.route_long_name.replace(/\s+/g,' ').trim(),color:r.route_color?'#'+r.route_color:null,shape:t.shape_id||null};}}));
   // OUIGO: su GTFS del NAP es el plan de julio de 2026 (no recoge la suspensión Madrid–Andalucía ni la programación
   // de diciembre). Se usa el PDF oficial «Horarios OUIGO 2026-2027» que ya integra el visor (capas/horarios.json).
   const ou=ouigoFromAtlas();for(const [code,s] of ou.stations)seeStop(code,s,4);
@@ -226,7 +235,7 @@ function stationOffer(all,stIdx,n,W,sources){
         x.horas[Math.floor(tm/60)%24]++;if(i<t.stops.length-1)x.sube=x.sube===null?tf:Math.min(x.sube,tf);x.ultF=x.ultF==null?tf:Math.max(x.ultF,tf);}
       const sv=t.operador==='Renfe'?t.familia:t.operador;x.serv.set(sv,(x.serv.get(sv)||0)+1);
       const ahead=new Set();
-      for(let j=i+1;j<t.stops.length;j++){const d=stIdx.get(t.stops[j]);x.dest.add(d);if(d===k||ahead.has(d))continue;ahead.add(d);x.destN.set(d,(x.destN.get(d)||0)+1);}});
+      for(let j=i+1;j<t.stops.length;j++){if(t.board?.[i]===false||t.alight?.[j]===false)continue;const d=stIdx.get(t.stops[j]);x.dest.add(d);if(d===k||ahead.has(d))continue;ahead.add(d);x.destN.set(d,(x.destN.get(d)||0)+1);}});
   }
   return {
     referencia:{laborable:WD,sabado:SA,domingo:SU},
@@ -253,7 +262,7 @@ function capitalPairs(all,stOut,stIdx,WD){
   for(const t of all){
     if(t.familia==='Cercanías'||!t.days.has(WD))continue;
     for(let i=0;i<t.stops.length;i++){const ci=capOf.get(t.stops[i]),ti=t.times[i];if(!ci||ti===null||ti===undefined)continue;
-      for(let j=i+1;j<t.stops.length;j++){const cj=capOf.get(t.stops[j]),tj=t.times[j];if(!cj||cj===ci||tj===null||tj===undefined)continue;
+      for(let j=i+1;j<t.stops.length;j++){if(t.board?.[i]===false||t.alight?.[j]===false)continue;const cj=capOf.get(t.stops[j]),tj=t.times[j];if(!cj||cj===ci||tj===null||tj===undefined)continue;
         const key=t.stops[i]+'>'+t.stops[j],min=tj-ti;if(min<=0)continue;
         const x=best.get(key);if(!x||min<x[2])best.set(key,[t.stops[i],t.stops[j],min,t.marca,t.operador,t.familia,ci,cj]);}}
   }
@@ -262,7 +271,7 @@ function capitalPairs(all,stOut,stIdx,WD){
 /* OUIGO desde capas/horarios.json (PDF oficial): registros origen-destino [paradas, t0, patrón, calendario]. Cada día se unen
    los que comparten estación y hora de salida o de llegada (componentes conexas, como oferta.js · stationDay); un tren = una
    componente, identificado por su secuencia de paradas y horas para juntar los días en que circula igual. */
-function ouigoFromAtlas(){
+export function ouigoFromAtlas(){
   const S=JSON.parse(fs.readFileSync(path.join(V,'capas','servicios.json'),'utf8')),H=JSON.parse(fs.readFileSync(path.join(V,'capas','horarios.json'),'utf8'));
   const code=sid=>S.stations[sid]?.official_id||sid,start=Date.UTC(+H.meta.start.slice(0,4),+H.meta.start.slice(5,7)-1,+H.meta.start.slice(8,10));
   const bits=H.days.map(b=>Buffer.from(b,'base64')),runs=(cal,k)=>k>=0&&k<bits[cal].length*8&&((bits[cal][k>>3]>>(k&7))&1)===1;

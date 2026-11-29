@@ -1,4 +1,5 @@
 """Reproduce variants, commercial calls and calendars from official Renfe GTFS."""
+from calendario import commercial
 import argparse
 import csv
 import hashlib
@@ -25,8 +26,10 @@ REGIONAL_CATALONIA = {"R11", "R13", "R14", "R15", "R16", "R17"}
 
 
 def peninsula(point):
+    """Ámbito de importación: España completa (islas incluidas) y las estaciones fronterizas o internacionales
+    de las relaciones españolas (Francia hasta Lyon y Marsella, Portugal). Ya no recorta a la península (A11)."""
     lon, lat = point
-    return -9.6 <= lon <= 3.4 and 36 <= lat <= 43.9 and not (lon > 0 and lat < 40.4)
+    return -19.5 <= lon <= 10.5 and 26.5 <= lat <= 49.5
 
 
 def read_rows(archive, name):
@@ -84,8 +87,8 @@ def ingest(path, kind, payload, cutoff=CUTOFF):
             sequence.sort(key=lambda row: int(row["stop_sequence"]))
             trip = trips[trip_id]
             route = routes[trip["route_id"]]
-            # A no-boarding/no-alighting entry is a pass-through, never a commercial call.
-            calls = [row for row in sequence if (row.get("pickup_type", "0"), row.get("drop_off_type", "0")) != ("1", "1")]
+            # A no-boarding/no-alighting entry is a pass-through, never a commercial call (calendario.commercial).
+            calls, via = commercial(sequence)
             if len(calls) < 2:
                 continue
             coordinates = [[float(stops[row["stop_id"]]["stop_lon"]), float(stops[row["stop_id"]]["stop_lat"])] for row in calls]
@@ -116,12 +119,13 @@ def ingest(path, kind, payload, cutoff=CUTOFF):
                     "operator": "Renfe Viajeros", "tags": tags, "network": route["route_id"][:2] if kind == "renfe-commuter" else None,
                     "line": brand_raw if kind == "renfe-commuter" else None,
                     "origin": stops[calls[0]["stop_id"]]["stop_name"], "destination": stops[calls[-1]["stop_id"]]["stop_name"],
-                    "calls": call_data, "geometry": geom_id, "trips": [], "source": kind,
+                    "calls": call_data, "via": [kind + ":" + row["stop_id"] for row in via], "geometry": geom_id, "trips": [], "source": kind,
                     "verification": "published-schedule",
                 }
             patterns[identifier]["trips"].append({
                 "id": kind + ":" + trip_id, "service": kind + ":" + trip["service_id"],
-                "number": trip.get("trip_short_name") or trip_id,
+                # Número comercial solo si el GTFS lo publica; el trip_id es otra cosa y va aparte (A17).
+                "number": (trip.get("trip_short_name") or "").strip() or None, "trip_id": kind + ":" + trip_id,
                 "departure": calls[0]["departure_time"], "arrival": calls[-1]["arrival_time"],
             })
         payload["routes"].extend(patterns.values())

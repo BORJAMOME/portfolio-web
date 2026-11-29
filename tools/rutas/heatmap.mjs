@@ -12,6 +12,8 @@ export function routeActivity(trains, stationIndex, week) {
     }
     const mask = days.reduce((value, day) => value | (1 << day), 0);
     for (let i = 0; i < stops.length; i++) for (let j = i + 1; j < stops.length; j++) {
+      // Conexión directa solo si se puede subir en el origen y bajar en el destino.
+      if (train.board?.[i] === false || train.alight?.[j] === false) continue;
       const a = stops[i], b = stops[j];
       if (!Number.isInteger(a) || !Number.isInteger(b) || a === b) continue;
       const key = a + ':' + b;

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {inflateRawSync} from 'node:zlib';
 
 export function unzip(file){
-  const b=readFileSync(file),out=new Map();
+  const b=Buffer.isBuffer(file)?file:readFileSync(file),out=new Map();
   let e=b.length-22;while(e>=0&&b.readUInt32LE(e)!==0x06054b50)e--;
   if(e<0)throw new Error('ZIP sin directorio central: '+file);
   const n=b.readUInt16LE(e+10);let p=b.readUInt32LE(e+16);
@@ -21,20 +21,20 @@ export function unzip(file){
 
 /* CSV (RFC 4180) recorrido fila a fila, sin construir el texto completo de filas que no se usan.
    Quita BOM y espacios de las cabeceras y los valores (algunos GTFS de Renfe los traen). */
-function eachRow(buf,fn){
+function eachRow(buf,fn,delimiter=','){
   const s=buf.toString('utf8').replace(/^﻿/,'');let row=[],f='',q=false,head=null;
   const end=()=>{row.push(f);f='';if(row.length>1||row[0]!==''){if(head)fn(row,head);else head=row.map(h=>h.trim());}row=[];};
   for(let i=0;i<s.length;i++){const c=s[i];
     if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;continue;}
-    if(c==='"')q=true;else if(c===','){row.push(f);f='';}
+    if(c==='"')q=true;else if(c===delimiter){row.push(f);f='';}
     else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;end();}
     else f+=c;}
   if(f!==''||row.length)end();
   return head;
 }
 // Tabla pequeña → array de objetos.
-export function csv(buf){
-  const out=[];eachRow(buf,(r,h)=>out.push(Object.fromEntries(h.map((k,i)=>[k,(r[i]??'').trim()]))));return out;
+export function csv(buf,delimiter=','){
+  const out=[];eachRow(buf,(r,h)=>out.push(Object.fromEntries(h.map((k,i)=>[k,(r[i]??'').trim()]))),delimiter);return out;
 }
 // Tabla grande → solo las columnas pedidas, como arrays paralelos (stop_times de Cercanías: millones de filas).
 export function columns(buf,cols){
@@ -48,12 +48,25 @@ export function readGtfs(file){
   const z=unzip(file),g={};
   for(const t of SMALL){const f=z.get(t+'.txt');g[t]=f?csv(f()):[];}
   const st=z.get('stop_times.txt');
-  g.stop_times=st?columns(st(),['trip_id','arrival_time','departure_time','stop_id','stop_sequence']):null;
+  // pickup_type y drop_off_type se conservan: un 1/1 es un paso sin parada comercial (especificación v3, A16).
+  g.stop_times=st?columns(st(),['trip_id','arrival_time','departure_time','stop_id','stop_sequence','pickup_type','drop_off_type']):null;
   return g;
 }
 
 // «HH:MM:SS» (puede pasar de 24 h) → minutos desde medianoche del día de servicio.
-export const minutes=t=>{if(!t)return null;const [h,m]=t.split(':').map(Number);return h*60+m;};
+// Admite horas posteriores a 24 (25:10 = 1.510 min desde el inicio del día de servicio).
+export const minutes=t=>{if(!t)return null;const [h,m]=t.trim().split(':').map(Number);return Number.isFinite(h)&&Number.isFinite(m)?h*60+m:null;};
+/* Paradas comerciales de una secuencia ordenada [{stop,pickup,dropoff,…}]: 1/1 es un paso (no suma paradas ni destinos);
+   1/0 solo bajada; 0/1 solo subida. Mismo criterio que tools/visor/servicios/calendario.py. */
+export function commercial(seq){
+  const out=[],via=[];
+  for(const c of seq){const pu=String(c.pickup??'0').trim()||'0',dr=String(c.dropoff??'0').trim()||'0';
+    if(pu==='1'&&dr==='1'){via.push(c);continue;}
+    out.push({...c,board:pu!=='1',alight:dr!=='1'});}
+  return {calls:out,via};
+}
+// Conectividad directa: el origen permite subir y el destino permite bajar, en este orden.
+export const direct=(calls,i,j)=>i<j&&calls[i].board&&calls[j].alight;
 const ymd=s=>Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8));
 const iso=d=>new Date(d).toISOString().slice(0,10);
 
