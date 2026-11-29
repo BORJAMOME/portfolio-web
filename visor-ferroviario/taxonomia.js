@@ -148,7 +148,7 @@
     {origen: 'Llerena', destino: 'Mérida', regimen: 'osp-ccaa', titular: 'Extremadura', fuente: 'juntaex'},
     {origen: 'Plasencia', destino: 'Cáceres', regimen: 'osp-ccaa', titular: 'Extremadura', fuente: 'juntaex'},
     {origen: 'Zafra', destino: 'Mérida', regimen: 'osp-ccaa', titular: 'Extremadura', fuente: 'juntaex'},
-    {origen: 'Caspe', destino: 'Fayón', regimen: 'osp-ccaa', titular: 'Aragón', fuente: 'aragon'}
+    {origen: 'Caspe', destino: 'Fayón', alias: ['Faió'], regimen: 'osp-ccaa', titular: 'Aragón', fuente: 'aragon'}   // Renfe: «Faió-La Pobla de Massaluca»
   ];
 
   // Traducción de las clasificaciones antiguas (se retiran en la fase 6).
