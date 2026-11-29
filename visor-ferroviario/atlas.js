@@ -117,7 +117,7 @@ try {
     container:"map", bounds, fitBoundsOptions:{padding:padding()},
     maxBounds:CFG.maxBounds, minZoom:3, maxZoom:17, attributionControl:false,
     style:{version:8,glyphs:"fonts/{fontstack}/{range}.pbf",sources:{},
-      layers:[{id:"background",type:"background",paint:{"background-color":"#cad9ea"}}]}
+      layers:[{id:"background",type:"background",paint:{"background-color":"#FBFBFB"}}]}
   });
 } catch(error) {
   loading.textContent = "El navegador no ha podido iniciar WebGL. Abre este atlas en Chrome, Edge o Firefox con aceleración gráfica.";
@@ -626,7 +626,7 @@ if(map)map.on("load",async()=>{
     // Portugal y Francia quedan como contexto en el color del mar, con menor protagonismo.
     const rings=dataset.boundary.type==="Polygon"?[dataset.boundary.coordinates]:dataset.boundary.coordinates;
     map.addSource("outside",{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]],...rings.map(poly=>poly[0])]}}});
-    map.addLayer({id:"outside",type:"fill",source:"outside",paint:{"fill-color":"#cad9ea"}});
+    map.addLayer({id:"outside",type:"fill",source:"outside",paint:{"fill-color":"#FBFBFB"}});
     map.addSource("regions",{type:"geojson",data:dataset.regions,attribution:'Límites © EuroGeographics · Eurostat/GISCO 2021'});
     map.addLayer({id:"region-lines",type:"line",source:"regions",paint:{"line-color":"#b9c5d6","line-width":.7,"line-dasharray":[3,3]}});
     if(!window.IGN_TERRAIN_MANIFEST?.tiles?.length){

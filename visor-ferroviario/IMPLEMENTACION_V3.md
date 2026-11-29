@@ -71,3 +71,10 @@ Actualización 29-11-2026 (pendientes cerrados):
 - **Tranvía de Jaén:** sin servicio comercial acreditado (pruebas en blanco desde el 30-11-2026, apertura anunciada sin fecha oficial). La vía (28 tramos) queda identificada como Junta de Andalucía, sin estado «en servicio».
 - **Anexo A:** 35035 y 35083 estaban en el GTFS del 16-11-2026 y en el del 28-11-2026 son el 13035 y el 13083 (mismo horario y paradas). Pasan a Corregido con esa evidencia: 480 verificados, 2 corregidos y 0 pendientes.
 - **Inventario:** 20 de 22 integradas, 1 parcial (Sóller) y Jaén pendiente de servicio.
+
+Integración con main (29-11-2026): main tenía los PR #185–#194 (diccionario único, fases 2b a 6; ejes, Cercanías de todos los núcleos, horarios, cortes y temas «Servicios» e «Infraestructura»), escritos sobre la misma base (fase 2, d993acf). Decisiones:
+- La interfaz es la de la v3: Tren y Vías sobre el estado canónico. Los temas «Servicios» e «Infraestructura» de main no se conservan; sus enlaces se traducen (`estado.migrate`: marcas y núcleos → Tren; infraestructura → Vías, con aviso). Se pierden los filtros de régimen, eje de lectura y línea de Adif de esos temas.
+- De main se conservan los datos y las reglas: el bloque `tx` (`anotar-taxonomia.mjs`, que ahora también actualiza la huella del manifiesto), `cortes.json`, `ejes.json`, `horarios.json`, `cercanias.json`, «Redes urbanas» sin Renfe y la prohibición de listas propias (comprobación 7). `capas.js` y Cabina leen las marcas del diccionario.
+- La tarea semanal sigue el orden de main (servicios y horarios antes de rutas), con las fuentes de la v3 (SNCF Réseau, OSM, iryo y patrones de OUIGO).
+- Cabina fallaba también en main (leía `CFG.services`, ya borrada); corregido.
+Comprobado: T01–T16 16/16, L/G 26/26, `test-ruta`/fuentes/horarios 36/36, `check-taxonomia --strict` (1–8 correctas; la 9 es un aviso que ya salía en main), anotación, Cercanías, ejes, Cabina, tráfico, mapa, `build-en`, enlaces y versiones.

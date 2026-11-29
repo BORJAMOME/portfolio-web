@@ -7,7 +7,9 @@
    físicos se cuentan sobre la unión de tramos, no por ruta. */
 (function(root){
   'use strict';
-  const CFG=root.AtlasConfig,E=root.AtlasEstado;
+  const CFG=root.AtlasConfig,E=root.AtlasEstado,TX=root.AtlasTaxonomia;
+  // Marcas de Alta velocidad que el Tren separa (D09: AVE Euromed va dentro de AVE): diccionario único (taxonomia.js).
+  const HIJOS_ALTA=['ave','avlo','iryo','ouigo'],BRANDS=()=>HIJOS_ALTA.map(id=>TX.get('marca',id)).filter(Boolean);
   const number=new Intl.NumberFormat('es-ES');
   const $=s=>document.querySelector(s);
   let map,dataset,showInfo,onChange,legacy;
@@ -65,13 +67,12 @@
 
   /* ── rutas canónicas de Tren ───────────────────────────── */
   function familyOfVariant(v){
-    const c=v.categories||[];
-    if(c.includes('highspeed'))return {familia:'alta',hijo:v.brand||'unknown'};
-    if(c.includes('euromed'))return {familia:'alta',hijo:'ave'};               // D09: AVE Euromed dentro de AVE
-    if(c.includes('avant'))return {familia:'avant'};
-    if(c.includes('md-conventional'))return {familia:'regional'};
-    if(c.includes('alvia')||c.includes('day'))return {familia:'intercity'};
-    if(c.includes('commuter-metric'))return {familia:'cercanias',hijo:v.network?'renfe-'+v.network:'unknown'};
+    // Marca del diccionario único (bloque tx que escribe tools/visor/anotar-taxonomia.mjs).
+    const m=v.tx?.marca;
+    if(m==='ave-euromed')return {familia:'alta',hijo:'ave'};               // D09: AVE Euromed dentro de AVE
+    if(HIJOS_ALTA.includes(m))return {familia:'alta',hijo:m};
+    if(m==='avant'||m==='intercity'||m==='regional')return {familia:m};
+    if(m==='cercanias')return {familia:'cercanias',hijo:v.network?'renfe-'+v.network:'unknown'};
     return {familia:'unknown'};
   }
   const transitLines=()=>data.transit?.lines||[];
@@ -157,11 +158,11 @@
   // Clave de color de una ruta de Tren: marca en Alta velocidad, familia en el resto, tipo en turísticos.
   function trenKey(r){return r.familia==='alta'?r.hijo:r.familia==='turistico'?'tur-'+r.hijo:r.familia;}
   function trenStyle(key){
-    const brand=CFG.brands.find(b=>b.id===key);if(brand)return {color:brand.color,width:3,name:brand.name};
+    const brand=BRANDS().find(b=>b.id===key);if(brand)return {color:brand.color,width:3,name:brand.name};
     const t=CFG.trenStyles[key];if(t)return t;
     return {color:'#536071',width:2.4,name:key};
   }
-  const keyOrder=()=>[...CFG.brands.map(b=>b.id),...Object.keys(CFG.trenStyles)];
+  const keyOrder=()=>[...HIJOS_ALTA,...Object.keys(CFG.trenStyles)];
   function buildTren(){
     const features=[],stops=new Map();
     const result=selectTren();
@@ -309,7 +310,7 @@
     const km={hs:0,conv:0,unknown:0,ext:0};for(const fid of v.edges){const p=rail(fid)?.properties;if(p)km[p.f_p in km?p.f_p:'unknown']+=p.length_m;}
     for(const x of v.legs_ext||[])if(x)km.ext+=x.km*1000;   // etapas fuera del IGN (SNCF Réseau u OpenStreetMap): cuentan en el recorrido
     const siblings=s.variants.filter(x=>x.relation===v.relation&&variantStatus(x)==='current');
-    const fam=familyOfVariant(v),brand=CFG.brands.find(b=>b.id===(fam.familia==='alta'?fam.hijo:null));
+    const fam=familyOfVariant(v),brand=BRANDS().find(b=>b.id===(fam.familia==='alta'?fam.hijo:null));
     const val=v.validity;
     const fields={
       'Producto':(v.published_brand||'')+(brand?' · marca '+brand.name+' de '+brand.operator:'')+' · familia '+(E.TREN.familias.find(f=>f.id===fam.familia)?.name||'sin clasificar'),

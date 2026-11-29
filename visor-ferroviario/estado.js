@@ -293,6 +293,23 @@
     } else if (t === 'transit') {
       s.tren.on = true; s.tren.groups.familia = sel(['cercanias', 'urbano']);
       notes.push('La antigua vista «Cercanías y redes urbanas» se abre en Tren con las dos familias.');
+    } else if (t === 'servicios') {
+      // Tema «Servicios» de las fases 5 y 6 (f = «marca:ave.avlo|nuc:10|…»): las marcas pasan a familias de Tren.
+      s.tren.on = true;
+      const f = Object.fromEntries(String(raw.f || '').split('|').filter(Boolean).map(x => x.split(':')).filter(x => x.length === 2).map(([d, v]) => [d, v.split('.').filter(Boolean)]));
+      const ALTA = {ave: 'ave', 'ave-euromed': 'ave', avlo: 'avlo', iryo: 'iryo', ouigo: 'ouigo'};
+      const FAM = {avant: 'avant', intercity: 'intercity', regional: 'regional', cercanias: 'cercanias', lujo: 'turistico', tematico: 'turistico'};
+      if (f.marca?.length) {
+        const fam = new Set(f.marca.map(m => ALTA[m] ? 'alta' : FAM[m]).filter(Boolean));
+        if (fam.size) s.tren.groups.familia = sel([...fam]);
+        const altas = [...new Set(f.marca.map(m => ALTA[m]).filter(Boolean))];
+        if (altas.length) s.tren.groups.marca = sel(altas);
+      }
+      if (f.nuc?.length) s.tren.groups.nucleo = sel(f.nuc.map(n => 'renfe-' + n));
+      if (Object.keys(f).some(d => !['marca', 'nuc'].includes(d))) notes.push('Los filtros de operador, familia, régimen y eje del antiguo tema «Servicios» no tienen equivalente en Tren: se abre con las marcas elegidas.');
+    } else if (t === 'infra') {
+      s.vias.on = true;
+      notes.push('El antiguo tema «Infraestructura» se abre en «Vías»; los filtros por eje y línea de Adif no se conservan.');
     } else if (t === 'tent') {
       notes.push('La vista TEN-T ya no es un control independiente: se abre «Vías» sin filtros.');
     }

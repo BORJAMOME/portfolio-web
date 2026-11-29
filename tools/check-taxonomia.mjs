@@ -1,6 +1,6 @@
 // Comprueba los datos del atlas ferroviario contra el diccionario único (visor-ferroviario/taxonomia.js).
-// Fase 1 del plan de filtros (FILTROS_ARQUITECTURA.md, sección 6, comprobaciones 1 a 4), en modo informe:
-// enseña lo que no cuadra y termina bien. Con --strict termina con error si falla alguna de las comprobaciones 1 a 4.
+// Plan de filtros (FILTROS_ARQUITECTURA.md, sección 6): comprobaciones 1 a 5 y 9, en modo informe:
+// enseña lo que no cuadra y termina bien. Con --strict termina con error si falla una obligatoria (las marcadas como aviso no bloquean).
 //   node tools/check-taxonomia.mjs [--strict] [--json]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -132,6 +132,49 @@ const rels = [...relaciones.values()];
     info: [`Semana ${w0}…${w1}. Relaciones del mapa ${mapRel.size}, filas comparables de la tabla ${tabRel.size}.`, ...Object.entries(causes).map(([c, n]) => `Explicado (${n}): ${c}`)]});
 }
 
+/* ── 6 y 8. ejes de los tramos (capas/ejes.json, fase 3) ── */
+{
+  const ejes = fs.existsSync(path.join(V, 'capas/ejes.json')) ? read('capas/ejes.json') : null;
+  if (!ejes) results.push({n: 6, title: 'Tramos de alta velocidad con eje', ok: false, problems: ['Falta capas/ejes.json: node tools/visor/build-ejes.mjs'], info: []});
+  else {
+    const rail = read('datos.json').rail.features;
+    const sinEje = rail.map((x, i) => [x, i]).filter(([x, i]) => x.properties.perf === 'hs' && ['adif', 'adifav'].includes(x.properties.net) && !ejes.lectura[i]);
+    const km = Math.round(sinEje.reduce((s, [x]) => s + (x.properties.length_m || 0), 0) / 1000);
+    results.push({n: 6, title: 'Ningún tramo de alta velocidad de Adif queda sin eje', ok: !sinEje.length,
+      problems: sinEje.length ? [`${sinEje.length} tramos (${km} km) sin eje; p. ej. ${sinEje.slice(0, 5).map(([x]) => x.properties.id).join(', ')}`] : [],
+      info: [`Cobertura: ${ejes.meta.cobertura.adif} tramos con línea de Adif y ${ejes.meta.cobertura.propagado} con la línea deducida por la red.`]});
+    const mal = ejes.linea.map((l, i) => [l, i]).filter(([l, i]) => l && ejes.rfig[i] !== l.slice(0, 2));
+    results.push({n: 8, title: 'El eje RFIG de cada tramo son las dos primeras cifras de su línea', ok: !mal.length,
+      problems: mal.slice(0, 5).map(([l, i]) => `tramo ${i}: línea ${l}, eje ${ejes.rfig[i]}`), info: []});
+    const vals = new Set(ejes.lectura.filter(Boolean));
+    const bad = [...vals].filter(x => !T.has('ejeLectura', x));
+    if (bad.length) results.find(r => r.n === 8).problems.push(`ejes de lectura desconocidos: ${bad.join(', ')}`), results.find(r => r.n === 8).ok = false;
+  }
+}
+
+/* ── 9. toda relación de osp_relaciones existe en los datos ── */
+{
+  const empieza = (st, c) => {const a = T.normalize(st), b = T.normalize(c); return a === b || a.startsWith(b + '-') || a.startsWith(b + ' ');};
+  const pares = [...servicios.variants.map(v => [v.origin, v.destination]),
+    ...rutas.rutas.map(x => [rutas.estaciones[x.o]?.n, rutas.estaciones[x.d]?.n])].filter(([o, d]) => o && d);
+  const falta = T.ospRelaciones.filter(r => !pares.some(([o, d]) => (empieza(o, r.origen) && empieza(d, r.destino)) || (empieza(o, r.destino) && empieza(d, r.origen))))
+    .map(r => `${r.origen}–${r.destino} (${r.regimen}) no aparece: puede haber cambiado la oferta`);
+  results.push({n: 9, title: 'Las relaciones de osp_relaciones existen en los datos', ok: !falta.length, problems: falta, info: [], advisory: true});
+}
+
+/* ── 7. ningún nombre de categoría escrito a mano fuera de taxonomia.js (grep sobre los JS del visor) ── */
+{
+  const VD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'visor-ferroviario');
+  // Listas y campos antiguos que la fase 6 sustituyó por el diccionario: no deben volver.
+  const prohibido = [/CFG\.brands\b/, /CFG\.services\b/, /AtlasConfig\.(brands|services)\b/, /\bv\.categories\b/, /\bv\.brand\b/,
+    /['"](Alvia · ahora Intercity|Euromed · ahora AVE Euromed|Media Distancia · ahora Regional)['"]/];
+  const p = [];
+  for (const f of fs.readdirSync(VD).filter(f => f.endsWith('.js') && f !== 'taxonomia.js')) {
+    fs.readFileSync(path.join(VD, f), 'utf8').split('\n').forEach((line, i) => {for (const re of prohibido) if (re.test(line)) p.push(`${f}:${i + 1} ${line.trim().slice(0, 90)}`);});
+  }
+  check(7, 'Ningún nombre de categoría escrito a mano fuera de taxonomia.js', p);
+}
+
 /* ── salida ── */
 const failed = results.filter(r => !r.ok && !r.advisory);
 if (asJson) console.log(JSON.stringify(results, null, 1));
@@ -142,6 +185,6 @@ else {
     for (const x of r.problems) console.log(`    ✗ ${x}`);
     for (const x of r.info) console.log(`    ${x}`);
   }
-  console.log(failed.length ? `\n${failed.length} comprobación(es) con problemas${strict ? '' : ' (modo informe: no bloquea)'}.` : '\nComprobaciones 1 a 5 correctas.');
+  console.log(failed.length ? `\n${failed.length} comprobación(es) con problemas${strict ? '' : ' (modo informe: no bloquea)'}.` : '\nComprobaciones obligatorias correctas.');
 }
 process.exit(strict && failed.length ? 1 : 0);

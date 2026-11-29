@@ -13,7 +13,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
 import {loadRed} from './rutas/red.mjs';
+const TX = createRequire(import.meta.url)('../visor-ferroviario/taxonomia.js');   // diccionario único (fase 6)
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const V = path.join(ROOT, 'visor-ferroviario');
@@ -147,15 +149,13 @@ const urbano = {
 
 /* ── Catálogo de servicios (rutas = variantes con paradas distintas) ── */
 const sv = read('capas/servicios.json');
-const svcOf = v => {
-  if (v.brand === 'ouigo' || v.operator === 'OUIGO España') return 'highspeed';
-  return CFG.services.find(s => v.categories.includes(s.id))?.id || v.categories[0];
-};
+// Marca de cada recorrido: bloque tx de servicios.json (tools/visor/anotar-taxonomia.mjs), con el orden del diccionario.
+const svcOf = v => v.tx?.marca || 'sin-marca';
 const servicios = {
   fecha: sv.meta.cutoff,
   variantes: sv.variants.length,
   estaciones: Object.values(sv.stations).filter(s => s.spain !== false).length,
-  por_servicio: CFG.services.map(s => ({id: s.id, nombre: s.name, rutas: sv.variants.filter(v => svcOf(v) === s.id).length})).filter(x => x.rutas),
+  por_servicio: TX.marca.map(m => ({id: m.id, nombre: m.name, rutas: sv.variants.filter(v => svcOf(v) === m.id).length})).filter(x => x.rutas),
   por_marca: [...tally(sv.variants, v => v.published_brand || v.operator)].sort((a, b) => b[1] - a[1]).map(([marca, rutas]) => ({marca, rutas}))
 };
 

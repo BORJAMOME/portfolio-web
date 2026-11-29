@@ -26,6 +26,9 @@
   const visorHash=location.hash&&location.hash.length>1?location.hash:'';
   for(const a of [$('#back'),$('#back-foot')])a.href='index.html'+visorHash;
   const visor=state=>'index.html#'+encodeURIComponent(JSON.stringify(state));
+  // Marca del diccionario → capa Tren del visor (estado v2): AVE Euromed va dentro de AVE (D09).
+  const trenLink=m=>{const alta={ave:'ave','ave-euromed':'ave',avlo:'avlo',iryo:'iryo',ouigo:'ouigo'}[m];
+    return {v:2,tr:{on:1,g:alta?{familia:['alta'],marca:[alta]}:{familia:[{cercanias:'cercanias',avant:'avant',intercity:'intercity',regional:'regional',lujo:'turistico',tematico:'turistico'}[m]||m]}}};};
   const cam=(c,zoom=12)=>({c:[+c[0].toFixed(5),+c[1].toFixed(5),zoom,0,0],l:{rail:true,stations:true}});
   function link(href,text){const a=el('a','cb-link');a.href=href;a.append(text);
     a.insertAdjacentHTML('beforeend','<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9M8 4l4 4-4 4"/></svg>');return a;}
@@ -650,7 +653,7 @@
     b.append(hbars(U.por_red.map(r=>({label:(modo[r.modo]||r.modo)+' · '+r.nombre,values:[r.lineas]}))),link(visor({t:'transit'}),'Ver las redes en el mapa'));
     const E=J.estaciones;b=body('a-catalogo');
     b.append(el('p','cb-sub2','Estaciones del catálogo de Renfe por provincia ('+fmt(E.total)+')'),shortTable([{label:'Provincia',key:'provincia'},{label:'Estaciones',key:'estaciones',n:1}],E.provincias,{bar:'estaciones'}),
-      el('p','cb-sub2','Recorridos del catálogo de servicios del visor ('+fmt(S.variantes)+')'),hbars([...S.por_servicio].sort((a,b)=>b.rutas-a.rutas).map(s=>({label:s.nombre,values:[s.rutas],href:visor({t:'services',k:s.id})}))),
+      el('p','cb-sub2','Recorridos del catálogo de servicios del visor ('+fmt(S.variantes)+')'),hbars([...S.por_servicio].sort((a,b)=>b.rutas-a.rutas).map(s=>({label:s.nombre,values:[s.rutas],href:visor(trenLink(s.id))}))),
       note('Un recorrido es cada combinación distinta de paradas; las rutas comerciales (origen → destino por marca) están en la tabla de rutas.'),link('cabina-rutas.html','Abrir la tabla de rutas'));
   }
   const list15=list=>fmt(list.filter(x=>x.cerca).length)+' de '+fmt(list.length)+' con estación con tren a ≤ 15 km';

@@ -2,7 +2,9 @@
 # Los GTFS de Renfe se publican con vigencias cortas (Cercanías, unos 30 días): sin esta tarea, la tabla y Cabina
 # se quedarían sin trenes al caducar.
 #
-# Pasos: descarga (Renfe AV/LD/MD y Cercanías, iryo, estaciones de Renfe y CNMC) → tools/build-rutas.mjs →
+# Pasos: servicios.json y horarios.json (tools/visor/servicios/, Python) → descarga (Renfe AV/LD/MD y Cercanías, iryo,
+# estaciones de Renfe y CNMC) → tools/build-rutas.mjs →
+# tools/visor/anotar-taxonomia.mjs (bloque tx con el diccionario único) → tools/visor/build-cercanias.mjs →
 # tools/build-cnmc.mjs → tools/build-cabina-mercado.mjs (INE, Eurostat y mercancías; si falla, se conserva el
 # mercado.json anterior y sigue) → tools/build-cabina.mjs → control de cordura (tools/rutas/sanity.mjs: no publica si una
 # fuente se hunde de golpe) → comprobaciones → commit en main solo si los datos han cambiado.
@@ -36,6 +38,10 @@ jobs:
         with:
           node-version: 22
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
       - name: Conservar GTFS validados, ETag y datos procesados entre ejecuciones
         uses: actions/cache@v4
         with:
@@ -43,20 +49,34 @@ jobs:
           key: rutas-gtfs-v1-${{ runner.os }}-${{ github.run_id }}
           restore-keys: rutas-gtfs-v1-${{ runner.os }}-
 
-      - name: Rutas y buscador (GTFS, horarios, conexiones y oferta)
+      # Servicios y horarios del visor con el mismo corte que la tabla de rutas (tools/visor/servicios/README.md).
+      # Van antes de build-rutas, que lee las variantes de servicios.json. El generador valida en una salida temporal
+      # (especificación v3, G08) y solo entonces sustituye servicios.json; si falla, queda el de la semana anterior.
+      - name: Servicios y horarios del visor (servicios.json con calendarios, permisos, OUIGO, iryo, Francia y Portugal; horarios.json)
+        run: |
+          set -euo pipefail
+          d=.cache/servicios; mkdir -p "$d"; corte=$(date -u +%F)
+          curl -fsSL --retry 3 -o "$d/avld.zip" https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip
+          curl -fsSL --retry 3 -o "$d/cercanias.zip" https://opendata.euskadi.eus/transport/moveuskadi/renfe_cercanias/gtfs_renfe_cercanias.zip
+          cp visor-ferroviario/capas/servicios.json "$d/servicios-anterior.json"
+          cd tools/visor/servicios
+          node ouigo-patrones.mjs
+          iryo=(); [ -f ../../../.cache/rutas/iryo.zip ] && iryo=(--iryo ../../../.cache/rutas/iryo.zip)
+          python -X utf8 preparar_servicios.py --national "../../../$d/avld.zip" --commuter "../../../$d/cercanias.zip" --out "../../../$d/services-catalog.json" --cutoff "$corte"
+          python -X utf8 preparar_capa_servicios.py --catalog "../../../$d/services-catalog.json" --cutoff "$corte" "${iryo[@]}"             --rfn fuentes/sncf-rfn-lineas.geojson --osm fuentes/osm-lfp.json fuentes/osm-minho.json fuentes/osm-espana-huecos.json
+          python -X utf8 preparar_horarios.py --national "../../../$d/avld.zip" --commuter "../../../$d/cercanias.zip" --catalog "../../../$d/services-catalog.json"
+          cd ../../..
+          # Cordura: no se publica si las variantes caen más de un 20 % frente a la semana anterior.
+          node -e "const r=f=>JSON.parse(require('fs').readFileSync(f)).variants.length,a=r('$d/servicios-anterior.json'),b=r('visor-ferroviario/capas/servicios.json');console.log('Variantes:',a,'→',b);if(b<a*0.8){console.error('::error::servicios.json pierde más de un 20 % de variantes');process.exit(1)}"
+
+      - name: Rutas (descarga los GTFS y genera rutas.json y oferta.json)
         run: node --max-old-space-size=6144 tools/build-rutas.mjs --download
 
-      # Mapa y tabla salen de la misma cadena (especificación v3, A18 y A20): servicios.json se regenera aquí con los
-      # mismos GTFS que la tabla. Se valida en una salida temporal; si falla, se conserva el servicios.json anterior.
-      - name: Servicios del mapa (servicios.json con calendarios, permisos, OUIGO, iryo, Francia y Portugal)
-        working-directory: tools/visor/servicios
-        run: |
-          node ouigo-patrones.mjs
-          python3 -X utf8 preparar_servicios.py --national ../../../.cache/rutas/renfe.zip --commuter ../../../.cache/rutas/cercanias.zip \
-            --out "$RUNNER_TEMP/services-catalog.json" --cutoff "$(date -u +%F)"
-          python3 -X utf8 preparar_capa_servicios.py --catalog "$RUNNER_TEMP/services-catalog.json" --out "$RUNNER_TEMP/servicios.json" \
-            --rfn fuentes/sncf-rfn-lineas.geojson --iryo ../../../.cache/rutas/iryo.zip --osm fuentes/osm-lfp.json fuentes/osm-minho.json fuentes/osm-espana-huecos.json
-          cp "$RUNNER_TEMP/servicios.json" "$RUNNER_TEMP/servicios.manifest.json" ../../../visor-ferroviario/capas/
+      - name: Clasificación con el diccionario único (bloque tx de servicios.json y rutas.json)
+        run: node tools/visor/anotar-taxonomia.mjs
+
+      - name: Cercanías de todos los núcleos para el visor (cercanias.json, carga bajo demanda)
+        run: node tools/visor/build-cercanias.mjs
 
       - name: Trenes por tramo (grosor «por trenes al día» del visor; genera trafico-tramos.json)
         run: node tools/visor/trafico-tramos.mjs
@@ -84,6 +104,8 @@ jobs:
           node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs
           node tools/version-assets.mjs --check
           node tools/visor/trafico-tramos.mjs --check
+          node tools/visor/anotar-taxonomia.mjs --check
+          node tools/visor/build-cercanias.mjs --check
           node tools/check-taxonomia.mjs --strict
           node --test tools/visor/test-gtfs-reglas.mjs tools/visor/test-estado.mjs
           node tools/visor/versionar.mjs --check
@@ -92,9 +114,7 @@ jobs:
         run: |
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json \
-                  visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html \
-                  visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json \
-                  visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json
+                  visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html visor-ferroviario/capas/cercanias.json                   visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json                   visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos: no se confirma nada." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
