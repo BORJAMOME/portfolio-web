@@ -29,16 +29,17 @@
    return C.samples.map(v=>({value:v,label:sampleLabel(v),r:root.AtlasConfig.radius(v,map.getZoom())*pixelRatio/scale}));
  }
  function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
- async function run({map,dataset,filters,filtered,label,terrainEnabled,legendItems,themeName}){
+ async function run({map,dataset,filtered,terrainEnabled,legendItems,themeName,result}){
    const button=$('export-map'),message=$('action-message');button.disabled=true;message.textContent='Preparando cartografía y etiquetas…';
    let clone,host;
    try{
      if(!map?.isStyleLoaded())throw new Error('Espera a que termine de cargar el mapa.');
-     if($('export-legend').checked&&legendItems&&legendItems.length>12)throw new Error('Selecciona hasta 12 líneas para obtener una leyenda completa y legible.');
      // Snapshot the camera: navigation while external resources load must not alter the output.
      const camera={center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()};
      const scaleIsUniform=uniformScale(terrainEnabled,camera.pitch);
-     const selectedRail=filtered.filter(f=>map.getFeatureState({source:'rail',id:f.id}).selected).map(f=>f.id);
+     // Estado visual que no viaja con el estilo: selección y trenes por tramo (grosor por tráfico), para todos los tramos.
+     const railState=[];
+     for(const f of dataset.rail.features){const st=map.getFeatureState({source:'rail',id:f.id});if(st&&(st.selected||st.trains!==undefined))railState.push([f.id,{...(st.selected&&{selected:true}),...(st.trains!==undefined&&{trains:st.trains})}]);}
      const format=$('export-format').value, paper=$('export-paper').value,orientation=$('export-orientation').value;
      const dpi=Number($('export-quality').value),long=paper==='A3'?420:297,short=paper==='A3'?297:210;
      const mmW=orientation==='landscape'?long:short,mmH=orientation==='landscape'?short:long;
@@ -56,8 +57,11 @@
      clone=new maplibregl.Map({container:host,style:map.getStyle(),...camera,padding:map.getPadding?.(),interactive:false,attributionControl:false,pixelRatio,canvasContextAttributes:{preserveDrawingBuffer:true}});
      clone.on('styleimagemissing',event=>{const original=map.getImage(event.id);if(original&&!clone.hasImage(event.id))clone.addImage(event.id,original.data,{pixelRatio:original.pixelRatio,stretchX:original.stretchX,stretchY:original.stretchY,content:original.content});});
      await waitMap(clone);
-     // Feature state is not serialized with the style.
-     for(const id of selectedRail)clone.setFeatureState({source:'rail',id},{selected:true});
+     // Feature state is not serialized with the style: se copia y se comprueba la igualdad con el original.
+     for(const [id,st] of railState)clone.setFeatureState({source:'rail',id},st);
+     let mismatches=0;for(const [id,st] of railState){const c=clone.getFeatureState({source:'rail',id});if(c.trains!==st.trains||Boolean(c.selected)!==Boolean(st.selected))mismatches++;}
+     root.AtlasExport.lastCheck={copied:railState.length,mismatches,withTrains:railState.filter(([,st])=>st.trains!==undefined).length};
+     if(mismatches)throw new Error('El mapa de exportación no reproduce el estado del original ('+mismatches+' tramos distintos).');
      await new Promise(resolve=>{clone.once('render',resolve);clone.triggerRepaint();});
      const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');
      const scale=dpi/25.4, mapX=(W-width)/2,mapY=margin+15*scale;
@@ -65,14 +69,15 @@
      const title=$('export-title').value.trim()||'Red ferroviaria de España';ctx.fillText(title,margin,margin+5*scale,W-2*margin);
      ctx.font=`${2.5*scale}px sans-serif`;ctx.fillText(new Date().toLocaleDateString('es-ES')+' · '+(terrainEnabled?'Relieve 3D':'Vista 2D'),margin,margin+10*scale);
      ctx.drawImage(clone.getCanvas(),mapX,mapY,width,height);
-     let y=mapY+height+6*scale;const legend=[];const themeMode=legendItems?'theme':'gauge';
-     if($('export-legend').checked&&themeMode==='gauge'&&document.querySelector('[data-layer="rail"]')?.checked){for(const value of new Set(filtered.map(f=>AtlasFilters.value(f,'gauge')))){const style=AtlasCartography.style(value);legend.push(style);}}
-     if($('export-legend').checked&&themeMode!=='gauge'){for(const item of legendItems){legend.push(item);}}
+     let y=mapY+height+6*scale;const legend=[];
+     if($('export-legend').checked){for(const item of legendItems||[]){legend.push(item);}}
      if($('export-legend').checked)legend.push(...(root.AtlasDemography?.legendItems()||[]).map(i=>({...i,fill:i.fill!==false})),...(root.AtlasInfrastructure?.legendItems()||[]));
      const points=$('export-legend').checked?POINTS.filter(p=>p[3]()):[];
      const sizes=$('export-legend').checked?population(map,pixelRatio,scale):null;
-     let x=margin;ctx.font=`${2.6*scale}px sans-serif`;
-     const place=length=>{if(x+length>W-margin){x=margin;y+=5*scale;}};
+     // Selecciones amplias: se reduce el cuerpo de la leyenda en lugar de ocultar entidades.
+     const fs=legend.length>36?1.8:legend.length>18?2.2:2.6;
+     let x=margin;ctx.font=`${fs*scale}px sans-serif`;
+     const place=length=>{if(x+length>W-margin){x=margin;y+=(fs+2.4)*scale;}};
      for(const item of legend){const length=ctx.measureText(item.name).width+13*scale;place(length);
        ctx.strokeStyle=item.color;ctx.setLineDash((dashOf(item)||[]).map(v=>v*scale));ctx.lineCap=item.pattern==='project'?'round':'butt';
        if(item.fill){ctx.fillStyle=item.color;ctx.fillRect(x,y-1.5*scale,7*scale,3*scale);}
@@ -92,10 +97,13 @@
          ctx.fillStyle='#1D2638';ctx.fillText(s.label,lx+.5*scale,ly);}
        y=Math.max(base,prev)+2*scale;x=margin;
      }
-     const metrics=AtlasCartography.metrics(filtered);y+=7*scale;
-     const query=themeMode!=='gauge'?(themeName||'Tema')+' · '+legendItems.map(i=>i.name).join(', '):Object.entries(filters).filter(([,v])=>v.length).map(([d,v])=>v.map(a=>label(d,a)).join(' / ')).join(' · ')||'Todos los tramos';
+     y+=7*scale;
+     const E=root.AtlasEstado,st=result?E.deserialize(result.state):null;
+     const restr=st?['tren','vias'].filter(l=>st[l].on).flatMap(l=>Object.entries(st[l].groups).filter(([,g])=>g.mode==='sel').map(([k,g])=>(l==='tren'?'Tren':'Vías')+' · '+k+': '+(g.values.join(', ')||'ninguno'))):[];
+     const query=(themeName||'Consulta')+(restr.length?' · '+restr.join(' · '):' · sin filtros');
      function wrap(text,fontSize=2.5){ctx.font=`${fontSize*scale}px sans-serif`;let line='';for(const word of text.split(' ')){if(ctx.measureText(line+' '+word).width>W-2*margin){ctx.fillText(line,margin,y);y+=4*scale;line=word;}else line+=(line?' ':'')+word;}ctx.fillText(line,margin,y);y+=5*scale;}
-     if($('export-metrics').checked){wrap(query);if(themeMode==='gauge')wrap(`${metrics.sections.toLocaleString('es')} tramos en consulta · ${Math.round(metrics.km).toLocaleString('es')} km de ejes IGN con atributos (no es la longitud oficial)`);}
+     const metricLine=result?[result.vias.on&&`Vías: ${result.vias.tramos.toLocaleString('es')} tramos · ${Math.round(result.vias.metros/1000).toLocaleString('es')} km de ejes únicos (no es la longitud oficial)`,result.tren.on&&`Tren: ${result.tren.relations.toLocaleString('es')} relaciones o líneas · ${Math.round(result.tren.metros/1000).toLocaleString('es')} km físicos únicos`].filter(Boolean).join(' · '):'';
+     if($('export-metrics').checked){wrap(query);if(metricLine)wrap(metricLine);}
      wrap('© IGN/SCNE CC BY 4.0 · Renfe Operadora CC BY 4.0 · EuroGeographics / Eurostat GISCO · Natural Earth',2.2);
      const exportStyle=clone.getStyle(),activeSources=new Set(exportStyle.layers.filter(l=>l.layout?.visibility!=='none').map(l=>l.source));if(clone.getTerrain()?.source)activeSources.add(clone.getTerrain().source);const credits=[...new Set(Object.entries(exportStyle.sources).filter(([id])=>activeSources.has(id)).map(([,s])=>s.attribution).filter(Boolean))].map(t=>{const el=document.createElement('span');el.innerHTML=t;return el.textContent;}).join(' · ');
      wrap(credits,2);
@@ -138,7 +146,7 @@
          pdf.setFontSize(8);py=Math.max(base,prev)+2;px=12;
        }
        py+=7;
-       for(const text of [$('export-metrics').checked?query:'',$('export-metrics').checked&&themeMode==='gauge'?`${metrics.sections} tramos · ${Math.round(metrics.km)} km geométricos estimados (no longitud oficial)`:'',credits]){if(!text)continue;const lines=pdf.splitTextToSize(text,mmW-24);pdf.text(lines,12,py);py+=lines.length*3.5+3;}
+       for(const text of [$('export-metrics').checked?query:'',$('export-metrics').checked?metricLine:'',credits]){if(!text)continue;const lines=pdf.splitTextToSize(text,mmW-24);pdf.text(lines,12,py);py+=lines.length*3.5+3;}
        if(py>mmH-12)throw new Error('La composición PDF excede el papel; selecciona A3.');
        pdf.setFontSize(8);pdf.text('Orientación: '+Math.round(camera.bearing)+'° · '+(!scaleIsUniform?'Escala variable por perspectiva':'Escala local aproximada en el centro'),12,mmH-8);
        pdf.setProperties({title,subject:query,creator:'Atlas ferroviario de España'});pdf.save('atlas-ferroviario.pdf');

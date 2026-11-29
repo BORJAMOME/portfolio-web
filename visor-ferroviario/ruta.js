@@ -370,7 +370,7 @@
     const out=[],byCode=new Map();
     if(graph){
       for(const g of graph.groups.values()){
-        if(!g.spain||!g.calls||!CFG.peninsular(g.coords))continue;
+        if(!g.spain||!g.calls)continue;   // toda España: islas incluidas (v3, MAP 09)
         const e={key:g.key,name:g.name,coords:g.coords,served:true,weight:g.calls,code:g.code};
         out.push(e);byCode.set(String(g.code),e);
       }
@@ -378,11 +378,17 @@
     for(const f of dataset?.stations.features||[]){
       const p=f.properties,known=byCode.get(String(p.CODIGO));
       const place=[title(p.POBLACION),title(p.PROVINCIA)].filter(Boolean).join(' · ');
-      if(known){known.place=place;known.feature=f;known.search=norm(known.name+' '+p.POBLACION);continue;}
+      if(known){known.place=place;known.feature=f;known.search=norm(known.name+' '+p.POBLACION+' '+p.CODIGO);continue;}
       // Un registro del catálogo sin servicio pegado a una estación con servicio es la misma estación: no se repite.
       const c=f.geometry.coordinates;
       if(graph&&out.some(e=>e.served&&metres(e.coords,c)<300))continue;
-      out.push({key:'k:'+p.CODIGO,name:title(p.DESCRIPCION),coords:f.geometry.coordinates.slice(0,2),served:false,weight:0,place,feature:f,code:p.CODIGO,search:norm(p.DESCRIPCION+' '+p.POBLACION)});
+      out.push({key:'k:'+p.CODIGO,name:title(p.DESCRIPCION),coords:f.geometry.coordinates.slice(0,2),served:false,weight:0,place,feature:f,code:p.CODIGO,search:norm(p.DESCRIPCION+' '+p.POBLACION+' '+p.CODIGO)});
+    }
+    // Paradas de metro, tranvía y ferrocarriles de otros operadores (FGC, ETS, FGV, SFM, Tenerife…): se buscan y abren su ficha.
+    for(const f of root.AtlasThemes?.urbanStations?.()||[]){
+      const p=f.properties;
+      out.push({key:'u:'+p.sid,name:p.name,coords:f.geometry.coordinates,served:false,urban:true,weight:p.lines.length,place:[p.municipio,p.network].filter(Boolean).join(' · '),code:p.code,
+        feature:{type:'Feature',geometry:f.geometry,properties:{CODIGO:p.code,DESCRIPCION:p.name,urbanSid:p.sid}},search:norm(p.name+' '+p.network+' '+(p.municipio||'')+' '+(p.code||''))});
     }
     for(const e of out){e.search??=norm(e.name+' '+(e.place||''));e.nname=norm(e.name);}
     index=out;
@@ -415,14 +421,14 @@
     options=suggest(input.value);cursor=options.length?0:-1;
     if(!options.length){
       if(norm(input.value).length<2){closeList();return;}
-      const li=document.createElement('li');li.className='rb-empty';li.textContent='Sin coincidencias en el catálogo de estaciones peninsulares.';ul.append(li);
+      const li=document.createElement('li');li.className='rb-empty';li.textContent='Sin coincidencias en el catálogo de estaciones.';ul.append(li);
     }
     options.forEach((e,n)=>{
       const li=document.createElement('li'),ic=document.createElement('i'),txt=document.createElement('span'),name=document.createElement('span'),meta=document.createElement('small');
       li.id='rb-opt-'+n;li.setAttribute('role','option');li.className='rb-option'+(e.served?'':' unserved');
       ic.className='rb-ico';ic.setAttribute('aria-hidden','true');
       name.className='rb-name';highlight(name,e.name,input.value);
-      meta.textContent=[e.place,e.served||!graph?null:'sin servicio integrado'].filter(Boolean).join(' · ')||'Estación';
+      meta.textContent=[e.place,e.served||e.urban||!graph?null:'sin servicio integrado'].filter(Boolean).join(' · ')||'Estación';
       txt.append(name,meta);li.append(ic,txt);
       li.addEventListener('pointerdown',ev=>{ev.preventDefault();choose(role,e);});
       ul.append(li);
@@ -786,7 +792,7 @@
     ({map,dataset,showInfo,onChange,openStation}=o);
     fields.origin=$('#rb-origin');fields.destination=$('#rb-destination');
     if(!fields.origin)return;
-    buildIndex();
+    buildIndex();root.AtlasThemes?.prepareConnections?.().then(()=>buildIndex());
     wire('origin');wire('destination');
     $('#route-bar').addEventListener('submit',ev=>{
       ev.preventDefault();

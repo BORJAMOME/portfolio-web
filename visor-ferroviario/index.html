@@ -6,24 +6,24 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; child-src blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.ign.es https://certiserviciosgis.ign.es; connect-src 'self' https://www.ign.es https://tiles.openfreemap.org https://tiles.versatiles.org https://certiserviciosgis.ign.es; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="vendor/maplibre-gl.css?v=7e27dfc9"><link rel="stylesheet" href="atlas.css?v=297cccc8">
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=7e27dfc9"><link rel="stylesheet" href="atlas.css?v=267e241d">
 <link rel="stylesheet" href="terrain-explorer.css?v=4c62e09f"><link rel="stylesheet" href="terrain-scene.css?v=fc40adaa">
 <script defer src="vendor/maplibre-gl.js?v=243f9a9b"></script>
-<script defer src="capas-config.js?v=b15b8105"></script><script defer src="etiquetas.js?v=dfb3bddb"></script>
-<script defer src="filtros.js?v=86e735fe"></script><script defer src="cartography.js?v=700bc8b0"></script>
-<script defer src="themes.js?v=80a57d05"></script><script defer src="export-map.js?v=ee838b5c"></script>
+<script defer src="capas-config.js?v=4a6009e3"></script><script defer src="etiquetas.js?v=dfb3bddb"></script>
+<script defer src="filtros.js?v=86e735fe"></script><script defer src="estado.js?v=ebb76941"></script><script defer src="taxonomia.js?v=f109eb84"></script><script defer src="cartography.js?v=700bc8b0"></script>
+<script defer src="themes.js?v=87b93e8f"></script><script defer src="export-map.js?v=2a6c0773"></script>
 <script defer src="terrain-manifest.js?v=bd5157bd"></script><script defer src="terrain-controls.js?v=0cf8ba49"></script>
-<script defer src="basemap.js?v=115d7c2d"></script><script defer src="line-identity.js?v=04458dbd"></script><script defer src="view-state.js?v=c9c5bd2b"></script>
+<script defer src="basemap.js?v=115d7c2d"></script><script defer src="line-identity.js?v=04458dbd"></script><script defer src="view-state.js?v=b7ca146d"></script>
 <script defer src="demografia.js?v=7711f3b9"></script><script defer src="infraestructuras.js?v=c1062b5c"></script>
-<script defer src="poblacion.js?v=125b6c99"></script><script defer src="capas.js?v=2b120931"></script>
-<script defer src="transporte.js?v=ed0f927e"></script><script defer src="oferta.js?v=f40c110c"></script><script defer src="perfil.js?v=4893b358"></script><script defer src="ruta.js?v=79cdbdcd"></script><script defer src="atlas.js?v=b4c2a703"></script><script defer src="panel.js?v=78a6b0e8"></script><script defer src="orientacion.js?v=46121d10"></script>
+<script defer src="poblacion.js?v=125b6c99"></script><script defer src="capas.js?v=9106fa37"></script>
+<script defer src="transporte.js?v=ed0f927e"></script><script defer src="oferta.js?v=f40c110c"></script><script defer src="perfil.js?v=4893b358"></script><script defer src="ruta.js?v=f1a36f22"></script><script defer src="atlas.js?v=ae744761"></script><script defer src="panel.js?v=d1020ee4"></script><script defer src="orientacion.js?v=46121d10"></script>
 </head>
 <body>
 <a class="skip" href="#map">Saltar al mapa</a>
 <header class="atlas-header">
 <h1>Atlas ferroviario de España</h1>
 <nav aria-label="Vista del mapa">
-<button id="home" type="button" title="Volver a la vista de la España peninsular">Vista inicial</button>
+<button id="home" type="button" title="Volver a la vista de la península y Baleares">Vista inicial</button><select id="view-jump" aria-label="Ir a otra zona"><option value="">Ir a…</option><option value="peninsula">Península y Baleares</option><option value="baleares">Illes Balears</option><option value="canarias">Canarias</option><option value="francia">Rutas a Francia</option></select>
 <a id="cabina-link" class="nav-link" href="cabina.html" title="Todos los indicadores del atlas en un cuadro de mando">Cabina<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5"/></svg></a><a id="rutas-link" class="nav-link" href="cabina-rutas.html" title="Tabla de todas las rutas ferroviarias de viajeros">Rutas</a>
 <a id="web-view" class="nav-link" href="https://borjamora.es/visor-ferroviario/#%7B%22t%22%3A%22corridors%22%2C%22k%22%3A%22sur%2Cnoreste%2Cnorte%2Clevante%2Clitoral%22%2C%22st%22%3A%22service%2Cconstruction%2Cproject%22%7D" target="_blank" rel="noopener" title="Abrir el visor publicado en una pestaña nueva">Vista web<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg><span class="visually-hidden"> (se abre en una pestaña nueva)</span></a>
 <div class="orient" role="group" aria-label="Orientación de la pantalla">
@@ -39,10 +39,11 @@
 <nav id="rail" class="rail" aria-label="Categorías de capas y filtros">
 <button type="button" data-cat="activas" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 4.5 9-4.5" opacity=".55"/></svg><b class="rail-count" data-count="activas" hidden></b></span><span class="rail-label">Activas</span></button>
 <hr>
-<button type="button" data-cat="vias" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 2.5 6 21.5M16 2.5l2 19M6.6 6.5h10.8M6.2 11h11.6M5.8 15.5h12.4M5.4 20h13.2"/></svg></span><span class="rail-label">Vías</span></button>
+<button type="button" data-cat="tren" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9.5 14h.01M14.5 14h.01M8.5 21l2-4M15.5 21l-2-4"/></svg><b class="rail-count" data-count="tren" hidden></b></span><span class="rail-label">Tren</span></button>
+<button type="button" data-cat="vias" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 2.5 6 21.5M16 2.5l2 19M6.6 6.5h10.8M6.2 11h11.6M5.8 15.5h12.4M5.4 20h13.2"/></svg><b class="rail-count" data-count="vias" hidden></b></span><span class="rail-label">Vías</span></button>
 <button type="button" data-cat="estaciones" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21.5s-6.5-6.2-6.5-11.3a6.5 6.5 0 0 1 13 0c0 5.1-6.5 11.3-6.5 11.3z"/><circle cx="12" cy="10" r="2.4"/></svg><b class="rail-count" data-count="estaciones" hidden></b></span><span class="rail-label">Estaciones</span></button>
-<button type="button" data-cat="demografia" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h18M5 17v-5h3v5M10.5 17V7h3v10M16 17V3h3v14"/></svg><b class="rail-count" data-count="demografia" hidden></b></span><span class="rail-label">Demografía</span></button>
 <button type="button" data-cat="infraestructuras" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3 5 21M16 3l3 18M12 4v3M12 10v3M12 16v3"/></svg><b class="rail-count" data-count="infraestructuras" hidden></b></span><span class="rail-label">Otras redes</span></button>
+<button type="button" data-cat="demografia" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 20h18M5 17v-5h3v5M10.5 17V7h3v10M16 17V3h3v14"/></svg><b class="rail-count" data-count="demografia" hidden></b></span><span class="rail-label">Demografía</span></button>
 <button type="button" data-cat="territorio" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg><b class="rail-count" data-count="territorio" hidden></b></span><span class="rail-label">Territorio</span></button>
 <button type="button" data-cat="relieve" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m2.5 19.5 6.5-11 4 6.5 2.5-4 6 8.5z"/><path d="m7 11.5 2 1.5 2-1.5"/></svg></span><span class="rail-label">Relieve</span></button>
 <button type="button" data-cat="exportar" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 15.5v4h16v-4"/></svg></span><span class="rail-label">Exportar</span></button>
@@ -56,29 +57,38 @@
 <ul id="active-list" class="active-list"></ul>
 </section>
 
-<section class="cat" data-cat="vias">
-<fieldset class="themes"><legend>¿Qué quieres ver en las vías?</legend><div id="theme-list"></div></fieldset>
-<fieldset class="rail-width"><legend>Grosor del trazo</legend><div class="rail-width-seg" role="group" aria-label="Grosor del trazo"><button type="button" data-rail-width="tracks" aria-pressed="true">Por vías</button><button type="button" data-rail-width="traffic" aria-pressed="false">Por trenes al día</button></div><p id="rail-width-note" class="muted" role="status" hidden></p></fieldset>
-<section id="theme-panel" aria-live="polite"></section>
-<section id="gauge-panel" hidden>
-<div class="kpis" aria-label="Indicadores de la consulta" aria-live="polite">
-<div><strong id="count">—</strong><span id="count-label">tramos de la consulta</span></div>
-<div><strong id="km">—</strong><span>km de ejes con atributos IGN</span></div>
-<div><strong id="gauge-coverage">—</strong><span>con ancho conocido</span></div>
-<div><strong id="station-count">—</strong><span>estaciones visibles en el mapa</span></div></div>
-<p id="extent" class="muted">Longitudes de los ejes IGN con atributos; no es la longitud oficial de líneas. Estaciones independientes de los filtros.</p>
-<div id="facets"></div><button id="reset" type="button">Restablecer filtros</button>
+<section class="cat" data-cat="tren" hidden>
+<p class="muted">Rutas comerciales completas entre sus extremos. Se superponen a Vías sin recortarse: los filtros de Vías no afectan a Tren.</p>
+<section id="tren-panel" aria-live="polite"></section>
 </section>
-<section id="legacy-panel" hidden><p id="theme-note" class="muted"></p><div id="theme-options"></div></section>
+
+<section class="cat" data-cat="vias">
+<section id="vias-panel"></section>
+<fieldset class="rail-width"><legend>Grosor del trazo</legend><div class="rail-width-seg" role="group" aria-label="Grosor del trazo"><button type="button" data-rail-width="tracks" aria-pressed="true">Por vías</button><button type="button" data-rail-width="traffic" aria-pressed="false">Por trenes al día</button></div><p id="rail-width-note" class="muted" role="status" hidden></p></fieldset>
+<div class="kpis" aria-label="Indicadores de Vías" aria-live="polite">
+<div><strong id="count">—</strong><span id="count-label">tramos de la consulta</span></div>
+<div><strong id="km">—</strong><span>km de ejes físicos únicos</span></div>
+<div><strong id="gauge-coverage">—</strong><span>con ancho confirmado</span></div>
+<div><strong id="station-count">—</strong><span>estaciones visibles en el mapa</span></div></div>
+<p id="extent" class="muted">Longitudes de los ejes IGN con atributos, cada tramo una vez; no es la longitud oficial de líneas ni kilómetros de vía. Estaciones independientes de los filtros.</p>
+<button id="reset" type="button">Limpiar todos los filtros de Vías</button>
 </section>
 
 <section class="cat" data-cat="estaciones" hidden>
 <fieldset class="layers"><legend>Puntos en el mapa</legend>
-<div class="layer"><label class="layer-main"><input type="checkbox" role="switch" data-layer="stations" checked><span class="layer-text"><span class="layer-name"><i class="poi-key station" aria-hidden="true"></i>Estaciones Renfe</span><small>Catálogo de estaciones de Renfe</small></span></label></div>
+<div class="layer"><label class="layer-main"><input type="checkbox" role="switch" data-layer="stations" checked><span class="layer-text"><span class="layer-name"><i class="poi-key station" aria-hidden="true"></i>Estaciones de tren</span><small>Renfe y estaciones de los horarios integrados</small></span></label></div>
+<div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="urban-stops-toggle" checked><span class="layer-text"><span class="layer-name"><i class="poi-key station" aria-hidden="true"></i>Paradas de metro y tranvía</span><small>De las líneas seleccionadas en Tren</small></span></label></div>
 <div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="ports-toggle"><span class="layer-text"><span class="layer-name"><i class="poi-key port" aria-hidden="true"></i>Puertos de interés general</span><small>Anexo I de la Ley de Puertos</small></span></label></div>
 <div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="airports-toggle"><span class="layer-text"><span class="layer-name"><i class="poi-key airport" aria-hidden="true"></i>Aeropuertos de interés general</span><small>Red de Aena</small></span></label></div>
 </fieldset>
 </section>
+
+<section class="cat" data-cat="infraestructuras" hidden>
+<fieldset class="layers"><legend>Red viaria y logística</legend>
+<div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="roads-toggle"><span class="layer-text"><span class="layer-name">Carreteras</span><small>Red oficial del IGN · combinable con el tren</small></span></label></div>
+<div id="roads-options" class="layer-detail" hidden><label for="road-class">Tipo de carretera</label><select id="road-class"><option value="all">Toda la red de carreteras</option><option value="motorways">Autopistas y autovías</option></select><p class="muted">Servicio cartográfico del IGN en directo. Requiere conexión.</p></div>
+<div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="freight-toggle"><span class="layer-text"><span class="layer-name">Terminales de mercancías</span><small>Inventario IGN: terminales, estaciones y apartaderos</small></span></label></div>
+<div id="freight-options" class="layer-detail" hidden><label for="freight-use">Uso de la instalación</label><select id="freight-use"><option value="all">Mercancías y uso mixto</option><option value="cargo">Solo mercancías</option><option value="mixed">Uso mixto: viajeros y mercancías</option></select><p id="freight-count" class="muted"></p></div></fieldset><p id="infrastructure-status" class="muted" role="status"></p><details class="demo-sources"><summary>Fuentes y cobertura</summary><p>Carreteras: IGN / CNIG, SignA, red de transportes. Se muestran autopistas, autovías y carreteras convencionales, con la actualización disponible en el servicio.</p><p>Mercancías: <a href="https://api-features.idee.es/collections/railwaystationnode" target="_blank" rel="noopener">IGN, Información Geográfica de Referencia de Redes de Transporte</a>. Nodos de uso mercancías o mixto de la península, consultados el 20 de noviembre de 2026. Incluye apartaderos; no certifica actividad actual ni gestión por Adif. Consulta las condiciones operativas en <a href="https://piservi.adif.es/piservi/portal" target="_blank" rel="noopener">PISERVI de Adif</a>.</p></details></section>
 
 <section class="cat" data-cat="demografia" hidden>
 <p class="muted">Cruza habitantes y densidad con cualquier tema ferroviario. Elige un relleno de población; los límites municipales se pueden superponer.</p>
@@ -105,14 +115,8 @@
 </div>
 </div>
 </fieldset>
-<details class="demo-sources"><summary>Fuentes y fechas</summary><p>Municipios: <a href="https://www.ine.es/dyngs/Prensa/CensoVariables2025.htm" target="_blank" rel="noopener">Censo anual INE, 1 de enero de 2025</a>. Densidad calculada con la superficie de la cartografía municipal del INE antes de simplificarla.</p><p>Provincias y comunidades: <a href="https://www.ine.es/jaxiT3/Tabla.htm?t=59589" target="_blank" rel="noopener">ECP del INE, 1 de octubre de 2026</a>, provisional. Comunidades: suma de sus provincias. Límites provinciales y autonómicos: IGN / CNIG. Consulta: 20 de noviembre de 2026.</p><p>El visor se centra en la España peninsular. Los totales territoriales cuentan todo su ámbito administrativo.</p></details>
+<details class="demo-sources"><summary>Fuentes y fechas</summary><p>Municipios: <a href="https://www.ine.es/dyngs/Prensa/CensoVariables2025.htm" target="_blank" rel="noopener">Censo anual INE, 1 de enero de 2025</a>. Densidad calculada con la superficie de la cartografía municipal del INE antes de simplificarla.</p><p>Provincias y comunidades: <a href="https://www.ine.es/jaxiT3/Tabla.htm?t=59589" target="_blank" rel="noopener">ECP del INE, 1 de octubre de 2026</a>, provisional. Comunidades: suma de sus provincias. Límites provinciales y autonómicos: IGN / CNIG. Consulta: 20 de noviembre de 2026.</p><p>Cobertura de Demografía: municipios y provincias de toda España según sus fuentes; los totales territoriales cuentan todo su ámbito administrativo.</p></details>
 </section>
-<section class="cat" data-cat="infraestructuras" hidden>
-<fieldset class="layers"><legend>Red viaria y logística</legend>
-<div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="roads-toggle"><span class="layer-text"><span class="layer-name">Carreteras</span><small>Red oficial del IGN · combinable con el tren</small></span></label></div>
-<div id="roads-options" class="layer-detail" hidden><label for="road-class">Tipo de carretera</label><select id="road-class"><option value="all">Toda la red de carreteras</option><option value="motorways">Autopistas y autovías</option></select><p class="muted">Servicio cartográfico del IGN en directo. Requiere conexión.</p></div>
-<div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="freight-toggle"><span class="layer-text"><span class="layer-name">Terminales de mercancías</span><small>Inventario IGN: terminales, estaciones y apartaderos</small></span></label></div>
-<div id="freight-options" class="layer-detail" hidden><label for="freight-use">Uso de la instalación</label><select id="freight-use"><option value="all">Mercancías y uso mixto</option><option value="cargo">Solo mercancías</option><option value="mixed">Uso mixto: viajeros y mercancías</option></select><p id="freight-count" class="muted"></p></div></fieldset><p id="infrastructure-status" class="muted" role="status"></p><details class="demo-sources"><summary>Fuentes y cobertura</summary><p>Carreteras: IGN / CNIG, SignA, red de transportes. Se muestran autopistas, autovías y carreteras convencionales, con la actualización disponible en el servicio.</p><p>Mercancías: <a href="https://api-features.idee.es/collections/railwaystationnode" target="_blank" rel="noopener">IGN, Información Geográfica de Referencia de Redes de Transporte</a>. Nodos de uso mercancías o mixto de la península, consultados el 20 de noviembre de 2026. Incluye apartaderos; no certifica actividad actual ni gestión por Adif. Consulta las condiciones operativas en <a href="https://piservi.adif.es/piservi/portal" target="_blank" rel="noopener">PISERVI de Adif</a>.</p></details></section>
 <section class="cat" data-cat="territorio" hidden>
 <fieldset class="layers"><legend>Fondo cartográfico</legend>
 <label for="basemap-select" class="stack">Mapa base</label>
@@ -135,7 +139,7 @@
 <button id="share" type="button">Copiar enlace</button>
 </fieldset>
 <fieldset><legend>Exportación</legend>
-<button id="export" type="button">Exportar GeoJSON</button>
+<button id="export" type="button">Exportar GeoJSON de la consulta</button>
 <label>Formato <select id="export-format"><option>PDF</option><option>PNG</option><option>JPG</option></select></label>
 <label>Papel <select id="export-paper"><option>A4</option><option>A3</option></select></label>
 <label>Orientación <select id="export-orientation"><option value="landscape">Horizontal</option><option value="portrait">Vertical</option></select></label>
@@ -158,7 +162,7 @@
 <ul id="rb-list" class="rb-list" role="listbox" aria-label="Estaciones sugeridas" hidden></ul>
 </form>
 <section id="active-chips" class="active-chips" aria-label="Filtros y capas activos" hidden><ul></ul></section>
-<div id="map" aria-label="Mapa ferroviario de la España peninsular" tabindex="-1"></div>
+<div id="map" aria-label="Mapa ferroviario de España" tabindex="-1"></div>
 <div id="info" hidden role="dialog" aria-modal="false" aria-labelledby="name"><button id="close" type="button" aria-label="Cerrar ficha">×</button><small id="kind"></small><h2 id="name" tabindex="-1"></h2><p id="info-subtitle" hidden></p><ul id="info-chips" hidden></ul><div id="info-facts" hidden></div><div id="info-extra" hidden></div><figure id="info-media" hidden><img alt=""><figcaption></figcaption></figure><dl id="attributes"></dl></div>
 <section id="legend" aria-label="Leyenda" tabindex="0"></section>
 <div id="toast" role="status" aria-live="polite" hidden></div>
