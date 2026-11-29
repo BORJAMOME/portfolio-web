@@ -76,6 +76,7 @@
    'Correspondencias con otras líneas':transfers.length?transfers.slice(0,10).join('\n')+(transfers.length>10?'\n…y '+(transfers.length-10)+' más':''):undefined,
    'Operador':l.operator,
    'Red':urbanLine?undefined:(modeName[l.mode]||'Cercanías')+' · '+l.network,
+   'Trazado':l.trace==='inferred-osm'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre las vías de OpenStreetMap (comunitario, ODbL; no es dato del operador).':l.trace==='inferred-ign'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre la red IGN (no es dato del operador).':undefined,
    'Horario':l.status==='calendar-expired'?'El calendario del GTFS oficial está caducado: la línea se muestra como ruta habitual, sin programación vigente acreditada.':undefined,
    'Fuente':catalog.transit?.sources?.[l.source_id]?((catalog.transit.sources[l.source_id].label||l.source_id)+(catalog.transit.sources[l.source_id].valid_to?' · calendario hasta '+catalog.transit.sources[l.source_id].valid_to:'')):undefined
   },{subtitle:l.operator,

@@ -11,7 +11,7 @@ Generado por `node tools/visor/conciliacion/conciliar.mjs`. GTFS: renfe-avld.zip
 | Regional | 938 | 936 | 936 |
 | Total | 1602 | 1600 | 1600 |
 
-Estados: Verificado 480 · Corregido 1 · Histórico o retirado 0 · Pendiente de verificación 1.
+Estados: Verificado 480 · Corregido 2 · Histórico o retirado 0 · Pendiente de verificación 0.
 
 Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 
@@ -136,18 +136,18 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 117 | Intercity | Gijón-Sanz Crespo → Alicante | 4140 | Verificado | completa en España |  |
 | 118 | Intercity | Gijón-Sanz Crespo → Madrid Chamartín | 4080 | Verificado | completa en España |  |
 | 119 | Intercity | Logroño → Madrid Chamartín | 4786 | Verificado | completa en España |  |
-| 120 | Intercity | Lugo → Madrid Chamartín | 4114 | Verificado | 1 de 13 etapas pendientes |  |
-| 121 | Intercity | Lugo → Ourense | 558 | Verificado | 1 de 3 etapas pendientes |  |
+| 120 | Intercity | Lugo → Madrid Chamartín | 4114 | Verificado | completa en España |  |
+| 121 | Intercity | Lugo → Ourense | 558 | Verificado | completa en España |  |
 | 122 | Intercity | Madrid Chamartín → Avilés | 4091 | Verificado | completa en España |  |
 | 123 | Intercity | Madrid Chamartín → Logroño | 4687 | Verificado | completa en España |  |
-| 124 | Intercity | Madrid Chamartín → Lugo | 4325 | Verificado | 1 de 13 etapas pendientes |  |
+| 124 | Intercity | Madrid Chamartín → Lugo | 4325 | Verificado | completa en España |  |
 | 125 | Intercity | Madrid Chamartín → Ponferrada | 4179 | Verificado | completa en España |  |
 | 126 | Intercity | Madrid Atocha → Algeciras | 9366 | Verificado | completa en España |  |
 | 127 | Intercity | Madrid Atocha → Almería | 2366 | Verificado | completa en España |  |
 | 128 | Intercity | Madrid Atocha → Logroño | 757 | Verificado | completa en España |  |
 | 129 | Intercity | Miranda de Ebro → Bilbao Abando | 280 | Verificado | completa en España |  |
 | 130 | Intercity | Murcia del Carmen → Águilas | 88146 | Verificado | completa en España |  |
-| 131 | Intercity | Ourense → Lugo | 560 | Verificado | 1 de 3 etapas pendientes |  |
+| 131 | Intercity | Ourense → Lugo | 560 | Verificado | completa en España |  |
 | 132 | Intercity | Pamplona/Iruña → Barcelona-Sants | 563 | Verificado | completa en España |  |
 | 133 | Intercity | Ponferrada → Madrid Chamartín | 4088 | Verificado | completa en España |  |
 | 134 | Intercity | Salamanca → Zaragoza Delicias | 631 | Verificado | completa en España |  |
@@ -222,7 +222,7 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 203 | Regional | Tortosa → Barcelona Estació de França | 18054, 18120, 18122, 18124, 18126, 18128, 18130, 18132, 18134 | Verificado | completa en España |  |
 | 204 | Regional | Valladolid-Campo Grande → Medina del Campo | 17226, 38004, 38200, 38218, 38300, 38304, 38316, 38318, 38322 | Verificado | completa en España |  |
 | 205 | Regional | Campus Universitario de Rabanales → Córdoba | 13222, 13250, 13252, 13254, 13256, 13260, 13262, 13264 | Verificado | completa en España |  |
-| 206 | Regional | Jaén → Cádiz | 13035, 13073, 13079, 13083, 35035, 35073, 35079, 35083 | Pendiente de verificación | completa en España | sin coincidencia: 35035, 35083 |
+| 206 | Regional | Jaén → Cádiz | 13035, 13073, 13079, 13083, 35035, 35073, 35079, 35083 | Corregido | completa en España | Renumerado en el GTFS: 35035 → 13035 (GTFS Renfe AV/LD del 16-11-2026 (renfe-avld-2026-11-16.zip): 35035 Jaén 16:44 → Cádiz 22:30, 17 paradas, diario hasta el 24-01-2027; en el del 28-11-2026 ese mismo horario y paradas son el 13035); 35083 → 13083 (GTFS Renfe AV/LD del 16-11-2026: 35083 Jaén 14:23 → Cádiz 20:18, 20 paradas, diario hasta el 24-01-2027; en el del 28-11-2026 ese mismo horario y paradas son el 13083) |
 | 207 | Regional | Madrid-Atocha Cercanías → Segovia | 17123, 17125, 17127, 17129, 17131, 17133, 17135, 17139 | Verificado | completa en España |  |
 | 208 | Regional | Madrid-Príncipe Pío → Salamanca-La Alamedilla | 18901, 18903, 18905, 18907, 18909, 18911, 18913, 18921 | Verificado | completa en España |  |
 | 209 | Regional | Palencia → Medina del Campo | 18218, 38002, 38006, 38010, 38066, 38112, 38114, 38308 | Verificado | completa en España |  |
@@ -250,7 +250,7 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 231 | Regional | Algeciras → Antequera AV | 13063, 13065, 13077, 35065, 35077 | Verificado | completa en España |  |
 | 232 | Regional | Almería → Granada | 13951, 13953, 13955, 13957, 37087 | Verificado | completa en España |  |
 | 233 | Regional | Antequera AV → Algeciras | 13062, 13064, 13076, 35062, 35064 | Verificado | completa en España |  |
-| 234 | Regional | Barcelona Estació de França → Lleida-Pirineus | 15041, 15043, 15045, 15047, 15053 | Verificado | 3 de 70 etapas pendientes |  |
+| 234 | Regional | Barcelona Estació de França → Lleida-Pirineus | 15041, 15043, 15045, 15047, 15053 | Verificado | completa en España |  |
 | 235 | Regional | Cáceres → Badajoz | 17030, 17032, 37390, 37392, 37394 | Verificado | completa en España |  |
 | 236 | Regional | Cáceres → Madrid Chamartín | 37091, 37093, 37095, 37097, 37099 | Verificado | completa en España |  |
 | 237 | Regional | El Chorro-Caminito del Rey → Málaga María Zambrano | 38900, 38902, 38904, 38906, 38908 | Verificado | completa en España |  |
@@ -258,7 +258,7 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 239 | Regional | Granada → Almería | 13940, 13942, 13944, 13946, 37366 | Verificado | completa en España |  |
 | 240 | Regional | Huesca → Zaragoza Delicias | 15659, 15751, 15753, 15757, 15759 | Verificado | completa en España |  |
 | 241 | Regional | Illescas → Madrid-Atocha Cercanías | 17191, 17193, 38021, 38026, 38807 | Verificado | completa en España |  |
-| 242 | Regional | Lleida-Pirineus → Barcelona Estació de França | 15040, 15042, 15044, 15046, 15052 | Verificado | 3 de 71 etapas pendientes |  |
+| 242 | Regional | Lleida-Pirineus → Barcelona Estació de França | 15040, 15042, 15044, 15046, 15052 | Verificado | completa en España |  |
 | 243 | Regional | Madrid-Atocha Cercanías → Illescas | 17190, 17192, 38000, 38012, 38802 | Verificado | completa en España |  |
 | 244 | Regional | Ricla-La Almunia → Zaragoza Delicias | 35152, 35750, 35752, 35754, 35756 | Verificado | completa en España |  |
 | 245 | Regional | Soria → Madrid Chamartín | 17301, 17303, 17305, 17307, 35531 | Verificado | completa en España |  |
@@ -280,7 +280,7 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 261 | Regional | Málaga María Zambrano → El Chorro-Caminito del Rey | 38903, 38905, 38907, 38909 | Verificado | completa en España |  |
 | 262 | Regional | Miranda de Ebro → Altsasu | 16021, 16023, 16025, 16207 | Verificado | completa en España |  |
 | 263 | Regional | Pamplona/Iruña → Zaragoza-Miraflores | 16020, 18022, 18046, 18074 | Verificado | completa en España |  |
-| 264 | Regional | Santander → Valladolid-Campo Grande | 18100, 18102, 18104, 37072 | Verificado | 4 de 53 etapas pendientes |  |
+| 264 | Regional | Santander → Valladolid-Campo Grande | 18100, 18102, 18104, 37072 | Verificado | completa en España |  |
 | 265 | Regional | Sevilla-Santa Justa → Huelva | 13039, 13095, 13097, 13099 | Verificado | completa en España |  |
 | 266 | Regional | Tortosa → València-Estació del Nord | 14014, 14018, 14022, 14304 | Verificado | completa en España |  |
 | 267 | Regional | Valladolid-Campo Grande → Salamanca-La Alamedilla | 18300, 18304, 18316, 18318 | Verificado | completa en España |  |
@@ -313,7 +313,7 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 294 | Regional | València-Estació del Nord → Zaragoza Delicias | 18502, 18504, 18506 | Verificado | completa en España |  |
 | 295 | Regional | Valladolid-Campo Grande → León | 37101, 37171, 37221 | Verificado | completa en España |  |
 | 296 | Regional | Valladolid-Campo Grande → Miranda de Ebro | 37167, 37267, 37631 | Verificado | completa en España |  |
-| 297 | Regional | Valladolid-Campo Grande → Santander | 18101, 18105, 37193 | Verificado | 4 de 57 etapas pendientes |  |
+| 297 | Regional | Valladolid-Campo Grande → Santander | 18101, 18105, 37193 | Verificado | completa en España |  |
 | 298 | Regional | Vigo-Guixar → Santiago de Compostela | 12480, 12484, 12488 | Verificado | completa en España |  |
 | 299 | Regional | Zaragoza Delicias → Arcos de Jalón | 18755, 35755, 35855 | Verificado | completa en España |  |
 | 300 | Regional | Zaragoza Delicias → Canfranc | 15640, 15642, 15648 | Verificado | completa en España |  |
@@ -331,22 +331,22 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 312 | Regional | Barcelona Estació de França → Móra la Nova | 15031, 15039 | Verificado | completa en España |  |
 | 313 | Regional | Barcelona Estació de França → Zaragoza Delicias | 17501, 17505 | Verificado | completa en España |  |
 | 314 | Regional | Cabeza del Buey → Badajoz | 17806, 17812 | Verificado | completa en España |  |
-| 315 | Regional | Cartagena → València-Estació del Nord | 14202, 35604 | Verificado | 7 de 88 etapas pendientes |  |
+| 315 | Regional | Cartagena → València-Estació del Nord | 14202, 35604 | Verificado | completa en España |  |
 | 316 | Regional | Castejón de Ebro → Zaragoza-Miraflores | 18048, 18068 | Verificado | completa en España |  |
 | 317 | Regional | Ciudad Real → Alcázar de San Juan | 17043, 17045 | Verificado | completa en España |  |
 | 318 | Regional | Ciudad Real → Alicante | 18081, 18181 | Verificado | completa en España |  |
 | 319 | Regional | Córdoba → Alcolea de Córdoba | 13215, 13229 | Verificado | completa en España |  |
 | 320 | Regional | Córdoba → Villa del Río | 13221, 13233 | Verificado | completa en España |  |
-| 321 | Regional | Ferrol → Oviedo | 71811, 71813 | Verificado | 2 de 192 etapas pendientes |  |
+| 321 | Regional | Ferrol → Oviedo | 71811, 71813 | Verificado | completa en España |  |
 | 322 | Regional | Ferrol → Ribadeo | 71801, 71803 | Verificado | completa en España |  |
-| 323 | Regional | Gijón-Sanz Crespo → León | 12102, 37190 | Verificado | 1 de 19 etapas pendientes |  |
+| 323 | Regional | Gijón-Sanz Crespo → León | 12102, 37190 | Verificado | completa en España |  |
 | 324 | Regional | Girona → Barcelona-Sants | 15710, 15874 | Verificado | completa en España |  |
 | 325 | Regional | Irun → Madrid-Príncipe Pío | 18012, 18014 | Verificado | completa en España |  |
 | 326 | Regional | Irun → Miranda de Ebro | 16000, 16004 | Verificado | completa en España |  |
 | 327 | Regional | León → Madrid-Príncipe Pío | 18002, 18006 | Verificado | completa en España |  |
 | 328 | Regional | Llanes → Oviedo | 71820, 71822 | Verificado | completa en España |  |
 | 329 | Regional | Lleida-Pirineus → Terrassa Estació del Nord | 15620, 15628 | Verificado | completa en España |  |
-| 330 | Regional | Lugo → Ourense | 12696, 37114 | Verificado | 1 de 3 etapas pendientes |  |
+| 330 | Regional | Lugo → Ourense | 12696, 37114 | Verificado | completa en España |  |
 | 331 | Regional | Madrid-Atocha Cercanías → Ávila | 17113, 17151 | Verificado | completa en España |  |
 | 332 | Regional | Madrid-Atocha Cercanías → Sevilla-Santa Justa | 17902, 35902 | Verificado | completa en España |  |
 | 333 | Regional | Madrid-Atocha Cercanías → Talavera de la Reina | 17702, 17706 | Verificado | completa en España |  |
@@ -357,9 +357,9 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 338 | Regional | Móra la Nova → Barcelona Estació de França | 15030, 15036 | Verificado | completa en España |  |
 | 339 | Regional | Móra la Nova → Zaragoza Delicias | 15309, 15311 | Verificado | completa en España |  |
 | 340 | Regional | O Carballiño → Ourense | 12961, 12963 | Verificado | completa en España |  |
-| 341 | Regional | Ourense → Lugo | 12694, 37325 | Verificado | 1 de 3 etapas pendientes |  |
+| 341 | Regional | Ourense → Lugo | 12694, 37325 | Verificado | completa en España |  |
 | 342 | Regional | Ourense → O Carballiño | 12962, 12968 | Verificado | completa en España |  |
-| 343 | Regional | Oviedo → Ferrol | 71830, 71832 | Verificado | 2 de 189 etapas pendientes |  |
+| 343 | Regional | Oviedo → Ferrol | 71830, 71832 | Verificado | completa en España |  |
 | 344 | Regional | Oviedo → Llanes | 71821, 71823 | Verificado | completa en España |  |
 | 345 | Regional | Oviedo → Santander | 71831, 71833 | Verificado | completa en España |  |
 | 346 | Regional | Palma del Río → Alcolea de Córdoba | 13201, 13223 | Verificado | completa en España |  |
@@ -370,7 +370,7 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 351 | Regional | Santiago de Compostela → Vilagarcía de Arousa | 12451, 12457 | Verificado | completa en España |  |
 | 352 | Regional | Sevilla-Santa Justa → Madrid-Atocha Cercanías | 17907, 35807 | Verificado | completa en España |  |
 | 353 | Regional | Valladolid-Campo Grande → Ávila | 17200, 17218 | Verificado | completa en España |  |
-| 354 | Regional | Valladolid-Campo Grande → Gijón-Sanz Crespo | 12101, 37071 | Verificado | 2 de 47 etapas pendientes |  |
+| 354 | Regional | Valladolid-Campo Grande → Gijón-Sanz Crespo | 12101, 37071 | Verificado | completa en España |  |
 | 355 | Regional | Vigo-Guixar → Ponferrada | 12608, 12614 | Verificado | completa en España |  |
 | 356 | Regional | Vilagarcía de Arousa → Santiago de Compostela | 12482, 12590 | Verificado | completa en España |  |
 | 357 | Regional | Zafra → Mérida | 17815, 17817 | Verificado | completa en España |  |
@@ -379,8 +379,8 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 360 | Regional | Zaragoza-Miraflores → Castejón de Ebro | 18019, 18079 | Verificado | completa en España |  |
 | 361 | Regional | Zaragoza-Miraflores → Logroño | 18073, 18075 | Verificado | completa en España |  |
 | 362 | Regional | Zaragoza-Miraflores → Miranda de Ebro | 18021, 18071 | Verificado | completa en España |  |
-| 363 | Regional | A Coruña → Monforte de Lemos | 12642 | Verificado | 1 de 18 etapas pendientes |  |
-| 364 | Regional | A Coruña → Ourense | 12644 | Verificado | 1 de 19 etapas pendientes |  |
+| 363 | Regional | A Coruña → Monforte de Lemos | 12642 | Verificado | completa en España |  |
+| 364 | Regional | A Coruña → Ourense | 12644 | Verificado | completa en España |  |
 | 365 | Regional | Albacete-Los Llanos → Madrid-Atocha Cercanías | 18047 | Verificado | completa en España |  |
 | 366 | Regional | Alcázar de San Juan → Badajoz | 18330 | Verificado | completa en España |  |
 | 367 | Regional | Alcázar de San Juan → Madrid Chamartín | 18171 | Verificado | completa en España |  |
@@ -420,7 +420,7 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 401 | Regional | Feve-León → Bilbao la Concordia | 71891 | Verificado | completa en España |  |
 | 402 | Regional | Flaçà → Barcelona-Sants | 15868 | Verificado | completa en España |  |
 | 403 | Regional | Flix → Barcelona Estació de França | 15038 | Verificado | completa en España |  |
-| 404 | Regional | Gijón-Sanz Crespo → Valladolid-Campo Grande | 12100 | Verificado | 2 de 46 etapas pendientes |  |
+| 404 | Regional | Gijón-Sanz Crespo → Valladolid-Campo Grande | 12100 | Verificado | completa en España |  |
 | 405 | Regional | Huelva → Jabugo-Galaroza | 13089 | Verificado | completa en España |  |
 | 406 | Regional | Huelva → Zafra | 13087 | Verificado | completa en España |  |
 | 407 | Regional | Jabugo-Galaroza → Huelva | 13084 | Verificado | completa en España |  |
@@ -447,9 +447,9 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 428 | Regional | Miranda de Ebro → Castejón de Ebro | 16111 | Verificado | completa en España |  |
 | 429 | Regional | Miranda de Ebro → Irun | 16001 | Verificado | completa en España |  |
 | 430 | Regional | Miranda de Ebro → Zaragoza Delicias | 37437 | Verificado | completa en España |  |
-| 431 | Regional | Monforte de Lemos → A Coruña | 12641 | Verificado | 1 de 18 etapas pendientes |  |
+| 431 | Regional | Monforte de Lemos → A Coruña | 12641 | Verificado | completa en España |  |
 | 432 | Regional | Osuna → Sevilla-Santa Justa | 13051 | Verificado | completa en España |  |
-| 433 | Regional | Ourense → A Coruña | 12646 | Verificado | 1 de 19 etapas pendientes |  |
+| 433 | Regional | Ourense → A Coruña | 12646 | Verificado | completa en España |  |
 | 434 | Regional | Ourense → Santiago de Compostela | 12960 | Verificado | completa en España |  |
 | 435 | Regional | Ourense → Vigo Urzaiz | 37722 | Verificado | completa en España |  |
 | 436 | Regional | Ourense → Vigo-Guixar | 12623 | Verificado | completa en España |  |
@@ -476,8 +476,8 @@ Sin coincidencia en el GTFS (no prueba retirada): 35035, 35083.
 | 457 | Regional | València-Estació del Nord → Alcázar de San Juan | 18027 | Verificado | completa en España |  |
 | 458 | Regional | València-Estació del Nord → Alicante | 14003 | Verificado | completa en España |  |
 | 459 | Regional | València-Estació del Nord → Barcelona Estació de França | 18096 | Verificado | completa en España |  |
-| 460 | Regional | València-Estació del Nord → Cartagena | 35623 | Verificado | 3 de 36 etapas pendientes |  |
-| 461 | Regional | València-Estació del Nord → Murcia del Carmen | 14123 | Verificado | 3 de 45 etapas pendientes |  |
+| 460 | Regional | València-Estació del Nord → Cartagena | 35623 | Verificado | completa en España |  |
+| 461 | Regional | València-Estació del Nord → Murcia del Carmen | 14123 | Verificado | completa en España |  |
 | 462 | Regional | Valladolid-Campo Grande → Madrid-Príncipe Pío | 18004 | Verificado | completa en España |  |
 | 463 | Regional | Valladolid-Campo Grande → Ponferrada | 37179 | Verificado | completa en España |  |
 | 464 | Regional | Valladolid-Campo Grande → Puebla de Sanabria | 18322 | Verificado | completa en España |  |

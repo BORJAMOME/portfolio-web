@@ -135,7 +135,7 @@
       {id:'fgv',name:'FGV',color:'#4E9A06'},{id:'ets',name:'ETS',color:'#1B6B3A'},{id:'sfm',name:'SFM',color:'#2F6F8F'},
       {id:'crtm',name:'Metro de Madrid y metros ligeros',color:'#7A2E86'},{id:'metro-bilbao',name:'Metro Bilbao',color:'#B5179E'},
       {id:'tenerife',name:'Metropolitano de Tenerife',color:'#5B8C2A'},{id:'aopja',name:'Metros de Andalucía (Junta)',color:'#B8860B'},{id:'urban',name:'Otras redes metropolitanas',color:'#9B59B6'},
-      {id:'part',name:'Derivaciones particulares (privada)',color:'#8A5A00'},{id:'none',name:'Sin identificar',color:'#A0A7B2'}]},
+      {id:'part',name:'Derivaciones particulares (privada)',color:'#8A5A00'},{id:'soller',name:'Ferrocarril de Sóller (privado; identificado con OSM)',color:'#9C2F2F'},{id:'none',name:'Sin identificar',color:'#A0A7B2'}]},
     ancho:{name:'Ancho de vía',prop:'f_g',items:[
       {id:'1668',name:'Ibérico · 1.668 mm',color:'#0072B2'},{id:'1435',name:'Estándar · 1.435 mm',color:'#C45C00'},{id:'1000',name:'Métrico · 1.000 mm',color:'#00856A'},
       {id:'mixed',name:'Mixto',color:'#AA4499'},{id:'narrow',name:'Estrecho sin medida confirmada',color:'#6B8E23'},{id:'other',name:'Otros anchos documentados',color:'#76542C'},

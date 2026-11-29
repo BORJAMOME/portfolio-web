@@ -10,9 +10,9 @@
   ],
   "estados": {
    "Verificado": 480,
-   "Corregido": 1,
+   "Corregido": 2,
    "Histórico o retirado": 0,
-   "Pendiente de verificación": 1
+   "Pendiente de verificación": 0
   },
   "gtfs": {
    "archivo": "renfe-avld.zip",
@@ -4932,7 +4932,7 @@
    "alias": [
     "Alvia (serie 04xxx)"
    ],
-   "cobertura_geometrica": "1 de 13 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-28…2027-01-24"
    ],
@@ -4968,7 +4968,7 @@
     "day"
    ],
    "alias": [],
-   "cobertura_geometrica": "1 de 3 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-29…2027-01-24"
    ],
@@ -5077,7 +5077,7 @@
    "alias": [
     "Alvia (serie 04xxx)"
    ],
-   "cobertura_geometrica": "1 de 13 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-28…2027-01-24"
    ],
@@ -5337,7 +5337,7 @@
     "day"
    ],
    "alias": [],
-   "cobertura_geometrica": "1 de 3 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-29…2027-01-24"
    ],
@@ -8559,10 +8559,7 @@
     "35083"
    ],
    "encontrados_gtfs": 6,
-   "sin_coincidencia": [
-    "35035",
-    "35083"
-   ],
+   "sin_coincidencia": [],
    "marcas_gtfs": [
     "Regional"
    ],
@@ -8601,8 +8598,8 @@
    "aviso": null,
    "fuente": "Renfe GTFS AV/LD/MD · sha256 19d13cd24534",
    "fecha": "2026-11-28",
-   "estado": "Pendiente de verificación",
-   "correccion": null
+   "estado": "Corregido",
+   "correccion": "Renumerado en el GTFS: 35035 → 13035 (GTFS Renfe AV/LD del 16-11-2026 (renfe-avld-2026-11-16.zip): 35035 Jaén 16:44 → Cádiz 22:30, 17 paradas, diario hasta el 24-01-2027; en el del 28-11-2026 ese mismo horario y paradas son el 13035); 35083 → 13083 (GTFS Renfe AV/LD del 16-11-2026: 35083 Jaén 14:23 → Cádiz 20:18, 20 paradas, diario hasta el 24-01-2027; en el del 28-11-2026 ese mismo horario y paradas son el 13083)"
   },
   {
    "n": 207,
@@ -9835,7 +9832,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "3 de 70 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2026-12-12"
    ],
@@ -10178,7 +10175,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "3 de 71 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2026-12-12"
    ],
@@ -11136,7 +11133,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "4 de 53 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24"
    ],
@@ -12476,7 +12473,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "4 de 57 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24"
    ],
@@ -13199,7 +13196,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "7 de 88 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-22",
     "2026-11-27…2027-01-24",
@@ -13439,7 +13436,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "2 de 192 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2026-12-13"
    ],
@@ -13514,7 +13511,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "1 de 19 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24"
    ],
@@ -13789,7 +13786,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "1 de 3 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24"
    ],
@@ -14213,7 +14210,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "1 de 3 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24"
    ],
@@ -14288,7 +14285,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "2 de 189 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2026-12-13"
    ],
@@ -14714,7 +14711,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "2 de 47 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24",
     "2026-12-25…2027-01-01",
@@ -15070,7 +15067,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "1 de 18 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24"
    ],
@@ -15106,7 +15103,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "1 de 19 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24"
    ],
@@ -16594,7 +16591,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "2 de 46 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-23",
     "2026-12-24…2026-12-31"
@@ -17584,7 +17581,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "1 de 18 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24"
    ],
@@ -17656,7 +17653,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "1 de 19 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24"
    ],
@@ -18664,7 +18661,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "3 de 36 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-24",
     "2026-11-27…2027-01-22"
@@ -18708,7 +18705,7 @@
    "alias": [
     "Media Distancia"
    ],
-   "cobertura_geometrica": "3 de 45 etapas pendientes",
+   "cobertura_geometrica": "completa en España",
    "vigencia": [
     "2026-11-27…2027-01-22",
     "2026-11-27…2026-12-12",

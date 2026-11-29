@@ -1,6 +1,6 @@
 # Inventario nacional de redes ferroviarias del visor
 
-Generado por `node tools/visor/inventario.mjs`. **Cobertura de la lista de control: 19 de 22 redes integradas y 1 parcial. La cobertura nacional NO está reconciliada**: las redes pendientes o parciales no tienen todavía todas sus líneas, paradas o trazados en el visor.
+Generado por `node tools/visor/inventario.mjs`. **Cobertura de la lista de control: 20 de 22 redes integradas y 1 parcial. La cobertura nacional NO está reconciliada**: las redes pendientes o parciales no tienen todavía todas sus líneas, paradas o trazados en el visor.
 
 ## Lista de control (sección 8 de la especificación y redes documentadas)
 
@@ -21,13 +21,13 @@ Generado por `node tools/visor/inventario.mjs`. **Cobertura de la lista de contr
 | Metro de Sevilla | Andalucía | Metro de Sevilla | Integrada | NAP (réplica MobilityData mdb-2781) |
 | Metro de Málaga | Andalucía | Metro de Málaga | Integrada | metromalaga.es (réplica mdb-1017; calendario caducado el 07-07-2026) |
 | Metro de Granada | Andalucía | Metro de Granada | Integrada | NAP (réplica mdb-2784) |
-| Tranvía de Jaén | Andalucía | Junta de Andalucía | **Pendiente** | Sin servicio comercial acreditado: prensa sitúa el inicio en otoño de 2026, sin horario oficial publicado (consulta 28-11-2026); sin GTFS |
+| Tranvía de Jaén | Andalucía | Junta de Andalucía | **Pendiente** | Sin servicio comercial acreditado: pruebas en blanco desde el 30-11-2026 y entrada en servicio anunciada para Navidad, sin fecha oficial ni horario (consulta 29-11-2026); sin GTFS. La vía sí está en el mapa: titular Junta de Andalucía (identificada con OpenStreetMap), sin marcar en servicio |
 | Tren-tranvía de la Bahía de Cádiz (Trambahía) | Andalucía | Renfe (Cercanías Cádiz) · Junta de Andalucía | Integrada | GTFS Renfe Cercanías, núcleo 31, línea T1 |
-| Metrocentro Sevilla | Andalucía | Tussam | **Parcial** | NAP vía MobilityData mdb-2770 (Tussam): paradas y horario; sin shapes y sin vía completa en el IGN → trazado pendiente |
+| Metrocentro Sevilla | Andalucía | Tussam | Integrada | NAP vía MobilityData mdb-2770 (Tussam): paradas y horario; sin shapes ni vía en el IGN → trazado inferido sobre OpenStreetMap (comunitario, base del 29-11-2026) |
 | Tranvía de Zaragoza | Aragón | Tranvía de Zaragoza | Integrada | NAP (réplica mdb-2801) |
 | Tranvía de Murcia | Murcia | Tranvía de Murcia | Integrada | NAP (réplica mdb-2729) |
 | Tranvía de Parla | Madrid | CRTM | Integrada | CRTM · Metro Ligero (ML4) |
-| Ferrocarril de Sóller | Illes Balears | Ferrocarril de Sóller (privado) | **Pendiente** | Operador (turístico) |
+| Ferrocarril de Sóller | Illes Balears | Ferrocarril de Sóller (privado) | **Parcial** | Vía y titular en el mapa (tren Palma–Sóller y tranvía al Port, identificados con OpenStreetMap, base del 29-11-2026); sin horario: el operador no publica GTFS ni está en el GTFS del TIB (consulta 29-11-2026) |
 
 ## Vías por entidad (tramos IGN con atributos; un tramo puede ser de cualquier tipo de red)
 
@@ -35,7 +35,7 @@ Generado por `node tools/visor/inventario.mjs`. **Cobertura de la lista de contr
 |---|---:|---:|---|
 | adif | 34.228 | 11.842 | rail |
 | adifav | 8475 | 4198 | rail |
-| none | 11.427 | 2238 | unknown |
+| none | 11.201 | 2206 | unknown |
 | crtm | 684 | 320 | metro, lightrail |
 | fgc | 978 | 245 | unknown, rail, metro |
 | fgv | 1146 | 219 | tram, metro |
@@ -43,7 +43,8 @@ Generado por `node tools/visor/inventario.mjs`. **Cobertura de la lista de contr
 | urban | 839 | 205 | tram, metro, unknown |
 | sfm | 187 | 84 | rail, metro |
 | metro-bilbao | 178 | 45 | metro |
-| aopja | 148 | 28 | tram, metro |
+| aopja | 176 | 32 | tram, metro |
+| soller | 198 | 28 | rail, tram |
 | lfp | 60 | 19 | rail |
 | tenerife | 135 | 16 | tram |
 | part | 139 | 15 | rail |

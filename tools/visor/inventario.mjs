@@ -35,13 +35,13 @@ const CONTROL = [
   ['Metro de Sevilla', 'Andalucía', 'Metro de Sevilla', () => nets['sevilla-metro'], 'NAP (réplica MobilityData mdb-2781)'],
   ['Metro de Málaga', 'Andalucía', 'Metro de Málaga', () => nets['malaga-metro'], 'metromalaga.es (réplica mdb-1017; calendario caducado el 07-07-2026)'],
   ['Metro de Granada', 'Andalucía', 'Metro de Granada', () => nets['granada-metro'], 'NAP (réplica mdb-2784)'],
-  ['Tranvía de Jaén', 'Andalucía', 'Junta de Andalucía', () => false, 'Sin servicio comercial acreditado: prensa sitúa el inicio en otoño de 2026, sin horario oficial publicado (consulta 28-11-2026); sin GTFS'],
+  ['Tranvía de Jaén', 'Andalucía', 'Junta de Andalucía', () => false, 'Sin servicio comercial acreditado: pruebas en blanco desde el 30-11-2026 y entrada en servicio anunciada para Navidad, sin fecha oficial ni horario (consulta 29-11-2026); sin GTFS. La vía sí está en el mapa: titular Junta de Andalucía (identificada con OpenStreetMap), sin marcar en servicio'],
   ['Tren-tranvía de la Bahía de Cádiz (Trambahía)', 'Andalucía', 'Renfe (Cercanías Cádiz) · Junta de Andalucía', () => cat.lines.some(l => l.id === 'renfe-31-t1'), 'GTFS Renfe Cercanías, núcleo 31, línea T1'],
-  ['Metrocentro Sevilla', 'Andalucía', 'Tussam', () => nets['tussam-metrocentro'] ? 'parcial' : false, 'NAP vía MobilityData mdb-2770 (Tussam): paradas y horario; sin shapes y sin vía completa en el IGN → trazado pendiente'],
+  ['Metrocentro Sevilla', 'Andalucía', 'Tussam', () => !nets['tussam-metrocentro'] ? false : cat.lines.some(l => l.network_id === 'tussam-metrocentro' && l.trace !== 'pending') ? true : 'parcial', 'NAP vía MobilityData mdb-2770 (Tussam): paradas y horario; sin shapes ni vía en el IGN → trazado inferido sobre OpenStreetMap (comunitario, base del 29-11-2026)'],
   ['Tranvía de Zaragoza', 'Aragón', 'Tranvía de Zaragoza', () => nets['zaragoza-tranvia'], 'NAP (réplica mdb-2801)'],
   ['Tranvía de Murcia', 'Murcia', 'Tranvía de Murcia', () => nets['murcia-tranvia'], 'NAP (réplica mdb-2729)'],
   ['Tranvía de Parla', 'Madrid', 'CRTM', () => cat.lines.some(l => l.source_id === 'light' && l.code === 'ML4'), 'CRTM · Metro Ligero (ML4)'],
-  ['Ferrocarril de Sóller', 'Illes Balears', 'Ferrocarril de Sóller (privado)', () => false, 'Operador (turístico)']
+  ['Ferrocarril de Sóller', 'Illes Balears', 'Ferrocarril de Sóller (privado)', () => datos.rail.features.some(f => f.properties.net === 'soller') ? 'parcial' : false, 'Vía y titular en el mapa (tren Palma–Sóller y tranvía al Port, identificados con OpenStreetMap, base del 29-11-2026); sin horario: el operador no publica GTFS ni está en el GTFS del TIB (consulta 29-11-2026)']
 ];
 const rows = CONTROL.map(([red, ter, op, ok, src]) => { const v = ok(); return {red, ter, op, ok: v === 'parcial' ? 'parcial' : Boolean(v), src}; });
 const ok = rows.filter(r => r.ok === true).length, partial = rows.filter(r => r.ok === 'parcial').length;

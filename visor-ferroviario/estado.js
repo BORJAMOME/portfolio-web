@@ -57,6 +57,7 @@
     {id: 'tenerife', name: 'Metropolitano de Tenerife (Cabildo)', ambito: 'local'},
     {id: 'urban', name: 'Otras redes metropolitanas', ambito: 'local'},
     {id: 'part', name: 'Derivaciones particulares', ambito: 'privada'},
+    {id: 'soller', name: 'Ferrocarril de Sóller (privado)', ambito: 'privada'},
     {id: 'none', name: 'Sin identificar', ambito: 'none'}
   ];
   const AMBITO = [

@@ -59,9 +59,14 @@ const ALIAS = [['madrid atocha', 'madrid puerta de atocha'], ['figueres vilafant
 const sameStation = (a, b) => { const x = norm(a), y = norm(b || ''); if (!y) return false; if (y.includes(x) || x.includes(y)) return true;
   const xs = x.split(' ').filter(w => w.length > 2), ys = new Set(y.split(' ')); return xs.length && xs.filter(w => ys.has(w)).length >= Math.min(2, xs.length); };
 
+// Renumeraciones comprobadas (no es una regla de cotejo: cada caso se coteja a mano con dos ediciones del GTFS).
+const RENUMERADOS = {
+  '35035': {actual: '13035', evidencia: 'GTFS Renfe AV/LD del 16-11-2026 (renfe-avld-2026-11-16.zip): 35035 Jaén 16:44 → Cádiz 22:30, 17 paradas, diario hasta el 24-01-2027; en el del 28-11-2026 ese mismo horario y paradas son el 13035'},
+  '35083': {actual: '13083', evidencia: 'GTFS Renfe AV/LD del 16-11-2026: 35083 Jaén 14:23 → Cádiz 20:18, 20 paradas, diario hasta el 24-01-2027; en el del 28-11-2026 ese mismo horario y paradas son el 13083'}};
 const registro = routes.map((r, i) => {
   const found = r.numeros.filter(n => byNumber.has(key(n)));
-  const missing = r.numeros.filter(n => !byNumber.has(key(n)));
+  const renum = r.numeros.filter(n => !byNumber.has(key(n)) && RENUMERADOS[n] && byNumber.has(key(RENUMERADOS[n].actual)));
+  const missing = r.numeros.filter(n => !byNumber.has(key(n)) && !renum.includes(n));
   const trains = found.flatMap(n => byNumber.get(key(n)));
   // Cada número debe tener al menos una circulación con los extremos aportados; las demás son variantes parciales de fecha.
   const endsOk = n => byNumber.get(key(n)).some(t => sameStation(r.origen, t.origin) && sameStation(r.destino, t.destination));
@@ -73,6 +78,7 @@ const registro = routes.map((r, i) => {
   const pend = vs.reduce((a, v) => a + (v.pending_segments || 0), 0), segs = vs.reduce((a, v) => a + (v.segments || 0), 0);
   let estado, correccion = null;
   if (missing.length) estado = 'Pendiente de verificación';
+  else if (renum.length && ends && fam) { estado = 'Corregido'; correccion = 'Renumerado en el GTFS: ' + renum.map(n => n + ' → ' + RENUMERADOS[n].actual + ' (' + RENUMERADOS[n].evidencia + ')').join('; '); }
   else if (ends && fam) estado = 'Verificado';
   else { estado = 'Corregido'; correccion = !fam ? 'Marca publicada en el GTFS: ' + [...new Set(trains.map(t => t.brand))].join(', ') : 'Números sin circulación con esos extremos: ' + found.filter(n => !endsOk(n)).join(', ') + ' · extremos en el GTFS: ' + [...new Set(trains.map(t => t.origin + ' → ' + t.destination))].join(' | '); }
   return {n: i + 1, grupo: r.grupo, origen: r.origen, destino: r.destino, numeros: r.numeros, encontrados_gtfs: found.length, sin_coincidencia: missing,
