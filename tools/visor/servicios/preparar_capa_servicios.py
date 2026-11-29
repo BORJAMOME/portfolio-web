@@ -90,7 +90,8 @@ def main():
     by_name = {v["name"]: k for k, v in catalog["stations"].items() if v["source"] == "renfe-national"}
     red = Red()
     rfn = RedFrancia(args.rfn) if args.rfn and args.rfn.exists() else None
-    # OSM (comunitario, ODbL): solo para etapas sin geometría oficial abierta (sección francesa de LFP Perthus, Portugal).
+    # OSM (comunitario, ODbL): solo para etapas sin geometría oficial abierta (sección francesa de LFP Perthus, Portugal)
+    # y para los cortes de la red IGN dentro de España (IDEAdif no admite descargas automáticas: 403).
     osm_files = [p for p in args.osm if p.exists()]
     from red_francia import osm_features
     osm_data = [osm_features(p) for p in osm_files]
@@ -149,6 +150,18 @@ def main():
             cache[k] = None if result is None else [red.edges[e]["fid"] for e in result[2]]
         return cache[k]
 
+    def winding(a, b, kind):
+        """Etapa española corta y sinuosa (rampa de Pajares, salida de Alicante): el IGN tiene la vía, pero el camino
+        supera 2,2 veces la recta. Se acepta hasta 4 veces si el exceso no pasa de 10 km; los cortes reales del IGN
+        dan rodeos de decenas de km y siguen fuera."""
+        pa, pb = catalog["stations"][a]["coordinates"], catalog["stations"][b]["coordinates"]
+        weights = [weight_for("any"), weight_for("metric")] if kind == "regional" else [weight_for(kind)]
+        options = [x for x in (red.route(pa, pb, w, limit_factor=4.0) for w in weights) if x]
+        best = min(options, key=lambda x: x[1]) if options else None
+        if best is None or best[1] - haversine(pa, pb) > 10000:
+            return None
+        return [red.edges[e]["fid"] for e in best[2]]
+
     def add(base, calls, kind, geometry=None):
         ids = [c["station"] for c in calls]
         points = [catalog["stations"][c]["coordinates"] for c in ids]
@@ -164,12 +177,19 @@ def main():
         if geometry is None:
             for (a, b), ina, inb in zip(zip(ids, ids[1:]), inside_spain, inside_spain[1:]):
                 seg = segment(a, b, kind)
+                if seg is None and ina and inb:
+                    seg = winding(a, b, kind)
                 if seg is None:
                     legs.append(None)
                     # Etapa con algún extremo fuera de España: red de SNCF Réseau (Francia), nunca una recta.
                     pa_, pb_ = catalog["stations"][a]["coordinates"], catalog["stations"][b]["coordinates"]
                     fr = rfn.route(pa_, pb_) if rfn and not (ina and inb) else None
                     src = "sncf-rfn"
+                    if not fr and osm and ina and inb:
+                        # Corte de la red IGN dentro de España (p. ej. Sarria–Monforte, Valls–Roda de Mar, la costa
+                        # métrica asturiana): vías de OSM, comunitarias, con el mismo límite de rodeo que en Portugal.
+                        fr = osm.route(pa_, pb_, detour=1.6)
+                        src = "osm" if fr else src
                     if not fr and osm and not (ina and inb):
                         if ina or inb:
                             h = hybrid(pa_, pb_, ina, kind)
@@ -340,7 +360,7 @@ def main():
                      "limits": "Edición de 2022. No incluye la concesión LFP Perthus (frontera–Perpignan)."},
                      **({"osm": {"title": "OpenStreetMap · vías (Overpass)", "licence": "ODbL · © colaboradores de OpenStreetMap", "official": False,
                                  "files": [{"file": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "osm_base": d["osm_base"]} for p, d in zip(osm_files, osm_data)],
-                                 "use": "Solo etapas sin geometría oficial abierta (sección francesa de LFP Perthus y línea del Minho en Portugal), unidas al IGN en el último nodo español. Fuente comunitaria: no acredita titularidad, ancho ni prestaciones."}} if osm else {})}} if rfn else {}),
+                                 "use": "Solo etapas sin geometría oficial abierta: sección francesa de LFP Perthus y línea del Minho en Portugal (unidas al IGN en el último nodo español) y cortes de la red IGN dentro de España (Sarria–Monforte, Valls–Roda de Mar–Salomó, Herrera de Pisuerga–Osorno, costa métrica asturiana). Fuente comunitaria: no acredita titularidad, ancho ni prestaciones."}} if osm else {})}} if rfn else {}),
                  **({"iryo_source": iryo_meta} if iryo_meta else {}),
                  "ouigo_note": curated["ouigo_note"], "iryo": curated["iryo"], "iryo_note": curated["iryo_note"],
                  "alvia": curated["alvia"], "renames": curated["renames"], "rejected": rejected},

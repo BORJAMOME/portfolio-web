@@ -138,6 +138,9 @@ test('G05 Identidad y orden: la huella de la red detecta una reordenación; etap
     if (!v.legs) continue;
     assert.equal(v.legs.length, v.segments, v.id + ': una etapa por par de paradas consecutivas');
     assert.equal(v.legs.filter((l, i) => l === null && !v.legs_ext?.[i]).length, v.pending_segments, v.id + ': pendientes = etapas sin trazado en ninguna red');
+    // Rutas completas (decisión del 29-11-2026): ninguna etapa entre dos paradas españolas queda sin dibujar.
+    v.legs.forEach((l, i) => assert.ok(l !== null || v.legs_ext?.[i] || !s.stations[v.calls[i].s].spain || !s.stations[v.calls[i + 1].s].spain,
+      v.id + ': etapa ' + s.stations[v.calls[i].s].name + ' – ' + s.stations[v.calls[i + 1].s].name + ' sin trazado dentro de España'));
     for (const leg of v.legs) if (leg) for (let i = 0; i + 1 < leg.length; i++) {
       joints++; const [a0, a1] = end(leg[i]), [b0, b1] = end(leg[i + 1]);
       if (Math.min(m(a0, b0), m(a0, b1), m(a1, b0), m(a1, b1)) > 10) gaps++;

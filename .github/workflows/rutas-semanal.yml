@@ -55,7 +55,7 @@ jobs:
           python3 -X utf8 preparar_servicios.py --national ../../../.cache/rutas/renfe.zip --commuter ../../../.cache/rutas/cercanias.zip \
             --out "$RUNNER_TEMP/services-catalog.json" --cutoff "$(date -u +%F)"
           python3 -X utf8 preparar_capa_servicios.py --catalog "$RUNNER_TEMP/services-catalog.json" --out "$RUNNER_TEMP/servicios.json" \
-            --rfn fuentes/sncf-rfn-lineas.geojson --iryo ../../../.cache/rutas/iryo.zip --osm fuentes/osm-lfp.json fuentes/osm-minho.json
+            --rfn fuentes/sncf-rfn-lineas.geojson --iryo ../../../.cache/rutas/iryo.zip --osm fuentes/osm-lfp.json fuentes/osm-minho.json fuentes/osm-espana-huecos.json
           cp "$RUNNER_TEMP/servicios.json" "$RUNNER_TEMP/servicios.manifest.json" ../../../visor-ferroviario/capas/
 
       - name: Trenes por tramo (grosor «por trenes al día» del visor; genera trafico-tramos.json)
