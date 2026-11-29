@@ -1,8 +1,8 @@
 /* Buscador de estaciones y rutas (barra superior del atlas).
    Una sola estación: centra el mapa y abre su ficha. Origen y destino: calcula la mejor ruta con los
    servicios vigentes de capas/servicios.json (Renfe AV/LD, Media Distancia, Cercanías métricas y OUIGO).
-   Los horarios integrados traen las paradas de cada tren, pero no las horas de paso: la duración es una
-   estimación por distancia y tipo de vía, y así se dice en la ficha. */
+   Con horario publicado: opciones por fecha, llegada y comodidad, con márgenes de conexión identificados.
+   Sin horario aplicable: duración estimada por distancia y tipo de vía, indicada expresamente en la ficha. */
 (function(root){
   'use strict';
   const CFG=root.AtlasConfig||{};
@@ -202,15 +202,22 @@
   }
   /* ── horarios reales: capas/horarios.json y búsqueda por conexiones (Connection Scan) ──
      Cada tren se descompone en conexiones parada a parada de un día concreto; se recorren por hora de
-     salida y se guarda la llegada más temprana a cada estación. Margen mínimo de 10 min para cambiar de tren. */
-  const MIN_CHANGE=10,KEEP_DAYS=3;
+     salida, conservando alternativas por llegada, salida y número de cambios. Los transbordos usan
+     transfers.txt; sin dato publicado se aplica un margen estimado, identificado en la ficha. */
+  const MIN_CHANGE=10,CHANGE_PENALTY=15,KEEP_DAYS=3;
   const decode=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
   function timetable(h){
     const [y,m,d]=h.meta.start.split('-').map(Number);
-    return {h,bits:h.days.map(decode),start:Date.UTC(y,m-1,d),cache:new Map()};
+    const byTo=new Map(),byFrom=new Map();
+    for(const r of h.transfers||[]){
+      const to=r.to||'*',from=r.from||'*';
+      if(!byTo.has(to))byTo.set(to,[]);byTo.get(to).push(r);
+      if(!byFrom.has(from))byFrom.set(from,[]);byFrom.get(from).push(r);
+    }
+    return {h,bits:h.days.map(decode),start:Date.UTC(y,m-1,d),cache:new Map(),byTo,byFrom};
   }
   const dayIndex=(tt,iso)=>Math.round((Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10))-tt.start)/864e5);
-  const runs=(tt,cal,k)=>k>=0&&k<tt.bits[cal].length*8&&((tt.bits[cal][k>>3]>>(k&7))&1)===1;
+  const runs=(tt,cal,k)=>k>=0&&tt.bits[cal]&&k<tt.bits[cal].length*8&&((tt.bits[cal][k>>3]>>(k&7))&1)===1;
   function inRange(tt,iso){return iso>=tt.h.meta.start&&iso<=tt.h.meta.end;}
   function connections(graph,tt,iso){
     if(tt.cache.has(iso))return tt.cache.get(iso);
@@ -218,15 +225,17 @@
     graph.byId??=new Map(graph.services.variants.map(v=>[v.id,v]));
     for(const [vid,trips] of Object.entries(tt.h.trips)){
       const v=graph.byId.get(vid);if(!v)continue;
+      if(tt.h.calls?.[vid]&&JSON.stringify(tt.h.calls[vid])!==JSON.stringify(v.calls.map(c=>[c.s,c.p?1:0,c.d?1:0])))continue;
       const g=v.calls.map(c=>graph.stationGroup[c.s]);
-      for(const [t0,p,cal,num] of trips){
-        // Trenes del día y, del día anterior, solo lo que circula pasada la medianoche.
-        for(const shift of [0,-1440]){
-          if(!runs(tt,cal,k+(shift?-1:0)))continue;
-          const prof=tt.h.patterns[p],trip={v,t0:t0+shift,prof,num};
+      for(const [t0,p,cal,num,id,route] of trips){
+        // También el día de servicio anterior y el siguiente: conexiones que cruzan medianoche.
+        for(const shift of [0,-1440,1440]){
+          if(!runs(tt,cal,k+shift/1440))continue;
+          const prof=tt.h.patterns[p],trip={v,t0:t0+shift,prof,num,id:id||vid+':'+t0+':'+p,route,
+            key:(id||vid+':'+t0+':'+p)+':'+shift};
           for(let i=0;i<v.calls.length-1;i++){
             const dep=trip.t0+(i?prof[2*i-1]:0),arr=trip.t0+prof[2*i];
-            if(dep<0)continue;
+            if(dep<0||!Number.isFinite(dep)||!Number.isFinite(arr)||arr<dep||!g[i]||!g[i+1])continue;
             out.push({from:g[i],to:g[i+1],dep,arr,trip,i,board:!v.calls[i].p,alight:!v.calls[i+1].d});
           }
         }
@@ -234,10 +243,12 @@
     }
     // OUIGO: trayectos origen-destino del PDF oficial, cada uno como un tren propio con su calendario.
     for(const tr of ouigoTrips(graph,tt)){
-      if(!runs(tt,tr.cal,k))continue;
-      const v=tr.v,prof=tr.prof,trip={v,t0:tr.t0,prof,num:null};
+      for(const shift of [0,-1440,1440]){
+      if(!runs(tt,tr.cal,k+shift/1440))continue;
+      const v=tr.v,prof=tr.prof,trip={v,t0:tr.t0+shift,prof,num:null,id:v.id,key:v.id+':'+shift};
       for(let i=0;i<v.calls.length-1;i++)
-        out.push({from:graph.stationGroup[v.calls[i].s],to:graph.stationGroup[v.calls[i+1].s],dep:tr.t0+(i?prof[2*i-1]:0),arr:tr.t0+prof[2*i],trip,i,board:true,alight:true});
+        if(trip.t0+(i?prof[2*i-1]:0)>=0)out.push({from:graph.stationGroup[v.calls[i].s],to:graph.stationGroup[v.calls[i+1].s],dep:trip.t0+(i?prof[2*i-1]:0),arr:trip.t0+prof[2*i],trip,i,board:true,alight:true});
+      }
     }
     out.sort((a,b)=>a.dep-b.dep||a.arr-b.arr);
     tt.cache.set(iso,out);
@@ -269,48 +280,106 @@
       .filter(x=>x.v.calls.every(c=>graph.stationGroup[c.s]));
     return tt.ouigo;
   }
-  function scan(graph,conns,src,dst,t0){
-    const ready=new Map(),arrive=new Map(),via=new Map(),boarded=new Map();
-    const goal=new Map(dst.map(d=>[d.key,walkMin(d.walk||0)]));
-    let best=Infinity,bestKey=null;
-    const check=g=>{if(goal.has(g)){const a=arrive.get(g)+goal.get(g);if(a<best){best=a;bestKey=g;}}};
-    const label=(g,r,a,how)=>{if(ready.get(g)<=r)return false;ready.set(g,r);arrive.set(g,a);via.set(g,how);check(g);return true;};
-    const foot=(g,a)=>{for(const e of graph.adj.get(g)||[])if(e.type!=='ride'){const t=a+linkMin(e);label(e.b,t+3,t,{type:e.type,from:g,to:e.b,m:e.m,dep:a,arr:t});}};
-    for(const s of src){const t=t0+walkMin(s.walk||0);if(label(s.key,t,t,null))foot(s.key,t);}
-    // Primera conexión con salida ≥ t0 (búsqueda binaria).
-    let lo=0,hi=conns.length;while(lo<hi){const mid=(lo+hi)>>1;if(conns[mid].dep<t0)lo=mid+1;else hi=mid;}
-    for(let n=lo;n<conns.length;n++){
-      const c=conns[n];if(c.dep>=best)break;
-      let on=boarded.get(c.trip);
-      if(!on&&c.board&&ready.get(c.from)<=c.dep){on=c;boarded.set(c.trip,c);}
-      if(on&&c.alight&&label(c.to,c.arr+MIN_CHANGE,c.arr,{type:'ride',board:on,exit:c}))foot(c.to,c.arr);
+  function ancestors(tt,sid){const out=[];while(sid&&!out.includes(sid)){out.push(sid);sid=tt.h.parents?.[sid];}return out;}
+  function connectionRule(tt,label,c){
+    if(!label.lastTrip)return {minutes:0,estimated:false};
+    const only=label.onlyRule;
+    if(only&&(only.toTrip&&only.toTrip!==c.trip.id||only.toRoute&&only.toRoute!==c.trip.route))return null;
+    const from=ancestors(tt,label.lastStop),to=ancestors(tt,c.trip.v.calls[c.i].s),rules=[];
+    for(const sid of [...to,'*'])for(const r of tt.byTo.get(sid)||[]){
+      if(r.from&&!from.includes(r.from))continue;
+      if(r.fromTrip&&r.fromTrip!==label.lastTrip.id||r.toTrip&&r.toTrip!==c.trip.id||
+         r.fromRoute&&r.fromRoute!==label.lastTrip.route||r.toRoute&&r.toRoute!==c.trip.route)continue;
+      const score=100*(Boolean(r.fromTrip)+Boolean(r.toTrip))+10*(Boolean(r.fromRoute)+Boolean(r.toRoute))+
+        (r.from===label.lastStop?1:0)+(r.to===c.trip.v.calls[c.i].s?1:0);
+      rules.push({r,score});
     }
-    if(bestKey===null)return null;
-    const steps=[];let g=bestKey,guard=0;
-    while(via.get(g)&&guard++<40){const w=via.get(g);steps.unshift(w);g=w.type==='ride'?w.board.from:w.from;}
-    return {steps,start:g,end:bestKey,arrival:best};
+    const best=Math.max(-1,...rules.map(x=>x.score)),selected=rules.filter(x=>x.score===best).map(x=>x.r);
+    if(selected.some(r=>r.type===3))return null;
+    const exact=selected.filter(r=>Number.isFinite(r.minutes)),timed=selected.some(r=>r.type===1);
+    const published=exact.length?Math.max(...exact.map(r=>r.minutes)):timed?0:null;
+    const moved=label.arr-label.lastArrival;
+    const required=published===null?Math.max(MIN_CHANGE,moved+3):Math.max(moved,published);
+    return {minutes:required,estimated:published===null||moved>published,
+      source:selected[0]?.source||null,published:published!==null};
+  }
+  function scan(graph,tt,conns,src,dst,t0){
+    const labels=new Map(),boarded=new Map(),candidates=new Map(),goal=new Map(dst.map(d=>[d.key,walkMin(d.walk||0)]));
+    const sensitive=new Set();
+    for(const r of tt.h.transfers||[])if(r.fromTrip||r.fromRoute)sensitive.add(r.from||'*');
+    const context=x=>{
+      const strict=sensitive.has('*')||ancestors(tt,x.lastStop).some(s=>sensitive.has(s));
+      return (x.lastStop||'origin')+'|'+(strict?x.lastTrip?.key||'':'')+'|'+(x.onlyRule?JSON.stringify(x.onlyRule):'');
+    };
+    const dominates=(a,b)=>a.arr<=b.arr&&a.n<=b.n&&a.first>=b.first;
+    const put=x=>{
+      if(goal.has(x.group)&&x.n){const arr=x.arr+goal.get(x.group),key=arr+'|'+x.n+'|'+x.first;
+        candidates.set(key,{label:x,arrival:arr,score:arr-t0+(x.n-1)*CHANGE_PENALTY});}
+      if(!labels.has(x.group))labels.set(x.group,new Map());
+      const buckets=labels.get(x.group),key=context(x),old=buckets.get(key)||[];
+      if(old.some(y=>dominates(y,x)))return false;
+      buckets.set(key,[...old.filter(y=>!dominates(x,y)),x]);return true;
+    };
+    const publish=x=>{
+      if(!put(x))return;
+      const links=[...(graph.adj.get(x.group)||[]).filter(e=>e.type!=='ride')];
+      // Las conexiones entre paradas publicadas también se admiten aunque no las proponga la proximidad.
+      for(const sid of ancestors(tt,x.lastStop))for(const r of tt.byFrom.get(sid)||[]){
+        if(r.fromTrip&&r.fromTrip!==x.lastTrip?.id||r.fromRoute&&r.fromRoute!==x.lastTrip?.route)continue;
+        const to=graph.stationGroup[r.to];
+        if(to&&to!==x.group&&!links.some(e=>e.b===to)&&r.type!==3){
+          const A=graph.groups.get(x.group),B=graph.groups.get(to);
+          links.push({type:'walk',b:to,m:metres(A.coords,B.coords),publishedMinutes:r.minutes,onlyRule:r});
+        }
+      }
+      for(const e of links){
+        const duration=Number.isFinite(e.publishedMinutes)?e.publishedMinutes:linkMin(e),arr=x.arr+duration;
+        put({...x,group:e.b,arr,prev:x,onlyRule:e.onlyRule,step:{type:e.type,from:x.group,to:e.b,m:e.m,dep:x.arr,arr}});
+      }
+    };
+    for(const s of src)put({group:s.key,arr:t0+walkMin(s.walk||0)+((s.walk||0)>30?3:0),n:0,first:Infinity,start:s.key,prev:null,step:null});
+    for(const c of conns){
+      if(c.dep<t0)continue;
+      if(c.dep>t0+1440)break;
+      let on=boarded.get(c.trip);
+      if(!on){on=new Map();boarded.set(c.trip,on);}
+      if(c.board)for(const bucket of labels.get(c.from)?.values()||[])for(const x of bucket){
+        if(x.arr>c.dep||x.lastTrip?.key===c.trip.key)continue;
+        const rule=connectionRule(tt,x,c);
+        if(!rule||x.lastTrip&&x.lastArrival+rule.minutes>c.dep)continue;
+        const n=x.n+1,first=x.n?x.first:c.dep,prior=on.get(n);
+        if(!prior||first>prior.first)on.set(n,{board:c,prev:x,n,first,rule});
+      }
+      if(!c.alight)continue;
+      for(const o of on.values())publish({group:c.to,arr:c.arr,n:o.n,first:o.first,start:o.prev.start,
+        lastTrip:c.trip,lastStop:c.trip.v.calls[c.i+1].s,lastArrival:c.arr,prev:o.prev,
+        step:{type:'ride',board:o.board,exit:c,connection:o.prev.n?o.rule:null}});
+    }
+    const sorted=[...candidates.values()].sort((a,b)=>a.score-b.score||a.label.n-b.label.n||
+      (a.arrival-a.label.first)-(b.arrival-b.label.first)||a.arrival-b.arrival);
+    const selected=[];
+    for(const candidate of sorted){
+      const x=candidate.label;
+      if(selected.some(y=>y.label.first>=x.first&&y.arrival<=candidate.arrival&&y.label.n<=x.n))continue;
+      selected.push(candidate);
+    }
+    return selected.map(({label,arrival,score})=>{
+      const steps=[];for(let x=label;x?.step;x=x.prev)steps.unshift(x.step);
+      return {steps,start:label.start,end:label.group,arrival,score};
+    });
   }
   function ends(graph,e){
     return e.key&&graph.groups.get(e.key)?.calls?[{key:e.key,walk:0}]:
       [...graph.groups.values()].filter(g=>g.calls).map(g=>({key:g.key,walk:metres(e.coords,g.coords)})).filter(x=>x.walk<=ACCESS_RADIUS).sort((a,b)=>a.walk-b.walk).slice(0,4);
   }
-  // Hasta `count` opciones: la que llega antes saliendo desde t0 y las siguientes salidas.
-  // Si una salida posterior llega a la misma hora, sustituye a la anterior (menos espera).
+  // Llegada desde la hora solicitada + 15 minutos de penalización por cambio de tren.
+  // La penalización ordena las opciones; nunca se añade a las horas o duración mostradas.
   function planTimed(graph,tt,origin,destination,iso,t0,count=4){
     const src=ends(graph,origin),dst=ends(graph,destination);
     if(!src.length)return {error:'origin'};
     if(!dst.length)return {error:'destination'};
     if(!inRange(tt,iso))return {error:'range'};
-    const conns=connections(graph,tt,iso),found=[];
-    let t=t0;
-    for(let n=0;n<count+3&&found.length<count;n++){
-      const r=scan(graph,conns,src,dst,t);if(!r)break;
-      const first=r.steps.find(s=>s.type==='ride');if(!first)break;
-      const option=journey(graph,r,src,dst,origin,destination);
-      const prev=found.at(-1);
-      if(prev&&prev.arr===option.arr)found[found.length-1]=option;else found.push(option);
-      t=first.board.dep+1;
-    }
+    const found=scan(graph,tt,connections(graph,tt,iso),src,dst,t0).slice(0,count).map(r=>journey(graph,r,src,dst,origin,destination));
     return found.length?{options:found}:{error:'none'};
   }
   const tripTime=(trip,i,kind)=>trip.t0+(i===0?0:kind==='arr'?trip.prof[2*i-2]:(trip.prof[2*i-1]??trip.prof[2*i-2]));
@@ -325,7 +394,7 @@
       const pair=graph.pairs.get(graph.stationGroup[v.calls[i].s]+'>'+graph.stationGroup[v.calls[j].s]);
       const alts=pair?[...new Set(pair.variants.map(o=>product(o.v).name))].filter(n=>n!==p.name):[];
       const stops=[];for(let k=i+1;k<j;k++)stops.push({name:S.stations[v.calls[k].s].name,time:tripTime(trip,k,'arr'),coords:S.stations[v.calls[k].s].coordinates});
-      legs.push({type:'ride',variant:v,product:p,alternatives:alts,number:trip.num,
+      legs.push({type:'ride',variant:v,product:p,alternatives:alts,number:trip.num,connection:s.connection,
         from:S.stations[v.calls[i].s].name,to:S.stations[v.calls[j].s].name,
         fromCoords:S.stations[v.calls[i].s].coordinates,toCoords:S.stations[v.calls[j].s].coordinates,
         direction:v.destination,stops,km:trace.km,hsKm:trace.hsKm,exact:trace.exact,coords:trace.coords,
@@ -336,7 +405,7 @@
     if(endWalk>30){const last=legs.at(-1),w=walkMin(endWalk);legs.push({type:'walk',m:endWalk,from:g(r.end).name,to:destination.name,coords:[g(r.end).coords,destination.coords],dep:last.arr,arr:last.arr+w,minutes:w});}
     const rides=legs.filter(l=>l.type==='ride');
     const dep=legs[0].dep,arr=legs.at(-1).arr;
-    return {timed:true,legs,rides,transfers:Math.max(0,rides.length-1),dep,arr,minutes:arr-dep,
+    return {timed:true,legs,rides,transfers:Math.max(0,rides.length-1),dep,arr,minutes:arr-dep,recommendationScore:r.score,
       km:rides.reduce((a,l)=>a+l.km,0),hsKm:rides.reduce((a,l)=>a+l.hsKm,0),exact:rides.every(l=>l.exact)};
   }
   // Un único tren no hace directo el recorrido completo si exige otro desplazamiento.
@@ -478,8 +547,13 @@
   /* ── horarios: carga, día y hora de salida ── */
   let tt=null,ttRequest=null,shown=null;
   function ensureTimetable(){
-    ttRequest??=fetch('capas/horarios.json').then(r=>{if(!r.ok)throw new Error('horarios');return r.json();})
-      .then(h=>tt=timetable(h)).catch(e=>{ttRequest=null;throw e;});
+    ttRequest??=Promise.all([
+      fetch('capas/horarios.json').then(r=>{if(!r.ok)throw new Error('horarios');return r.json();}),
+      fetch('capas/actualizacion-horarios.json').then(r=>r.ok?r.json():null).catch(()=>null)
+    ]).then(([h,update])=>{
+      if(!h.meta?.start||!h.meta?.end||!Array.isArray(h.days)||!Array.isArray(h.patterns)||!h.trips)throw new Error('Horario incompleto');
+      tt=timetable(h);tt.update=update;return tt;
+    }).catch(e=>{ttRequest=null;throw e;});
     return ttRequest;
   }
   const pad2=n=>String(n).padStart(2,'0');
@@ -563,7 +637,7 @@
     shown.options.forEach((o,n)=>{
       const b=el('button','rt-option');b.type='button';b.setAttribute('aria-pressed',String(n===shown.idx));b.dataset.idx=n;
       const times=el('span','rt-times',hm(o.dep)+' → '+hm(o.arr));
-      const meta=el('span','rt-meta',fmtDur(o.minutes)+' · '+connectionText(o).connection+' · '+(o.exact?'':'≈ ')+fmtKm(o.km));
+      const meta=el('span','rt-meta',(n===0?'Recomendada · ':'')+fmtDur(o.minutes)+' · '+connectionText(o).connection+' · '+(o.exact?'':'≈ ')+fmtKm(o.km));
       const prods=el('span','rt-prods');
       for(const p of [...new Map(o.rides.map(l=>[l.product.name,l.product])).values()]){const c=el('i','rt-dot');c.style.setProperty('--c',p.color);c.title=p.name;prods.append(c,document.createTextNode(p.name+' '));}
       b.append(times,meta,prods);
@@ -611,6 +685,10 @@
     const box=el('div','route-card');
     box.append(distanceBlock(r));
     if(shown?.note){const n=el('p','notice-text route-flag',shown.note);box.append(n);}
+    if(tt?.update?.fallback?.length){
+      const sources=tt.update.fallback.map(id=>{const s=tt.update.sources[id];return (s?.title||id)+' (última descarga válida: '+(s?.downloaded?.slice(0,10)||'fecha no disponible')+')';});
+      box.append(el('p','notice-text route-flag','La última actualización no pudo completarse. Se conservan los horarios anteriores de '+sources.join('; ')+'. Comprueba su vigencia antes de viajar.'));
+    }
     if(timed||tt){whenControls(box);}
     if(timed&&shown.options.length>1)optionList(box);
     const ol=el('ol','itinerary');
@@ -641,13 +719,15 @@
       }
       const next=r.legs[n+1];if(!next)return;
       const rodeBefore=r.legs.slice(0,n+1).some(x=>x.type==='ride');
+      const nextRide=r.legs.slice(n+1).find(x=>x.type==='ride');
       let note;
       if(timed){
-        const nextRide=r.legs.slice(n+1).find(x=>x.type==='ride');
         if(l.type==='ride'&&next.type==='ride')note='Llega '+hm(l.arr)+' · sale '+hm(next.dep)+' (espera '+fmtDur(next.dep-l.arr)+')';
         else if(l.type==='ride')note='Llega '+hm(l.arr)+' · cambio de estación';
         else note=nextRide?'Sale '+hm(nextRide.dep):'';
       } else note=l.type==='ride'?(next.type==='ride'?'Transbordo · margen de '+TRANSFER+' min':'Bajada y cambio de estación'):rodeBefore?'Transbordo · margen de '+TRANSFER+' min':'Subida al tren';
+      if(timed&&nextRide?.connection){const c=nextRide.connection;
+        note+=' · mínimo de conexión '+(c.estimated?'estimado':'publicado')+': '+fmtDur(c.minutes);}
       stop('transfer',l.to,note);
     });
     stop('dest',last.to,timed?'Llegada '+hm(last.arr):'Llegada');
@@ -655,7 +735,7 @@
     box.append(slot,ol);
     profileFor(r,slot);
     box.append(el('p','muted route-note',timed
-      ?'Horas de los GTFS oficiales de Renfe ('+Object.values(tt.h.meta.sources).join('; ')+'), con al menos '+10+' min para cambiar de tren. Los cambios de estación por la ciudad son estimados. '+
+      ?'La opción recomendada equilibra la llegada y el número de cambios. Horas de los GTFS oficiales de Renfe ('+Object.values(tt.h.meta.sources).join('; ')+'). Se aplican los tiempos y restricciones de conexión publicados; cuando faltan, el margen se indica como estimado. Los cambios de estación por la ciudad son estimados. '+
         (r.exact?'Kilómetros sobre el trazado inferido en la red IGN.':'Algún tramo sin trazado verificable: sus kilómetros se aproximan en línea recta.')+' OUIGO: horario del PDF oficial 2026-2027 (válido hasta el 14-06-2027), por trayecto y con sus días; sin trenes Madrid–Andalucía hasta el 29-11-2026 por el aviso de suspensión. No incluye iryo, Cercanías de ancho ibérico ni redes autonómicas. Consulta el horario del operador antes de viajar.'
       :'Mejor combinación con los servicios vigentes integrados en el atlas: Renfe (alta velocidad, larga y media distancia), Cercanías de ancho métrico y OUIGO. '+
         'La duración es una estimación por distancia y tipo de vía, con '+TRANSFER+' min de margen por transbordo. '+

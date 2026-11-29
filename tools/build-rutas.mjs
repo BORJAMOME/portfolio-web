@@ -14,7 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {commercial,readGtfs,serviceDays,minutes,unzip,columns} from './rutas/gtfs.mjs';
+import {commercial,serviceDays,minutes,unzip,columns} from './rutas/gtfs.mjs';
+import {atomicFiles,cachedGtfs as readGtfs,updateSources} from './rutas/fuentes.mjs';
+import {timetableFiles} from './visor/actualizar-horarios.mjs';
 import {loadRed} from './rutas/red.mjs';
 // Diccionario común de clasificación (mismas reglas que el visor y los generadores Python).
 const TAX=createRequire(import.meta.url)('../visor-ferroviario/taxonomia.js');
@@ -32,16 +34,8 @@ export const SOURCES={
 };
 
 async function download(){
-  fs.mkdirSync(CACHE,{recursive:true});const meta={};
-  for(const [k,s] of Object.entries(SOURCES)){
-    const r=await fetch(s.url,{headers:{'user-agent':'borjamora.es visor ferroviario (portfolio)'}});
-    if(!r.ok)throw new Error(`${k}: HTTP ${r.status} en ${s.url}`);
-    fs.writeFileSync(path.join(CACHE,s.file),Buffer.from(await r.arrayBuffer()));
-    // Solo en la caché local: ni la fecha de descarga ni Last-Modified (Renfe lo da distinto en cada servidor, con segundos de diferencia)
-    // van a rutas.json, o la tarea semanal confirmaría un commit con los mismos datos. La vigencia de cada fuente está en from/to.
-    meta[k]={downloaded:new Date().toISOString(),last_modified:r.headers.get('last-modified')};
-  }
-  fs.writeFileSync(path.join(CACHE,'meta.json'),JSON.stringify(meta,null,1));
+  const result=await updateSources(SOURCES,CACHE);
+  for(const s of result.status)console.log(s.id+': '+s.status+(s.error?' · conserva la copia válida ('+s.error+')':''));
 }
 
 /* ── familias y marcas (nueva arquitectura de Renfe, trenes.renfe.com) ── */
@@ -376,8 +370,6 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1
   if(process.argv.includes('--download'))await download();
   const today=arg('hoy')||new Date().toISOString().slice(0,10);
   const {oferta,activity,...data}=build(today),txt=JSON.stringify(data)+'\n';
-  fs.writeFileSync(path.join(V,'capas','rutas-actividad.json'),JSON.stringify(activity)+'\n');
-  fs.writeFileSync(OUT,txt);
   // oferta.json: misma lista de estaciones que rutas.json (los índices coinciden) y su oferta del día de referencia.
   const {fichas,...ofertaSin}=oferta;
   const otxt=JSON.stringify({generado:today,generado_con:'tools/build-rutas.mjs',estaciones:data.estaciones,...ofertaSin})+'\n';
@@ -386,9 +378,10 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1
   const ftxt=JSON.stringify({generado:today,generado_con:'tools/build-rutas.mjs',referencia:oferta.referencia,universo:oferta.universo,fuentes:oferta.fuentes,
     estaciones:idx.map(k=>{const e=data.estaciones[k];return [e.k,e.n,e.c?.[0]??null,e.c?.[1]??null];}),
     fichas:fichas.map(f=>[re.get(f[0]),...f.slice(1,8),f[8].map(([d,n])=>[re.get(d),n]),f[9]])})+'\n';
-  fs.writeFileSync(path.join(V,'capas','estaciones-oferta.json'),ftxt);
+  const files=[...timetableFiles(ROOT),[path.join(V,'capas','rutas-actividad.json'),JSON.stringify(activity)+'\n'],
+    [OUT,txt],[path.join(V,'capas','estaciones-oferta.json'),ftxt],[path.join(V,'capas','oferta.json'),otxt]];
+  atomicFiles(files);
   console.log('Escrito visor-ferroviario/capas/estaciones-oferta.json',(ftxt.length/1024).toFixed(0)+' KB');
-  fs.writeFileSync(path.join(V,'capas','oferta.json'),otxt);
   console.log('Escrito visor-ferroviario/capas/oferta.json',(otxt.length/1024).toFixed(0)+' KB');
   console.log('Escrito',path.relative(ROOT,OUT),(txt.length/1024).toFixed(0)+' KB','· semana',data.referencia.semana,'· filas',data.rutas.length,'· estaciones',data.estaciones.length);
   for(const [k,t] of Object.entries(data.totales))console.log(' ',k.padEnd(9),'filas',String(t.filas).padStart(4),'· trenes el',data.referencia.laborable,t.lab);

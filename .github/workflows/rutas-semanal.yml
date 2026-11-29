@@ -36,7 +36,14 @@ jobs:
         with:
           node-version: 22
 
-      - name: Rutas (descarga los GTFS y genera rutas.json y oferta.json)
+      - name: Conservar GTFS validados, ETag y datos procesados entre ejecuciones
+        uses: actions/cache@v4
+        with:
+          path: .cache/rutas
+          key: rutas-gtfs-v1-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: rutas-gtfs-v1-${{ runner.os }}-
+
+      - name: Rutas y buscador (GTFS, horarios, conexiones y oferta)
         run: node --max-old-space-size=6144 tools/build-rutas.mjs --download
 
       # Mapa y tabla salen de la misma cadena (especificación v3, A18 y A20): servicios.json se regenera aquí con los
@@ -74,6 +81,7 @@ jobs:
           node --max-old-space-size=6144 tools/build-cabina.mjs --check
           node tools/check-links.mjs
           node tools/rutas/test-heatmap.mjs
+          node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs
           node tools/version-assets.mjs --check
           node tools/visor/trafico-tramos.mjs --check
           node tools/check-taxonomia.mjs --strict
@@ -85,6 +93,7 @@ jobs:
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json \
                   visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html \
+                  visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json \
                   visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos: no se confirma nada." | tee -a "$GITHUB_STEP_SUMMARY"

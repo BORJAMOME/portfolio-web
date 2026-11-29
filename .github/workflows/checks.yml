@@ -48,6 +48,9 @@ jobs:
       - name: Histórico de incidencias (deduplicación y cambio de año)
         if: ${{ !cancelled() }}
         run: node --test tools/incidencias.test.mjs
+      - name: Buscador ferroviario, horarios y actualización segura
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs
       - name: Motor de Color Studio (color, proporciones, calcetines, importación)
         if: ${{ !cancelled() }}
         run: node --test tools/test-color.mjs
@@ -83,7 +86,7 @@ jobs:
         run: |
           npm i --no-save --no-package-lock playwright@1.56.1 axe-core@4.13.0
           npx playwright install --with-deps chromium
-      - name: T01–T16
+      - name: T01–T16 (T05 falla mientras la etapa LFP no tenga geometría oficial abierta)
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
@@ -113,6 +116,9 @@ jobs:
       - name: Mapas de calor de rutas (modos, filtros, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/rutas/check-heatmap.mjs
+      - name: Buscador ferroviario (recomendación, transbordos, errores y móvil)
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-ruta.mjs
       - name: Cabina (incidencias, histórico, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: |

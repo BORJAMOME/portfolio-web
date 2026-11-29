@@ -43,7 +43,7 @@ export function columns(buf,cols){
   return out;
 }
 
-const SMALL=['agency','routes','trips','stops','calendar','calendar_dates'];
+const SMALL=['agency','routes','trips','stops','calendar','calendar_dates','transfers'];
 export function readGtfs(file){
   const z=unzip(file),g={};
   for(const t of SMALL){const f=z.get(t+'.txt');g[t]=f?csv(f()):[];}
