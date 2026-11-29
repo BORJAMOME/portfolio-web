@@ -1,0 +1,1 @@
+[out:json][timeout:180];way["railway"="rail"]["usage"!="industrial"]["service"!~"yard|siding|spur"](41.10,-8.95,42.12,-8.35);out geom;

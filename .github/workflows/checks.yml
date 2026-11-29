@@ -56,6 +56,9 @@ jobs:
       - name: Histórico de incidencias (deduplicación y cambio de año)
         if: ${{ !cancelled() }}
         run: node --test tools/incidencias.test.mjs
+      - name: Buscador ferroviario, horarios y actualización segura
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs
       - name: Motor de Color Studio (color, proporciones, calcetines, importación)
         if: ${{ !cancelled() }}
         run: node --test tools/test-color.mjs
@@ -65,6 +68,42 @@ jobs:
       - name: Second Brain (motor, contrato y seguridad)
         if: ${{ !cancelled() }}
         run: node --test tools/second-brain/second-brain.test.mjs
+      - name: Visor ferroviario · estado canónico, URL y filtros (L01–L13)
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-estado.mjs
+      - name: Visor ferroviario · calendarios, permisos, procedencia y actualización segura (G01–G08)
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-gtfs-reglas.mjs
+      - name: Visor ferroviario · taxonomía y conciliación mapa/tabla (obligatoria)
+        if: ${{ !cancelled() }}
+        run: node tools/check-taxonomia.mjs --strict
+      - name: Visor ferroviario · versiones propias al día
+        if: ${{ !cancelled() }}
+        run: node tools/visor/versionar.mjs --check
+
+  visor:
+    name: Visor ferroviario · integración T01–T16 (Chromium, escritorio y móvil)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar Playwright y axe-core
+        run: |
+          npm i --no-save --no-package-lock playwright@1.56.1 axe-core@4.13.0
+          npx playwright install --with-deps chromium
+      - name: T01–T16 (T05 falla mientras la etapa LFP no tenga geometría oficial abierta)
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 2
+          node tools/visor/test-visor-v3.mjs --out "$RUNNER_TEMP/evidencia-v3"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: evidencia-visor-v3
+          path: ${{ runner.temp }}/evidencia-v3
 
   accesibilidad:
     name: Accesibilidad (WCAG 2.2 AA) y errores JS
@@ -85,6 +124,9 @@ jobs:
       - name: Mapas de calor de rutas (modos, filtros, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/rutas/check-heatmap.mjs
+      - name: Buscador ferroviario (recomendación, transbordos, errores y móvil)
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-ruta.mjs
       - name: Cabina (incidencias, histórico, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: |

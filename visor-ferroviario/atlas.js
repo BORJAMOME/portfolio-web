@@ -3,22 +3,10 @@ const CFG = window.AtlasConfig;
 const statusText = document.querySelector("#status");
 const loading = document.querySelector("#loading");
 const number = new Intl.NumberFormat("es-ES");
-// Filtros de vía. Los tres de «Ancho de vía» valen en todos los temas (salvo «Todas las vías»); los de eje, línea,
-// prestaciones y titularidad solo en el tema «Infraestructura» (FILTROS_ARQUITECTURA.md, sección 5).
-const BASE_DIMS = ["gauge","electric","tracks"], INFRA_DIMS = ["eje","rfig","lin","perf","net",...BASE_DIMS];
-const filters = Object.fromEntries(INFRA_DIMS.map(d=>[d,[]]));
-const UNKNOWN_GAUGE=["in",["coalesce",["get","filter_gauge"],"unknown"],["literal",["unknown","pending","notApplicable"]]];
-const dimensionNames = {eje:"Eje de lectura", rfig:"Eje del catálogo de la red (RFIG)", lin:"Línea de Adif", perf:"Prestaciones", net:"Titularidad y gestión",
-  gauge:"Ancho de vía", electric:"Electrificación", tracks:"Número de vías"};
-const isInfra = () => window.AtlasCapas?.current()==="infra";
-const activeDims = () => isInfra() ? INFRA_DIMS : BASE_DIMS;
-// Línea de Adif: se filtra por el principio del código (p. ej. «040» o «04000»), no por casillas.
-const dimValue = (p,d) => p["filter_"+d] ?? "unknown";
-const passes = (p,d) => !filters[d].length || (d==="lin" ? filters.lin.some(v=>String(p.filter_lin||"").startsWith(v)) : filters[d].includes(dimValue(p,d)));
+const UNKNOWN_GAUGE=["in",["get","f_g"],["literal",["unknown","narrow"]]];
 const bounds = CFG.bounds;
 const padding = () => CFG.compact() ? {top:20,bottom:20,left:20,right:20} : {top:30,bottom:40,left:document.querySelector("#tools")?.hidden?40:(document.querySelector("#tools")?.offsetWidth||340)+24,right:40};
 let dataset = null;
-let peninsular = [];
 let filtered = [];
 let ready = false;
 let selectedId = null;
@@ -37,27 +25,27 @@ let restoringView = true;
 const $ = s => document.querySelector(s);
 const motion = ms => CFG.reducedMotion() ? 0 : ms;
 
-/* ── estado en la URL: filtros IGN + tema + población + 3D (los enlaces antiguos solo traían filtros) ── */
-function readFilters(value) {
-  for(const dimension of Object.keys(filters)) {
-    filters[dimension] = Array.isArray(value?.[dimension]) ? value[dimension].filter(v=>typeof v==="string").slice(0,30) : [];
-  }
-}
+/* ── estado en la URL (versión 2): espacios de nombres separados ──
+   tr/vi/col/gr: Tren, Vías, color y grosor (estado canónico, estado.js) · sel: ruta o turístico elegido
+   dem: Demografía · p: población · tp: puertos y aeropuertos · ix: otras redes · r: ruta buscada
+   c: cámara · m: inclinado · tv: relieve · b: fondo · l: capas base. Los enlaces v1 se migran en AtlasCapas.restore. */
 function readHash() {
   try { const value=JSON.parse(decodeURIComponent(location.hash.slice(1) || "{}")); return value&&typeof value==="object"&&!Array.isArray(value)?value:{}; } catch { return {}; }
 }
 pendingHash = readHash();
-readFilters(pendingHash);
 let hashTimer;
-function persistHash() {
-  clearTimeout(hashTimer);
-  if(!ready||restoringView)return;
-  const state = {...Object.fromEntries(Object.entries(filters).filter(([d,v])=>v.length||BASE_DIMS.includes(d))), ...(window.AtlasCapas?.getState() || {}), p: window.AtlasPopulation?.state(), tp: window.AtlasTransport?.state(), d: window.AtlasDemography?.state(), ix: window.AtlasInfrastructure?.state(), r: window.AtlasRoute?.state(), m: terrainEnabled ? 1 : undefined,
+function currentView(){
+  return {...(window.AtlasCapas?.getState() || {}), sel: window.AtlasCapas?.selection?.(), p: window.AtlasPopulation?.state(), tp: window.AtlasTransport?.state(), dem: window.AtlasDemography?.state(), ix: window.AtlasInfrastructure?.state(), r: window.AtlasRoute?.state(), m: terrainEnabled ? 1 : undefined,
     b:basemapController&&basemapController.state()!=='simple'?basemapController.state():undefined,
     c:window.AtlasViewState.capture(map), tv:window.AtlasViewState.terrain(terrainController?.getState()),
     l:Object.fromEntries([...document.querySelectorAll("[data-layer]")].map(input=>[input.dataset.layer,input.checked]))};
-  for(const key of Object.keys(filters))if(!state[key]?.length)delete state[key];
+}
+function persistHash() {
+  clearTimeout(hashTimer);
+  if(!ready||restoringView)return;
+  const state = currentView();
   if(state.p&&!state.p.on)delete state.p;
+  if(state.sel&&!Object.keys(state.sel).length)delete state.sel;
   try {
     const hash="#" + encodeURIComponent(JSON.stringify(state));
     history.replaceState(null, "", hash);
@@ -65,27 +53,20 @@ function persistHash() {
     const cabina=document.querySelector("#cabina-link");if(cabina)cabina.href="cabina.html"+hash;
   } catch {}
 }
-/* Etiquetas de lo que está filtrando el mapa, con su botón para quitarlo. Solo lo que se aparta de la
-   vista por defecto: el tema elegido se muestra como contexto, sin botón (siempre hay uno). */
+/* Etiquetas de lo que restringe el mapa (grupos de Tren y Vías, capas, fondo y relieve), con su botón para quitarlo. */
 function activeChips(){
-  const chips=[],CAP=window.AtlasCapas,state=CAP?.getState?.()||{};
-  const theme=state.t,themeName=CFG.themes[theme]?.name;
-  if(themeName)chips.push({label:themeName,kind:"theme",title:"Tema de las vías",open:()=>document.querySelector('#rail [data-cat="vias"]')?.click()});
-  const lists={corridors:CFG.corridors,tourism:CFG.tourism};
-  if(lists[theme]&&typeof state.k==="string"){
-    const all=lists[theme].map(x=>x.id),keys=state.k?state.k.split(","):[];
-    if(keys.length<all.length)chips.push({label:(keys.length?lists[theme].filter(x=>keys.includes(x.id)).map(x=>x.name.split(" · ")[0]).join(", "):"Ninguno seleccionado"),
-      title:"Selección del tema",remove:async()=>{await CAP.restore({...CAP.getState(),k:all.join(",")});applyFilters();renderLegend();writeHash();}});
+  const chips=[],CAP=window.AtlasCapas,E=window.AtlasEstado,s=CAP?.getCanonical?.();
+  if(s&&E)for(const layer of ["tren","vias"]){
+    if(!s[layer].on)continue;
+    for(const [group,g] of Object.entries(s[layer].groups)){
+      if(g.mode!=="sel")continue;
+      const pool=layer==="vias"?E.GRUPOS_VIAS[group]?.items:group==="familia"?E.TREN.familias:group==="marca"?E.TREN.marca:null;
+      const name=layer==="vias"?E.GRUPOS_VIAS[group].name:{familia:"Tren",marca:"Marcas",nucleo:"Núcleos",red:"Redes",turismo:"Turísticos"}[group];
+      const text=g.values.length?g.values.map(v=>pool?.find(x=>x.id===v)?.name||v).join(", "):"ninguno";
+      chips.push({label:name+": "+text,title:(layer==="tren"?"Tren":"Vías")+" · "+name,remove:()=>CAP.setState(E.clearGroup(CAP.getCanonical(),layer,group))});
+    }
   }
-  if(theme==="corridors"&&typeof state.st==="string"){
-    const all=Object.keys(CFG.status),st=state.st?state.st.split(","):[];
-    if(st.length<all.length)chips.push({label:"Estado: "+(st.map(x=>CFG.status[x]?.name.toLowerCase()).join(", ")||"ninguno"),title:"Estado de la infraestructura",
-      remove:async()=>{await CAP.restore({...CAP.getState(),st:all.join(",")});applyFilters();renderLegend();writeHash();}});
-  }
-  const names={eje:"Eje",rfig:"Eje RFIG",lin:"Línea",perf:"Prestaciones",net:"Titularidad",gauge:"Ancho",electric:"Electrificación",tracks:"Vías"};
-  for(const [dimension,values] of Object.entries(filters))if(activeDims().includes(dimension))for(const value of values)
-    chips.push({label:names[dimension]+": "+label(dimension,value),title:"Filtro de vías",remove:()=>{filters[dimension]=filters[dimension].filter(v=>v!==value);renderFacets();applyFilters();}});
-  for(const input of document.querySelectorAll('#tools .cat[data-cat]:not([data-cat="vias"]) input[role=switch][id]:checked')){
+  for(const input of document.querySelectorAll('#tools .cat[data-cat]:not([data-cat="vias"]):not([data-cat="tren"]) input[role=switch][id]:checked:not(#urban-stops-toggle)')){
     const name=input.closest(".layer")?.querySelector(".layer-name")?.textContent.trim();
     if(name)chips.push({label:name,title:"Capa",remove:()=>{input.checked=false;input.dispatchEvent(new Event("change",{bubbles:true}));}});
   }
@@ -119,11 +100,6 @@ function writeHash() {
 try { savedQueries = JSON.parse(localStorage.getItem("ferro_atlas_queries") || "[]"); if(!Array.isArray(savedQueries))savedQueries=[]; } catch {}
 
 function label(dimension, value) {
-  const TX=window.AtlasTaxonomia;
-  if(dimension === "eje") return value === "sin-eje" ? "Sin eje (fuera de la red de Adif)" : TX?.get("ejeLectura",value)?.name || value;
-  if(dimension === "rfig") return value === "sin-eje" ? "Sin eje (fuera de la red de Adif)" : value+" · "+(TX?.ejeRfig.find(e=>e.id===value)?.name || "");
-  if(dimension === "lin") return "empieza por "+value;
-  if(dimension === "perf" || dimension === "net") return CFG.classifications[dimension].items.find(i=>i.id===value)?.name || (value==="unknown"?"Sin información":value);
   if(dimension === "gauge" && value === "unknown") return "Sin determinar";
   if(value === "unknown") return "Sin información";
   if(value === "notApplicable") return "No aplica";
@@ -135,26 +111,11 @@ function label(dimension, value) {
   return value === "1" ? "Vía única" : value === "2" ? "Vía doble" : value+" vías";
 }
 
-/* Eje de lectura, eje RFIG y línea de Adif de cada tramo (capas/ejes.json, tools/visor/build-ejes.mjs): solo se
-   cargan al abrir «Infraestructura» (1,3 MB). Las listas de ejes.json van alineadas con dataset.rail.features. */
-let ejesPromise=null;
-function ensureEjes(){
-  ejesPromise??=fetch("capas/ejes.json").then(r=>{if(!r.ok)throw new Error("No se han podido cargar los ejes");return r.json();}).then(e=>{
-    dataset.rail.features.forEach((f,i)=>{const p=f.properties;p.filter_eje=e.lectura[i]||"sin-eje";p.filter_rfig=e.rfig[i]||"sin-eje";p.filter_lin=e.linea[i]||"";});
-    for(const d of ["eje","rfig"])delete facetValues[d];
-    map.getSource("rail")?.setData(dataset.rail);
-    if(ready)applyFilters(); // los filtros de eje del enlace se aplican ahora que hay valores
-    return true;
-  }).catch(e=>{ejesPromise=null;throw e;});
-  return ejesPromise;
-}
-window.AtlasRail={ensureEjes};
-
 let map;
 try {
   map = new maplibregl.Map({
     container:"map", bounds, fitBoundsOptions:{padding:padding()},
-    maxBounds:[[-16,30],[10,49]], minZoom:4, maxZoom:17, attributionControl:false,
+    maxBounds:CFG.maxBounds, minZoom:3, maxZoom:17, attributionControl:false,
     style:{version:8,glyphs:"fonts/{fontstack}/{range}.pbf",sources:{},
       layers:[{id:"background",type:"background",paint:{"background-color":"#FBFBFB"}}]}
   });
@@ -190,7 +151,7 @@ if(map) {
     if(failedMapSources.delete(event.sourceId))updateMapStatus();
   });
 }
-const baseStatus=()=>failedMapSources.size?"Una capa del mapa no ha podido cargarse. Las demás capas siguen disponibles.":terrainWarning?"Relieve incompleto: parte del terreno no ha cargado. La red sigue disponible en 2D.":dataset?number.format(peninsular.length)+" tramos IGN peninsulares · datos a noviembre de 2026":"Cargando datos…";
+const baseStatus=()=>failedMapSources.size?"Una capa del mapa no ha podido cargarse. Las demás capas siguen disponibles.":terrainWarning?"Relieve incompleto: parte del terreno no ha cargado. La red sigue disponible en 2D.":dataset?number.format(dataset.rail.features.length)+" tramos IGN de toda España · "+(dataset.meta?.retrieved?"IGN consultado el "+dataset.meta.retrieved.split("-").reverse().join("-"):"")+(window.AtlasCapas?.loadState?.("services")==="error"?" · horarios no disponibles: reintenta en Tren":""):"Cargando datos…";
 
 function updateMapStatus(){
   if(failedMapSources.size)statusText.dataset.warning="1";
@@ -203,6 +164,7 @@ function setTerrain(enabled) {
   terrainController.setEnabled(enabled);
 }
 $("#mode").onclick=()=>setTerrain(true);
+window.AtlasToast=text=>toast(text);
 function toast(text){const t=$("#toast");if(!t)return;t.textContent=text;t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true;},4200);}
 $("#explorer").onclick=()=>{
   if(!ready||!terrainController)return;
@@ -211,6 +173,8 @@ $("#explorer").onclick=()=>{
 };
 $("#flat").onclick=()=>setTerrain(false);
 $("#home").onclick=()=>map?.fitBounds(bounds,{padding:padding(),bearing:0,pitch:terrainEnabled?55:0,duration:motion(900)});
+// Encuadres de la península, Baleares, Canarias y las rutas a Francia (la cobertura no se limita a la península).
+$("#view-jump")?.addEventListener("change",function(){const v=CFG.views[this.value];if(v&&map)map.fitBounds(v.bounds,{padding:padding(),bearing:0,duration:motion(900)});this.value="";});
 $("#toggle-panel").onclick=function(){
   const panel=$("#tools");
   panel.hidden=!panel.hidden;
@@ -292,6 +256,7 @@ function connections(coordinates){
   return out.length?out.join("\n"):undefined;
 }
 window.AtlasConnections=connections;
+window.AtlasStationLines=(code,c)=>{const l=window.AtlasThemes?.nearLines?.(c,150)||[];return l.length?l.map(x=>(x.network||'')+' '+x.code).join(' · ')+' (trazado a ≤ 150 m)':undefined;};
 // Nombres del catálogo en mayúsculas → forma de rótulo («MADRID-PRÍNCIPE PÍO» → «Madrid-Príncipe Pío»).
 function stationLabel(name){
   name=String(name||"");if(name!==name.toLocaleUpperCase("es"))return name;
@@ -304,6 +269,8 @@ function markStation(feature){
 }
 async function stationInfo(feature) {
   markStation(feature);
+  // Parada de otra red (metro, tranvía, FGC, SFM, Tenerife…): su ficha la da el catálogo de líneas.
+  if(feature?.properties?.urbanSid){await AtlasThemes.prepareConnections();AtlasThemes.stationInfo(feature.properties.urbanSid);return;}
   const revision=++infoRevision;
   const p=feature.properties;
   // La ficha de estación muestra los servicios con parada acreditada, sea cual sea el tema activo.
@@ -314,7 +281,8 @@ async function stationInfo(feature) {
   // capas/estaciones-oferta.json (oferta.js), que incluye todos los operadores y núcleos.
   const fields={
     "Dirección":p.DIRECION,
-    "Rutas en el mapa":"Ninguna: el atlas solo traza los recorridos de alta velocidad, larga y media distancia, Cercanías de ancho métrico y OUIGO.",
+    "Código":String(p.CODIGO),
+    "Líneas que paran aquí":window.AtlasStationLines?.(String(p.CODIGO),feature.geometry.coordinates)||undefined,
     "Ubicación":p.gtfs?"Coordenadas de los horarios publicados (GTFS): la estación no figura en el catálogo de estaciones de Renfe.":undefined,
     "Conexiones con otros transportes":connections(feature.geometry.coordinates)
   },opts={subtitle:[p.POBLACION,p.PROVINCIA].filter(Boolean).join(" · ")};
@@ -347,13 +315,14 @@ async function sectionInfo(rendered, location) {
   map.setFeatureState({source:"rail",id:selectedId},{selected:true});
   const coordinates = [location.lng, location.lat];
   const station = AtlasLineIdentity.nearestStation(coordinates, dataset.stations.features);
-  const net = classOf("net",p), perf = classOf("perf",p);
+  const pick=(dim,id)=>CFG.viasColor[dim].items.find(i=>i.id===id)||CFG.viasColor[dim].items.at(-1);
+  const net = pick("entidad",p.f_e), perf = pick("prestaciones",p.f_p);
   const rfig = ["adif","adifav","port","lfp","other"].includes(net.id);
-  const tracks = AtlasFilters.value(feature,"tracks"), electric = AtlasFilters.value(feature,"electric");
+  const tracks = p.f_v, electric = p.f_el;
   const facts = [
-    // «de la línea»: el IGN no da el dato del tramo y se toma el de su línea de Adif (capas/lineas-adif.json).
-    (()=>{const g=AtlasFilters.value(feature,"gauge"),src=p.gauge_fix?GAUGE_SOURCE[p.gauge_src]||"":p.fill_g?"de la línea":"";
-      return {value:/^d+$/.test(g)?number.format(Number(g))+" mm":g==="mixed"?"Mixto":label("gauge",g),label:"ancho de vía"+(src?" · "+src:"")};})(),
+    // Ancho: clase confirmada; la inferencia por topología o por la línea se dice aparte y no confirma la clase.
+    (()=>{const g=p.f_g,src=p.f_inf?"inferido "+(GAUGE_SOURCE[p.gauge_src]||"")+": "+(p.f_inf==="narrow"?"estrecho":p.f_inf+" mm"):p.gauge_fix?GAUGE_SOURCE[p.gauge_src]||"":p.fill_g?"de la línea":"";
+      return {value:pick("ancho",g).name.replace(" · "," "),label:"ancho de vía"+(src?" · "+src:"")};})(),
     ...(tracks!=="unknown"?[{value:tracks==="1"?"Única":tracks==="2"?"Doble":tracks+" vías",label:"vía"}]:[]),
     ...(electric!=="unknown"?[{value:electric==="yes"?"Sí":"No",label:"electrificada"+(p.fill_e?" · de la línea":"")}]:[])
   ];
@@ -361,8 +330,11 @@ async function sectionInfo(rendered, location) {
   if(requestRevision!==infoRevision)return;
   const services = AtlasCapas.servicesOnEdge?.(rendered.id) || [];
   const base = {
-    "Titularidad y gestión":net.id==="none"?"Sin identificar: no coincide con el catálogo de Adif ni con los trazados oficiales de FGC, FGV, ETS, Metro Bilbao o el CRTM.":(net.group?net.group+" · ":"")+net.name,
-    "Prestaciones":perf.id==="none"?undefined:perf.name,
+    "Titularidad y gestión":net.id==="none"?"Sin identificar: no coincide con el catálogo de Adif ni con los trazados oficiales de FGC, FGV, ETS, Metro Bilbao, SFM, Metropolitano de Tenerife o el CRTM. No se considera privada.":net.name+" · titular o gestor identificado por coincidencia de trazado (≤ 35 m)",
+    "Tipo de red":pick("tipo",p.f_t).name,
+    "Prestaciones":perf.id==="unknown"?"Sin determinar: sin correspondencia con el catálogo de Adif":perf.name+" · catálogo de Adif",
+    "Estado":pick("estado",p.f_s).name+(p.f_s==="service"?" · tramo del catálogo de Adif o de una red con horario vigente":""),
+    "Corredor":p.f_c?p.f_c.split(",").filter(Boolean).map(id=>AtlasEstado.CORREDOR.find(c=>c.id===id)?.name).join(" · ")+(p.line?" · línea Adif "+p.line:" · continuidad inferida por la topología (eje IGN sin correspondencia con el catálogo de Adif)"):undefined,
     "Red Ferroviaria de Interés General":rfig?"Sí":undefined,
     // Solo hay horarios integrados de Renfe, OUIGO y las Cercanías métricas: en otras redes no se afirma la ausencia.
     "Servicios que circulan":services.length?services.join(" · "):(["adif","adifav","lfp"].includes(net.id)?"Ningún servicio de viajeros de los horarios integrados usa este tramo.":undefined),
@@ -372,7 +344,7 @@ async function sectionInfo(rendered, location) {
   // Grosor «por trenes al día»: universo más amplio que «Trenes un día laborable» (incluye iryo y Cercanías de ancho ibérico).
   const flow=AtlasCapas.width?.()==="traffic"?AtlasCapas.trafficOn?.(rendered.id):null;
   if(flow)base["Grosor en el mapa"]=number.format(flow.total)+" trenes de viajeros en día laborable, los dos sentidos. Incluye iryo y Cercanías de ancho ibérico, que no salen en «Trenes un día laborable»";
-  const opts = {subtitle:station?"Cerca de "+station.name:undefined,chips:[...(perf.id!=="none"?[{label:perf.name,color:perf.color}]:[]),...(net.id!=="none"?[{label:net.name,color:net.color}]:[])],facts};
+  const opts = {subtitle:station?"Cerca de "+station.name:undefined,chips:[...(perf.id!=="unknown"?[{label:perf.name,color:perf.color}]:[]),...(net.id!=="none"?[{label:net.name,color:net.color}]:[])],facts};
   showInfo("Tramo ferroviario", "Tramo ferroviario", {"Línea":"Buscando en el catálogo de Adif…", ...base}, opts);
   const revision = infoRevision;
   const match = await loadLineCatalog();
@@ -422,48 +394,7 @@ function adifLineFields(l){
   };
 }
 
-/* ── filtros de vía (temas «Ancho de vía» e «Infraestructura») ── */
-const facetValues={};
-function renderFacets() {
-  const container=$("#facets");
-  container.replaceChildren();
-  const dims=activeDims().filter(d=>d!=="lin");
-  for(const d of dims)facetValues[d] ??= [...new Set(peninsular.map(f=>dimValue(f.properties,d)))];
-  const counts=Object.fromEntries(dims.map(d=>[d,new Map()]));
-  for(const f of peninsular) {
-    const p=f.properties;
-    for(const d of dims) {
-      // Recuento de cada faceta con los filtros de las otras dimensiones (lectura de filter_* precalculado).
-      if(activeDims().every(o=>o===d||passes(p,o)))
-        counts[d].set(dimValue(p,d),(counts[d].get(dimValue(p,d))||0)+1);
-    }
-  }
-  if(isInfra()){
-    // Línea de Adif: campo de texto (hay cientos de códigos); se aplica al pulsar Intro o al salir del campo.
-    const fieldset=document.createElement("fieldset"),legend=document.createElement("legend"),input=document.createElement("input"),hint=document.createElement("p");
-    legend.textContent=dimensionNames.lin;input.type="search";input.id="filter-lin";input.inputMode="numeric";input.placeholder="Código, p. ej. 040 o 04000";
-    input.value=filters.lin.join(" ");input.setAttribute("aria-describedby","filter-lin-hint");
-    hint.id="filter-lin-hint";hint.className="muted";hint.textContent="Uno o varios códigos (o su principio) separados por espacios. Los tramos sin línea de Adif no tienen código.";
-    const apply=()=>{const v=[...new Set(input.value.split(/[\s,;]+/).map(x=>x.replace(/\D/g,"")).filter(Boolean))].slice(0,10);
-      if(v.join(" ")!==filters.lin.join(" ")){filters.lin=v;applyFilters();}};
-    input.onchange=apply;input.onkeydown=e=>{if(e.key==="Enter")apply();};
-    fieldset.append(legend,input,hint);container.append(fieldset);
-  }
-  for(const dimension of dims) {
-    const fieldset=document.createElement("fieldset"),legend=document.createElement("legend");
-    legend.textContent=dimensionNames[dimension];fieldset.append(legend);
-    const all=new Set([...facetValues[dimension],...filters[dimension]]);
-    for(const value of [...all].sort((a,b)=>["unknown","sin-eje"].includes(a)?1:["unknown","sin-eje"].includes(b)?-1:a.localeCompare(b,undefined,{numeric:true}))) {
-      const row=document.createElement("label"),input=document.createElement("input"),text=document.createElement("span"),count=document.createElement("span");
-      row.className="row";input.type="checkbox";input.value=value;input.checked=filters[dimension].includes(value);
-      text.textContent=label(dimension,value);count.className="count";count.textContent=number.format(counts[dimension].get(value)||0);
-      input.disabled=!input.checked&&!counts[dimension].get(value);
-      input.onchange=()=>{ filters[dimension]=input.checked?[...filters[dimension],value]:filters[dimension].filter(v=>v!==value); applyFilters(); };
-      row.append(input,text,count);fieldset.append(row);
-    }
-    container.append(fieldset);
-  }
-}
+/* Las facetas de Vías se pintan en capas.js desde el estado canónico (estado.js). */
 function updateStationCount(){
   if(!map||!dataset)return;
   const zoom=map.getZoom(),enabled=$('[data-layer="stations"]').checked;
@@ -479,32 +410,25 @@ function updateStationCount(){
     String(feature.properties?.CODIGO??feature.id??JSON.stringify(feature.geometry.coordinates))):[]);
   $("#station-count").textContent=number.format(stations.size);
 }
+/* Métricas de Vías desde el resultado canónico: mismos IDs que el mapa, la exportación y el 3D. */
 function applyFilters() {
-  const all=window.AtlasCapas?.current()==="all";
-  const dims=activeDims();
-  filtered=all?peninsular:peninsular.filter(f=>dims.every(d=>passes(f.properties,d)));
-  if(ready) {
-    const clauses=dims.filter(d=>filters[d].length).map(d=>d==="lin"
-      ?["any",...filters.lin.map(v=>["==",["slice",["coalesce",["get","filter_lin"],""],0,v.length],v])]
-      :["in",AtlasFilters.expression(d),["literal",filters[d]]]);
-    // «Todas las vías» dibuja la red completa: los filtros de «Ancho de vía» no se aplican.
-    const expression=window.AtlasCapas?.current()==="all"?["==",["get","pen"],1]:["all",["==",["get","pen"],1],...clauses];
-    map.setFilter("rail",expression);map.setFilter("rail-hit",expression);for(const id of ["rail-casing","rail-state"])if(map.getLayer(id))map.setFilter(id,expression);
-    if(map.getLayer("rail-double"))map.setFilter("rail-double",["all",expression,["in",["get","filter_tracks"],["literal",["2","4"]]]]);
-    if(map.getLayer("rail-electric"))map.setFilter("rail-electric",["all",expression,["==",["get","filter_electric"],"yes"]]);if(map.getLayer("rail-unknown"))map.setFilter("rail-unknown",["all",expression,UNKNOWN_GAUGE]);
-  }
-  const metrics=AtlasCartography.metrics(filtered);
-  const visible=$('[data-layer="rail"]').checked;
-  $("#count").textContent=number.format(visible?metrics.sections:0);
+  // El filtro y el estilo del mapa se reaplican siempre desde el estado canónico: un cambio de fondo o de capas base
+  // no puede dejar dibujadas vías que la consulta excluye.
+  if(ready)window.AtlasCapas?.applyVias?.();
+  filtered=window.AtlasCapas?.filteredFeatures?.()||[];
+  const metrics=AtlasCartography.metrics(filtered.filter(f=>!f.properties.hermes));
+  const visible=$('[data-layer="rail"]').checked&&window.AtlasCapas?.getCanonical?.().vias.on;
+  const confirmed=filtered.filter(f=>!f.properties.hermes&&f.properties.attr&&!["unknown"].includes(f.properties.f_g));
+  $("#count").textContent=number.format(visible?filtered.length:0);
   $("#km").textContent=number.format(visible?Math.round(metrics.km):0);
-  $("#gauge-coverage").textContent=visible&&metrics.gaugeCoverage!==null?number.format(Math.round(metrics.gaugeCoverage))+" %":"—";
+  const withAttr=filtered.filter(f=>!f.properties.hermes&&f.properties.attr).length;
+  $("#gauge-coverage").textContent=visible&&withAttr?number.format(Math.round(confirmed.length/withAttr*100))+" %":"—";
   updateStationCount();
-  if(["gauge","infra"].includes(window.AtlasCapas?.current())||!window.AtlasCapas)renderFacets();
   renderLegend();
   writeHash();
   if(selectedId!==null&&!filtered.some(f=>f.id===selectedId)){$("#info").hidden=true;clearSelection();}
 }
-$("#reset").onclick=()=>{readFilters({});applyFilters();};
+$("#reset").onclick=()=>{const C=window.AtlasCapas,E=window.AtlasEstado;let st=C.getCanonical();for(const g of Object.keys(st.vias.groups))st=E.clearGroup(st,"vias",g);C.setState(st);};
 
 /* ── leyenda: refleja el tema y las capas activas ──
    Tarjeta compacta y plegable: colores del tema en columnas, estados en una fila, puntos
@@ -533,24 +457,20 @@ function renderLegend() {
   toggle.onclick=()=>{legendOpen=!legendOpen;legendTouched=true;renderLegend();};
   const legend=document.createElement("div");legend.id="legend-body";legend.hidden=!legendOpen;
   host.append(toggle,legend);
-  const theme=window.AtlasCapas?.current()||"gauge";
-  if(!window.AtlasCapas?.legend(legend)) {
-    const items=theme==="gauge"
-      ? ($('[data-layer="rail"]').checked?["1668","1435","1000","mixed","other","unknown"].filter(v=>filtered.some(f=>AtlasFilters.value(f,"gauge")===v)).map(v=>AtlasCartography.style(v)):[])
-      : AtlasThemes.legend();
-    if(items.length){
-      const h=document.createElement("strong");h.textContent=CFG.themes[theme]?.name||"Red ferroviaria";legend.append(h);
-      const ul=document.createElement("ul");ul.className="legend-cols";
-      for(const item of items.slice(0,12)){const li=document.createElement("li"),sw=document.createElement("i");sw.className="swatch"+(theme==="gauge"&&item===AtlasCartography.style("unknown")?" dashed":"");sw.style.setProperty("--c",item.color);li.append(sw,document.createTextNode(item.name));ul.append(li);}
-      if(items.length>12){const li=document.createElement("li");li.className="legend-more";li.textContent="Y "+(items.length-12)+" más: selecciona líneas para acotar la leyenda.";ul.append(li);}
-      legend.append(ul);
-    }
+  window.AtlasCapas?.legend(legend);
+  // Líneas urbanas y de Cercanías de Tren: todas se nombran (lista desplazable), sin ocultar ninguna.
+  const transit=window.AtlasThemes?.legend()||[];
+  if(transit.length){
+    const d=document.createElement("details");d.className="legend-transit";const sm=document.createElement("summary");sm.textContent="Líneas de Tren urbanas y de Cercanías ("+transit.length+")";d.append(sm);
+    const ul=document.createElement("ul");ul.className="legend-cols legend-scroll";
+    for(const item of transit){const li=document.createElement("li"),sw=document.createElement("i");sw.className="swatch";sw.style.setProperty("--c",item.color);li.append(sw,document.createTextNode(item.name));ul.append(li);}
+    d.append(ul);legend.append(d);
   }
   window.AtlasCapas?.trafficLegend?.(legend);
   // Puntos del mapa en una sola fila.
   const points=document.createElement("div");points.className="legend-points";
   if($('[data-layer="stations"]').checked){
-    const p=document.createElement("p"),key=document.createElement("i");key.className="poi-key station";p.append(key,document.createTextNode("Estación Renfe"));points.append(p);
+    const p=document.createElement("p"),key=document.createElement("i");key.className="poi-key station";p.append(key,document.createTextNode("Estación de tren"));points.append(p);
   }
   const pois=window.AtlasTransport?.legend();
   if(pois)points.append(...pois.children);
@@ -581,27 +501,26 @@ $("#save-query").onclick=()=>{
   if(!name){$("#action-message").textContent="Escribe un nombre para guardar la consulta.";return;}
   savedQueries=savedQueries.filter(q=>q.name!==name);
   persistHash();
-  savedQueries.push({name,view:readHash(),filters:JSON.parse(JSON.stringify(filters)),capas:window.AtlasCapas?.getState(),population:window.AtlasPopulation?.state()});
+  savedQueries.push({name,view:readHash()});
   try{localStorage.setItem("ferro_atlas_queries",JSON.stringify(savedQueries));renderSaved();$("#action-message").textContent="Consulta guardada en este navegador.";}
   catch{$("#action-message").textContent="El navegador no permite guardar consultas.";}
 };
 $("#saved-query").onchange=async function(){
   if(this.value===""||!ready||restoringView)return;
   const query=savedQueries[Number(this.value)];if(!query)return;
+  // Consultas antiguas (sin vista completa): se migran sus capas y filtros con la misma regla que los enlaces v1.
   if(!query.view){
-    readFilters(query.filters);applyFilters();
-    if(query.capas)await AtlasCapas.restore(query.capas);
+    await AtlasCapas.restore({...(query.capas||{}),...(query.filters||{})});
     if(query.population)await AtlasPopulation.restore(query.population);
     return;
   }
   restoringView=true;this.disabled=true;
   try{
     const view=query.view;
-    readFilters(view);applyFilters();
     await AtlasCapas.restore(view);
     await AtlasPopulation.restore(view.p||{on:false});
     await AtlasTransport.restore(view.tp||'');
-    await window.AtlasDemography?.restore(view.d);
+    await window.AtlasDemography?.restore(view.dem??(view.d&&typeof view.d==="object"?view.d:undefined));
     await window.AtlasInfrastructure?.restore(view.ix);
     if(view.r)await window.AtlasRoute?.restore(view.r);else window.AtlasRoute?.reset();
     terrainController?.restoreState({exaggeration:1,shade:true,lighting:'day',reliefStyle:'soft',strength:0.45,palette:'cartographic',...window.AtlasViewState.terrain(view.tv)});
@@ -625,23 +544,37 @@ $("#share").onclick=async()=>{
   try{await navigator.clipboard.writeText(location.href);$("#action-message").textContent="Enlace copiado con el tema, los filtros, la cámara, el fondo, el relieve y las capas.";}
   catch{$("#action-message").textContent="Copia la dirección del navegador para conservar esta vista.";}
 };
+/* GeoJSON del conjunto lógico seleccionado completo (Vías y Tren), con IDs, capa y metadatos; no es la imagen del encuadre. */
+function logicalExport(){
+  const C=window.AtlasCapas,res=C.result(),features=[];
+  if(res.vias.on)for(const f of C.filteredFeatures())features.push({type:"Feature",geometry:f.geometry,properties:{capa:"vias",id:f.properties.id,ancho:f.properties.f_g,entidad:f.properties.f_e,tipo:f.properties.f_t,prestaciones:f.properties.f_p,corredor:f.properties.f_c?f.properties.f_c.split(",").filter(Boolean):[],estado:f.properties.f_s,vias:f.properties.f_v,electrificacion:f.properties.f_el,longitud_m:f.properties.length_m,con_atributos:Boolean(f.properties.attr),fuente:f.properties.hermes?"Hermes":"IGN"}});
+  if(res.tren.on){
+    const chosen=new Set(res.tren.ids),edgeRoutes=new Map();
+    for(const r of C.routes())if(chosen.has(r.id))for(const e of r.edges){if(!edgeRoutes.has(e))edgeRoutes.set(e,[]);edgeRoutes.get(e).push(r.id);}
+    for(const [fid,ids] of edgeRoutes){const f=dataset.rail.features[fid];if(f)features.push({type:"Feature",geometry:f.geometry,properties:{capa:"tren",tramo:f.properties.id,rutas:ids,trenes_dia:C.trafficOn(fid)?.total??null}});}
+  }
+  return {type:"FeatureCollection",metadata:{generado:new Date().toISOString(),estado:res.state,
+    vias:{tramos:res.vias.tramos,km_ejes_unicos:Math.round(res.vias.metros/1000),vacio:res.vias.reason},
+    tren:{rutas_o_lineas:res.tren.ids,relaciones:res.tren.relations,tramos_fisicos_unicos:res.tren.edges.length,km_fisicos_unicos:Math.round(res.tren.metros/1000),lineas_urbanas:res.tren.lines},
+    fuentes:{red:dataset.meta,clasificacion:"preparar_clasificacion_red.py (Manual de ferrocarriles)",nota:"Las líneas urbanas y de Cercanías se citan por ID; su geometría es la del catálogo transit-catalog.json."}},features};
+}
 $("#export").onclick=()=>{
-  const features=filtered;
-  const blob=new Blob([JSON.stringify({type:"FeatureCollection",metadata:dataset.meta,features})],{type:"application/geo+json"});
+  const out=logicalExport();
+  const blob=new Blob([JSON.stringify(out)],{type:"application/geo+json"});
   const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="red-ferroviaria-filtrada.geojson";a.click();
+  a.href=url;a.download="atlas-ferroviario-consulta.geojson";a.click();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
-  $("#action-message").textContent=number.format(features.length)+" tramos IGN exportados (filtros de «Ancho de vía»).";
+  $("#action-message").textContent=number.format(out.metadata.vias.tramos)+" tramos de Vías y "+number.format(out.metadata.tren.tramos_fisicos_unicos)+" tramos de Tren exportados con su consulta.";
 };
+window.AtlasLogicalExport=logicalExport;
 let pdfLibrary;
 $("#export-map").onclick=async()=>{
   if($("#export-format").value==="PDF"&&!window.jspdf){
     pdfLibrary??=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="vendor/jspdf.umd.min.js";s.onload=resolve;s.onerror=()=>reject(new Error("No se ha podido cargar el generador de PDF."));document.head.append(s);});
     try{await pdfLibrary;}catch(e){$("#action-message").textContent=e.message;pdfLibrary=null;return;}
   }
-  const theme=AtlasCapas.current();
-  AtlasExport.run({map,dataset,filters,filtered,label,terrainEnabled,
-    legendItems:theme==="gauge"?null:(AtlasCapas.legendItems()||AtlasThemes.legend()),themeName:CFG.themes[theme].name});
+  AtlasExport.run({map,dataset,filtered,terrainEnabled,result:AtlasCapas.result(),
+    legendItems:[...AtlasCapas.legendItems(),...(AtlasThemes.legend()||[])],themeName:[AtlasCapas.getCanonical().tren.on&&"Tren",AtlasCapas.getCanonical().vias.on&&"Vías"].filter(Boolean).join(" y ")||"Red ferroviaria"});
 };
 
 for(const checkbox of document.querySelectorAll("[data-layer]")) {
@@ -682,22 +615,18 @@ if(map)map.on("load",async()=>{
     dataset=await dataPromise;
     applyGauge(dataset.rail.features,await gaugePromise);
     const adif=await adifPromise;adifLines=adif?.lineas||null;
-    for(const f of dataset.rail.features){fillFromLine(f.properties,adif?.relleno);AtlasFilters.prepare(f);f.properties.pen=CFG.peninsular(f.geometry.coordinates[0])?1:0;
-      f.properties.filter_perf=f.properties.perf||"none";f.properties.filter_net=f.properties.net||"none";}
-    peninsular=dataset.rail.features.filter(f=>f.properties.pen);
-    dataset.stations.features=dataset.stations.features.filter(f=>CFG.peninsular(f.geometry.coordinates));
+    // Toda España: ningún tramo ni estación se descarta por estar fuera de la península (v3, MAP 09).
+    for(const f of dataset.rail.features){fillFromLine(f.properties,adif?.relleno);AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f);}
     map.addSource("land",{type:"geojson",data:dataset.boundary});
     map.addLayer({id:"land",type:"fill",source:"land",paint:{"fill-color":"#f5f7fa"}});
     map.addSource("topography",{type:"raster",tileSize:256,
       tiles:["https://www.ign.es/wms-inspire/mapa-raster?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=mtn_rasterizado&STYLES=&FORMAT=image/png&TRANSPARENT=TRUE&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256"],
       bounds:[-9.6,35.9,4.5,44.2],attribution:'© <a href="https://www.ign.es/">IGN</a> · CC BY 4.0'});
     map.addLayer({id:"topography",type:"raster",source:"topography",layout:{visibility:"none"},paint:{"raster-saturation":-1,"raster-opacity":.45}});
+    // Portugal y Francia quedan como contexto en el color del mar, con menor protagonismo.
     const rings=dataset.boundary.type==="Polygon"?[dataset.boundary.coordinates]:dataset.boundary.coordinates;
     map.addSource("outside",{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]],...rings.map(poly=>poly[0])]}}});
-    // Fuera de España todo es #FBFBFB, con cualquier fondo, sombreado o color del terreno (basemap.js no la oculta):
-    // la máscara va por encima de todos ellos y un contorno fino dibuja la costa y la frontera.
     map.addLayer({id:"outside",type:"fill",source:"outside",paint:{"fill-color":"#FBFBFB"}});
-    map.addLayer({id:"outside-edge",type:"line",source:"land",layout:{"line-join":"round"},paint:{"line-color":"#b9c5d6","line-width":["interpolate",["linear"],["zoom"],5,.6,10,1.1]}});
     map.addSource("regions",{type:"geojson",data:dataset.regions,attribution:'Límites © EuroGeographics · Eurostat/GISCO 2021'});
     map.addLayer({id:"region-lines",type:"line",source:"regions",paint:{"line-color":"#b9c5d6","line-width":.7,"line-dasharray":[3,3]}});
     if(!window.IGN_TERRAIN_MANIFEST?.tiles?.length){
@@ -710,29 +639,29 @@ if(map)map.on("load",async()=>{
       ["match",AtlasFilters.expression("gauge"),...Object.entries(AtlasCartography.styles).flatMap(([key,value])=>[key,value.color]),"#76542C"]];
     // Jerarquía de la red: contorno claro (separa la vía del relieve, la ortofoto y los rellenos),
     // halo de estado (puntero y selección) y trazo. El ancho y el color los fija el tema (capas.js).
-    map.addLayer({id:"rail-casing",type:"line",source:"rail",filter:["==",["get","pen"],1],minzoom:6,layout:{"line-join":"round","line-cap":"round"},paint:{
+    map.addLayer({id:"rail-casing",type:"line",source:"rail",filter:["all"],minzoom:6,layout:{"line-join":"round","line-cap":"round"},paint:{
       "line-color":"#fbfbfb","line-width":["interpolate",["linear"],["zoom"],6,1.8,9,3.4,12,5.6,16,8],"line-opacity":["interpolate",["linear"],["zoom"],6,0,8,.8]}});
-    map.addLayer({id:"rail-state",type:"line",source:"rail",filter:["==",["get","pen"],1],layout:{"line-join":"round","line-cap":"round"},paint:{
+    map.addLayer({id:"rail-state",type:"line",source:"rail",filter:["all"],layout:{"line-join":"round","line-cap":"round"},paint:{
       "line-color":["case",["boolean",["feature-state","selected"],false],"#101e36","#273a5f"],
       "line-width":["interpolate",["linear"],["zoom"],5,6,12,11,16,15],"line-blur":1.5,
       "line-opacity":["case",["boolean",["feature-state","selected"],false],.3,["boolean",["feature-state","hover"],false],.22,0]}});
-    map.addLayer({id:"rail",type:"line",source:"rail",filter:["==",["get","pen"],1],layout:{"line-join":"round","line-cap":"round"},paint:{
+    map.addLayer({id:"rail",type:"line",source:"rail",filter:["all"],layout:{"line-join":"round","line-cap":"round"},paint:{
       "line-color":window.AtlasBaseRailColor,"line-width":["interpolate",["linear"],["zoom"],5,.9,8,1.5,12,2.8,16,4],"line-opacity":.95}});
     // Simbología por escala (el color lo fija el tema en capas.js · applyRailStyle):
     // desde z10 la vía doble son dos trazos paralelos (line-gap-width) y desde z11 la electrificada lleva marcas
     // transversales (guiones muy cortos sobre un trazo ancho), como los postes de la catenaria.
     const DOUBLE_TRACK=["in",["get","filter_tracks"],["literal",["2","4"]]];
-    map.addLayer({id:"rail-double",type:"line",source:"rail",minzoom:10,filter:["all",["==",["get","pen"],1],DOUBLE_TRACK],layout:{"line-join":"round"},paint:{
+    map.addLayer({id:"rail-double",type:"line",source:"rail",minzoom:10,filter:["all",["all"],DOUBLE_TRACK],layout:{"line-join":"round"},paint:{
       "line-color":window.AtlasBaseRailColor,"line-width":["interpolate",["linear"],["zoom"],10,.9,13,1.2,16,1.8],"line-gap-width":["interpolate",["linear"],["zoom"],10,1.4,13,2.6,16,4.5],"line-opacity":.95}});
-    map.addLayer({id:"rail-electric",type:"line",source:"rail",minzoom:11,filter:["all",["==",["get","pen"],1],["==",["get","filter_electric"],"yes"]],layout:{visibility:"none"},paint:{
+    map.addLayer({id:"rail-electric",type:"line",source:"rail",minzoom:11,filter:["all",["all"],["==",["get","filter_electric"],"yes"]],layout:{visibility:"none"},paint:{
       "line-color":window.AtlasBaseRailColor,"line-width":["interpolate",["linear"],["zoom"],11,5.5,14,8,16,11],"line-dasharray":[.16,4.5],"line-opacity":["interpolate",["linear"],["zoom"],11,0,11.6,.85]}});
     // Ancho desconocido: guiones claros sobre el trazo gris (MapLibre 5.24 no admite line-dasharray por dato).
-    map.addLayer({id:"rail-unknown",type:"line",source:"rail",minzoom:7,filter:["all",["==",["get","pen"],1],UNKNOWN_GAUGE],layout:{visibility:"none"},paint:{
+    map.addLayer({id:"rail-unknown",type:"line",source:"rail",minzoom:7,filter:["all",["all"],UNKNOWN_GAUGE],layout:{visibility:"none"},paint:{
       "line-color":"#fbfbfb","line-width":["interpolate",["linear"],["zoom"],7,.7,12,1.4,16,2],"line-dasharray":[1.2,1.8]}});
-    map.addLayer({id:"rail-hit",type:"line",source:"rail",filter:["==",["get","pen"],1],paint:{"line-color":"#273a5f","line-width":10,"line-opacity":0}});
+    map.addLayer({id:"rail-hit",type:"line",source:"rail",filter:["all"],paint:{"line-color":"#273a5f","line-width":10,"line-opacity":0}});
     const placeFeatures=[
       ...regions.filter(([name])=>!["Islas Baleares","Canarias"].includes(name)).map(([name,lat,lng])=>({type:"Feature",geometry:{type:"Point",coordinates:[lng,lat]},properties:{name,kind:"region",rank:6}})),
-      ...cities.filter(([,lat,lng])=>CFG.peninsular([lng,lat])).map(([name,lat,lng,rank])=>({type:"Feature",geometry:{type:"Point",coordinates:[lng,lat]},properties:{name,kind:"city",rank}}))
+      ...cities.map(([name,lat,lng,rank])=>({type:"Feature",geometry:{type:"Point",coordinates:[lng,lat]},properties:{name,kind:"city",rank}}))
     ];
     map.addSource("places",{type:"geojson",data:{type:"FeatureCollection",features:placeFeatures}});
     map.addLayer({id:"region-labels",type:"symbol",source:"places",filter:["==",["get","kind"],"region"],minzoom:5,maxzoom:9,
@@ -780,7 +709,7 @@ if(map)map.on("load",async()=>{
     window.AtlasOffer?.loadStations().then(({F,byCode})=>{
       for(const f of dataset.stations.features){const ficha=byCode.get(String(f.properties.CODIGO));if(ficha)f.properties.trains=ficha[1];}
       const known=new Set(dataset.stations.features.map(f=>String(f.properties.CODIGO))),served=new Set(F.fichas.map(f=>f[0]));
-      const extra=F.estaciones.filter(([code,,lon,lat],i)=>served.has(i)&&lon!==null&&!known.has(String(code))&&CFG.peninsular([lon,lat]))
+      const extra=F.estaciones.filter(([code,,lon,lat],i)=>served.has(i)&&lon!==null&&!known.has(String(code)))
         .map(([code,name,lon,lat])=>({type:"Feature",geometry:{type:"Point",coordinates:[lon,lat]},properties:{CODIGO:code,DESCRIPCION:name,label:stationLabel(name),gtfs:1,trains:byCode.get(String(code))?.[1]}}));
       if(!extra.length){map.getSource("stations")?.setData(dataset.stations);return;}
       dataset.stations.features.push(...extra);map.getSource("stations")?.setData(dataset.stations);
@@ -799,12 +728,13 @@ if(map)map.on("load",async()=>{
       map.on("mouseenter",id,()=>map.getCanvas().style.cursor="pointer");
       map.on("mouseleave",id,()=>map.getCanvas().style.cursor="");
     }
-    basemapController=window.AtlasBasemap.create(map,{select:$("#basemap-select"),note:$("#basemap-note"),retry:$("#basemap-fallback"),onChange:()=>{for(const id of failedMapSources)if(basemapController.ignores(id))failedMapSources.delete(id);updateMapStatus();terrainController?.refresh?.();renderLegend();writeHash();}});
+    basemapController=window.AtlasBasemap.create(map,{select:$("#basemap-select"),note:$("#basemap-note"),retry:$("#basemap-fallback"),onChange:()=>{for(const id of failedMapSources)if(basemapController.ignores(id))failedMapSources.delete(id);window.AtlasCapas?.applyVias?.();updateMapStatus();terrainController?.refresh?.();renderLegend();writeHash();}});
     // Botón de estilos justo debajo del zoom (mismo rincón, añadido después).
     map.addControl(window.AtlasBasemap.control(basemapController),"top-right");
     ready=true;
     AtlasThemes.init({map,dataset,showInfo,onChange:()=>{renderLegend();writeHash();},onLegend:()=>renderLegend()});
     AtlasCapas.init({map,dataset,showInfo,legacy:AtlasThemes,onChange:()=>applyFilters()});
+    $("#urban-stops-toggle")?.addEventListener("change",e=>{for(const id of ["urban-stations","urban-station-labels"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",e.target.checked?"visible":"none");writeHash();});
     window.AtlasDemography?.init({map,showInfo,onChange:()=>{renderLegend();writeHash();}});
     window.AtlasInfrastructure?.init({map,showInfo,onChange:()=>{if(!window.AtlasInfrastructure?.state()?.roads){failedMapSources.delete("infrastructure-roads");updateMapStatus();}renderLegend();writeHash();}});
     AtlasPopulation.init({map,showInfo,onChange:()=>{renderLegend();writeHash();}});
@@ -820,23 +750,26 @@ if(map)map.on("load",async()=>{
       if(ready&&!statusText.dataset.warning)statusText.textContent=baseStatus();
     },padding,getSelection:()=>dataset.rail.features.find(f=>f.id===selectedId),getFeatures:()=>filtered,getStations:()=>dataset.stations.features,
       // El explorador 3D reutiliza el estilo del mapa: red filtrada con los colores del tema, trazados del tema y selección.
+      // Mismo resultado lógico que el 2D: tramos de Vías filtrados con el color elegido y rutas de Tren encima.
       getNetwork:()=>{const style=window.AtlasCapas?.scene3d?.()||{};const selected=dataset.rail.features.filter(f=>f.id===selectedId);
-        return {base:filtered,baseColor:style.baseColor,overlay:style.overlay||[],overlayColor:f=>f.properties.color,selected};},
+        return {base:filtered.filter(f=>!f.properties.hermes),baseColor:style.baseColor,overlay:style.overlay||[],overlayColor:f=>f.properties.color,selected,state:window.AtlasCapas?.getState?.()};},
       getFocus:()=>selectedStation?{station:selectedStation.properties.CODIGO}:null,
       getBasemap:()=>basemapController?.state()});
+    // Ganchos de solo lectura para las pruebas de aceptación (tools/visor/test-visor-v3.mjs).
+    window.AtlasDataset=dataset;
+    window.AtlasTerrainNetworkForTest=()=>{const st=window.AtlasCapas.scene3d();return {base:filtered.filter(f=>!f.properties.hermes).length,overlay:st.overlay.length,vias:window.AtlasCapas.result().vias.ids.length};};
     map.on("moveend",writeHash);
     const finishLoading=()=>{if(loading.hidden)return;loading.hidden=true;const attrib=document.querySelector(".maplibregl-ctrl-attrib");attrib?.classList.remove("maplibregl-compact-show");attrib?.removeAttribute("open");};
     map.once("idle",finishLoading);setTimeout(finishLoading,4000);
     statusText.textContent=baseStatus();
-    // Restaurar el estado del enlace (tema, población, selección, 3D). Los enlaces antiguos solo traen filtros.
+    // Restaurar el enlace: v2 con espacios de nombres; v1 (tema, k, st, d y filtros IGN) se migra de forma controlada.
     const hash=pendingHash;pendingHash=null;
-    // Enlace antiguo con filtros de vía y sin tema: abrir el tema «Ancho de vía», donde esos filtros se ven.
-    const legacyFilters=!hash.t&&Object.values(filters).some(v=>v.length);
-    await AtlasCapas.restore(hash.t?hash:legacyFilters?{t:"gauge"}:null);
-    if(["gauge","infra"].includes(AtlasCapas.current()))renderFacets();
+    await AtlasCapas.restore(hash);
     if(hash.p)await AtlasPopulation.restore(hash.p);
     if(hash.tp)await AtlasTransport.restore(hash.tp);
-    if(hash.d)await window.AtlasDemography?.restore(hash.d);
+    // Demografía: «dem» en v2; en v1 solo si «d» era su objeto (un «d» de texto era el color de las vías).
+    const dem=hash.dem??(hash.d&&typeof hash.d==="object"?hash.d:undefined);
+    if(dem)await window.AtlasDemography?.restore(dem);
     if(hash.ix)await window.AtlasInfrastructure?.restore(hash.ix);
     terrainController?.restoreState(window.AtlasViewState.terrain(hash.tv));
     if(hash.m===1||hash.m===true)setTerrain(true);

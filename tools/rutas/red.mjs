@@ -32,6 +32,7 @@ export function loadRed(V) {
     }
     F.prepare(f);
   }
-  const rail = datos.rail.features.filter(f => CFG.peninsular(f.geometry.coordinates[0]));
+  // Toda España, islas incluidas: peninsular() solo sirve para rótulos y encuadres (v3, MAP 09).
+  const rail = datos.rail.features;
   return {datos, rail, ancho, F, C, CFG};
 }

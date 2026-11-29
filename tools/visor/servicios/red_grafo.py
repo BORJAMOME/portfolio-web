@@ -74,24 +74,36 @@ class Red:
 
     def route(self, a, b, weight, limit_factor=2.2):
         """Camino de menor coste entre dos puntos. Devuelve (coords, metros, edges) o None."""
-        starts, ends = self.nearest(a), set(self.nearest(b))
+        starts, ends = self.nearest(a), self.nearest(b)
+        # Paradas a menos de ~3 km: los dos radios de enganche se solapan y un nodo cercano a ambas valía de salida y de
+        # llegada, con lo que la etapa salía vacía y no se dibujaba (457 etapas). Cada nodo se queda con la parada más próxima.
+        if starts and ends and haversine(a, b) > 50:
+            starts = [n for n in starts if haversine(self.coords[n], a) <= haversine(self.coords[n], b)]
+            ends = [n for n in ends if haversine(self.coords[n], b) < haversine(self.coords[n], a)]
+        ends = set(ends)
         if not starts or not ends:
             return None
         direct = haversine(a, b)
         best = {}
         heap = []
+        # El enganche parada–vía cuenta en el coste (×SNAP): así el camino sale del nodo más próximo a cada parada y
+        # no de uno a 1,5 km que acorte la etapa. La llegada se elige igual: coste del camino + enganche en destino.
+        SNAP = 3.0
         for s in starts:
-            best[s] = 0
-            heapq.heappush(heap, (0, s, None))
+            best[s] = SNAP * haversine(a, self.coords[s])
+            heapq.heappush(heap, (best[s], s, None))
         previous = {}
-        target = None
+        target, target_cost = None, math.inf
         while heap:
             cost, node, via = heapq.heappop(heap)
             if cost > best.get(node, math.inf):
                 continue
-            if node in ends:
-                target = node
+            if cost >= target_cost:
                 break
+            if node in ends:
+                total = cost + SNAP * haversine(self.coords[node], b)
+                if total < target_cost:
+                    target, target_cost = node, total
             if cost > (direct * limit_factor + 30000) * 25:
                 break
             for other, edge in self.adj[node]:
@@ -118,6 +130,28 @@ class Red:
         if direct > 2000 and metres > direct * limit_factor:
             return None
         return coords, metres, chain
+
+    def between(self, n1, n2, max_m=5000):
+        """Camino más corto entre dos nodos exactos (sin enganche), en orden de n1 a n2. Lista de aristas o None."""
+        best, prev, heap = {n1: 0}, {}, [(0, n1)]
+        while heap:
+            cost, node = heapq.heappop(heap)
+            if node == n2:
+                break
+            if cost > best.get(node, math.inf) or cost > max_m:
+                continue
+            for other, edge in self.adj[node]:
+                c = cost + self.edges[edge]["len"]
+                if c < best.get(other, math.inf):
+                    best[other], prev[other] = c, (node, edge)
+                    heapq.heappush(heap, (c, other))
+        if n2 not in prev or best[n2] > max_m:
+            return None
+        chain, node = [], n2
+        while node != n1:
+            node, edge = prev[node]
+            chain.append(edge)
+        return chain[::-1]
 
 
 def weight_for(kind):

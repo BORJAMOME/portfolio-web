@@ -9,8 +9,10 @@
   transit:{file:'transit-catalog.json',name:'Redes urbanas'}
  };
  const tent={'ten-t-atlantico':{name:'Atlántico',color:'#0072B2'},'ten-t-mediterraneo':{name:'Mediterráneo',color:'#AA4499'}};
- const modeName={metro:'Metro','metro-ligero':'Metro Ligero',cercanias:'Cercanías','tram-train':'Tren-tranvía'};
- const pen=f=>{const c=f.geometry.type==='LineString'?f.geometry.coordinates[0]:f.geometry.coordinates[0][0];return root.AtlasConfig.peninsular(c);};
+ const modeName={metro:'Metro','metro-ligero':'Metro Ligero',cercanias:'Cercanías','tram-train':'Tren-tranvía',tram:'Tranvía',regional:'Regional'};
+ // Sin recorte peninsular: las líneas y paradas insulares o fronterizas se conservan (v3, MAP 09).
+ const pen=()=>true;
+ const themeNote=text=>{const el=document.querySelector('#theme-note');if(el)el.textContent=text;};
  const lineById=id=>catalog.transit?.lines.find(l=>l.id===id);
  const lineLabel=l=>l.mode==='metro'?'L'+l.code:l.code;
  function options(mode,data){
@@ -74,7 +76,10 @@
    'Municipios que atraviesa':info?.municipalities?.join(', '),
    'Correspondencias con otras líneas':transfers.length?transfers.slice(0,10).join('\n')+(transfers.length>10?'\n…y '+(transfers.length-10)+' más':''):undefined,
    'Operador':l.operator,
-   'Red':urbanLine?undefined:'Cercanías '+l.network
+   'Red':urbanLine?undefined:(modeName[l.mode]||'Cercanías')+' · '+l.network,
+   'Trazado':l.trace==='inferred-osm'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre las vías de OpenStreetMap (comunitario, ODbL; no es dato del operador).':l.trace==='inferred-ign'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre la red IGN (no es dato del operador).':undefined,
+   'Horario':l.status==='calendar-expired'?'El calendario del GTFS oficial está caducado: la línea se muestra como ruta habitual, sin programación vigente acreditada.':undefined,
+   'Fuente':catalog.transit?.sources?.[l.source_id]?((catalog.transit.sources[l.source_id].label||l.source_id)+(catalog.transit.sources[l.source_id].valid_to?' · calendario hasta '+catalog.transit.sources[l.source_id].valid_to:'')):undefined
   },{subtitle:l.operator,
      chips:[{label:lineLabel(l),color:l.color||'#536071'},{label:modeName[l.mode]||l.mode}],
      facts:info?[{value:String(info.stations),label:'estaciones'},...(info.municipalities?[{value:String(info.municipalities.length),label:info.municipalities.length===1?'municipio':'municipios'}]:[]),{value:String(transfers.length),label:'correspondencias'}]:undefined});
@@ -150,7 +155,7 @@
   map.getSource('urban-stations').setData({type:'FeatureCollection',features:stationFeatures()});
   for(const id of ['urban-stations','urban-station-labels'])map.setLayoutProperty(id,'visibility',current==='transit'?'visible':'none');
   onMetrics?.(features,current);legendItems=options(current,data).filter(o=>selected.includes(o.id));onLegend?.(legendItems);
-  document.querySelector('#theme-note').textContent=current==='corridors'?'Continuo en servicio, discontinuo en construcción, punteado planificado.':'Acércate a Madrid para ver las estaciones de Metro y Metro Ligero.';
+  themeNote(current==='corridors'?'Continuo en servicio, discontinuo en construcción, punteado planificado.':'Acércate a la ciudad para ver las paradas de metro y metro ligero.');
  }
  function hide(){const map=context.map;for(const id of ['theme','theme-construction','theme-project','theme-hit','urban-stations','urban-station-labels'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none');}
  async function change(mode,{silent=false}={}){
@@ -187,6 +192,27 @@
    if(!urbanData)urbanData=await loadUrban();
   }catch{}
  }
+ /* Tren (capas.js) pide las líneas de Cercanías, metro y tranvía seleccionadas en el estado canónico.
+    Una lista vacía oculta las líneas sin tocar el resto de capas. */
+ async function loadTransit(){
+  if(!catalog.transit){const response=await fetch(definitions.transit.file);if(!response.ok)throw new Error('No se ha podido cargar el catálogo de líneas urbanas (HTTP '+response.status+').');catalog.transit=await response.json();}
+  if(!urbanData)urbanData=await loadUrban().catch(()=>null);
+  return catalog.transit;
+ }
+ function setTransit(ids){
+  if(!context?.map)return;
+  if(!ids?.length){selected=[];if(current==='transit')hide();current='gauge';legendItems=[];return;}
+  if(!catalog.transit)return;
+  current='transit';selected=ids.slice();show();
+ }
+ /* Líneas del catálogo cuyo trazado pasa a menos de r metros de un punto (método registrado: proximidad al trazado
+    publicado en el GTFS; no sustituye la lista de paradas del operador). */
+ function nearLines(c,r=150){
+  const geo=catalog.transit?.geometry?.features||[],seen=new Map();
+  for(const f of geo){const g=f.geometry,pts=g.type==='MultiLineString'?g.coordinates.flat():g.coordinates;
+   if(pts.some(p=>metres(p,c)<=r)){const l=lineById(f.properties.line_id);if(l)seen.set(l.id,l);}}
+  return [...seen.values()];
+ }
  function init(config){context=config;}
- root.AtlasThemes={init,change,state:()=>selected.slice(),restore,legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,prepareConnections,stationInfo,lineCard,tentCard};
+ root.AtlasThemes={init,change,setTransit,loadTransit,nearLines,urbanStations:()=>urbanData?.stations.features||[],state:()=>selected.slice(),restore,legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,prepareConnections,stationInfo,lineCard,tentCard};
 })(window);

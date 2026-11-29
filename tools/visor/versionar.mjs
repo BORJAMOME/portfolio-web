@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Versiones de caché (?v=) del visor ferroviario: tools/version-assets.mjs solo versiona rutas con ./, ../ o /,
    y el visor usa rutas relativas simples. Hash = sha256 del contenido (finales de línea LF), 8 caracteres.
-   node tools/visor/versionar.mjs          → actualiza visor-ferroviario/index.html y los imports de los módulos 3D
+   node tools/visor/versionar.mjs          → actualiza visor-ferroviario/index.html, cabina.html y los imports de los módulos 3D
    node tools/visor/versionar.mjs --check  → falla si alguno está desactualizado */
 import {readFileSync, writeFileSync, existsSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -21,11 +21,14 @@ for (const name of ORDER) {
   const out = src.replace(IMPORT, (all, pre, path, quote) => existsSync(join(VISOR, path)) ? `${pre}${path}?v=${hash(join(VISOR, path))}${quote}` : all);
   if (out !== src) { changed++; console.log(`${CHECK ? "✗" : "✓"} ${name}`); if (!CHECK) { writeFileSync(file, out); delete memo[file]; } }
 }
-const page = join(VISOR, "index.html"), html = readFileSync(page, "utf8");
-const next = html.replace(/((?:href|src)=")((?!https?:|vendor\/)[^"?#]+\.(?:css|js))(?:\?v=[0-9a-f]+)?"/g, (all, pre, path) => {
-  const file = resolve(VISOR, path);
-  return existsSync(file) ? `${pre}${path}?v=${hash(file)}"` : all;
-});
-if (next !== html) { changed++; console.log(`${CHECK ? "✗" : "✓"} index.html`); if (!CHECK) writeFileSync(page, next); }
+// Páginas con rutas relativas simples (cabina-rutas.html usa ./ y la versiona tools/version-assets.mjs).
+for (const name of ["index.html", "cabina.html"]) {
+  const page = join(VISOR, name), html = readFileSync(page, "utf8");
+  const next = html.replace(/((?:href|src)=")((?!https?:|\.|\/|vendor\/)[^"?#]+\.(?:css|js))(?:\?v=[0-9a-f]+)?"/g, (all, pre, path) => {
+    const file = resolve(VISOR, path);
+    return existsSync(file) ? `${pre}${path}?v=${hash(file)}"` : all;
+  });
+  if (next !== html) { changed++; console.log(`${CHECK ? "✗" : "✓"} ${name}`); if (!CHECK) writeFileSync(page, next); }
+}
 if (CHECK && changed) { console.error("\nEjecuta: node tools/visor/versionar.mjs"); process.exit(1); }
 console.log(changed ? `${changed} archivo(s) actualizados.` : "✓ versiones del visor al día.");

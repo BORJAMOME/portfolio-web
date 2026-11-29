@@ -26,6 +26,9 @@
   const visorHash=location.hash&&location.hash.length>1?location.hash:'';
   for(const a of [$('#back'),$('#back-foot')])a.href='index.html'+visorHash;
   const visor=state=>'index.html#'+encodeURIComponent(JSON.stringify(state));
+  // Marca del diccionario → capa Tren del visor (estado v2): AVE Euromed va dentro de AVE (D09).
+  const trenLink=m=>{const alta={ave:'ave','ave-euromed':'ave',avlo:'avlo',iryo:'iryo',ouigo:'ouigo'}[m];
+    return {v:2,tr:{on:1,g:alta?{familia:['alta'],marca:[alta]}:{familia:[{cercanias:'cercanias',avant:'avant',intercity:'intercity',regional:'regional',lujo:'turistico',tematico:'turistico'}[m]||m]}}};};
   const cam=(c,zoom=12)=>({c:[+c[0].toFixed(5),+c[1].toFixed(5),zoom,0,0],l:{rail:true,stations:true}});
   function link(href,text){const a=el('a','cb-link');a.href=href;a.append(text);
     a.insertAdjacentHTML('beforeend','<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h9M8 4l4 4-4 4"/></svg>');return a;}
@@ -585,7 +588,7 @@
       note('La cifra es el tramo en servicio; la barra incluye las obras y los proyectos. Total: '+fmt(T.service)+' km en servicio, '+fmt(T.construction)+' en construcción y '+fmt(T.project)+' en proyecto. '+(VF?'Datos de Hermes de febrero de 2024, contrastados el '+date(VF.fecha)+': '+VF.nota:'Datos de febrero de 2024: pueden haber cambiado.')),
       link(visor({t:'corridors',k:CFG.corridors.map(x=>x.id).join(','),st:'service,construction,project'}),'Ver los corredores en el mapa'));
     // Detalle plegado
-    const b=body('c-red-mas'),netName=id=>CFG.classifications.net.items.find(i=>i.id===id)?.name||id;
+    const b=body('c-red-mas'),netName=id=>(CFG.viasColor.entidad.items.find(i=>i.id===id)||CFG.classifications.net.items.find(i=>i.id===id))?.name||id;
     b.append(el('p','cb-sub2','Número de vías'),hbars(R.vias.filter(v=>v.km).map(v=>({label:TR[v.id]||v.id,values:[v.km],extra:pct(v.km,R.km)}))));
     b.append(el('p','cb-sub2','Km por titularidad y gestión'),hbars(R.titularidad.filter(t=>t.km>=1).sort((a,b)=>b.km-a.km).map(t=>({label:netName(t.id),values:[t.km],extra:pct(t.km,R.km)}))));
     const rows=R.net_perf.map(r=>({...r,name:netName(r.id),total:r.hs+r.conv+r.none})).sort((a,b)=>b.total-a.total);
@@ -611,8 +614,8 @@
     row('Km de alta velocidad',fmt(G.km_av.prestaciones)+' km (prestaciones de la vía, clasificación del atlas sobre el IGN). No confundir con '+fmt(G.km_av.corredores)+' km de corredores Hermes en servicio ni con '+fmt(G.km_av.adifav)+' km gestionados por Adif AV.');
     row('Alta velocidad (trenes)','AVE, AVE Euromed, Avlo, iryo y OUIGO: '+fmt(G.av.comercial)+' trenes un laborable. Avant ('+fmt(G.av.avant)+') es media distancia por vía de alta velocidad y va aparte.');
     row('Estaciones',fmt(G.estaciones.con_tren)+' con tren el día de referencia, de '+fmt(G.estaciones.horario)+' en los horarios. El catálogo de Renfe tiene '+fmt(G.estaciones.catalogo)+' (no incluye todas las de Cercanías) y el catálogo de servicios del visor, '+fmt(G.estaciones.variantes)+'. El municipio de cada estación es el término municipal (INE) que la contiene.');
-    row('Red',fmt(J.red.km)+' km: ejes IGN con atributos en la España peninsular. Es longitud de ejes, no de líneas oficiales de Adif; se excluyen '+fmt(J.red.tramos_sin_atributos)+' tramos sin atributos (duplicados esquemáticos).');
-    row('Población servida','Población municipal (INE, '+date(J.cobertura.fecha)+') con una estación a ≤ X km en línea recta: 0 si está dentro del término municipal; si no, desde su centroide.');
+    row('Red',fmt(J.red.km)+' km: ejes IGN con atributos en toda España (península, Baleares, Canarias, Ceuta y Melilla), con las redes autonómicas y metropolitanas. Es longitud de ejes, no de líneas oficiales de Adif; se excluyen '+fmt(J.red.tramos_sin_atributos)+' tramos sin atributos (duplicados esquemáticos).');
+    row('Población servida','Población municipal peninsular (INE, '+date(J.cobertura.fecha)+') con una estación a ≤ X km en línea recta: 0 si está dentro del término municipal; si no, desde su centroide. Se limita a la península porque la oferta solo incluye Renfe, iryo y OUIGO: en las islas no circulan y contarlas daría huecos falsos (SFM y el tranvía de Tenerife no están en los horarios).');
     row('Logos','Wikimedia Commons (dominio público). Solo identifican la marca de cada servicio.');
     c.append(dl);
     c=body('c-no');
@@ -650,7 +653,7 @@
     b.append(hbars(U.por_red.map(r=>({label:(modo[r.modo]||r.modo)+' · '+r.nombre,values:[r.lineas]}))),link(visor({t:'transit'}),'Ver las redes en el mapa'));
     const E=J.estaciones;b=body('a-catalogo');
     b.append(el('p','cb-sub2','Estaciones del catálogo de Renfe por provincia ('+fmt(E.total)+')'),shortTable([{label:'Provincia',key:'provincia'},{label:'Estaciones',key:'estaciones',n:1}],E.provincias,{bar:'estaciones'}),
-      el('p','cb-sub2','Recorridos del catálogo de servicios del visor ('+fmt(S.variantes)+')'),hbars([...S.por_servicio].sort((a,b)=>b.rutas-a.rutas).map(s=>({label:s.nombre,values:[s.rutas],href:visor({t:'services',k:s.id})}))),
+      el('p','cb-sub2','Recorridos del catálogo de servicios del visor ('+fmt(S.variantes)+')'),hbars([...S.por_servicio].sort((a,b)=>b.rutas-a.rutas).map(s=>({label:s.nombre,values:[s.rutas],href:visor(trenLink(s.id))}))),
       note('Un recorrido es cada combinación distinta de paradas; las rutas comerciales (origen → destino por marca) están en la tabla de rutas.'),link('cabina-rutas.html','Abrir la tabla de rutas'));
   }
   const list15=list=>fmt(list.filter(x=>x.cerca).length)+' de '+fmt(list.length)+' con estación con tren a ≤ 15 km';

@@ -7,7 +7,7 @@
   function camera(raw){
     if(!Array.isArray(raw)||raw.length!==5)return null;
     const [lng,lat,zoom,bearing,pitch]=raw;
-    if(!between(lng,-16,10)||!between(lat,30,49)||!between(zoom,4,17)||!between(bearing,-180,180)||!between(pitch,0,75))return null;
+    if(!between(lng,-19.5,10.5)||!between(lat,26.5,49.5)||!between(zoom,3,17)||!between(bearing,-180,180)||!between(pitch,0,75))return null;
     return {center:[lng,lat],zoom,bearing,pitch};
   }
   function terrain(raw){

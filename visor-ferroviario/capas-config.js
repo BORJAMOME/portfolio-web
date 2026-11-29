@@ -2,13 +2,21 @@
    Los renderizadores 2D y 3D usan el mismo estilo MapLibre, así que todo sale de aquí. */
 (function(root){
   'use strict';
-  // Ámbito: España peninsular. Regla contrastada con los 8.132 municipios del IGN
-  // (0 discrepancias con el código de provincia): fuera Baleares, Canarias, Ceuta y Melilla.
+  // Ámbito: toda España (península, Baleares, Canarias, Ceuta y Melilla) y las rutas internacionales.
+  // peninsular() solo sirve para rótulos y encuadres; ningún dato ferroviario se filtra con él (v3, MAP 09).
   function peninsular(point){
     const [lon,lat]=point;
     return lat>=35.98 && !(lon>1.0 && lat<40.2) && lon>-9.6 && lon<3.4 && lat<43.9;
   }
-  const bounds=[[-9.4,35.9],[3.35,43.85]];
+  const bounds=[[-9.4,35.9],[4.4,43.85]];
+  // Límites de cámara: Canarias (El Hierro, -18,2°) y Francia hasta Lyon y Marsella.
+  const maxBounds=[[-19.5,26.5],[10.5,49.5]];
+  const views={
+    peninsula:{name:'Península y Baleares',bounds:[[-9.4,35.9],[4.4,43.85]]},
+    baleares:{name:'Illes Balears',bounds:[[1.1,38.6],[4.4,40.15]]},
+    canarias:{name:'Canarias',bounds:[[-18.3,27.6],[-13.3,29.5]]},
+    francia:{name:'Rutas a Francia',bounds:[[-4,40],[5.6,46]]}
+  };
 
   const themes={
     servicios:{name:'Servicios',hint:'Operador, familia y marca, régimen, eje y Cercanías de todos los núcleos'},
@@ -99,5 +107,38 @@
   const compact=()=>root.matchMedia?.('(max-width: 760px), (max-height: 520px)').matches;
   const phoneLandscape=()=>root.matchMedia?.('(max-height: 520px) and (orientation: landscape)').matches;
   const reducedMotion=()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  root.AtlasConfig={peninsular,bounds,themes,themeGroups,themeOrder,corridors,status,classifications,transport,families,tourism,population,zoomFactor,radius,reducedMotion,compact,phoneLandscape};
+  // Estilos de Tren por familia (las marcas de Alta velocidad usan brands).
+  const trenStyles={
+    avant:{name:'Avant',color:'#1E7F4C',width:3,dash:true},
+    regional:{name:'Regional',color:'#2E8B57',width:2.2},
+    intercity:{name:'Intercity',color:'#8A5A00',width:2.4},
+    cercanias:{name:'Cercanías',color:'#D0021B',width:2.2},
+    urbano:{name:'Metros y tranvías',color:'#7A2E86',width:2},
+    'tur-multi':{name:'Turístico · varios días',color:'#8B2E5A',width:3},
+    'tur-day':{name:'Turístico · excursión',color:'#9A6414',width:3},
+    unknown:{name:'Sin familia documentada',color:'#536071',width:2}
+  };
+  // «Colorear por» de Vías: cada paleta nombra el atributo que codifica (prop = faceta canónica del tramo).
+  const viasColor={
+    prestaciones:{name:'Prestaciones',prop:'f_p',items:[
+      {id:'hs',name:'Alta velocidad',color:'#C45C00'},{id:'conv',name:'Convencional',color:'#0072B2'},{id:'unknown',name:'Sin determinar',color:'#A0A7B2'}]},
+    entidad:{name:'Titularidad y gestión',prop:'f_e',items:[
+      {id:'adif',name:'Adif',color:'#0072B2'},{id:'adifav',name:'Adif AV',color:'#C45C00'},{id:'port',name:'Autoridades portuarias',color:'#0B4F6C'},
+      {id:'lfp',name:'LFP Perthus',color:'#D55E00'},{id:'other',name:'Otros titulares',color:'#56B4E9'},{id:'fgc',name:'FGC',color:'#00856A'},
+      {id:'fgv',name:'FGV',color:'#4E9A06'},{id:'ets',name:'ETS',color:'#1B6B3A'},{id:'sfm',name:'SFM',color:'#2F6F8F'},
+      {id:'crtm',name:'Metro de Madrid y metros ligeros',color:'#7A2E86'},{id:'metro-bilbao',name:'Metro Bilbao',color:'#B5179E'},
+      {id:'tenerife',name:'Metropolitano de Tenerife',color:'#5B8C2A'},{id:'aopja',name:'Metros de Andalucía (Junta)',color:'#B8860B'},{id:'urban',name:'Otras redes metropolitanas',color:'#9B59B6'},
+      {id:'part',name:'Derivaciones particulares (privada)',color:'#8A5A00'},{id:'soller',name:'Ferrocarril de Sóller (privado; identificado con OSM)',color:'#9C2F2F'},{id:'none',name:'Sin identificar',color:'#A0A7B2'}]},
+    ancho:{name:'Ancho de vía',prop:'f_g',items:[
+      {id:'1668',name:'Ibérico · 1.668 mm',color:'#0072B2'},{id:'1435',name:'Estándar · 1.435 mm',color:'#C45C00'},{id:'1000',name:'Métrico · 1.000 mm',color:'#00856A'},
+      {id:'mixed',name:'Mixto',color:'#AA4499'},{id:'narrow',name:'Estrecho sin medida confirmada',color:'#6B8E23'},{id:'other',name:'Otros anchos documentados',color:'#76542C'},
+      {id:'unknown',name:'Sin determinar',color:'#A0A7B2'}]},
+    tipo:{name:'Tipo de red',prop:'f_t',items:[
+      {id:'rail',name:'Ferrocarril',color:'#1D2638'},{id:'metro',name:'Metro',color:'#7A2E86'},{id:'lightrail',name:'Metro ligero',color:'#AA4499'},
+      {id:'tram',name:'Tranvía',color:'#00856A'},{id:'unknown',name:'Sin determinar',color:'#A0A7B2'}]},
+    estado:{name:'Estado',prop:'f_s',items:[
+      {id:'service',name:'En servicio',color:'#1D2638'},{id:'construction',name:'En construcción',color:'#C45C00'},{id:'project',name:'En proyecto',color:'#AA4499'},
+      {id:'unknown',name:'Sin acreditar',color:'#A0A7B2'}]}
+  };
+  root.AtlasConfig={peninsular,bounds,maxBounds,views,trenStyles,viasColor,themes,themeGroups,themeOrder,corridors,status,classifications,transport,families,tourism,population,zoomFactor,radius,reducedMotion,compact,phoneLandscape};
 })(window);

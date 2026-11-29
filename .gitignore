@@ -37,4 +37,7 @@ tools/second-brain/fixtures/demo/.state/
 
 # Descargas de tools/build-rutas.mjs (GTFS de Renfe, iryo…)
 /.cache/
+
+# Caché de Python y evidencias locales de las pruebas del visor (se regeneran con tools/visor/test-visor-v3.mjs)
 __pycache__/
+tools/visor/evidencia-v3/

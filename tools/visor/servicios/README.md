@@ -50,3 +50,52 @@ Fuentes de los GTFS (URL en `SOURCES`, dentro de `preparar_servicios.py`):
 ## Procedencia
 
 Copiado de `manual-ferrocarriles/mapa/` (commit `5ca0ec3`, 25-11-2026; `preparar_horarios.py`, 27-11-2026). Solo se han cambiado las rutas, los argumentos `--out`, `--catalog` y `--cutoff`, y la red, que ahora es la versión reducida de `fuentes/`. Con `renfe-avld-2026-11-16.zip` y `renfe-cercanias-2026-11-17.zip`, la cadena reproduce byte a byte el `servicios.json` publicado.
+
+
+## Etapas fuera de España (especificación v3, MAP 04)
+`preparar_capa_servicios.py --rfn <formes-des-lignes-du-rfn.geojson>` traza las etapas francesas sobre la red de SNCF Réseau
+(`red_francia.py`: solo líneas «Exploitée», empalmes ≤ 50 m, desvío ≤ 1,6 veces la recta). Excepción registrada: empalme de Sète
+(líneas 810000 y 640000, 382 m entre extremos). La sección de la concesión LFP Perthus (frontera–Perpignan) no está en el RFN ni
+en ninguna otra fuente oficial abierta localizada: esa etapa queda pendiente y no se dibuja. Portugal (Celta): sin red oficial integrada.
+Fuente: https://ressources.data.sncf.com/explore/dataset/formes-des-lignes-du-rfn/ (ODbL, modificado el 24-03-2022, descargado el 28-11-2026).
+
+## OUIGO e iryo (especificación v3, A18 y MAP 08)
+- OUIGO: `node tools/visor/servicios/ouigo-patrones.mjs` escribe `fuentes/ouigo-patrones.json` con la misma reconstrucción que la tabla
+  Rutas (`build-rutas.mjs · ouigoFromAtlas`, horario oficial OUIGO 2026-2027) y `preparar_capa_servicios.py` genera con él las variantes
+  del mapa en los dos sentidos. Ejecútelo antes de regenerar `servicios.json`.
+- iryo: `--iryo .cache/rutas/iryo.zip` (GTFS comunitario de @deryclem, no oficial). Paradas asociadas a la estación de Renfe a ≤ 600 m
+  con más palabras en común; nivel de verificación «comunitario»; ciudades contrastadas con iryo.eu/es/destinos (28-11-2026).
+- Comando completo: `python -X utf8 preparar_capa_servicios.py --catalog <catálogo> --rfn <formes-des-lignes-du-rfn.geojson> --iryo ../../../.cache/rutas/iryo.zip`
+- Conciliación obligatoria con la tabla: `node tools/check-taxonomia.mjs --strict` (comprobación 5, relación a relación).
+
+## Geometría comunitaria de OpenStreetMap (decisión del usuario, 28-11-2026)
+Solo para etapas sin geometría oficial abierta: la sección francesa de LFP Perthus (frontera–Perpignan) y la línea del Minho
+(Valença–Porto, Celta). `--osm <osm-lfp.json> <osm-minho.json>` (Overpass, `way[railway=rail]` sin vías de servicio; ODbL, base OSM del
+28-11-2026). La etapa que cruza la frontera usa el IGN hasta el último nodo español y OSM desde ahí; las etapas íntegramente portuguesas
+van por OSM con desvío ≤ 1,6 veces la recta. Cada etapa lleva `src: "osm"` y `comunitario: true`; la ficha lo advierte. No acredita
+titularidad, ancho ni prestaciones. Entre el nodo IGN y el vértice OSM puede quedar un hueco ≤ 300 m que no se rellena.
+Consultas: `M/mapa/gtfs/2026-11-28/osm/q-lfp.txt` y `q-minho.txt` (servidores Overpass: overpass-api.de y maps.mail.ru).
+
+### Cortes de la red IGN dentro de España (decisión del usuario, 29-11-2026: «quiero ver las rutas completas»)
+La red IGN (RailwayLink) tiene la vía cortada en algunos tramos con servicio comercial; la descarga completa del IGN tiene los
+mismos 60.018 tramos, así que no es un filtro nuestro, y el WFS de IDEAdif rechaza las descargas automáticas (403). Por eso:
+1. **IGN sinuoso** (`winding()`): si el camino IGN supera 2,2 veces la recta pero no 4 y el exceso es ≤ 10 km, se acepta. Cubre
+   la rampa de Pajares (Puente de los Fierros–Linares-Congostinas) y la salida de Alicante (Terminal–Sant Gabriel, 5,0 km en
+   el IGN frente a 5,4 en OSM).
+2. **OSM dentro de España**: si no hay camino IGN, vías de `fuentes/osm-espana-huecos.json` (`q-espana-huecos.txt`, `rail` y
+   `narrow_gauge`, base OSM del 29-11-2026) con desvío ≤ 1,6 veces la recta: Sarria–Monforte (35,1 km), Valls–Roda de Mar–Salomó,
+   Herrera de Pisuerga–Espinosa de Villagonzalo–Osorno y Novellana–Valdredo–Soto de Luiña. Etapas `src: "osm"`, `comunitario: true`.
+Resultado (corte 28-11-2026): 0 etapas sin trazado de 10.529 (antes 46 en 42 variantes). Un tramo en obras no se quita: si el
+horario tiene trenes, la etapa se dibuja.
+
+## Cadena reproducible y tarea semanal (A20)
+Entradas fijas versionadas en `fuentes/`: `sncf-rfn-lineas.geojson` (SNCF Réseau, ODbL, 2022), `osm-lfp.json`, `osm-minho.json` y `osm-espana-huecos.json`
+(OpenStreetMap, ODbL, con sus consultas `q-*.txt`), `ouigo-patrones.json` y `red-ign.geojson`. La tarea semanal
+(`.github/workflows/rutas-semanal.yml`) regenera `servicios.json` justo después de Rutas, con los mismos GTFS de `.cache/rutas`,
+y exige `check-taxonomia --strict` y las pruebas G antes de publicar. Comando local equivalente (desde esta carpeta):
+
+    node ouigo-patrones.mjs
+    python -X utf8 preparar_servicios.py --national ../../../.cache/rutas/renfe.zip --commuter ../../../.cache/rutas/cercanias.zip --out <tmp>/services-catalog.json --cutoff AAAA-MM-DD
+    python -X utf8 preparar_capa_servicios.py --catalog <tmp>/services-catalog.json --out <tmp>/servicios.json --rfn fuentes/sncf-rfn-lineas.geojson --iryo ../../../.cache/rutas/iryo.zip --osm fuentes/osm-lfp.json fuentes/osm-minho.json fuentes/osm-espana-huecos.json
+
+Comprobado el 28-11-2026: reproduce las mismas 1.302 variantes (IDs idénticos) que la capa instalada.

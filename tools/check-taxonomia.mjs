@@ -27,7 +27,7 @@ const cutoff = servicios.meta.cutoff;
 const addDays = (iso, d) => {const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10);};
 const futureFrom = addDays(cutoff, 31);  // capas.js: CUTOFF + 31 días = FUTURE_FROM
 const vigente = v => v.validity && v.validity.to >= cutoff && v.validity.from < futureFrom;
-const OP_BY_SOURCE = {'renfe-national': 'renfe', 'renfe-commuter': 'renfe', 'ouigo-horarios': 'ouigo'};
+const OP_BY_SOURCE = {'renfe-national': 'renfe', 'renfe-commuter': 'renfe', 'ouigo-horarios': 'ouigo', 'iryo-comunitario': 'iryo'};
 const marcaDeVariante = v => v.source === 'renfe-commuter' ? 'cercanias' : T.get('marca', v.published_brand)?.id || null;
 
 const stations = new Map(Object.entries(servicios.stations));
@@ -85,7 +85,8 @@ const rels = [...relaciones.values()];
 
 /* ── 3. cada línea de Cercanías aparece una sola vez (núcleo + línea) ── */
 {
-  const keys = rutas.rutas.filter(x => x.src === 'cercanias').map(x => `${T.get('nucleo', x.nuc)?.id || x.nuc}|${x.marca}`);
+  // Solo las líneas agregadas de Cercanías: R11 y R13–R17 son familia Regional y se cuentan por relación dirigida.
+  const keys = rutas.rutas.filter(x => x.src === 'cercanias' && x.fam !== 'Regional').map(x => `${T.get('nucleo', x.nuc)?.id || x.nuc}|${x.marca}`);
   const rep = Object.entries(tally(keys, k => k)).filter(([, n]) => n > 1).map(([k, n]) => `${k} aparece ${n} veces`);
   const nucleos = new Set(keys.map(k => k.split('|')[0]));
   check(3, 'Núcleo + línea de Cercanías únicos (rutas.json)', rep, [`${keys.length} líneas en ${nucleos.size} núcleos; el diccionario tiene ${T.nucleo.length}.`]);
@@ -99,30 +100,36 @@ const rels = [...relaciones.values()];
     if (sum(t) !== rels.length || t['(sin valor)']) p.push(`mapa · ${dim}: la suma (${sum(t)}) no da el total (${rels.length}) o hay relaciones sin valor`);
     info.push(`Mapa, relaciones vigentes por ${dim}: ${fmt(t)} = ${sum(t)}`);
   }
-  const filas = rutas.rutas.map(x => ({...x, marcaId: x.src === 'cercanias' ? 'cercanias' : T.get('marca', x.marca)?.id}));
+  const filas = rutas.rutas.map(x => ({...x, marcaId: x.src === 'cercanias' ? (x.fam === 'Regional' ? 'regional' : 'cercanias') : T.get('marca', x.marca)?.id}));
   const tf = tally(filas, x => T.familiaDe(x.marcaId));
   if (sum(tf) !== filas.length || tf['(sin valor)']) p.push(`tabla · familia: la suma (${sum(tf)}) no da el total (${filas.length})`);
   info.push(`Tabla, filas por familia: ${fmt(tf)} = ${sum(tf)}`);
   check(4, 'La suma por familia, régimen y ámbito es igual al total', p, info);
 
-}
-
-/* ── 5. mapa y tabla: mismo corte y mismas relaciones vigentes por marca ──
-   iryo queda fuera mientras su trazado sea «sin-trazado» y Cercanías hasta la fase 4 (el mapa solo trae el ancho métrico).
-   Es obligatoria cuando los dos archivos tienen el mismo corte; si no, se informa y no bloquea. */
-{
-  const corteTabla = rutas.referencia?.semana;
-  const fuera = new Set(['iryo', 'cercanias']);
-  const mapa = tally(rels.filter(r => !fuera.has(r.marca)), r => r.marca);
-  const tabla = tally(rutas.rutas.filter(x => x.sem > 0 && !fuera.has(x.tx?.marca)), x => x.tx?.marca);
-  const marcas = [...new Set([...Object.keys(mapa), ...Object.keys(tabla)])].sort();
-  const dif = marcas.filter(m => (mapa[m] || 0) !== (tabla[m] || 0)).map(m => `${m}: mapa ${mapa[m] || 0}, tabla ${tabla[m] || 0}`);
-  const mismoCorte = corteTabla === cutoff;
-  const sinTx = servicios.variants.filter(v => !v.tx).length + rutas.rutas.filter(x => !x.tx).length;
-  const p = sinTx ? [`${sinTx} filas sin bloque tx: ejecuta node tools/visor/anotar-taxonomia.mjs`] : [];
-  results.push({n: 5, title: 'Mapa y tabla con el mismo corte y las mismas relaciones vigentes por marca', ok: !p.length && !dif.length,
-    problems: [...p, ...dif], advisory: !p.length && !mismoCorte,
-    info: [`Cortes: mapa ${cutoff}, tabla ${corteTabla}. ${mismoCorte ? 'Mismo corte: obligatoria.' : 'Cortes distintos: se informa y no bloquea hasta que la tarea semanal regenere los dos.'} Fuera de la cuenta: iryo y Cercanías.`]});
+  /* 5. Conciliación obligatoria (especificación v3, A18): misma unidad (relación dirigida marca|origen|destino con
+     códigos de estación), mismo corte (la semana de referencia de la tabla) y misma taxonomía. Las líneas agregadas de
+     Cercanías no se comparan con relaciones. Toda diferencia debe caer en una causa explicada; si no, falla. */
+  const w0 = rutas.referencia.semana, w1 = rutas.referencia.domingo, idx = rutas.estaciones.map(e => e.k);
+  const code = sid => servicios.stations[sid]?.official_id;
+  const mk = v => (T.get('marca', v.published_brand)?.id || v.published_brand) + '|' + code(v.calls[0].s) + '|' + code(v.calls.at(-1).s);
+  const mapRel = new Map();
+  for (const v of servicios.variants) { if (v.source === 'renfe-commuter') continue; const k = mk(v), act = Boolean(v.validity && v.validity.from <= w1 && v.validity.to >= w0); mapRel.set(k, (mapRel.get(k) || false) || act); }
+  const tabRel = new Map();
+  for (const x of filas) { if (x.src === 'cercanias' && x.fam !== 'Regional') continue; tabRel.set((x.src === 'cercanias' ? 'linea:' + x.marca : x.marcaId) + '|' + idx[x.o] + '|' + idx[x.d], x); }
+  const transit = read('transit-catalog.json').lines;
+  const regionalLine = m => transit.some(l => l.network_id === 'renfe-51' && l.code === m && T.familiaTren('51', m) === 'regional');
+  const causes = {}, unexplained = [];
+  const why = (c, k) => { causes[c] = (causes[c] || 0) + 1; };
+  for (const [k, act] of mapRel) { const r = tabRel.get(k); if (act && !(r?.sem > 0)) r ? why('rango de vigencia del mapa frente a días con trenes de la tabla (misma relación, sin trenes esa semana)') : unexplained.push('solo en el mapa: ' + k); }
+  for (const [k, r] of tabRel) {
+    if (!(r.sem > 0)) continue;
+    if (k.startsWith('linea:')) { regionalLine(r.marca) ? why('Rodalies Regional: relación dirigida en la tabla, línea agregada en el mapa') : unexplained.push('línea sin catálogo: ' + k); continue; }
+    const act = mapRel.get(k);
+    if (act === undefined) unexplained.push('solo en la tabla: ' + k);
+    else if (!act) unexplained.push('tabla con trenes y mapa fuera de vigencia: ' + k);
+  }
+  results.push({n: 5, title: 'Mapa y tabla concilian relación a relación (misma unidad, corte y taxonomía)', ok: unexplained.length === 0, problems: unexplained.slice(0, 40),
+    info: [`Semana ${w0}…${w1}. Relaciones del mapa ${mapRel.size}, filas comparables de la tabla ${tabRel.size}.`, ...Object.entries(causes).map(([c, n]) => `Explicado (${n}): ${c}`)]});
 }
 
 /* ── 6 y 8. ejes de los tramos (capas/ejes.json, fase 3) ── */

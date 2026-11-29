@@ -5,6 +5,7 @@
 //   node tools/visor/anotar-taxonomia.mjs --check   falla si algún archivo no está anotado o está desfasado
 // Se ejecuta en la tarea semanal (rutas-semanal.yml) después de regenerar los datos.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
@@ -106,6 +107,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   } else {
     // Mismo formato que los generadores: servicios.json compacto, rutas.json compacto.
     fs.writeFileSync(FILES.servicios, JSON.stringify(data.servicios));
+    // El manifiesto (especificación v3, G04/G08) guarda la huella del servicios.json publicado: se actualiza con la anotación.
+    const man = path.join(V, 'capas', 'servicios.manifest.json');
+    if (fs.existsSync(man)) {
+      const m = JSON.parse(fs.readFileSync(man, 'utf8'));
+      m.sha256 = crypto.createHash('sha256').update(fs.readFileSync(FILES.servicios)).digest('hex');
+      fs.writeFileSync(man, JSON.stringify(m, null, 1) + '\n');
+    }
     fs.writeFileSync(FILES.rutas, JSON.stringify(data.rutas) + '\n');
     console.log(`Anotados: ${cambios} bloques tx actualizados.`);
   }

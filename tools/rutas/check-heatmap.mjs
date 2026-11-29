@@ -50,7 +50,9 @@ try{
   assert((await page.locator('#rh-status').textContent()).includes((await page.evaluate(()=>window.RutasHeatmapSelection.rows.length))+' rutas seleccionadas'));
   assert(await page.evaluate(()=>window.RutasHeatmapSelection.rows.every(r=>r.op==='OUIGO')));
   await page.selectOption('#rh-day','5');
-  assert((await page.locator('#rh-status').textContent()).includes('2026-11-28'));
+  // La fecha del día 5 sale de los datos (semana de referencia), no de un valor fijo que caduca al regenerar.
+  const day5=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/capas/rutas-actividad.json'),'utf8')).referencia[5];
+  assert((await page.locator('#rh-status').textContent()).includes(day5));
   await page.fill('#f-q','no-existe-esta-estacion');await page.waitForFunction(()=>window.RutasHeatmapSelection.rows.length===0);
   assert.equal(await page.locator('.rh-point').count(),0);
   await page.selectOption('#rh-mode','coverage');

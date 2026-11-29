@@ -6,12 +6,15 @@
   const $=s=>document.querySelector(s),$$=(s,el=document)=>[...el.querySelectorAll(s)];
   const tools=$('#tools'),rail=$('#rail'),head=$('.tools-head'),title=$('#tools-title');
   if(!tools||!rail)return;
+  // Orden exacto de la especificación v3: Activas > Tren > Vías > Estaciones > Otras redes > Demografía > Territorio > Relieve > Exportar.
+  // Cambiar de sección solo cambia el panel consultado: capas y filtros se conservan.
   const CATS={
     activas:{title:'Capas activas'},
-    vias:{title:'Vías'},
-    estaciones:{title:'Estaciones y transporte',group:true},
+    tren:{title:'Tren',canon:'tren'},
+    vias:{title:'Vías',canon:'vias'},
+    estaciones:{title:'Estaciones',group:true},
+    infraestructuras:{title:'Otras redes',group:true},
     demografia:{title:'Demografía',group:true},
-    infraestructuras:{title:'Infraestructuras',group:true},
     territorio:{title:'Territorio',group:true},
     relieve:{title:'Perspectiva y relieve'},
     exportar:{title:'Consultas y exportación'}
@@ -41,19 +44,53 @@
   }
   function turnOff(input){input.checked=false;input.dispatchEvent(new Event('change',{bubbles:true}));}
 
-  /* «Activas»: tema elegido y capas combinables encendidas, con su categoría. */
+  const canon=()=>root.AtlasCapas?.getCanonical?.();
+  const canonOn=layer=>Boolean(canon()?.[layer]?.on);
+  /* Grupos restringidos de una capa, con su selección legible (el estado canónico es la única fuente). */
+  function restricted(layer){
+    const E=root.AtlasEstado,s=canon();if(!E||!s)return [];
+    const names=layer==='vias'?Object.fromEntries(Object.entries(E.GRUPOS_VIAS).map(([k,v])=>[k,v.name])):{familia:'Familias',marca:'Marcas',nucleo:'Núcleos',red:'Redes',turismo:'Turísticos'};
+    const label=(group,id)=>{
+      const pools=layer==='vias'?E.GRUPOS_VIAS[group]?.items:group==='familia'?E.TREN.familias:group==='marca'?E.TREN.marca:null;
+      return pools?.find(x=>x.id===id)?.name||id;
+    };
+    return Object.entries(s[layer].groups).filter(([,g])=>g.mode==='sel').map(([group,g])=>({group,name:names[group]||group,
+      text:g.values.length?g.values.map(v=>label(group,v)).join(', '):'Selección vacía (cero resultados)'}));
+  }
+  /* «Activas»: Tren y Vías (capas independientes) con sus grupos, y las demás capas encendidas. */
   function renderActive(){
     const list=$('#active-list');list.replaceChildren();
-    const theme=root.AtlasCapas?.current?.(),name=root.AtlasConfig?.themes?.[theme]?.name;
-    if(name){
-      const li=document.createElement('li');li.className='active-theme';
-      const text=document.createElement('span');text.className='layer-text';
-      const n=document.createElement('span');n.className='layer-name';n.textContent=name;
-      const s=document.createElement('small');s.textContent='Tema de las vías · uno a la vez';
-      const b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Cambiar';b.onclick=()=>show('vias',{focus:true});
-      text.append(n,s);li.append(text,b);list.append(li);
-    }
+    const E=root.AtlasEstado,C=root.AtlasCapas;
+    const result=C?.result?.();
     let n=0;
+    for(const layer of ['tren','vias']){
+      if(!E||!C||!result)break;
+      const on=canonOn(layer);if(on)n++;
+      const li=document.createElement('li');li.className='layer active-canon'+(on?' is-on':'');li.dataset.capa=layer;
+      const label=document.createElement('label'),sw=document.createElement('input'),text=document.createElement('span'),nm=document.createElement('span'),sm=document.createElement('small');
+      label.className='layer-main';sw.type='checkbox';sw.setAttribute('role','switch');sw.checked=on;
+      sw.onchange=()=>{C.setState(E.setLayer(canon(),layer,sw.checked));};
+      text.className='layer-text';nm.className='layer-name';nm.textContent=layer==='tren'?'Tren':'Vías';
+      const r=result[layer];
+      const errs=Object.entries(result.loads||{}).filter(([,v])=>v==='error').map(([k])=>k);
+      sm.textContent=!on?'Apagada · conserva sus filtros':layer==='tren'?
+        (errs.length?'Error de carga: '+errs.join(', ')+' · reintenta en Tren':(r.ids.length?r.relations.toLocaleString('es-ES')+' relaciones o líneas':'Cero rutas')+(r.reason==='empty-group'?' · un grupo vacío':'')):
+        (r.ids.length?r.tramos.toLocaleString('es-ES')+' tramos':'Cero tramos')+(r.reason==='empty-group'?' · un grupo vacío':r.reason==='no-match'?' · combinación sin resultados':'');
+      text.append(nm,sm);label.append(sw,text);li.append(label);
+      const groups=restricted(layer);
+      if(groups.length){
+        const ul=document.createElement('ul');ul.className='active-groups';
+        for(const g of groups){
+          const gi=document.createElement('li'),t=document.createElement('span'),b=document.createElement('button');
+          t.textContent=g.name+': '+g.text;b.type='button';b.className='link';b.textContent='Limpiar';b.setAttribute('aria-label','Limpiar '+g.name+' de '+nm.textContent);
+          b.onclick=()=>C.setState(E.clearGroup(canon(),layer,g.group));
+          gi.append(t,b);ul.append(gi);
+        }
+        li.append(ul);
+      }else{const p=document.createElement('p');p.className='muted';p.textContent='Sin filtros: '+(layer==='tren'?'todas las familias.':'todos los tramos.');li.append(p);}
+      const open=document.createElement('button');open.type='button';open.className='ghost';open.textContent='Abrir '+nm.textContent;open.onclick=()=>show(layer,{focus:true});li.append(open);
+      list.append(li);
+    }
     for(const cat of Object.keys(CATS).filter(c=>CATS[c].group))for(const input of switches(cat).filter(i=>i.checked)){
       n++;
       const li=document.createElement('li'),label=document.createElement('label'),sw=document.createElement('input'),text=document.createElement('span'),nm=document.createElement('span'),sm=document.createElement('small');
@@ -73,6 +110,7 @@
       const on=switches(cat).filter(i=>i.checked).length;total+=on;
       const badge=rail.querySelector('[data-count="'+cat+'"]');badge.hidden=!on;badge.textContent=on;
     }
+    for(const layer of ['tren','vias']){const on=canonOn(layer);total+=on?1:0;const b=rail.querySelector('[data-count="'+layer+'"]');if(b){b.hidden=!on;b.textContent=on?'1':'';}}
     const all=rail.querySelector('[data-count="activas"]');all.hidden=!total;all.textContent=total;
     for(const b of $$('button[data-cat]',rail)){
       const sel=open&&b.dataset.cat===current;
@@ -92,9 +130,10 @@
       text.textContent=on+' de '+list.length+(list.length===1?' capa activa':' capas activas');off.hidden=!on;summary.hidden=false;
     }else if(current==='activas'){
       text.textContent=total?(total===1?'1 capa activa':total+' capas activas'):'Ninguna capa activa';off.hidden=!total;summary.hidden=false;
-    }else if(current==='vias'){
-      const name=root.AtlasConfig?.themes?.[root.AtlasCapas?.current?.()]?.name;
-      text.textContent=name?'Tema: '+name:'Elige un tema';off.hidden=true;summary.hidden=false;
+    }else if(CATS[current].canon){
+      const r=root.AtlasCapas?.result?.()?.[current],on=canonOn(current);
+      text.textContent=!on?'Capa apagada · conserva sus filtros':current==='tren'?(r?.ids.length?r.relations.toLocaleString('es-ES')+' relaciones o líneas':'Cero rutas con esta selección'):(r?.ids.length?r.tramos.toLocaleString('es-ES')+' tramos':'Cero tramos con estos filtros');
+      off.hidden=true;summary.hidden=false;
     }else summary.hidden=true;
     for(const l of $$('.layer',tools))l.classList.toggle('is-on',!!l.querySelector('input[role=switch]')?.checked);
     // Chevrón de Población: solo con la capa encendida.
@@ -107,6 +146,7 @@
   $('#tools-off').onclick=()=>{
     const cats=current==='activas'?Object.keys(CATS).filter(c=>CATS[c].group):[current];
     for(const cat of cats)for(const i of switches(cat).filter(i=>i.checked))turnOff(i);
+    if(current==='activas'&&root.AtlasCapas){let st=canon();for(const l of ['tren','vias'])st=root.AtlasEstado.setLayer(st,l,false);root.AtlasCapas.setState(st);}
     sync();
   };
   $('.layer-more')?.addEventListener('click',e=>{
