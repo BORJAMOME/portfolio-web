@@ -585,7 +585,7 @@
       note('La cifra es el tramo en servicio; la barra incluye las obras y los proyectos. Total: '+fmt(T.service)+' km en servicio, '+fmt(T.construction)+' en construcción y '+fmt(T.project)+' en proyecto. '+(VF?'Datos de Hermes de febrero de 2024, contrastados el '+date(VF.fecha)+': '+VF.nota:'Datos de febrero de 2024: pueden haber cambiado.')),
       link(visor({t:'corridors',k:CFG.corridors.map(x=>x.id).join(','),st:'service,construction,project'}),'Ver los corredores en el mapa'));
     // Detalle plegado
-    const b=body('c-red-mas'),netName=id=>CFG.classifications.net.items.find(i=>i.id===id)?.name||id;
+    const b=body('c-red-mas'),netName=id=>(CFG.viasColor.entidad.items.find(i=>i.id===id)||CFG.classifications.net.items.find(i=>i.id===id))?.name||id;
     b.append(el('p','cb-sub2','Número de vías'),hbars(R.vias.filter(v=>v.km).map(v=>({label:TR[v.id]||v.id,values:[v.km],extra:pct(v.km,R.km)}))));
     b.append(el('p','cb-sub2','Km por titularidad y gestión'),hbars(R.titularidad.filter(t=>t.km>=1).sort((a,b)=>b.km-a.km).map(t=>({label:netName(t.id),values:[t.km],extra:pct(t.km,R.km)}))));
     const rows=R.net_perf.map(r=>({...r,name:netName(r.id),total:r.hs+r.conv+r.none})).sort((a,b)=>b.total-a.total);
@@ -611,8 +611,8 @@
     row('Km de alta velocidad',fmt(G.km_av.prestaciones)+' km (prestaciones de la vía, clasificación del atlas sobre el IGN). No confundir con '+fmt(G.km_av.corredores)+' km de corredores Hermes en servicio ni con '+fmt(G.km_av.adifav)+' km gestionados por Adif AV.');
     row('Alta velocidad (trenes)','AVE, AVE Euromed, Avlo, iryo y OUIGO: '+fmt(G.av.comercial)+' trenes un laborable. Avant ('+fmt(G.av.avant)+') es media distancia por vía de alta velocidad y va aparte.');
     row('Estaciones',fmt(G.estaciones.con_tren)+' con tren el día de referencia, de '+fmt(G.estaciones.horario)+' en los horarios. El catálogo de Renfe tiene '+fmt(G.estaciones.catalogo)+' (no incluye todas las de Cercanías) y el catálogo de servicios del visor, '+fmt(G.estaciones.variantes)+'. El municipio de cada estación es el término municipal (INE) que la contiene.');
-    row('Red',fmt(J.red.km)+' km: ejes IGN con atributos en la España peninsular. Es longitud de ejes, no de líneas oficiales de Adif; se excluyen '+fmt(J.red.tramos_sin_atributos)+' tramos sin atributos (duplicados esquemáticos).');
-    row('Población servida','Población municipal (INE, '+date(J.cobertura.fecha)+') con una estación a ≤ X km en línea recta: 0 si está dentro del término municipal; si no, desde su centroide.');
+    row('Red',fmt(J.red.km)+' km: ejes IGN con atributos en toda España (península, Baleares, Canarias, Ceuta y Melilla), con las redes autonómicas y metropolitanas. Es longitud de ejes, no de líneas oficiales de Adif; se excluyen '+fmt(J.red.tramos_sin_atributos)+' tramos sin atributos (duplicados esquemáticos).');
+    row('Población servida','Población municipal peninsular (INE, '+date(J.cobertura.fecha)+') con una estación a ≤ X km en línea recta: 0 si está dentro del término municipal; si no, desde su centroide. Se limita a la península porque la oferta solo incluye Renfe, iryo y OUIGO: en las islas no circulan y contarlas daría huecos falsos (SFM y el tranvía de Tenerife no están en los horarios).');
     row('Logos','Wikimedia Commons (dominio público). Solo identifican la marca de cada servicio.');
     c.append(dl);
     c=body('c-no');

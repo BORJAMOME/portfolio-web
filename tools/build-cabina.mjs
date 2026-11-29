@@ -28,7 +28,7 @@ const tally = (items, key, val = () => 1) => {
   return m;
 };
 
-/* ── Red IGN (ámbito peninsular, mismas reglas y correcciones que el visor: tools/rutas/red.mjs) ── */
+/* ── Red IGN (toda España, islas incluidas; mismas reglas y correcciones que el visor: tools/rutas/red.mjs) ── */
 const {datos, rail, ancho, F, C, CFG} = loadRed(V);
 const unique = [...new Map(rail.map(f => [f.properties.id, f])).values()];
 const km = f => f.properties.attr !== 0 ? (Number(f.properties.length_m) || 0) / 1000 : 0;   // misma regla que AtlasCartography.metrics
@@ -52,7 +52,8 @@ const red = {
   electrificacion: kmBy(f => F.value(f, 'electric'), ['yes', 'no', 'unknown', 'notApplicable', 'pending']),
   vias: kmBy(f => F.value(f, 'tracks'), ['1', '2', '3', '4', 'unknown', 'notApplicable', 'pending']),
   prestaciones: kmBy(f => f.properties.perf || 'none', CFG.classifications.perf.items.map(i => i.id)),
-  titularidad: kmBy(f => f.properties.net || 'none', CFG.classifications.net.items.map(i => i.id)),
+  // Ids de la leyenda «Titularidad y gestión» del visor (viasColor.entidad): incluye FGC, FGV, ETS, SFM, metros…
+  titularidad: kmBy(f => f.properties.net || 'none', CFG.viasColor.entidad.items.map(i => i.id)),
   // Cruce prestaciones × electrificación (km): ¿cuánta red convencional sigue sin electrificar?
   perf_electric: CFG.classifications.perf.items.map(p => {
     const sub = unique.filter(f => (f.properties.perf || 'none') === p.id);
@@ -60,14 +61,14 @@ const red = {
     return {id: p.id, yes: round(t.get('yes') || 0, 0), no: round(t.get('no') || 0, 0), unknown: round([...t].filter(([k]) => !['yes', 'no'].includes(k)).reduce((a, [, v]) => a + v, 0), 0)};
   }),
   // Cruce titularidad × prestaciones (km): la titularidad «Adif AV» no siempre es vía de alta velocidad.
-  net_perf: CFG.classifications.net.items.map(n => {
+  net_perf: CFG.viasColor.entidad.items.map(n => {
     const t = tally(unique.filter(f => (f.properties.net || 'none') === n.id), f => f.properties.perf || 'none', km);
     return {id: n.id, hs: round(t.get('hs') || 0, 0), conv: round(t.get('conv') || 0, 0), none: round(t.get('none') || 0, 0)};
   }).filter(r => r.hs + r.conv + r.none > 0)
 };
 
-/* ── Estaciones Renfe (catálogo, ámbito peninsular) ── */
-const st = datos.stations.features.filter(f => CFG.peninsular(f.geometry.coordinates)).map(f => f.properties);
+/* ── Estaciones Renfe (catálogo, toda España) ── */
+const st = datos.stations.features.map(f => f.properties);
 const title = s => s.toLowerCase().replace(/(^|[\s,(/-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase()).replace(/^(.*), (A|La|Las|Los|El)$/u, '$2 $1');
 const estaciones = {
   total: st.length, total_catalogo: datos.stations.features.length,
