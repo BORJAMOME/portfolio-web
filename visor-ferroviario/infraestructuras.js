@@ -40,6 +40,6 @@
   root.AtlasInfrastructure={init(options){({map,showInfo,onChange}=options);$('#roads-toggle').onchange=e=>{state.roads=e.target.checked;roads();refresh();};$('#freight-toggle').onchange=e=>setFreight(e.target.checked);$('#road-class').onchange=e=>{state.roadClass=e.target.value;roads();refresh();};$('#freight-use').onchange=e=>{state.freightUse=e.target.value;refresh();};refresh();},
     state:()=>state.roads||state.freight?{...state}:undefined,
     async restore(s){state.roads=s?.roads===true;state.roadClass=s?.roadClass==='motorways'?'motorways':'all';state.freightUse=['cargo','mixed'].includes(s?.freightUse)?s.freightUse:'all';roads();await setFreight(s?.freight===true);},
-    hit,legendItems
+    ready:()=>!state.freight||Boolean(data),hit,legendItems
   };
 })(window);

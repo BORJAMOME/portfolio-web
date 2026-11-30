@@ -109,6 +109,42 @@ de pulsación. No se modifica la población urbana ni sus círculos: su alternat
 no forma parte de la selección aprobada. Los valores demográficos originales
 y sus fechas se conservan.
 
+## Exportación revisada (30-11-2026)
+
+La captura utiliza el mapa abierto dentro de su evento `render`: no crea un segundo mapa ni vuelve a descargar su
+cartografía. Aumenta temporalmente la resolución y la restablece también al cancelar o fallar. Las cartelas se componen
+con sus posiciones reales y con la proporción de píxeles efectiva del canvas, que puede estar limitada por el equipo.
+Se verifica que el estado de selección y los trenes por tramo permanezcan intactos. Si el usuario cambia la vista
+mientras se prepara la captura, se pide repetirla para evitar mezclar imagen e indicadores de consultas distintas.
+
+Fallos encontrados y correcciones:
+
+- `isStyleLoaded()` rechazaba la descarga al activar una capa todavía en preparación. Ahora se espera a Demografía,
+  Población, instalaciones, bandas y fuentes GeoJSON activas, con plazo máximo, cancelación y mensajes de error.
+- El clon repetía las cargas y dependía de `idle`, que podía bloquearse por servicios externos. La imagen se copia del
+  fotograma real. Una fuente externa incompleta conserva el aviso; no se presenta la exportación como un mapa completo.
+- La generación se anunciaba como descarga realizada sin ofrecer una alternativa si el navegador bloqueaba el guardado.
+  Cada archivo tiene un enlace persistente, también GeoJSON. Se retiran sus URLs cuando se sustituye el archivo o se sale.
+- La carga inicial del generador PDF permitía solicitudes simultáneas. Hay una sola preparación activa, plazo de carga
+  de la biblioteca y alternativa PNG; una cancelación no deja el botón desactivado.
+- El espacio reservado a leyendas y fuentes era fijo. Se mide el texto, se reparte en columnas y se generan anexos cuando
+  hace falta. PDF reúne las hojas en un archivo; PNG/JPG ofrecen un enlace por hoja y descargan automáticamente la primera.
+- PDF y PNG/JPG usaban compositores distintos: tamaño, opacidad y símbolos podían diferir, y la fuente PDF estándar no
+  cubría todos los caracteres. Ahora el PDF incorpora las mismas hojas renderizadas, incluidos acentos, flechas y cartelas.
+  Son mapas como imagen para compartir o imprimir; GeoJSON contiene los datos ferroviarios para GIS.
+- Faltaba el detalle de líneas de Cercanías. Se incluyen sus colores originales y todas las entradas de redes urbanas y
+  Cercanías, sin duplicarlas, junto a las claves de obras, proyectos, vías dobles y paradas que correspondan.
+  La clave de población conserva proporciones y especifica su reducción respecto al mapa cuando necesita ocupar menos espacio.
+- Se limitan los píxeles de salida en móvil y se indica la resolución efectiva. Las fuentes permanecen en la hoja del mapa;
+  los indicadores se identifican como consulta completa, no como recuento de elementos dentro del encuadre. Las geometrías
+  urbanas sin longitud calculada no se presentan como cero kilómetros.
+
+La descarga más directa es PNG (predeterminada). PDF está pensado para imprimir y conservar todas las hojas juntas;
+JPG reduce el tamaño. No se han añadido dependencias. Se sigue usando MapLibre 5.24.1 y el jsPDF local.
+Referencias técnicas: [MapLibre Map](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/),
+[límites del canvas](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/#maxcanvassize)
+y [salida Blob de jsPDF](https://parallax.github.io/jsPDF/docs/jsPDF.html#output).
+
 ## Comprobaciones
 
 - `node --test tools/visor/test-diseno.mjs`: geometría, topología, perfiles,
@@ -118,5 +154,8 @@ y sus fechas se conservan.
   bandas, cartelas, enlaces y móvil. Necesita Playwright y su navegador local. En Windows se puede usar el Chrome
   instalado añadiendo `--channel chrome`.
 - Regresiones existentes de estado, rutas, GTFS y horarios; diccionario estricto.
+- `node --test tools/visor/test-exportar-logica.mjs`: dimensiones, límites, paginación, esperas y cancelación.
+- `node tools/visor/test-exportar.mjs --base URL [--channel chrome]`: descargas reales PNG/PDF/JPG, 3D con cartela,
+  densidad recién activada, población, leyenda extensa, cancelación, descarga manual, fallo del PDF y móvil.
 - Después de editar JS o CSS: `node tools/visor/versionar.mjs` y
   `node tools/version-assets.mjs`.

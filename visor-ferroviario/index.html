@@ -6,18 +6,18 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; child-src blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.ign.es https://certiserviciosgis.ign.es; connect-src 'self' https://www.ign.es https://tiles.openfreemap.org https://tiles.versatiles.org https://certiserviciosgis.ign.es; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="vendor/maplibre-gl.css?v=7e27dfc9"><link rel="stylesheet" href="atlas.css?v=f10793dd">
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=7e27dfc9"><link rel="stylesheet" href="atlas.css?v=e032bd01">
 <link rel="stylesheet" href="terrain-explorer.css?v=4c62e09f"><link rel="stylesheet" href="terrain-scene.css?v=fc40adaa"><link rel="stylesheet" href="territory.css?v=dfae0e7d">
 <script defer src="vendor/maplibre-gl.js?v=a9c9e2aa"></script>
 <script defer src="capas-config.js?v=1536848c"></script><script defer src="etiquetas.js?v=dfb3bddb"></script>
 <script defer src="filtros.js?v=86e735fe"></script><script defer src="taxonomia.js?v=8d475cbe"></script><script defer src="estado.js?v=cd6e423a"></script><script defer src="cartography.js?v=700bc8b0"></script>
-<script defer src="themes.js?v=0f7cd20d"></script><script defer src="export-map.js?v=5980ec38"></script>
+<script defer src="themes.js?v=0f7cd20d"></script><script defer src="export-map.js?v=afeaaed7"></script>
 <script defer src="territory-design.js?v=1d5d29e3"></script><script defer src="station-labels.js?v=d7d90107"></script><script defer src="service-bands.js?v=2a544d6c"></script>
 <script defer src="terrain-manifest.js?v=bd5157bd"></script><script defer src="terrain-controls.js?v=cf3a557a"></script>
 <script defer src="basemap.js?v=bb57fd71"></script><script defer src="line-identity.js?v=04458dbd"></script><script defer src="view-state.js?v=b2111d64"></script>
-<script defer src="demografia.js?v=3249aad8"></script><script defer src="infraestructuras.js?v=c1062b5c"></script>
-<script defer src="poblacion.js?v=125b6c99"></script><script defer src="capas.js?v=4de3c6be"></script>
-<script defer src="transporte.js?v=ed0f927e"></script><script defer src="oferta.js?v=40c6f9a0"></script><script defer src="perfil.js?v=4893b358"></script><script defer src="ruta.js?v=db2f6a89"></script><script defer src="atlas.js?v=2b2644e6"></script><script defer src="panel.js?v=0685d2a0"></script><script defer src="orientacion.js?v=46121d10"></script>
+<script defer src="demografia.js?v=0923b502"></script><script defer src="infraestructuras.js?v=dbd366a9"></script>
+<script defer src="poblacion.js?v=c7da5f5a"></script><script defer src="capas.js?v=4de3c6be"></script>
+<script defer src="transporte.js?v=ed0f927e"></script><script defer src="oferta.js?v=40c6f9a0"></script><script defer src="perfil.js?v=4893b358"></script><script defer src="ruta.js?v=db2f6a89"></script><script defer src="atlas.js?v=e25fb1ac"></script><script defer src="panel.js?v=0685d2a0"></script><script defer src="orientacion.js?v=46121d10"></script>
 </head>
 <body>
 <a class="skip" href="#map">Saltar al mapa</a>
@@ -145,16 +145,22 @@
 <button id="save-query" type="button">Guardar consulta</button><select id="saved-query" aria-label="Consultas guardadas"><option value="">Recuperar consulta…</option></select>
 <button id="share" type="button">Copiar enlace</button>
 </fieldset>
-<fieldset><legend>Exportación</legend>
-<button id="export" type="button">Exportar GeoJSON de la consulta</button>
-<label>Formato <select id="export-format"><option>PDF</option><option>PNG</option><option>JPG</option></select></label>
+<fieldset id="export-options"><legend>Descargar el mapa</legend>
+<p class="export-help">Guarda el encuadre, los colores y las cartelas que ves. PDF reúne el mapa y las hojas de leyenda en un archivo. En PNG y JPG, cada hoja tiene su enlace.</p>
+<label>Formato <select id="export-format"><option value="PNG">PNG · imagen recomendada</option><option value="PDF">PDF · para imprimir</option><option value="JPG">JPG · imagen ligera</option></select></label>
 <label>Papel <select id="export-paper"><option>A4</option><option>A3</option></select></label>
 <label>Orientación <select id="export-orientation"><option value="landscape">Horizontal</option><option value="portrait">Vertical</option></select></label>
-<label>Calidad <select id="export-quality"><option value="150">Estándar · 150 ppp</option><option value="300">Alta · 300 ppp</option></select></label>
+<label>Calidad <select id="export-quality"><option value="150">Estándar · 150 ppp</option><option value="300">Alta · hasta 300 ppp</option></select></label>
 <label>Título <input id="export-title" value="Red ferroviaria de España" maxlength="100"></label>
 <label><input id="export-legend" type="checkbox" checked> Incluir leyenda</label>
 <label><input id="export-metrics" type="checkbox" checked> Incluir consulta e indicadores</label>
-<button id="export-map" type="button">Exportar mapa</button>
+<button id="export-map" type="button">Descargar mapa</button>
+</fieldset>
+<button id="export-cancel" type="button" hidden>Cancelar preparación</button>
+<div id="export-files" class="export-files" role="region" aria-label="Archivos preparados" hidden></div>
+<fieldset><legend>Datos para GIS</legend>
+<p class="export-help">GeoJSON guarda los datos ferroviarios de la consulta para trabajarlos en GIS. El diseño visual se descarga con los formatos de imagen o PDF.</p>
+<button id="export" type="button">Descargar datos GeoJSON</button>
 </fieldset>
 <p id="action-message" role="status"></p>
 </section>

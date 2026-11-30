@@ -466,6 +466,11 @@ input[role=switch]:focus-visible{outline:2px solid var(--focus);outline-offset:2
 .legend-terrain[data-warning="1"]{color:#714800}
 #action-message:empty{display:none}
 #action-message{font-size:var(--fs-xs);color:var(--muted);margin:8px 0 0}
+.export-help{font-size:var(--fs-xs);line-height:1.55;color:var(--muted);margin:4px 0 12px}
+.export-files{display:grid;gap:8px;margin:12px 0}.export-files[hidden]{display:none}
+.export-file{display:block;min-height:44px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:5px;background:var(--paper);color:var(--navy);font-size:var(--fs-xs);font-weight:600;overflow-wrap:anywhere;line-height:1.5}
+.export-file:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+#export-cancel{width:100%;margin-top:8px}
 
 /* Escritorio: barra a toda la altura del mapa y panel contiguo */
 @media(min-width:761px) and (min-height:521px){

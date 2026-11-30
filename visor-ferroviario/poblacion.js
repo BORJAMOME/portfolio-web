@@ -155,6 +155,7 @@
     map.on('zoomend',()=>{if(enabled)onChange?.();});
   }
   root.AtlasPopulation={init,setEnabled,setView,legend,select,
+    ready:()=>!enabled||Boolean(data),
     state:()=>({on:enabled,view,sel:selected}),
     restore:async s=>{if(!s)return;if(['area','capital'].includes(s.view))view=s.view;await setEnabled(Boolean(s.on));if(s.sel&&data?.units.some(u=>u.id===s.sel))select(s.sel,false);},
     clearSelection:()=>{if(selected){selected=null;refresh();}}};

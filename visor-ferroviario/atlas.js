@@ -573,23 +573,43 @@ function logicalExport(){
     fuentes:{red:dataset.meta,clasificacion:"preparar_clasificacion_red.py (Manual de ferrocarriles)",nota:"Las líneas urbanas y de Cercanías se citan por ID; su geometría es la del catálogo transit-catalog.json."}},features};
 }
 $("#export").onclick=()=>{
+  if(!ready||!dataset){$("#action-message").textContent="El visor está cargando. Descarga los datos cuando se dibuje el mapa.";return;}
   const out=logicalExport();
   const blob=new Blob([JSON.stringify(out)],{type:"application/geo+json"});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="atlas-ferroviario-consulta.geojson";a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),10000);
+  AtlasExport.deliver([{blob,name:"atlas-ferroviario-consulta.geojson"}]);
   $("#action-message").textContent=number.format(out.metadata.vias.tramos)+" tramos de Vías y "+number.format(out.metadata.tren.tramos_fisicos_unicos)+" tramos de Tren exportados con su consulta.";
 };
 window.AtlasLogicalExport=logicalExport;
-let pdfLibrary;
-$("#export-map").onclick=async()=>{
-  if($("#export-format").value==="PDF"&&!window.jspdf){
-    pdfLibrary??=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="vendor/jspdf.umd.min.js";s.onload=resolve;s.onerror=()=>reject(new Error("No se ha podido cargar el generador de PDF."));document.head.append(s);});
-    try{await pdfLibrary;}catch(e){$("#action-message").textContent=e.message;pdfLibrary=null;return;}
+function exportSnapshot(){
+  const view=currentView(),result=AtlasCapas.result(),st=AtlasCapas.getCanonical(),E=AtlasEstado;
+  const names={familia:'Familias',marca:'Marcas',nucleo:'Núcleos',red:'Redes',turismo:'Turísticos'};
+  const restrictions=['tren','vias'].filter(k=>st[k].on).flatMap(k=>Object.entries(st[k].groups).filter(([,g])=>g.mode==='sel').map(([key,g])=>{
+    const def=k==='vias'?E.GRUPOS_VIAS[key]:{name:names[key],items:key==='familia'?E.TREN.familias:key==='marca'?E.TREN.marca:[]};
+    return (k==='tren'?'Tren':'Vías')+' · '+(def?.name||key)+': '+(g.values.map(v=>def?.items?.find(i=>i.id===v)?.name||v).join(', ')||'ninguno');
+  }));
+  const theme=['tren','vias'].filter(k=>st[k].on).map(k=>k==='tren'?'Tren':'Vías').join(' y ')||'Mapa';
+  const legend=[...AtlasCapas.legendItems().filter(i=>i.group!=='urban'),...AtlasCapas.transitLegend().map(i=>({...i,name:'Tren · '+i.name})),...(AtlasDemography?.legendItems()||[]),...(AtlasInfrastructure?.legendItems()||[])];
+  if(st.vias.on){
+    const features=AtlasCapas.filteredFeatures(),has=key=>value=>features.some(f=>f.properties[key]===value);
+    if(has('f_s')('construction'))legend.push({name:'En obras',color:'#586278',dash:true});
+    if(has('f_s')('project'))legend.push({name:'En proyecto',color:'#586278',pattern:'project'});
+    if(AtlasCapas.width?.()!=='traffic'&&has('f_v')('2'))legend.push({name:'Vía doble · trazo grueso',color:'#586278',thick:true});
   }
-  AtlasExport.run({map,dataset,filtered,terrainEnabled,result:AtlasCapas.result(),
-    legendItems:AtlasCapas.legendItems(),themeName:[AtlasCapas.getCanonical().tren.on&&"Tren",AtlasCapas.getCanonical().vias.on&&"Vías"].filter(Boolean).join(" y ")||"Red ferroviaria"});
+  if(st.tren.on)legend.push({name:'Parada comercial',color:'#586278',point:true});
+  for(const [on,name,color]of [[$('[data-layer="stations"]').checked,'Estación de tren','#1d2638'],[$('#ports-toggle')?.checked,'Puerto de interés general','#0b4f6c'],[$('#airports-toggle')?.checked,'Aeropuerto de interés general','#3d3a8c']])if(on)legend.push({name,color,point:true});
+  if(AtlasCapas.width?.()==='traffic')legend.push({name:'Grosor proporcional a trenes por día laborable',color:'#586278',thick:true});
+  if($('#population-toggle')?.checked)for(const value of CFG.population.samples)legend.push({name:'Población · '+number.format(value)+' habitantes',color:'#99768f',bubble:true,radius:CFG.radius(value,map.getZoom())});
+  return {view,terrain:terrainEnabled,legend:[...new Map(legend.map(i=>[i.name+'|'+i.color+'|'+!!i.dash,i])).values()],query:'Consulta completa: '+theme+(restrictions.length?' · '+restrictions.join(' · '):' · sin filtros'),
+    subtitle:new Date().toLocaleDateString('es-ES')+' · '+(map.getPitch()>.01?'3D':'Plano')+' · '+(basemapController.design().name||basemapController.state()),
+    metrics:[result.vias.on&&'Vías: '+number.format(result.vias.tramos)+' tramos · '+number.format(Math.round(result.vias.metros/1000))+' km de ejes únicos (no es longitud oficial)',result.tren.on&&'Tren: '+number.format(result.tren.relations)+' relaciones o líneas'+(result.tren.metros>0?' · '+number.format(Math.round(result.tren.metros/1000))+' km del trazado IGN disponible':result.tren.relations?' · longitud no calculada para estas líneas':'')].filter(Boolean).join(' · '),
+    warnings:[terrainWarning&&'Relieve incompleto: se exporta la representación visible.',failedMapSources.size&&'Hay capas incompletas: se exporta la representación visible.'].filter(Boolean)};
+}
+$("#export-map").onclick=()=>{
+  if(!ready||!dataset){$("#action-message").textContent="El visor está cargando. Descarga el mapa cuando termine de dibujarse.";return;}
+  return AtlasExport.run({map,dataset,snapshot:exportSnapshot,
+    ready:()=>AtlasCapas.bandsReady()&&Object.values(AtlasCapas.result().loads).every(s=>s!=='loading')&&AtlasDemography.ready()&&AtlasInfrastructure.ready()&&AtlasPopulation.ready()});
 };
+$("#export-cancel").onclick=()=>AtlasExport.cancel();
 
 for(const checkbox of document.querySelectorAll("[data-layer]")) {
   checkbox.onchange=()=>{

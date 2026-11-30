@@ -111,6 +111,7 @@
   function legendItems(){const key=active(),d=definitions[key],labels=d?ranges(key):[];const items=d?colors().map((color,i)=>({color,fill:true,opacity:state.opacity/100,label:labels[i],name:d.title+' · '+palettes[state.palette].name+' · '+labels[i]+' '+d.unit})):[];if(d)items.push({color:missing,fill:true,opacity:state.opacity/100,label:'Sin dato',name:d.title+' · Sin dato'});if(state.municipalities)items.push({color:boundary,fill:false,label:'Límites municipales',name:'Límites municipales · INE 2025'});return items;}
   function legend(){const key=active();return key||state.municipalities?scaleLegend(key):null;}
   root.AtlasDemography={
+    ready:()=>!kinds.some(k=>state[k])||Boolean(data),
     init(options){({map,showInfo,onChange}=options);for(const k of kinds)$('#demo-'+k+'-toggle').onchange=e=>set(k,e.target.checked);
       $('#demo-palette').onchange=e=>{state.palette=validPalette(e.target.value)?e.target.value:'atlas';refresh();};
       $('#close')?.addEventListener('click',()=>{selection=null;refreshSelection();});

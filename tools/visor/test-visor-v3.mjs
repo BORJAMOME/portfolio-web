@@ -287,7 +287,7 @@ await run('T12', 'Exportación', async () => {
   const pfile = path.join(OUT, 'T12-mapa.png'); await png.saveAs(pfile);
   const check = await page.evaluate(() => ({...AtlasExport.lastCheck, control: (() => { const f = AtlasDataset.rail.features.find(x => (map.getFeatureState({source: 'rail', id: x.id}).trains || 0) > 30); return f ? {id: f.properties.id, trains: map.getFeatureState({source: 'rail', id: f.id}).trains} : null; })()}));
   await ctx.close();
-  assert(check.mismatches === 0 && check.withTrains > 0, 'el clon pierde trains');
+  assert(check.method === 'current-map' && check.mismatches === 0 && check.withTrains > 0, 'la captura altera trains o utiliza otro mapa');
   return {geojson_vias: viasIds.length, geojson_tren: gj.features.filter(f => f.properties.capa === 'tren').length, km_tren_unicos: gj.metadata.tren.km_fisicos_unicos, png_bytes: fs.statSync(pfile).size, clon: check};
 });
 

@@ -80,6 +80,9 @@ jobs:
       - name: Visor ferroviario · versiones propias al día
         if: ${{ !cancelled() }}
         run: node tools/visor/versionar.mjs --check
+      - name: Exportación · resolución, esperas, cancelación y paginación
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-exportar-logica.mjs
 
   visor:
     name: Visor ferroviario · integración T01–T16 (Chromium, escritorio y móvil)
@@ -99,11 +102,19 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
           sleep 2
           node tools/visor/test-visor-v3.mjs --out "$RUNNER_TEMP/evidencia-v3"
+      - name: Descargas de mapas · PDF, PNG, JPG, 3D, móvil y errores
+        if: ${{ !cancelled() }}
+        run: node tools/visor/test-exportar.mjs --out "$RUNNER_TEMP/evidencia-exportacion"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: evidencia-visor-v3
           path: ${{ runner.temp }}/evidencia-v3
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: evidencia-exportacion
+          path: ${{ runner.temp }}/evidencia-exportacion
 
   accesibilidad:
     name: Accesibilidad (WCAG 2.2 AA) y errores JS
