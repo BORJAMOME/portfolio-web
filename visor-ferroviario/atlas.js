@@ -773,8 +773,11 @@ if(map)map.on("load",async()=>{
     window.AtlasDataset=dataset;
     window.AtlasTerrainNetworkForTest=()=>{const st=window.AtlasCapas.scene3d();return {base:filtered.filter(f=>!f.properties.hermes).length,overlay:st.overlay.length,vias:window.AtlasCapas.result().vias.ids.length};};
     map.on("moveend",writeHash);
-    const finishLoading=()=>{if(loading.hidden)return;loading.hidden=true;const attrib=document.querySelector(".maplibregl-ctrl-attrib");attrib?.classList.remove("maplibregl-compact-show");attrib?.removeAttribute("open");};
-    map.once("idle",finishLoading);setTimeout(finishLoading,4000);
+    // El aviso de carga sigue hasta que la capa de vías está teselada: en equipos lentos tarda varios segundos más que los
+    // datos, y sin aviso el mapa parece vacío y los filtros, sin efecto. Tope de 90 s por si la fuente no informa.
+    const hideLoading=()=>{if(loading.hidden)return;loading.hidden=true;map.off("sourcedata",finishLoading);map.off("idle",finishLoading);const attrib=document.querySelector(".maplibregl-ctrl-attrib");attrib?.classList.remove("maplibregl-compact-show");attrib?.removeAttribute("open");};
+    const finishLoading=()=>{if(loading.hidden)return;if(map.getSource("rail")&&!map.isSourceLoaded("rail")){loading.textContent="Dibujando las vías…";return;}hideLoading();};
+    map.on("sourcedata",finishLoading);map.on("idle",finishLoading);setTimeout(hideLoading,90000);
     statusText.textContent=baseStatus();
     // Restaurar el enlace: v2 con espacios de nombres; v1 (tema, k, st, d y filtros IGN) se migra de forma controlada.
     const hash=pendingHash;pendingHash=null;
