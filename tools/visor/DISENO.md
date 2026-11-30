@@ -87,6 +87,28 @@ mantiene el tratamiento vigente de los turísticos. El patrón urbano definitivo
 el diseño turístico especial y las reconstrucciones BIM siguen pendientes de
 definición, como en el acuerdo.
 
+## Atlas municipal
+
+La densidad municipal usa la presentación aprobada «Atlas municipal», con
+límites discretos y clases fijas: < 10, 10–< 100, 100–< 500, 500–< 2.000,
+2.000–< 10.000 y ≥ 10.000 habitantes/km². Cero es un valor válido; los datos
+ausentes, no numéricos o negativos reciben el color «Sin dato».
+
+«Tinta de población» ofrece Atlas multicolor (arena → naranja → ciruela),
+YlGnBu, YlOrRd, BuPu y seis gamas monocromáticas. Las tres gamas de ColorBrewer
+proceden de Cynthia Brewer y se documentan en
+https://d3js.org/d3-scale-chromatic/sequential. No se incorpora ninguna biblioteca.
+La tinta y la intensidad se conservan en consultas y enlaces, y se reproducen
+en las leyendas y exportaciones. Los enlaces anteriores sin tinta usan Atlas.
+
+Los rellenos y los contornos demográficos se insertan por debajo de todos los
+componentes ferroviarios, incluido su contorno. El panel contiene su propia
+escala para poder consultarla mientras se ajusta el mapa en móvil. El territorio
+seleccionado recibe un contorno; las vías y estaciones conservan la prioridad
+de pulsación. No se modifica la población urbana ni sus círculos: su alternativa
+no forma parte de la selección aprobada. Los valores demográficos originales
+y sus fechas se conservan.
+
 ## Comprobaciones
 
 - `node --test tools/visor/test-diseno.mjs`: geometría, topología, perfiles,
