@@ -19,6 +19,9 @@
     if(['soft','crisp','slope','zenith'].includes(raw.reliefStyle))result.reliefStyle=raw.reliefStyle;
     if(between(raw.strength,0.2,1))result.strength=raw.strength;
     if(['cartographic','natural','bosque','meseta','suizo','elevation'].includes(raw.palette))result.palette=raw.palette;
+    if(between(raw.lastPitch,0,75))result.lastPitch=raw.lastPitch;
+    const D=root.AtlasTerritoryDesign||(typeof require==='function'?require('./territory-design.js'):null);
+    if(record(raw.profiles)&&D)result.profiles=D.profiles(raw.profiles);
     return result;
   }
   function layers(raw){
@@ -33,7 +36,8 @@
     const raw=[round(center.lng,5),round(center.lat,5),round(map.getZoom(),3),round(map.getBearing(),2),round(map.getPitch(),2)];
     return camera(raw)?raw:null;
   }
-  const api={camera,terrain,layers,capture};
+  const territory=raw=>(root.AtlasTerritoryDesign||(typeof require==='function'?require('./territory-design.js'):null))?.territory(raw)||{};
+  const api={camera,terrain,territory,layers,capture};
   if(typeof module!=='undefined')module.exports=api;
   root.AtlasViewState=api;
 })(typeof window==='undefined'?globalThis:window);

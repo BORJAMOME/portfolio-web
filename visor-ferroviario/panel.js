@@ -15,7 +15,7 @@
     estaciones:{title:'Estaciones',group:true},
     infraestructuras:{title:'Otras redes',group:true},
     demografia:{title:'Demografía',group:true},
-    territorio:{title:'Territorio',group:true},
+    territorio:{title:'Territorio'},
     relieve:{title:'Perspectiva y relieve'},
     exportar:{title:'Consultas y exportación'}
   };
@@ -28,10 +28,14 @@
   const button=cat=>rail.querySelector('button[data-cat="'+cat+'"]');
 
   function show(cat,{focus,open=true}={}){
+    const tab=cat==='relieve'?'relief':cat==='territorio'?'style':null;
+    if(cat==='relieve')cat='territorio';
     if(!CATS[cat])cat='vias';
     current=cat;tools.dataset.cat=cat;
     for(const s of $$('.cat',tools))s.hidden=s.dataset.cat!==cat;
     title.textContent=CATS[cat].title;
+    if(tab)territoryTab(tab);
+    const expandButton=$('#tools-expand');if(expandButton)expandButton.hidden=cat!=='territorio'||!compact.matches;
     if(open&&tools.hidden){tools.hidden=false;$('#toggle-panel')?.setAttribute('aria-expanded','true');}
     tools.querySelector('.tools-body').scrollTop=0;
     sync();
@@ -108,12 +112,12 @@
     let total=0;
     for(const cat of Object.keys(CATS).filter(c=>CATS[c].group)){
       const on=switches(cat).filter(i=>i.checked).length;total+=on;
-      const badge=rail.querySelector('[data-count="'+cat+'"]');badge.hidden=!on;badge.textContent=on;
+      const badge=rail.querySelector('[data-count="'+cat+'"]');if(badge){badge.hidden=!on;badge.textContent=on;}
     }
     for(const layer of ['tren','vias']){const on=canonOn(layer);total+=on?1:0;const b=rail.querySelector('[data-count="'+layer+'"]');if(b){b.hidden=!on;b.textContent=on?'1':'';}}
     const all=rail.querySelector('[data-count="activas"]');all.hidden=!total;all.textContent=total;
     for(const b of $$('button[data-cat]',rail)){
-      const sel=open&&b.dataset.cat===current;
+      const sel=open&&(b.dataset.cat==='relieve'?current==='territorio'&&tools.dataset.territoryTab==='relief':b.dataset.cat===current&&(current!=='territorio'||tools.dataset.territoryTab!=='relief'));
       b.setAttribute('aria-expanded',String(sel));b.classList.toggle('is-selected',sel);
       const count=rail.querySelector('[data-count="'+b.dataset.cat+'"]');
       // Nombre accesible desde el contenido (sin aria-label, para que coincida con el texto visible · WCAG 2.5.3):
@@ -142,6 +146,16 @@
     if(current==='activas')renderActive();
   }
   const later=()=>{if(!pending){pending=true;setTimeout(sync,0);}};
+  function territoryTab(tab){
+    if(!['style','relief','context'].includes(tab))tab='style';
+    tools.dataset.territoryTab=tab;
+    for(const b of $$('[data-territory-tab]',tools))b.setAttribute('aria-pressed',String(b.dataset.territoryTab===tab));
+    for(const page of $$('.territory-page',tools))page.hidden=page.id!=='territory-'+tab;
+    later();
+  }
+  for(const b of $$('[data-territory-tab]',tools))b.onclick=()=>territoryTab(b.dataset.territoryTab);
+  const expand=$('#tools-expand');
+  if(expand)expand.onclick=()=>{const on=tools.classList.toggle('is-expanded');expand.setAttribute('aria-expanded',String(on));expand.textContent=on?'Reducir':'Ampliar';};
 
   $('#tools-off').onclick=()=>{
     const cats=current==='activas'?Object.keys(CATS).filter(c=>CATS[c].group):[current];
@@ -155,7 +169,7 @@
   });
   rail.addEventListener('click',e=>{
     const b=e.target.closest('button[data-cat]');if(!b)return;
-    if(!tools.hidden&&current===b.dataset.cat&&!compact.matches){opener=b;close();return;}
+    if(!tools.hidden&&b.getAttribute('aria-expanded')==='true'&&!compact.matches){opener=b;close();return;}
     opener=b;show(b.dataset.cat,{focus:!compact.matches});
   });
   $('#tools-close').onclick=close;
@@ -169,6 +183,7 @@
 
   // En móvil la barra pasa a ser una banda horizontal dentro del panel.
   function place(){
+    if(expand)expand.hidden=current!=='territorio'||!compact.matches;
     if(compact.matches){if(rail.parentElement!==tools)head.after(rail);}
     else if(rail.parentElement===tools)tools.before(rail);
   }

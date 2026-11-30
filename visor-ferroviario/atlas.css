@@ -642,3 +642,5 @@ main{flex:1;min-height:0}
 .load-error{display:flex;flex-direction:column;gap:.4rem}
 .legend-scroll{max-height:9rem;overflow:auto}
 .child-group summary{cursor:pointer;font-size:.85rem;margin:.3rem 0}
+/* Móvil: los filtros, en hoja inferior (≤ 55 % de alto) para ver el mapa mientras se marcan; la leyenda se oculta mientras están abiertos. */
+@media(max-width:760px){.tools{top:auto;bottom:0;left:0;right:0;max-height:55%;border-radius:12px 12px 0 0;box-shadow:0 -6px 24px #273a5f26}.tools:not([hidden])~#legend{display:none}}

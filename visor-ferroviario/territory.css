@@ -1,0 +1,68 @@
+/* Territorio y cartelas: interfaz compacta sobre una cartografía contenida. */
+[hidden]{display:none!important}
+.territory-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;position:sticky;top:0;z-index:2;background:var(--panel,#fff);padding:6px 0 12px}
+.territory-nav button{min-height:40px;border:1px solid #d3d9d3;border-radius:8px;background:#f6f7f4;color:#35483e;font:inherit;font-size:13px;cursor:pointer}
+.territory-nav button[aria-pressed=true]{background:#314e3e;color:#fff;border-color:#314e3e}
+.territory-designs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.territory-design-card{border:1px solid #d6ddd4;border-radius:9px;overflow:hidden;background:#fff;color:#31463b;padding:0;cursor:pointer;text-align:left;font:inherit;font-size:13px}
+.territory-design-card img{display:block;width:100%;height:64px;object-fit:cover}
+.territory-design-card span{display:block;padding:7px 9px}
+.territory-design-card[aria-pressed=true]{border:2px solid #355741;box-shadow:0 0 0 1px #355741}
+.territory-design-card[aria-pressed=true] span{padding:6px 8px;font-weight:700}
+.territory-reference{border-top:1px solid #dce1d9;padding-top:12px;margin:12px 0}
+.territory-reference summary{cursor:pointer;min-height:36px;font-weight:600}
+.territory-reference label{display:block;margin-bottom:5px}
+.territory-reference select{width:100%;padding:9px;font:inherit;background:#fff;color:#334b3d;border:1px solid #c6d1c4;border-radius:7px}
+.territory-context-row{display:flex;align-items:center;gap:12px;min-height:46px;padding:6px 0;border-bottom:1px solid #e5e8df;font-size:14px}
+.territory-context-row:has(input:disabled){opacity:.55}
+.territory-context-row input{width:17px;height:17px;accent-color:#385e47;flex:0 0 auto}
+.territory-reset{width:100%;margin-top:14px;padding:10px;border:1px solid #d0d9cc;border-radius:8px;background:#f8f9f5;color:#36523e;cursor:pointer}
+.basemap-ctrl-panel .basemap-more{width:100%;height:auto;min-height:38px;font:inherit;font-size:12px;margin-top:8px;padding:6px}
+#terrain-controls .terrain-settings{margin:12px 0;border:1px solid #d9dfd5;border-radius:8px;padding:10px}
+#terrain-controls .terrain-settings summary{cursor:pointer;font-size:13px;font-weight:650;min-height:30px}
+#terrain-controls .terrain-shade{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:650}
+#terrain-controls .terrain-shade input{accent-color:#3c654a;width:17px;height:17px}
+#terrain-controls .terrain-control{margin:9px 0}
+#terrain-controls button:disabled,#terrain-controls input:disabled{opacity:.45;cursor:default}
+#terrain-controls [data-muted=true]{opacity:.5}
+#terrain-controls .terrain-note{font-size:11px;line-height:1.5;margin-top:14px}
+#terrain-controls .terrain-reset-row{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+#terrain-controls .terrain-reset-row button{flex:1;min-height:38px;font-size:12px}
+.terrain-altitude-key{font-size:11px!important;line-height:1.5}
+.terrain-altitude-ramp{height:12px;border:1px solid #bdc8b8;border-radius:4px;margin:8px 0 2px}
+.terrain-altitude-ticks{display:flex;justify-content:space-between;font-size:10px}
+.station-cartelas{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+.station-cartela{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;min-height:29px;max-width:210px;padding:5px 9px;border:1px solid #637269;border-radius:5px;background:#fffef9;color:#223b2c;font:600 12px/1.28 system-ui,sans-serif;letter-spacing:0;text-align:left;box-shadow:0 1px 3px #263c2920;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.station-cartela::before{content:'';position:absolute;height:1px;width:10px;background:#637269;top:50%;left:-10px;pointer-events:none}
+.station-cartela[data-side=left]::before{left:auto;right:-10px}
+.station-cartela[aria-current=true]{max-width:260px;min-height:36px;font-size:13px;border:2px solid #204b35;box-shadow:0 1px 5px #243d352f;z-index:2;background:#fffef9}
+.station-cartela:focus-visible{outline:3px solid #1b7797;outline-offset:3px}
+.station-cartela-dot{position:absolute;border-radius:50%;background:#fffef9;border:2px solid #314e3d;width:9px;height:9px;box-sizing:border-box;transform:translate(-50%,-50%)}
+.station-cartela-dot.is-selected{width:13px;height:13px;border-width:3px;box-shadow:0 0 0 3px #fffef9}
+.station-cartela-leader{position:absolute;background:#637269;height:1px;transform-origin:left center}
+.station-cartela[data-connected=true]::before{display:none}
+@media(max-width:760px),(max-height:520px){
+  #tools[data-cat=territorio]{max-height:47dvh;transition:max-height .15s ease}
+  #tools[data-cat=territorio].is-expanded{max-height:78dvh}
+  #tools[data-cat=territorio] #tools-expand{display:inline-block!important;min-width:60px;min-height:32px;border:1px solid #d0d9cd;border-radius:6px;font:inherit;font-size:11px;background:#f8f9f5}
+  #tools[data-cat=territorio] .tools-head{min-height:39px;padding-top:5px;padding-bottom:5px}
+  #tools[data-cat=territorio] .tools-body{padding:4px 12px 12px}
+  .territory-nav{padding:3px 0 6px;gap:5px}
+  .territory-nav button{min-height:36px;font-size:12px}
+  .territory-design-card img{height:43px}
+  .territory-design-card span{padding:5px 8px;font-size:12px}
+  .territory-design-card[aria-pressed=true] span{padding:4px 7px}
+  .territory-designs{gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .station-cartela{max-width:155px;font-size:12px;min-height:44px;padding:6px 8px}
+  .station-cartela[aria-current=true]{max-width:min(235px,70vw);font-size:13px}
+  .basemap-ctrl-panel{max-width:calc(100vw - 76px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #tools[data-cat=territorio],#tools[data-cat=territorio].is-expanded{top:55px;bottom:8px;left:8px;right:auto;width:288px;max-width:45vw;max-height:none;border-radius:10px}
+  #tools[data-cat=territorio] #tools-expand{display:none!important}
+  .territory-designs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){#tools[data-cat=territorio]{transition:none}}
+
+.legend-points .poi-key.station{width:9px;height:9px;border:2px solid #314e3d;border-radius:50%;background:#fffef9;box-sizing:border-box;background-image:none}
+.legend-points .poi-key.station::before,.legend-points .poi-key.station::after{display:none}

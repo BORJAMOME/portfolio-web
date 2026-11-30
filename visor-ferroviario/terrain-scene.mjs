@@ -78,8 +78,8 @@ function createUI(area){
   for(const [key,label] of [['positron','Positron · mapa'],['natural','Relieve natural'],...(orthoFor(area)?[['pnoa','Ortofoto PNOA']]:[])]){const option=document.createElement('option');option.value=key;option.textContent=label;basemap.append(option);}surface.append(basemap);
   const scale=element('label','terrain-studio-scale terrain-studio-group');
   const scaleLabel=element('span','terrain-studio-label','Escala vertical');
-  const exaggeration=document.createElement('input');exaggeration.type='range';exaggeration.min='1';exaggeration.max='3';exaggeration.step='.1';exaggeration.value='2';exaggeration.setAttribute('aria-label','Escala vertical del estudio 3D');exaggeration.setAttribute('aria-valuetext','2 veces la altura del terreno');
-  const output=element('output','','2×');output.id='terrain-studio-scale';scale.append(scaleLabel,exaggeration,output);
+  const exaggeration=document.createElement('input');exaggeration.type='range';exaggeration.min='1';exaggeration.max='3';exaggeration.step='.1';exaggeration.value='1';exaggeration.setAttribute('aria-label','Escala vertical del estudio 3D');exaggeration.setAttribute('aria-valuetext','1 vez la altura del terreno');
+  const output=element('output','','1×');output.id='terrain-studio-scale';scale.append(scaleLabel,exaggeration,output);
   const layers=element('div','terrain-studio-toggles terrain-studio-group');
   const contourLabel=document.createElement('label'),contours=document.createElement('input');contours.type='checkbox';contours.checked=true;contourLabel.append(contours,document.createTextNode('Curvas de nivel · 200 m'));
   const railLabel=document.createElement('label'),rail=document.createElement('input');rail.type='checkbox';rail.checked=true;railLabel.append(rail,document.createTextNode('Ejes ferroviarios sobre terreno'));
@@ -96,7 +96,7 @@ function createUI(area){
   const footer=element('footer','terrain-studio-footer');
   const stats=element('p','terrain-studio-stats','Preparando el modelo de elevaciones…');
   const detail=orthoFor(area)?.zone;
-  const source=element('p','terrain-studio-source',(detail?'Relieve: obra derivada de MDT05 (PNOA LiDAR) y MDT25 del IGN · CC BY 4.0. ':'Obra derivada de MDT IGN · CC BY 4.0. ')+'Estaciones: catálogo Renfe. Vista inicial con altura ampliada 2×; el corte lateral delimita la escena. Ejes y estaciones se apoyan sobre el terreno: no representan cotas ferroviarias, túneles ni viaductos.');
+  const source=element('p','terrain-studio-source',(detail?'Relieve: obra derivada de MDT05 (PNOA LiDAR) y MDT25 del IGN · CC BY 4.0. ':'Obra derivada de MDT IGN · CC BY 4.0. ')+'Estaciones: catálogo Renfe. Vista inicial a escala vertical 1×; el corte lateral delimita la escena. Ejes y estaciones se apoyan sobre el terreno: no representan cotas ferroviarias, túneles ni viaductos.');
   const mapCredit=element('p','terrain-studio-map-credit');
   footer.append(stats,source,mapCredit);dialog.append(header,stage,controls,footer);document.body.append(dialog);
   return {dialog,stage,overlay,progress,status,retry,close,cameras,light,basemap,mapStatus,mapRetry,mapCredit,exaggeration,output,contours,rail,railLabel,stations,stationLabel,stationSelect,stationInfo,stationName,stationCode,stationFocus,exportButton,stats,instruction};

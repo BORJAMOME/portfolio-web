@@ -6,6 +6,10 @@
     const manifest=root.IGN_TERRAIN_MANIFEST;
     let enabled=false, exaggeration=1, shade=true;
     let lighting='day',reliefStyle='soft',strength=0.45,palette='cartographic',activeArea=0,disposed=false;
+    const D=root.AtlasTerritoryDesign;
+    let design=options.getDesign?.()||{...D.styles[D.defaultStyle],id:D.defaultStyle};
+    let currentKey=design.reference||design.id,lastPitch=55,profiles={},switchingView=false;
+    ({shade,lighting,reliefStyle,strength,palette}=D.defaults(currentKey));
     const areas=Object.entries(manifest?.detail_areas||(manifest?.detail_bounds?{Guadarrama:manifest.detail_bounds}:{}))
       .filter(([,box])=>Array.isArray(box)&&box.length===4&&box.every(Number.isFinite));
     const lights={
@@ -138,7 +142,7 @@
       map.getLayer('hillshade')?'hillshade':undefined);
     const sliders={};
     function appearance(){
-      const light=lights[lighting];
+      const light={...lights[lighting],shadow:design.shadow,highlight:design.highlight,accent:design.accent};
       if(map.getLayer('hillshade')){
         const relief=RELIEF[reliefStyle],gain=strength*(relief.gain||1);
         const values={'hillshade-method':relief.method,
@@ -156,8 +160,22 @@
         const backdrop=options.getBasemap?.()||'simple';
         if(tint){map.setPaintProperty('terrain-altitude','color-relief-color',['interpolate',['linear'],['elevation'],...tint.stops]);map.setPaintProperty('terrain-altitude','color-relief-opacity',backdrop==='simple'?tint.opacity:tint.opacity*.55);}
       }
-      if(sliders.key){sliders.key.hidden=!PALETTES[palette];sliders.key.dataset.palette=palette;
-        if(PALETTES[palette])sliders.key.textContent=`${PALETTES[palette].label} · color por altitud, de 0 a ${new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(PALETTES[palette].stops.at(-2))} m`;}
+      if(sliders.key){
+        const tint=PALETTES[palette];sliders.key.hidden=!tint;sliders.key.dataset.palette=palette;
+        if(tint){
+          sliders.key.replaceChildren();
+          sliders.key.append(document.createTextNode(tint.label+' · color por altitud (m). No representa usos del suelo.'));
+          const ramp=document.createElement('div');ramp.className='terrain-altitude-ramp';
+          const max=tint.stops.at(-2),colors=[];
+          for(let i=0;i<tint.stops.length;i+=2)colors.push(tint.stops[i+1]+' '+100*tint.stops[i]/max+'%');
+          ramp.style.background='linear-gradient(90deg,'+colors.join(',')+')';
+          const ticks=document.createElement('div');ticks.className='terrain-altitude-ticks';
+          for(const n of [0,max/2,max]){const span=document.createElement('span');span.textContent=n.toLocaleString('es-ES')+' m';ticks.append(span);}sliders.key.append(ramp,ticks);
+        }
+      }
+      if(sliders.strength){sliders.strength.input.disabled=!shade;sliders.strength.output.textContent=Math.round(strength*100)+'%';sliders.strength.input.setAttribute('aria-valuetext',Math.round(strength*100)+' por ciento');}
+      for(const key of ['lighting','reliefStyle'])if(sliders[key])for(const button of Object.values(sliders[key]))button.disabled=!shade;
+      if(sliders.shade)sliders.shade.checked=shade;
       if(typeof map.setSky==='function')map.setSky({'sky-color':light.sky,'horizon-color':light.highlight,'fog-color':light.fog,
         'sky-horizon-blend':0.8,'horizon-fog-blend':0.5,'fog-ground-blend':0.12});
     }
@@ -168,7 +186,8 @@
     const failedSources=new Set();
     const tileKeys=new Set(manifest?.tiles||[]);
     const motion=duration=>root.AtlasConfig?.reducedMotion()?0:duration;
-    function getState(){return {enabled,exaggeration,shade,lighting,reliefStyle,strength,palette,pitch:map.getPitch(),bearing:map.getBearing(),source};}
+    function remember(){profiles[currentKey]={shade,lighting,reliefStyle,strength,palette};}
+    function getState(){remember();return {enabled,exaggeration,shade,lighting,reliefStyle,strength,palette,lastPitch,profiles:D.profiles(profiles),pitch:map.getPitch(),bearing:map.getBearing(),source};}
     function changed(){options.onChange?.(getState());}
     function updateSummary(){
       let text=manifest?.tiles?.length?'MDT IGN':'Relieve Mapzen · fuente alternativa';
@@ -206,7 +225,7 @@
       if(error?.name==='AbortError'||/abort|Fuera de cobertura del MDT IGN/i.test(message))return;
       failedSources.add(event.sourceId);
       summary.dataset.error=message;
-      terrainError='No se ha podido cargar parte del relieve. Puedes seguir explorando la red en 2D.';
+      terrainError='No se ha podido cargar parte del relieve. Puedes seguir explorando la red en Plano.';
       updateSummary();
     }
     function onSourceData(event){
@@ -215,17 +234,30 @@
       }
     }
     function setEnabled(value,{camera=true}={}){
+      switchingView=true;
+      if(enabled&&!map.isEasing?.())lastPitch=map.getPitch();
       map.stop();enabled=Boolean(value);map.setTerrain(enabled?{source,exaggeration}:null);
-      if(camera)map.easeTo({pitch:enabled?55:0,duration:motion(600)});
-      if(sliders.pitch)sliders.pitch.input.value=enabled?55:0;
+      if(camera)map.easeTo({pitch:enabled?lastPitch:0,duration:motion(600)});
       if(sliders.mode)for(const [value,button] of Object.entries(sliders.mode))button.setAttribute('aria-pressed',String(enabled===(value==='3d')));
-      options.onToggle?.(enabled);sync();
+      switchingView=false;options.onToggle?.(enabled);sync();
     }
-    function sync(){
+    function sync(event){
+      if(enabled&&!switchingView&&event?.type==='moveend')lastPitch=map.getPitch();
+      if(sliders.camera)sliders.camera.hidden=!enabled;
       if(sliders.pitch){sliders.pitch.input.value=Math.round(map.getPitch());sliders.pitch.output.textContent=Math.round(map.getPitch())+'°';}
       if(sliders.bearing){sliders.bearing.input.value=Math.round(map.getBearing());sliders.bearing.output.textContent=Math.round(map.getBearing())+'°';}
       updateSummary();
     }
+    function setDesign(next){
+      if(!next)return;
+      const nextKey=next.reference||next.id;
+      if(nextKey===currentKey){design=next;appearance();return;}
+      remember();currentKey=nextKey;design=next;
+      restoreState({...D.defaults(currentKey),...profiles[currentKey]});
+    }
+    function resetStyle(){delete profiles[currentKey];restoreState(D.defaults(currentKey));}
+    function resetCamera(){exaggeration=1;lastPitch=55;if(enabled)map.setTerrain({source,exaggeration});if(sliders.exaggeration){sliders.exaggeration.input.value=1;sliders.exaggeration.output.textContent='1×';}map.easeTo({pitch:enabled?55:0,bearing:0,duration:motion(500)});changed();sync();}
+    function resetAll(){profiles={};resetStyle();resetCamera();}
     function slider(key,title,min,max,step,value,unit,change){
       const label=document.createElement('label'),input=document.createElement('input'),output=document.createElement('output');
       label.className='terrain-control';label.append(document.createTextNode(title));input.type='range';input.min=min;input.max=max;input.step=step;input.value=value;input.setAttribute('aria-label',title);output.textContent=value+unit;
@@ -250,7 +282,7 @@
       const button=sliders.scene;button.disabled=true;button.textContent='Preparando escena…';
       sliders.sceneStatus.textContent='';
       try{
-        await import('./terrain-scene.mjs?v=7fe62d65');
+        await import('./terrain-scene.mjs?v=9cee6b4f');
         if(disposed||request!==sceneRequest)return;
         button.disabled=false;opener?.focus?.({preventScroll:true});
         await root.AtlasTerrainScene.open({area:{name:area[0].split(' (')[0],bounds:area[1]},network:options.getNetwork?.()||{base:options.getFeatures?.()||[]},
@@ -274,66 +306,44 @@
       return {name:areas[choice.index][0].split(' (')[0],inside:choice.inside};
     }
     if(host){
-      const hero=el('div','terrain-hero'),eyebrow=el('span','terrain-eyebrow','EXPLORADOR DEL TERRENO'),title=el('h3','', 'La forma del territorio.');
-      const image=el('img','terrain-cover');image.src='assets/terrain/guadarrama-preview.png?v=3f3065d0';image.alt='';image.width=960;image.height=640;image.loading='lazy';
-      hero.append(image,eyebrow,title,el('p','','Gira las montañas, descubre los valles y mira la red desde otra perspectiva.'));
-      const scene=el('button','terrain-launch','Abrir explorador 3D');scene.id='terrain-open-scene';scene.type='button';scene.onclick=()=>openScene();sliders.scene=scene;
-      const sceneStatus=el('p','terrain-scene-message');sceneStatus.setAttribute('role','status');sliders.sceneStatus=sceneStatus;
-      hero.append(scene,sceneStatus,el('small','','Terreno IGN · escena interactiva de Guadarrama'));sliders.heroNote=hero.children[hero.children.length-1];
-      hero.append(el('small','terrain-cover-note','Portada: escala vertical 2×'));host.append(hero);
-      choices('mode','Vista del mapa',[['2d','Plano'],['3d','Inclinado con relieve']],'2d',value=>setEnabled(value==='3d'));
-      const camera=el('details','terrain-settings');camera.open=true;camera.append(el('summary','','Cámara y profundidad'));host.append(camera);sliders.target=camera;
-      slider('pitch','Inclinación',0,75,1,0,'°',v=>{if(!enabled)setEnabled(true);map.jumpTo({pitch:v});});
-      slider('bearing','Orientación',-180,180,1,0,'°',v=>map.jumpTo({bearing:v}));
+      const label=el('label','terrain-shade'),check=document.createElement('input');check.type='checkbox';check.checked=shade;check.setAttribute('role','switch');
+      check.onchange=()=>{shade=check.checked;appearance();changed();};label.append(check,document.createTextNode('Sombreado del relieve'));host.append(label);sliders.shade=check;
+      slider('strength','Intensidad',0.2,1,0.05,strength,'',value=>{strength=value;appearance();changed();});
+      host.append(el('p','terrain-caption','El sombreado muestra las montañas en Plano y en 3D.'));
+      const camera=el('details','terrain-settings');camera.open=true;camera.hidden=!enabled;camera.append(el('summary','','Ajustes de la vista 3D'));host.append(camera);sliders.target=camera;sliders.camera=camera;
+      slider('pitch','Inclinación',0,75,1,0,'°',v=>{lastPitch=v;map.jumpTo({pitch:v});changed();});
+      slider('bearing','Orientación',-180,180,1,0,'°',v=>{map.jumpTo({bearing:v});changed();});
       slider('exaggeration','Escala vertical',1,2,0.1,1,'×',v=>{exaggeration=v;if(enabled)map.setTerrain({source,exaggeration});updateSummary();changed();});
-      delete sliders.target;
-      const rendering=el('details','terrain-settings');rendering.open=true;rendering.append(el('summary','','Luz y cartografía'));host.append(rendering);sliders.target=rendering;
+      camera.append(el('p','terrain-caption','1× conserva las proporciones del terreno.'));
+      const rendering=el('details','terrain-settings');rendering.append(el('summary','','Luz y color por altitud'));host.append(rendering);sliders.target=rendering;
       choices('lighting','Iluminación',[['day','Natural'],['warm','Rasante'],['studio','Fría']],lighting,value=>{lighting=value;appearance();changed();});
       choices('reliefStyle','Sombreado',[['soft','Suave'],['crisp','Clásico'],['slope','Pendientes'],['zenith','Cenital']],reliefStyle,value=>{reliefStyle=value;appearance();changed();});
-      slider('strength','Intensidad',0.2,1,0.05,strength,'',value=>{strength=value;appearance();changed();});
-      choices('palette','Color del terreno',[['cartographic','Fondo del mapa'],...Object.entries(PALETTES).map(([id,item])=>[id,item.label])],palette,value=>{palette=value;appearance();updateSummary();changed();},'terrain-swatches');
-      sliders.key=el('p','terrain-altitude-key');sliders.key.hidden=true;rendering.append(sliders.key);
-      const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=true;
-      sliders.shade=check;
-      check.onchange=()=>{shade=check.checked;appearance();changed();};label.append(check,document.createTextNode('Mostrar sombreado'));rendering.append(label);delete sliders.target;
-      host.append(el('h3','terrain-section-title','Paisajes ferroviarios'),el('p','terrain-caption','Recórrelos inclinados en el mapa o abre su modelo en el explorador 3D. Las zonas piloto usan el MDT05 del IGN (PNOA LiDAR).'));
-      const descriptionOf=name=>({Guadarrama:'La sierra entre las dos mesetas',Pajares:'La Cordillera Cantábrica entre León y Asturias','Despeñaperros':'El paso de Sierra Morena',Contreras:'El paisaje de las hoces del Cabriel'})[name.split(' ')[0]]
-        +(/·/.test(name)?' · detalle MDT05':'');
-      const descriptions=areas.map(([name])=>descriptionOf(name));
+      choices('palette','Color por altitud',[['cartographic','Diseño del mapa'],...Object.entries(PALETTES).map(([id,item])=>[id,item.label])],palette,value=>{palette=value;appearance();updateSummary();changed();},'terrain-swatches');
+      sliders.key=el('div','terrain-altitude-key');sliders.key.hidden=true;rendering.append(sliders.key);delete sliders.target;
+      const resets=el('div','terrain-reset-row');
+      for(const [text,fn]of [['Restablecer cámara',resetCamera],['Restablecer estilo',resetStyle]]){const b=el('button','',text);b.type='button';b.onclick=fn;resets.append(b);}host.append(resets);
+      const landscapes=el('details','terrain-settings');landscapes.append(el('summary','','Paisajes ferroviarios'));host.append(landscapes);
+      landscapes.append(el('p','terrain-caption','Explora una zona del mapa o abre el modelo detallado del terreno.'));
+      const scene=el('button','terrain-launch','Abrir explorador 3D');scene.id='terrain-open-scene';scene.type='button';scene.onclick=()=>openScene();sliders.scene=scene;
+      sliders.sceneStatus=el('p','terrain-scene-message');sliders.sceneStatus.setAttribute('role','status');landscapes.append(scene,sliders.sceneStatus);
       areas.forEach(([name,box],index)=>{
-        const preset=action('Explorar '+name.split(' (')[0],()=>{
-          activeArea=index;sliders.heroNote.textContent='Terreno IGN · escena interactiva de '+name.split(' (')[0];
-          const centre=map.getCenter();
-          previousView={...getState(),center:[centre.lng,centre.lat],zoom:map.getZoom(),padding:map.getPadding?.(),roll:map.getRoll?.()};
-          returnButton.disabled=false;
-          map.stop();setEnabled(true,{camera:false});
-          map.fitBounds([[box[0],box[1]],[box[2],box[3]]],{padding:typeof options.padding==='function'?options.padding():options.padding??65,maxZoom:/·/.test(name)?13:11,pitch:60,bearing:[-25,25,-20,30,-25,25][index]||0,duration:motion(1100)});
-        });
-        preset.className='terrain-preset';preset.dataset.area=String(index);preset.setAttribute('title',descriptions[index]||name);
-        const description=el('div','terrain-area-detail');description.append(el('small','',descriptions[index]||name));
-        const model=el('button','terrain-model','Ver modelo 3D');model.type='button';model.setAttribute('aria-label','Ver modelo 3D de '+name.split(' (')[0]);
-        model.onclick=()=>{activeArea=index;openScene({});};description.append(model);host.append(description);
+        const b=el('button','terrain-preset',name.split(' (')[0]);b.type='button';b.onclick=()=>{
+          activeArea=index;const centre=map.getCenter();previousView={enabled,center:[centre.lng,centre.lat],zoom:map.getZoom(),pitch:map.getPitch(),bearing:map.getBearing()};returnButton.disabled=false;
+          setEnabled(true,{camera:false});map.fitBounds([[box[0],box[1]],[box[2],box[3]]],{padding:typeof options.padding==='function'?options.padding():65,maxZoom:/·/.test(name)?13:11,pitch:lastPitch,bearing:0,duration:motion(700)});
+        };landscapes.append(b);
       });
-      returnButton=action('Volver al encuadre anterior',()=>{
-        if(!previousView)return;
-        const view=previousView;previousView=null;returnButton.disabled=true;
-        map.stop();restoreState(view);setEnabled(view.enabled,{camera:false});
-        const camera={center:view.center,zoom:view.zoom,pitch:view.pitch,bearing:view.bearing,duration:motion(600)};
-        if(view.padding)camera.padding=view.padding;
-        if(Number.isFinite(view.roll))camera.roll=view.roll;
-        map.easeTo(camera);
-      });
-      returnButton.disabled=true;
-      action('Restablecer perspectiva',()=>{map.stop();restoreState({exaggeration:1,shade:true,lighting:'day',reliefStyle:'soft',strength:0.45,palette:'cartographic'});map.easeTo({pitch:enabled?55:0,bearing:0,duration:motion(600)});});
+      returnButton=el('button','','Volver al encuadre anterior');returnButton.type='button';returnButton.disabled=true;
+      returnButton.onclick=()=>{if(!previousView)return;const v=previousView;previousView=null;returnButton.disabled=true;setEnabled(v.enabled,{camera:false});map.easeTo({...v,duration:motion(500)});};landscapes.append(returnButton);
       if(options.getSelection)action('Centrar selección',()=>{
-        const feature=options.getSelection();if(!feature)return;
-        let points=[];function walk(v){if(!Array.isArray(v))return;if(typeof v[0]==='number')points.push(v);else v.forEach(walk);}walk(feature.geometry?.coordinates);if(!points.length)return;
+        const feature=options.getSelection();if(!feature)return;const points=[];function walk(v){if(!Array.isArray(v))return;if(typeof v[0]==='number')points.push(v);else v.forEach(walk);}walk(feature.geometry?.coordinates);if(!points.length)return;
         const box=points.reduce((b,p)=>[[Math.min(b[0][0],p[0]),Math.min(b[0][1],p[1])],[Math.max(b[1][0],p[0]),Math.max(b[1][1],p[1])]],[[180,90],[-180,-90]]);
-        map.fitBounds(box,{padding:typeof options.padding==='function'?options.padding():options.padding??85,maxZoom:14,pitch:enabled?55:0,duration:motion(600)});
+        map.fitBounds(box,{padding:typeof options.padding==='function'?options.padding():85,maxZoom:14,pitch:enabled?lastPitch:0,duration:motion(600)});
       });
-      host.append(summary);
+      host.append(summary);appearance();
     }
     function restoreState(state={}){
+      if(state.profiles){profiles=D.profiles(state.profiles);const saved=profiles[currentKey];if(saved)({shade,lighting,reliefStyle,strength,palette}={...D.defaults(currentKey),...saved});}
+      if(Number.isFinite(state.lastPitch)&&state.lastPitch>=0&&state.lastPitch<=75)lastPitch=state.lastPitch;
       if(typeof state.exaggeration==='number'&&Number.isFinite(state.exaggeration)&&state.exaggeration>=1&&state.exaggeration<=2){
         exaggeration=Math.round(state.exaggeration*10)/10;
         if(sliders.exaggeration){sliders.exaggeration.input.value=exaggeration;sliders.exaggeration.output.textContent=exaggeration+'×';}
@@ -354,7 +364,7 @@
     }
     map.on('moveend',sync);map.on('error',onError);map.on('sourcedata',onSourceData);
     updateSummary();
-    return {setEnabled,getState,openExplorer,refresh:appearance,getSummary:()=>summary.textContent,restoreState,destroy:()=>{disposed=true;sceneRequest++;root.AtlasTerrainScene?.close();map.off('moveend',sync);map.off('error',onError);map.off('sourcedata',onSourceData);}};
+    return {setEnabled,getState,setDesign,resetStyle,resetAll,openExplorer,refresh:appearance,getSummary:()=>summary.textContent,restoreState,destroy:()=>{disposed=true;sceneRequest++;root.AtlasTerrainScene?.close();map.off('moveend',sync);map.off('error',onError);map.off('sourcedata',onSourceData);}};
   }
   root.AtlasTerrain={create};
 })(typeof window!=='undefined'?window:globalThis);

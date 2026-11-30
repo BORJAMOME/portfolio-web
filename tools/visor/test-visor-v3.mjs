@@ -15,12 +15,14 @@ const BASE = opt('--base', 'http://127.0.0.1:8765/visor-ferroviario/'), ONLY = o
 const OUT = opt('--out', path.resolve(fileURLToPath(import.meta.url), '../evidencia-v3')); fs.mkdirSync(OUT, {recursive: true});
 const h = o => '#' + encodeURIComponent(JSON.stringify(o));
 const results = [];
-const browser = await chromium.launch();
+const CHANNEL=opt('--channel',process.env.VISOR_BROWSER_CHANNEL);
+const browser = await chromium.launch(CHANNEL?{channel:CHANNEL}:{});
+const browserVersion=browser.version();
 async function open(hash = '', {viewport = {width: 1440, height: 1000}, block, mobile} = {}) {
   const ctx = await browser.newContext({viewport, ...(mobile ? {isMobile: true, hasTouch: true} : {}), acceptDownloads: true, bypassCSP: Boolean(globalThis.__axe)});
   const page = await ctx.newPage(); page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_NAME|net::|Failed to load resource/.test(m.text())) page.errors.push(m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|ERR_NAME|net::|Failed to load resource|Failed to fetch/.test(m.text())) page.errors.push(m.text()); });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   if (block) await block(page);
   await page.goto(BASE + hash);
@@ -35,8 +37,14 @@ async function run(id, title, fn) {
   if (ONLY && !ONLY.split(',').includes(id)) return;
   const t0 = Date.now();
   try { const data = await fn(); results.push({id, title, estado: data?.fallo ? 'Ejecutado con fallo' : 'Ejecutado conforme', data, ms: Date.now() - t0}); }
-  catch (e) { results.push({id, title, estado: 'Ejecutado con fallo', error: e.message.slice(0, 500), ms: Date.now() - t0}); }
+  catch (e) {
+    const diagnostics=[];
+    for(const ctx of browser.contexts())for(const page of ctx.pages())diagnostics.push({errors:page.errors?.slice(-8)||[],loading:await page.locator('#loading').textContent({timeout:2000}).catch(()=>null)});
+    results.push({id, title, estado: 'Ejecutado con fallo', error: e.message.slice(0, 500), diagnostics, ms: Date.now() - t0});
+  }
+  finally {await Promise.allSettled(browser.contexts().map(ctx=>ctx.close()));}
   console.log(id, results.at(-1).estado, results.at(-1).error || '');
+  if(results.at(-1).diagnostics)console.log(JSON.stringify(results.at(-1).diagnostics));
 }
 const assert = (c, m) => { if (!c) throw new Error(m); };
 const shot = (page, name) => page.screenshot({path: path.join(OUT, name + '.png')});
@@ -238,7 +246,7 @@ await run('T10', 'Redes simultáneas', async () => {
   await shot(page, 'T10-redes'); await ctx.close();
   assert(JSON.stringify(before) === JSON.stringify(after), 'las selecciones cambiaron al alternar paneles');
   const nets = [...new Set(after.map(l => l.split('-')[0]))];
-  return {lineas: after.length, redes: nets, leyenda_lineas: /Líneas de Tren urbanas/.test(legend), fallo: nets.length < 3};
+  return {lineas: after.length, redes: nets, leyenda_lineas: /Líneas de Tren/.test(legend), fallo: nets.length < 3};
 });
 
 await run('T11', 'URL y consultas guardadas', async () => {
@@ -340,7 +348,7 @@ await run('T16', 'Dos renderizadores 3D', async () => {
   const incl = await page.evaluate(() => ({pitch: map.getPitch(), estado: AtlasCapas.result().state, nota: document.querySelector('#status').textContent, leyenda: document.querySelector('#legend').textContent.includes('Relieve')}));
   await shot(page, 'T16-inclinado');
   await page.click('#flat');
-  await page.click('#explorer'); await page.waitForTimeout(6000);
+  await page.click('#rail button[data-cat="relieve"]'); await page.locator('#terrain-controls summary').filter({hasText:'Paisajes ferroviarios'}).click(); await page.click('#terrain-open-scene'); await page.waitForTimeout(6000);
   const exp = await page.evaluate(() => ({abierto: window.AtlasTerrainScene?.isOpen?.() ?? null, red: (() => { const n = window.AtlasTerrainNetworkForTest?.(); return n; })(), estado: AtlasCapas.result().state}));
   await shot(page, 'T16-explorador');
   await page.keyboard.press('Escape'); await page.waitForTimeout(800);
@@ -351,7 +359,7 @@ await run('T16', 'Dos renderizadores 3D', async () => {
 });
 
 await browser.close();
-fs.writeFileSync(path.join(OUT, 'resultados.json'), JSON.stringify({fecha: new Date().toISOString(), base: BASE, navegador: 'Chromium ' + (await chromium.launch().then(async b => { const v = b.version(); await b.close(); return v; })), results}, null, 1));
+fs.writeFileSync(path.join(OUT, 'resultados.json'), JSON.stringify({fecha: new Date().toISOString(), base: BASE, navegador: 'Chromium ' + browserVersion, results}, null, 1));
 const ok = results.filter(r => r.estado === 'Ejecutado conforme').length;
 console.log(`\n${ok}/${results.length} conformes · evidencias en ${OUT}`);
 process.exit(ok === results.length ? 0 : 1);

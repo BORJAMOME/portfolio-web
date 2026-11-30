@@ -2,6 +2,7 @@
    Metro de Madrid y Metro Ligero (CRTM). Solo España peninsular. */
 (function(root){
  'use strict';
+ let managedBands=false;
  const catalog={};let current='gauge',selected=[];let context;let revision=0;let legendItems=[];let optionInputs=[];
  const number=new Intl.NumberFormat('es-ES');
  const definitions={
@@ -43,11 +44,12 @@
   if(!urbanData||current!=='transit')return [];
   return urbanData.stations.features.filter(f=>f.properties.lines.some(id=>selected.includes(id))).map(f=>{
    const lines=f.properties.lines,first=lineById(lines[0]);
-   return {type:'Feature',geometry:f.geometry,properties:{sid:f.properties.sid,name:f.properties.name,color:lines.length>1?'#1d2638':first?.color||'#1d2638',multi:lines.length>1?1:0}};
+   return {type:'Feature',geometry:f.geometry,properties:{sid:f.properties.sid,urbanSid:f.properties.sid,name:f.properties.name,color:lines.length>1?'#1d2638':first?.color||'#1d2638',multi:lines.length>1?1:0}};
   });
  }
  function stationInfo(sid){
   const f=urbanData.stations.features.find(x=>x.properties.sid===sid);if(!f)return;
+  root.AtlasSelectStation?.({...f,properties:{...f.properties,urbanSid:sid,label:f.properties.name}});
   const p=f.properties,lines=p.lines.map(lineById).filter(Boolean);
   const renfe=context.dataset?root.AtlasLineIdentity?.nearestStation(f.geometry.coordinates,context.dataset.stations.features):null;
   const others=nearbyStations(f.geometry.coordinates,250).filter(s=>s.name!==p.name);
@@ -150,8 +152,8 @@
   if(map.getSource('theme'))map.getSource('theme').setData(collection);else map.addSource('theme',{type:'geojson',data:collection,attribution:'Hermes · Ministerio de Transportes | Renfe | <a href="https://www.crtm.es/">Powered by CRTM</a>'});
   ensureLayers(map);
   const color=current==='corridors'?(selected.length===1?tent[selected[0]].color:['case',['in','ten-t-atlantico',['get','corridor_ids']],'#0072B2','#AA4499']):['coalesce',['get','color'],'#727C8B'];
-  for(const id of ['theme','theme-construction','theme-project']){map.setLayoutProperty(id,'visibility','visible');map.setPaintProperty(id,'line-color',color);}
-  map.setLayoutProperty('theme-hit','visibility','visible');
+  for(const id of ['theme','theme-construction','theme-project']){map.setLayoutProperty(id,'visibility',managedBands&&current==='transit'?'none':'visible');map.setPaintProperty(id,'line-color',color);}
+  map.setLayoutProperty('theme-hit','visibility',managedBands&&current==='transit'?'none':'visible');
   map.getSource('urban-stations').setData({type:'FeatureCollection',features:stationFeatures()});
   for(const id of ['urban-stations','urban-station-labels'])map.setLayoutProperty(id,'visibility',current==='transit'?'visible':'none');
   onMetrics?.(features,current);legendItems=options(current,data).filter(o=>selected.includes(o.id));onLegend?.(legendItems);
@@ -199,7 +201,8 @@
   if(!urbanData)urbanData=await loadUrban().catch(()=>null);
   return catalog.transit;
  }
- function setTransit(ids){
+ function setTransit(ids,{bands=false}={}){
+  managedBands=bands;
   if(!context?.map)return;
   if(!ids?.length){selected=[];if(current==='transit')hide();current='gauge';legendItems=[];return;}
   if(!catalog.transit)return;

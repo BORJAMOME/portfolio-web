@@ -15,6 +15,7 @@ let savedQueries = [];
 let terrainEnabled = false;
 let terrainController;
 let basemapController;
+let stationLabels;
 let terrainSummary="",terrainWarning=false;
 const failedMapSources = new Set();
 let infoRevision = 0;
@@ -36,9 +37,10 @@ pendingHash = readHash();
 let hashTimer;
 function currentView(){
   return {...(window.AtlasCapas?.getState() || {}), sel: window.AtlasCapas?.selection?.(), p: window.AtlasPopulation?.state(), tp: window.AtlasTransport?.state(), dem: window.AtlasDemography?.state(), ix: window.AtlasInfrastructure?.state(), r: window.AtlasRoute?.state(), m: terrainEnabled ? 1 : undefined,
-    b:basemapController&&basemapController.state()!=='simple'?basemapController.state():undefined,
+    b:basemapController?.state(),td:basemapController?.designState(),
     c:window.AtlasViewState.capture(map), tv:window.AtlasViewState.terrain(terrainController?.getState()),
-    l:Object.fromEntries([...document.querySelectorAll("[data-layer]")].map(input=>[input.dataset.layer,input.checked]))};
+    // Las capas ferroviarias y el mapa base ya tienen estado canónico; «l» conserva la visibilidad de estaciones.
+    l:Object.fromEntries([...document.querySelectorAll('[data-layer="stations"]')].map(input=>[input.dataset.layer,input.checked]))};
 }
 function persistHash() {
   clearTimeout(hashTimer);
@@ -71,8 +73,8 @@ function activeChips(){
     if(name)chips.push({label:name,title:"Capa",remove:()=>{input.checked=false;input.dispatchEvent(new Event("change",{bubbles:true}));}});
   }
   const base=basemapController?.state();
-  if(base&&base!=="simple")chips.push({label:"Fondo "+window.AtlasBasemap.label(base),title:"Mapa base",remove:()=>basemapController.set("simple")});
-  if(terrainEnabled)chips.push({label:"Inclinado con relieve",title:"Vista del mapa",remove:()=>setTerrain(false)});
+  if(base&&base!=="terracotta")chips.push({label:"Fondo "+window.AtlasBasemap.label(base),title:"Mapa base",remove:()=>basemapController.set("terracotta")});
+  if(terrainEnabled)chips.push({label:"Vista 3D",title:"Vista del mapa",remove:()=>setTerrain(false)});
   return chips;
 }
 function renderChips(){
@@ -151,7 +153,7 @@ if(map) {
     if(failedMapSources.delete(event.sourceId))updateMapStatus();
   });
 }
-const baseStatus=()=>failedMapSources.size?"Una capa del mapa no ha podido cargarse. Las demás capas siguen disponibles.":terrainWarning?"Relieve incompleto: parte del terreno no ha cargado. La red sigue disponible en 2D.":dataset?number.format(dataset.rail.features.length)+" tramos IGN de toda España · "+(dataset.meta?.retrieved?"IGN consultado el "+dataset.meta.retrieved.split("-").reverse().join("-"):"")+(window.AtlasCapas?.loadState?.("services")==="error"?" · horarios no disponibles: reintenta en Tren":""):"Cargando datos…";
+const baseStatus=()=>failedMapSources.size?"Una capa del mapa no ha podido cargarse. Las demás capas siguen disponibles.":terrainWarning?"Relieve incompleto: parte del terreno no ha cargado. La red sigue disponible en Plano.":dataset?number.format(dataset.rail.features.length)+" tramos IGN de toda España · "+(dataset.meta?.retrieved?"IGN consultado el "+dataset.meta.retrieved.split("-").reverse().join("-"):"")+(window.AtlasCapas?.loadState?.("services")==="error"?" · horarios no disponibles: reintenta en Tren":""):"Cargando datos…";
 
 function updateMapStatus(){
   if(failedMapSources.size)statusText.dataset.warning="1";
@@ -166,7 +168,7 @@ function setTerrain(enabled) {
 $("#mode").onclick=()=>setTerrain(true);
 window.AtlasToast=text=>toast(text);
 function toast(text){const t=$("#toast");if(!t)return;t.textContent=text;t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true;},4200);}
-$("#explorer").onclick=()=>{
+if($("#explorer"))$("#explorer").onclick=()=>{
   if(!ready||!terrainController)return;
   const opened=terrainController.openExplorer({center:map.getCenter().toArray(),station:selectedStation});
   if(opened&&!opened.inside)toast("El explorador 3D cubre seis paisajes de montaña. Se abre el más cercano: "+opened.name+".");
@@ -181,6 +183,14 @@ $("#toggle-panel").onclick=function(){
   this.setAttribute("aria-expanded",String(!panel.hidden));
 };
 if(CFG.compact())$("#toggle-panel").click();
+// Móvil: los filtros son una hoja inferior; el mapa reserva su altura y se centra en la parte visible.
+{
+  const panel=$("#tools");let last=-1;
+  const fit=()=>{if(!map)return;const h=CFG.compact()&&!panel.hidden?Math.round(panel.getBoundingClientRect().height):0;
+    if(h===last)return;last=h;map.easeTo({padding:{top:0,left:0,right:0,bottom:h},duration:motion(250)});};
+  new MutationObserver(fit).observe(panel,{attributes:true,attributeFilter:["hidden"]});
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(panel);
+}
 
 /* ── ficha (hoja inferior en móvil) ── */
 function clearSelection(){
@@ -265,6 +275,7 @@ function stationLabel(name){
 }
 function markStation(feature){
   selectedStation=feature||null;
+  stationLabels?.select(feature);
   map?.getSource("station-selected")?.setData({type:"FeatureCollection",features:feature?[{type:"Feature",geometry:feature.geometry,properties:{}}]:[]});
 }
 async function stationInfo(feature) {
@@ -400,7 +411,7 @@ function updateStationCount(){
   const zoom=map.getZoom(),enabled=$('[data-layer="stations"]').checked;
   // At z10 the point is only an invisible hit target; count visible symbols and
   // labels instead. Deduplicate tile fragments and icon/label pairs by station.
-  const candidates=zoom<10?["stations"]:["station-badges","station-labels"];
+  const candidates=["stations"];
   const layers=enabled?candidates.filter(id=>{
     const layer=map.getLayer(id);
     return layer&&map.getLayoutProperty(id,"visibility")!=="none"&&
@@ -414,7 +425,7 @@ function updateStationCount(){
 function applyFilters() {
   // El filtro y el estilo del mapa se reaplican siempre desde el estado canónico: un cambio de fondo o de capas base
   // no puede dejar dibujadas vías que la consulta excluye.
-  if(ready)window.AtlasCapas?.applyVias?.();
+  if(ready){const state=window.AtlasCapas?.getCanonical?.();if(state)$('[data-layer="rail"]').checked=state.vias.on;window.AtlasCapas?.applyVias?.();}
   filtered=window.AtlasCapas?.filteredFeatures?.()||[];
   const metrics=AtlasCartography.metrics(filtered.filter(f=>!f.properties.hermes));
   const visible=$('[data-layer="rail"]').checked&&window.AtlasCapas?.getCanonical?.().vias.on;
@@ -459,11 +470,11 @@ function renderLegend() {
   host.append(toggle,legend);
   window.AtlasCapas?.legend(legend);
   // Líneas urbanas y de Cercanías de Tren: todas se nombran (lista desplazable), sin ocultar ninguna.
-  const transit=window.AtlasThemes?.legend()||[];
+  const transit=window.AtlasCapas?.transitLegend?.()||[];
   if(transit.length){
-    const d=document.createElement("details");d.className="legend-transit";const sm=document.createElement("summary");sm.textContent="Líneas de Tren urbanas y de Cercanías ("+transit.length+")";d.append(sm);
+    const d=document.createElement("details");d.className="legend-transit";const sm=document.createElement("summary");sm.textContent="Líneas de Tren ("+transit.length+")";d.append(sm);
     const ul=document.createElement("ul");ul.className="legend-cols legend-scroll";
-    for(const item of transit){const li=document.createElement("li"),sw=document.createElement("i");sw.className="swatch";sw.style.setProperty("--c",item.color);li.append(sw,document.createTextNode(item.name));ul.append(li);}
+    for(const item of transit){const li=document.createElement("li"),sw=document.createElement("i");sw.className="swatch";sw.style.setProperty("--c",item.color);if(item.outline)sw.style.boxShadow="0 0 0 1px #657365";li.append(sw,document.createTextNode(item.name));ul.append(li);}
     d.append(ul);legend.append(d);
   }
   window.AtlasCapas?.trafficLegend?.(legend);
@@ -517,19 +528,22 @@ $("#saved-query").onchange=async function(){
   restoringView=true;this.disabled=true;
   try{
     const view=query.view;
+    const initialCamera=window.AtlasViewState.camera(view.c);
+    if(initialCamera){map.stop();map.jumpTo({...initialCamera,pitch:terrainEnabled?initialCamera.pitch:0});}
     await AtlasCapas.restore(view);
     await AtlasPopulation.restore(view.p||{on:false});
     await AtlasTransport.restore(view.tp||'');
     await window.AtlasDemography?.restore(view.dem??(view.d&&typeof view.d==="object"?view.d:undefined));
     await window.AtlasInfrastructure?.restore(view.ix);
     if(view.r)await window.AtlasRoute?.restore(view.r);else window.AtlasRoute?.reset();
-    terrainController?.restoreState({exaggeration:1,shade:true,lighting:'day',reliefStyle:'soft',strength:0.45,palette:'cartographic',...window.AtlasViewState.terrain(view.tv)});
+    basemapController.restoreTerritory(view.td);
+    await basemapController.set(view.b??(view.l?.topography?'topographic':undefined));
+    terrainController?.restoreState({...window.AtlasTerritoryDesign.defaults(view.b),exaggeration:1,profiles:{},...window.AtlasViewState.terrain(view.tv)});
     setTerrain(view.m===1||view.m===true);
     for(const [id,value] of Object.entries(window.AtlasViewState.layers(view.l))){
       const input=document.querySelector('[data-layer="'+id+'"]');
       if(input){input.checked=value;input.onchange();}
     }
-    await basemapController.set(window.AtlasBasemap.valid(view.b));
     const camera=window.AtlasViewState.camera(view.c);
     if(camera){map.stop();map.jumpTo({...camera,pitch:terrainEnabled?camera.pitch:0});}
     $("#action-message").textContent="Consulta restaurada con su encuadre, fondo y capas.";
@@ -574,7 +588,7 @@ $("#export-map").onclick=async()=>{
     try{await pdfLibrary;}catch(e){$("#action-message").textContent=e.message;pdfLibrary=null;return;}
   }
   AtlasExport.run({map,dataset,filtered,terrainEnabled,result:AtlasCapas.result(),
-    legendItems:[...AtlasCapas.legendItems(),...(AtlasThemes.legend()||[])],themeName:[AtlasCapas.getCanonical().tren.on&&"Tren",AtlasCapas.getCanonical().vias.on&&"Vías"].filter(Boolean).join(" y ")||"Red ferroviaria"});
+    legendItems:AtlasCapas.legendItems(),themeName:[AtlasCapas.getCanonical().tren.on&&"Tren",AtlasCapas.getCanonical().vias.on&&"Vías"].filter(Boolean).join(" y ")||"Red ferroviaria"});
 };
 
 for(const checkbox of document.querySelectorAll("[data-layer]")) {
@@ -582,7 +596,8 @@ for(const checkbox of document.querySelectorAll("[data-layer]")) {
     if(!ready)return;
     const ids=checkbox.dataset.layer==="stations"?["stations","station-badges","station-labels"]:checkbox.dataset.layer==="rail"?["rail","rail-hit","rail-double","rail-electric"]:[checkbox.dataset.layer];
     for(const id of ids)if(map.getLayer(id))map.setLayoutProperty(id,"visibility",checkbox.checked?"visible":"none");
-    if(checkbox.dataset.layer==="rail")window.AtlasCapas?.railStyle?.();
+    if(checkbox.dataset.layer==="rail"){const state=window.AtlasCapas.getCanonical();window.AtlasCapas.setState(window.AtlasEstado.setLayer(state,"vias",checkbox.checked));}
+    if(checkbox.dataset.layer==="topography"&&checkbox.checked)basemapController?.set("topographic");
     basemapController?.sync();
     applyFilters();
   };
@@ -602,6 +617,9 @@ function applyGauge(features,gauge){
 }
 // Opcional: sin este archivo el visor funciona igual, solo sin los atributos de línea de Adif.
 const adifPromise=fetch("capas/lineas-adif.json").then(r=>r.ok?r.json():null).catch(()=>null);
+// Eje de Adif de cada tramo (filtro «Eje de Adif» de Vías): se descarga a la vez que la red y se asigna antes de crear la fuente,
+// para no reconstruir la capa de vías después (60.000 tramos tardan varios segundos en volver a teselarse).
+const ejesPromise=fetch("capas/ejes.json").then(r=>r.ok?r.json():null).catch(()=>null);
 let adifLines=null;
 /* Tramos IGN de Adif sin electrificación o ancho: se completan con el valor de su línea cuando es uniforme
    (regla y recuento en tools/visor-atlas-adif.mjs). Se marcan con fill_e / fill_g para decirlo en la ficha. */
@@ -615,14 +633,15 @@ if(map)map.on("load",async()=>{
     dataset=await dataPromise;
     applyGauge(dataset.rail.features,await gaugePromise);
     const adif=await adifPromise;adifLines=adif?.lineas||null;
+    AtlasCapas.setEjes(await ejesPromise);
     // Toda España: ningún tramo ni estación se descarta por estar fuera de la península (v3, MAP 09).
-    for(const f of dataset.rail.features){fillFromLine(f.properties,adif?.relleno);AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f);}
+    dataset.rail.features.forEach((f,i)=>{fillFromLine(f.properties,adif?.relleno);AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f,i);});
     map.addSource("land",{type:"geojson",data:dataset.boundary});
     map.addLayer({id:"land",type:"fill",source:"land",paint:{"fill-color":"#f5f7fa"}});
     map.addSource("topography",{type:"raster",tileSize:256,
       tiles:["https://www.ign.es/wms-inspire/mapa-raster?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=mtn_rasterizado&STYLES=&FORMAT=image/png&TRANSPARENT=TRUE&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256"],
-      bounds:[-9.6,35.9,4.5,44.2],attribution:'© <a href="https://www.ign.es/">IGN</a> · CC BY 4.0'});
-    map.addLayer({id:"topography",type:"raster",source:"topography",layout:{visibility:"none"},paint:{"raster-saturation":-1,"raster-opacity":.45}});
+      bounds:[-18.6,27,4.7,44.3],attribution:'© <a href="https://www.ign.es/">IGN</a> · CC BY 4.0'});
+    map.addLayer({id:"topography",type:"raster",source:"topography",layout:{visibility:"none"},paint:{"raster-saturation":0,"raster-opacity":1}});
     // Portugal y Francia quedan como contexto en el color del mar, con menor protagonismo.
     const rings=dataset.boundary.type==="Polygon"?[dataset.boundary.coordinates]:dataset.boundary.coordinates;
     map.addSource("outside",{type:"geojson",data:{type:"Feature",properties:{},geometry:{type:"Polygon",coordinates:[[[-180,-85],[180,-85],[180,85],[-180,85],[-180,-85]],...rings.map(poly=>poly[0])]}}});
@@ -677,18 +696,10 @@ if(map)map.on("load",async()=>{
     // solo las relevantes; al acercarse, todas. Sin dato de oferta, la estación cuenta como poco servida.
     const trains=["coalesce",["get","trains"],0];
     map.addLayer({id:"stations",type:"circle",source:"stations",minzoom:7,filter:[">=",trains,["step",["zoom"],120,8,40,9,8,10,0]],paint:{
-      "circle-radius":["interpolate",["linear"],["zoom"],7,["step",trains,2,120,3.2],9.9,["step",trains,3.4,40,4.4],10,9,13,12],"circle-color":"#fbfbfb","circle-stroke-color":"#273a5f","circle-stroke-width":["interpolate",["linear"],["zoom"],7,1.1,10,1.4],
+      "circle-radius":["interpolate",["linear"],["zoom"],7,2.5,10,4,14,5],"circle-color":"#fbfbfb","circle-stroke-color":"#273a5f","circle-stroke-width":["interpolate",["linear"],["zoom"],7,1.1,10,1.4],
       // Desde el zoom 10 el punto cede el sitio al símbolo de estación y queda invisible como zona de clic.
-      "circle-opacity":["step",["zoom"],1,10,0],"circle-stroke-opacity":["step",["zoom"],1,10,0],
+      "circle-opacity":1,"circle-stroke-opacity":1,
       "circle-pitch-alignment":"viewport","circle-pitch-scale":"viewport"}});
-    AtlasStationSymbol.add(map).then(()=>{
-      if(!map.hasImage("station-symbol")){
-        map.setPaintProperty("stations","circle-opacity",1);map.setPaintProperty("stations","circle-stroke-opacity",1);
-        return;
-      }
-      if(map.getLayer("station-badges"))return;map.addLayer({id:"station-badges",type:"symbol",source:"stations",minzoom:10,layout:{
-      "icon-image":"station-symbol","icon-size":["interpolate",["linear"],["zoom"],10,.62,13,.85,16,1],"icon-allow-overlap":true,"icon-pitch-alignment":"viewport",
-      visibility:$('[data-layer="stations"]').checked?"visible":"none"}},"station-labels");});
     const badge=document.createElement('canvas');badge.width=badge.height=32;const badgeContext=badge.getContext('2d');badgeContext.fillStyle='#fbfbfb';badgeContext.strokeStyle='#b9c5d6';badgeContext.lineWidth=1;badgeContext.beginPath();badgeContext.roundRect(1,1,30,30,5);badgeContext.fill();badgeContext.stroke();map.addImage('station-badge',badgeContext.getImageData(0,0,32,32),{stretchX:[[8,24]],stretchY:[[8,24]],content:[5,5,27,27],pixelRatio:2});
     // Rótulos (los filtros con zoom se evalúan en niveles enteros): desde z8 las estaciones con más trenes; las demás entran al acercarse y ceden el sitio
     // por prioridad (symbol-sort-key) en vez de solaparse.
@@ -698,7 +709,7 @@ if(map)map.on("load",async()=>{
       "text-variable-anchor":["top","bottom","left","right"],"text-radial-offset":["interpolate",["linear"],["zoom"],8,.8,10,1.35],"text-padding":6},
       paint:{"text-color":"#1d2638","text-halo-color":"#fbfbfb","text-halo-width":1.5}});
     map.addSource("station-selected",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
-    map.addLayer({id:"station-selected",type:"circle",source:"station-selected",paint:{"circle-radius":["interpolate",["linear"],["zoom"],6,7,10,13,14,17],"circle-color":"rgba(0,0,0,0)",
+    map.addLayer({id:"station-selected",type:"circle",source:"station-selected",paint:{"circle-radius":["interpolate",["linear"],["zoom"],6,5,10,7,14,8],"circle-color":"rgba(0,0,0,0)",
       "circle-stroke-color":"#101e36","circle-stroke-width":2.5,"circle-pitch-alignment":"viewport"}});
     // Prioridad de selección: paradas del tema > estaciones > líneas del tema > tramo IGN > población.
     const themeHit = point => { const layers=[...AtlasCapas.hitLayers(),"theme-hit","urban-stations"].filter(id=>map.getLayer(id)&&map.getLayoutProperty(id,"visibility")!=="none");
@@ -728,7 +739,7 @@ if(map)map.on("load",async()=>{
       map.on("mouseenter",id,()=>map.getCanvas().style.cursor="pointer");
       map.on("mouseleave",id,()=>map.getCanvas().style.cursor="");
     }
-    basemapController=window.AtlasBasemap.create(map,{select:$("#basemap-select"),note:$("#basemap-note"),retry:$("#basemap-fallback"),onChange:()=>{for(const id of failedMapSources)if(basemapController.ignores(id))failedMapSources.delete(id);window.AtlasCapas?.applyVias?.();updateMapStatus();terrainController?.refresh?.();renderLegend();writeHash();}});
+    basemapController=window.AtlasBasemap.create(map,{select:$("#basemap-select"),note:$("#basemap-note"),retry:$("#basemap-fallback"),onChange:()=>{for(const id of failedMapSources)if(basemapController.ignores(id))failedMapSources.delete(id);window.AtlasCapas?.applyVias?.();updateMapStatus();terrainController?.setDesign?.(basemapController.design());renderLegend();writeHash();}});
     // Botón de estilos justo debajo del zoom (mismo rincón, añadido después).
     map.addControl(window.AtlasBasemap.control(basemapController),"top-right");
     ready=true;
@@ -754,7 +765,10 @@ if(map)map.on("load",async()=>{
       getNetwork:()=>{const style=window.AtlasCapas?.scene3d?.()||{};const selected=dataset.rail.features.filter(f=>f.id===selectedId);
         return {base:filtered.filter(f=>!f.properties.hermes),baseColor:style.baseColor,overlay:style.overlay||[],overlayColor:f=>f.properties.color,selected,state:window.AtlasCapas?.getState?.()};},
       getFocus:()=>selectedStation?{station:selectedStation.properties.CODIGO}:null,
-      getBasemap:()=>basemapController?.state()});
+      getBasemap:()=>basemapController?.state(),getDesign:()=>basemapController.design()});
+    stationLabels=window.AtlasStationLabels.create(map,{open:feature=>{markStation(feature);if(feature.properties.urbanSid)AtlasThemes.stationInfo(feature.properties.urbanSid);else if(feature.properties.sid)AtlasCapas.stationInfo(feature.properties.sid);else stationInfo(feature);}});
+    window.AtlasSelectStation=markStation;
+    $("#territory-reset").onclick=async()=>{basemapController.resetContext();await basemapController.set('terracotta');terrainController.resetAll();writeHash();};
     // Ganchos de solo lectura para las pruebas de aceptación (tools/visor/test-visor-v3.mjs).
     window.AtlasDataset=dataset;
     window.AtlasTerrainNetworkForTest=()=>{const st=window.AtlasCapas.scene3d();return {base:filtered.filter(f=>!f.properties.hermes).length,overlay:st.overlay.length,vias:window.AtlasCapas.result().vias.ids.length};};
@@ -764,6 +778,8 @@ if(map)map.on("load",async()=>{
     statusText.textContent=baseStatus();
     // Restaurar el enlace: v2 con espacios de nombres; v1 (tema, k, st, d y filtros IGN) se migra de forma controlada.
     const hash=pendingHash;pendingHash=null;
+    const initialCamera=window.AtlasViewState.camera(hash.c);
+    if(initialCamera){map.stop();map.jumpTo({...initialCamera,pitch:0});}
     await AtlasCapas.restore(hash);
     if(hash.p)await AtlasPopulation.restore(hash.p);
     if(hash.tp)await AtlasTransport.restore(hash.tp);
@@ -771,6 +787,8 @@ if(map)map.on("load",async()=>{
     const dem=hash.dem??(hash.d&&typeof hash.d==="object"?hash.d:undefined);
     if(dem)await window.AtlasDemography?.restore(dem);
     if(hash.ix)await window.AtlasInfrastructure?.restore(hash.ix);
+    basemapController.restoreTerritory(hash.td);
+    await basemapController.set(hash.b??(hash.l?.topography?'topographic':undefined));
     terrainController?.restoreState(window.AtlasViewState.terrain(hash.tv));
     if(hash.m===1||hash.m===true)setTerrain(true);
     if(hash.r)await window.AtlasRoute?.restore(hash.r);
@@ -778,7 +796,6 @@ if(map)map.on("load",async()=>{
       const input=document.querySelector('[data-layer="'+id+'"]');
       if(input){input.checked=value;input.onchange();}
     }
-    await basemapController.set(window.AtlasBasemap.valid(hash.b));
     // La ficha de ruta puede mover la cámara; el encuadre explícito del enlace tiene prioridad.
     const camera=window.AtlasViewState.camera(hash.c);
     if(camera){map.stop();map.jumpTo({...camera,pitch:terrainEnabled?camera.pitch:0});}

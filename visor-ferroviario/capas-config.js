@@ -109,10 +109,10 @@
   const reducedMotion=()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // Estilos de Tren por familia (las marcas de Alta velocidad usan brands).
   const trenStyles={
-    avant:{name:'Avant',color:'#1E7F4C',width:3,dash:true},
-    regional:{name:'Regional',color:'#2E8B57',width:2.2},
-    intercity:{name:'Intercity',color:'#8A5A00',width:2.4},
-    cercanias:{name:'Cercanías',color:'#D0021B',width:2.2},
+    avant:{name:'Avant',get color(){return root.AtlasTaxonomia?.marca.find(m=>m.id==='avant')?.color||'#536071';},width:3},
+    regional:{name:'Regional',get color(){return root.AtlasTaxonomia?.marca.find(m=>m.id==='regional')?.color||'#536071';},width:2.2},
+    intercity:{name:'Intercity',get color(){return root.AtlasTaxonomia?.marca.find(m=>m.id==='intercity')?.color||'#536071';},width:2.4},
+    cercanias:{name:'Cercanías',get color(){return root.AtlasTaxonomia?.marca.find(m=>m.id==='cercanias')?.color||'#536071';},width:2.2},
     urbano:{name:'Metros y tranvías',color:'#7A2E86',width:2},
     'tur-multi':{name:'Turístico · varios días',color:'#8B2E5A',width:3},
     'tur-day':{name:'Turístico · excursión',color:'#9A6414',width:3},

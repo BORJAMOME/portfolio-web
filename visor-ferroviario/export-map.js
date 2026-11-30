@@ -34,8 +34,10 @@
    let clone,host;
    try{
      if(!map?.isStyleLoaded())throw new Error('Espera a que termine de cargar el mapa.');
+     if(root.AtlasCapas?.bandsReady&&!root.AtlasCapas.bandsReady())throw new Error('Espera a que las rutas terminen de ajustarse a la escala del mapa.');
      // Snapshot the camera: navigation while external resources load must not alter the output.
      const camera={center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()};
+     const labelSnapshot=root.AtlasStationCartelas?.snapshot();
      const scaleIsUniform=uniformScale(terrainEnabled,camera.pitch);
      // Estado visual que no viaja con el estilo: selección y trenes por tramo (grosor por tráfico), para todos los tramos.
      const railState=[];
@@ -67,8 +69,9 @@
      const scale=dpi/25.4, mapX=(W-width)/2,mapY=margin+15*scale;
      ctx.fillStyle='#FBFBFB';ctx.fillRect(0,0,W,H);ctx.fillStyle='#1D2638';ctx.font=`600 ${5*scale}px sans-serif`;
      const title=$('export-title').value.trim()||'Red ferroviaria de España';ctx.fillText(title,margin,margin+5*scale,W-2*margin);
-     ctx.font=`${2.5*scale}px sans-serif`;ctx.fillText(new Date().toLocaleDateString('es-ES')+' · '+(terrainEnabled?'Relieve 3D':'Vista 2D'),margin,margin+10*scale);
-     ctx.drawImage(clone.getCanvas(),mapX,mapY,width,height);
+     ctx.font=`${2.5*scale}px sans-serif`;ctx.fillText(new Date().toLocaleDateString('es-ES')+' · '+(terrainEnabled?'Relieve 3D':'Plano'),margin,margin+10*scale);
+     const mapImage=document.createElement('canvas');mapImage.width=clone.getCanvas().width;mapImage.height=clone.getCanvas().height;const mapCtx=mapImage.getContext('2d');mapCtx.drawImage(clone.getCanvas(),0,0);root.AtlasStationCartelas?.draw(mapCtx,pixelRatio,labelSnapshot);
+     ctx.drawImage(mapImage,mapX,mapY,width,height);
      let y=mapY+height+6*scale;const legend=[];
      if($('export-legend').checked){for(const item of legendItems||[]){legend.push(item);}}
      if($('export-legend').checked)legend.push(...(root.AtlasDemography?.legendItems()||[]).map(i=>({...i,fill:i.fill!==false})),...(root.AtlasInfrastructure?.legendItems()||[]));
@@ -82,7 +85,7 @@
        ctx.strokeStyle=item.color;ctx.setLineDash((dashOf(item)||[]).map(v=>v*scale));ctx.lineCap=item.pattern==='project'?'round':'butt';
        if(item.fill){ctx.fillStyle=item.color;ctx.fillRect(x,y-1.5*scale,7*scale,3*scale);}
        else if(item.double){ctx.lineWidth=.45*scale;for(const d of [-.6,.6]){ctx.beginPath();ctx.moveTo(x,y+d*scale);ctx.lineTo(x+7*scale,y+d*scale);ctx.stroke();}}
-       else{ctx.lineWidth=(item.thick?1.8:1)*scale;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+7*scale,y);ctx.stroke();}
+       else{if(item.outline){ctx.strokeStyle='#657365';ctx.lineWidth=1.5*scale;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+7*scale,y);ctx.stroke();ctx.strokeStyle=item.color;}ctx.lineWidth=(item.thick?1.8:1)*scale;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+7*scale,y);ctx.stroke();}
        ctx.setLineDash([]);ctx.lineCap='butt';ctx.fillStyle='#1D2638';ctx.fillText(item.name,x+9*scale,y+scale);x+=length;}
      for(const [,color,name] of points){const length=ctx.measureText(name).width+9*scale;place(length);
        ctx.fillStyle=color;ctx.strokeStyle='#FBFBFB';ctx.lineWidth=.35*scale;ctx.beginPath();ctx.arc(x+1.8*scale,y,1.6*scale,0,2*Math.PI);ctx.fill();ctx.stroke();
@@ -119,8 +122,8 @@
        const pdf=new jspdf.jsPDF({orientation,unit:'mm',format:paper.toLowerCase(),compress:true});
        pdf.setFillColor('#FBFBFB');pdf.rect(0,0,mmW,mmH,'F');pdf.setTextColor('#1D2638');
        pdf.setFont('helvetica','bold');pdf.setFontSize(15);pdf.text(pdf.splitTextToSize(title,mmW-24),12,17);
-       pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.text(new Date().toLocaleDateString('es-ES')+' · '+(terrainEnabled?'Relieve 3D':'Vista 2D'),12,23);
-       pdf.addImage(clone.getCanvas().toDataURL('image/png'),'PNG',mapX/scale,mapY/scale,width/scale,height/scale);
+       pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.text(new Date().toLocaleDateString('es-ES')+' · '+(terrainEnabled?'Relieve 3D':'Plano'),12,23);
+       pdf.addImage(mapImage.toDataURL('image/png'),'PNG',mapX/scale,mapY/scale,width/scale,height/scale);
        if(scaleLabel){pdf.setDrawColor('#1D2638');pdf.setLineWidth(.5);pdf.line(mapX/scale+5,(mapY+height)/scale-6,mapX/scale+5+scaleLength,(mapY+height)/scale-6);pdf.setFontSize(7);pdf.text(scaleLabel,mapX/scale+5,(mapY+height)/scale-8);}
        pdf.setDrawColor('#1D2638');pdf.setLineWidth(.5);
        for(const [[x1,y1],[x2,y2]] of arrow.lines)pdf.line(arrowX/scale+x1,arrowY/scale+y1,arrowX/scale+x2,arrowY/scale+y2);
@@ -132,7 +135,7 @@
          pdf.setLineDashPattern(dashOf(item)||[],0);pdf.setLineCap(item.pattern==='project'?'round':'butt');
          if(item.fill){pdf.setFillColor(item.color);pdf.rect(px,py-2.5,7,3,'F');}
          else if(item.double){pdf.setLineWidth(.4);pdf.line(px,py-1.6,px+7,py-1.6);pdf.line(px,py-.4,px+7,py-.4);}
-         else{pdf.setLineWidth(item.thick?1.6:.8);pdf.line(px,py-1,px+7,py-1);}
+         else{if(item.outline){pdf.setDrawColor('#657365');pdf.setLineWidth(1.3);pdf.line(px,py-1,px+7,py-1);pdf.setDrawColor(item.color);}pdf.setLineWidth(item.thick?1.6:.8);pdf.line(px,py-1,px+7,py-1);}
          pdf.setLineDashPattern([],0);pdf.setLineCap('butt');pdf.text(item.name,px+9,py);px+=len;}
        for(const [,color,name] of points){const len=pdf.getTextWidth(name)+9;placePdf(len);
          pdf.setFillColor(color);pdf.setDrawColor('#FBFBFB');pdf.setLineWidth(.3);pdf.circle(px+1.8,py-1,1.6,'FD');pdf.text(name,px+5,py);px+=len;}

@@ -6,17 +6,18 @@
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; child-src blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.ign.es https://certiserviciosgis.ign.es; connect-src 'self' https://www.ign.es https://tiles.openfreemap.org https://tiles.versatiles.org https://certiserviciosgis.ign.es; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="vendor/maplibre-gl.css?v=7e27dfc9"><link rel="stylesheet" href="atlas.css?v=6f1396a0">
-<link rel="stylesheet" href="terrain-explorer.css?v=4c62e09f"><link rel="stylesheet" href="terrain-scene.css?v=fc40adaa">
-<script defer src="vendor/maplibre-gl.js?v=243f9a9b"></script>
-<script defer src="capas-config.js?v=ac36463f"></script><script defer src="etiquetas.js?v=dfb3bddb"></script>
-<script defer src="filtros.js?v=86e735fe"></script><script defer src="estado.js?v=e36de412"></script><script defer src="taxonomia.js?v=3034b6a3"></script><script defer src="cartography.js?v=700bc8b0"></script>
-<script defer src="themes.js?v=14e46de9"></script><script defer src="export-map.js?v=2a6c0773"></script>
-<script defer src="terrain-manifest.js?v=bd5157bd"></script><script defer src="terrain-controls.js?v=0cf8ba49"></script>
-<script defer src="basemap.js?v=a5992727"></script><script defer src="line-identity.js?v=04458dbd"></script><script defer src="view-state.js?v=b7ca146d"></script>
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=7e27dfc9"><link rel="stylesheet" href="atlas.css?v=f10793dd">
+<link rel="stylesheet" href="terrain-explorer.css?v=4c62e09f"><link rel="stylesheet" href="terrain-scene.css?v=fc40adaa"><link rel="stylesheet" href="territory.css?v=e4d0b4ac">
+<script defer src="vendor/maplibre-gl.js?v=a9c9e2aa"></script>
+<script defer src="capas-config.js?v=1536848c"></script><script defer src="etiquetas.js?v=dfb3bddb"></script>
+<script defer src="filtros.js?v=86e735fe"></script><script defer src="taxonomia.js?v=8d475cbe"></script><script defer src="estado.js?v=cd6e423a"></script><script defer src="cartography.js?v=700bc8b0"></script>
+<script defer src="themes.js?v=0f7cd20d"></script><script defer src="export-map.js?v=1f73722d"></script>
+<script defer src="territory-design.js?v=1d5d29e3"></script><script defer src="station-labels.js?v=d7d90107"></script><script defer src="service-bands.js?v=2a544d6c"></script>
+<script defer src="terrain-manifest.js?v=bd5157bd"></script><script defer src="terrain-controls.js?v=cf3a557a"></script>
+<script defer src="basemap.js?v=bb57fd71"></script><script defer src="line-identity.js?v=04458dbd"></script><script defer src="view-state.js?v=b2111d64"></script>
 <script defer src="demografia.js?v=7711f3b9"></script><script defer src="infraestructuras.js?v=c1062b5c"></script>
-<script defer src="poblacion.js?v=125b6c99"></script><script defer src="capas.js?v=ea798844"></script>
-<script defer src="transporte.js?v=ed0f927e"></script><script defer src="oferta.js?v=40c6f9a0"></script><script defer src="perfil.js?v=4893b358"></script><script defer src="ruta.js?v=db2f6a89"></script><script defer src="atlas.js?v=243f07d7"></script><script defer src="panel.js?v=d1020ee4"></script><script defer src="orientacion.js?v=46121d10"></script>
+<script defer src="poblacion.js?v=125b6c99"></script><script defer src="capas.js?v=4de3c6be"></script>
+<script defer src="transporte.js?v=ed0f927e"></script><script defer src="oferta.js?v=40c6f9a0"></script><script defer src="perfil.js?v=4893b358"></script><script defer src="ruta.js?v=db2f6a89"></script><script defer src="atlas.js?v=5dc16a4f"></script><script defer src="panel.js?v=0685d2a0"></script><script defer src="orientacion.js?v=46121d10"></script>
 </head>
 <body>
 <a class="skip" href="#map">Saltar al mapa</a>
@@ -30,8 +31,7 @@
 <button id="orient-portrait" type="button" aria-pressed="true" aria-label="Ver en vertical"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg><span>Vertical</span></button>
 <button id="orient-landscape" type="button" aria-pressed="false" aria-label="Ver en horizontal a pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="7" width="19" height="10" rx="2.2"/><path d="M18.5 11v2"/></svg><span>Horizontal</span></button>
 </div>
-<div class="mode" role="group" aria-label="Vista del mapa"><button id="flat" type="button" aria-pressed="true" title="Mapa plano, visto desde arriba">Plano</button><button id="mode" type="button" aria-pressed="false" title="El mismo mapa inclinado sobre el relieve del IGN">Inclinado</button></div>
-<button id="explorer" class="explorer-launch" type="button" title="Modelo 3D del terreno con la red filtrada (abre una ventana sobre el mapa)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m2.5 19.5 6.5-11 4 6.5 2.5-4 6 8.5z"/></svg>Explorador 3D</button>
+<div class="mode" role="group" aria-label="Vista del mapa"><button id="flat" type="button" aria-pressed="true" title="Mapa plano con sombreado de las montañas">Plano</button><button id="mode" type="button" aria-pressed="false" title="El mismo mapa y sus capas sobre el terreno en tres dimensiones">3D</button></div>
 </nav>
 </header>
 <main>
@@ -49,7 +49,7 @@
 <button type="button" data-cat="exportar" aria-controls="tools"><span class="rail-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 15.5v4h16v-4"/></svg></span><span class="rail-label">Exportar</span></button>
 </nav>
 <aside id="tools" class="tools" aria-labelledby="tools-title" data-cat="vias">
-<div class="tools-head"><h2 id="tools-title" tabindex="-1">Vías</h2><button id="tools-close" type="button" aria-label="Cerrar panel de capas y filtros"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+<div class="tools-head"><h2 id="tools-title" tabindex="-1">Vías</h2><button id="tools-expand" type="button" aria-label="Ampliar panel" aria-expanded="false" hidden>Ampliar</button><button id="tools-close" type="button" aria-label="Cerrar panel de capas y filtros"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
 <div id="tools-summary" class="tools-summary"><p id="tools-count" aria-live="polite"></p><button id="tools-off" type="button" class="ghost" hidden>Desactivar capas</button></div>
 <div class="tools-body">
 
@@ -63,6 +63,7 @@
 </section>
 
 <section class="cat" data-cat="vias">
+<input type="checkbox" data-layer="rail" checked hidden aria-label="Visibilidad de Vías">
 <section id="vias-panel"></section>
 <fieldset class="rail-width"><legend>Grosor del trazo</legend><div class="rail-width-seg" role="group" aria-label="Grosor del trazo"><button type="button" data-rail-width="tracks" aria-pressed="true">Por vías</button><button type="button" data-rail-width="traffic" aria-pressed="false">Por trenes al día</button></div><p id="rail-width-note" class="muted" role="status" hidden></p></fieldset>
 <div class="kpis" aria-label="Indicadores de Vías" aria-live="polite">
@@ -118,18 +119,18 @@
 <details class="demo-sources"><summary>Fuentes y fechas</summary><p>Municipios: <a href="https://www.ine.es/dyngs/Prensa/CensoVariables2025.htm" target="_blank" rel="noopener">Censo anual INE, 1 de enero de 2025</a>. Densidad calculada con la superficie de la cartografía municipal del INE antes de simplificarla.</p><p>Provincias y comunidades: <a href="https://www.ine.es/jaxiT3/Tabla.htm?t=59589" target="_blank" rel="noopener">ECP del INE, 1 de octubre de 2026</a>, provisional. Comunidades: suma de sus provincias. Límites provinciales y autonómicos: IGN / CNIG. Consulta: 20 de noviembre de 2026.</p><p>Cobertura de Demografía: municipios y provincias de toda España según sus fuentes; los totales territoriales cuentan todo su ámbito administrativo.</p></details>
 </section>
 <section class="cat" data-cat="territorio" hidden>
-<fieldset class="layers"><legend>Fondo cartográfico</legend>
-<label for="basemap-select" class="stack">Mapa base</label>
-<select id="basemap-select" aria-describedby="basemap-note"><option value="simple">Simplificado</option><option value="positron">Positron · calles y territorio</option><option value="ign-gris">IGN gris · mapa base oficial</option><option value="versatiles-gris">Graybeard · gris con cobertura del suelo</option><option value="versatiles-color">Colorful · color suave</option><option value="ign">IGN color · mapa base oficial</option><option value="pnoa">Vista aérea PNOA · IGN</option></select>
+<div class="territory-nav" role="group" aria-label="Ajustes de Territorio"><button type="button" data-territory-tab="style" aria-pressed="true">Estilo</button><button type="button" data-territory-tab="relief" aria-pressed="false">Relieve</button><button type="button" data-territory-tab="context" aria-pressed="false">Contexto</button></div>
+<section id="territory-style" class="territory-page" aria-label="Estilo cartográfico">
+<fieldset class="layers"><legend>Estilo cartográfico</legend><div id="territory-designs" class="territory-designs" role="group" aria-label="Diseños del mapa"></div></fieldset>
 <p id="basemap-note" class="muted" role="status"></p>
 <button id="basemap-fallback" type="button" hidden>Volver al fondo simplificado</button>
-<div class="layer"><label class="layer-main"><input type="checkbox" role="switch" data-layer="rail" checked><span class="layer-text"><span class="layer-name">Red ferroviaria IGN</span><small>Ejes del IGN bajo el tema elegido</small></span></label></div>
-<div class="layer"><label class="layer-main"><input type="checkbox" role="switch" data-layer="topography"><span class="layer-text"><span class="layer-name">Topografía IGN</span><small>Mapa raster superpuesto al fondo elegido</small></span></label></div>
-</fieldset>
-</section>
-
-<section class="cat cat-form" data-cat="relieve" hidden>
-<fieldset><legend>Perspectiva y relieve</legend><div id="terrain-controls"></div></fieldset>
+<details class="territory-reference"><summary>Mapas de referencia</summary><label for="basemap-select" class="stack">Mapa base</label>
+<select id="basemap-select" aria-describedby="basemap-note"><optgroup label="Diseños"><option value="terracotta">Terracota</option><option value="sand">Arena</option><option value="ink">Azul tinta</option><option value="editorial">Editorial</option><option value="green">Verde</option><option value="relief">Relieve claro</option></optgroup><optgroup label="Cartografía de referencia"><option value="ign-gris">IGN gris</option><option value="ign">IGN color</option><option value="topographic">Topografía IGN</option><option value="pnoa">Ortofoto PNOA</option><option value="positron">Positron</option><option value="versatiles-gris">Graybeard</option><option value="versatiles-color">Colorful</option><option value="simple">Simplificado local</option></optgroup></select><button id="territory-return-design" type="button" hidden>Volver al diseño cartográfico</button>
+</details></section>
+<section id="territory-relief" class="territory-page cat-form" aria-label="Relieve del mapa" hidden><div id="terrain-controls"></div></section>
+<section id="territory-context" class="territory-page" aria-label="Contexto geográfico" hidden><fieldset class="layers"><legend>Contexto geográfico</legend><div id="territory-context-options"></div><p id="territory-context-note" class="muted" role="status"></p></fieldset></section>
+<input type="checkbox" data-layer="topography" hidden aria-label="Topografía IGN de enlaces anteriores">
+<button id="territory-reset" class="territory-reset" type="button">Restablecer territorio</button>
 </section>
 
 <section class="cat cat-form" data-cat="exportar" hidden>
