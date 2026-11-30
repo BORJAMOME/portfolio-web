@@ -61,7 +61,12 @@ jobs:
           cp visor-ferroviario/capas/servicios.json "$d/servicios-anterior.json"
           cd tools/visor/servicios
           node ouigo-patrones.mjs
-          iryo=(); [ -f ../../../.cache/rutas/iryo.zip ] && iryo=(--iryo ../../../.cache/rutas/iryo.zip)
+          # iryo: la copia validada de la caché si existe; si no (primera ejecución o caché caducada), se descarga aquí.
+          # Sin iryo el mapa pierde sus relaciones y la comprobación 5 falla, y un job en rojo no guarda la caché:
+          # sin esta descarga, la tarea fallaría todas las semanas (30-11-2026).
+          iryo_zip=../../../.cache/rutas/iryo.zip
+          if [ ! -f "$iryo_zip" ]; then iryo_zip=../../../$d/iryo.zip; curl -fsSL --retry 3 -o "$iryo_zip" https://deryclem.github.io/iryo-gtfs/gtfs-iryo.zip; fi
+          iryo=(--iryo "$iryo_zip")
           python -X utf8 preparar_servicios.py --national "../../../$d/avld.zip" --commuter "../../../$d/cercanias.zip" --out "../../../$d/services-catalog.json" --cutoff "$corte"
           python -X utf8 preparar_capa_servicios.py --catalog "../../../$d/services-catalog.json" --cutoff "$corte" "${iryo[@]}"             --rfn fuentes/sncf-rfn-lineas.geojson --osm fuentes/osm-lfp.json fuentes/osm-minho.json fuentes/osm-espana-huecos.json
           python -X utf8 preparar_horarios.py --national "../../../$d/avld.zip" --commuter "../../../$d/cercanias.zip" --catalog "../../../$d/services-catalog.json"
