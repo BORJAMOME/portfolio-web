@@ -4,7 +4,8 @@
 
    - Red: reglas del visor (filtros.js, cartography.js, «peninsular» de capas-config.js) y las mismas correcciones que
      aplica atlas.js al cargar: ancho completado (capas/ancho.json) y electrificación y ancho de la línea de Adif
-     (capas/lineas-adif.json · relleno). Base: ejes IGN con atributos (attr ≠ 0), 19.559 km.
+     (capas/lineas-adif.json · relleno). Base: ejes IGN con atributos (attr ≠ 0); las geometrías adicionales de obras
+     y proyectos de Vías se concilian aparte, sin mezclarlas con los porcentajes de atributos de la base IGN.
    - Oferta, población servida, huecos, Pareto, velocidad y competencia: capas/oferta.json y capas/rutas.json
      (tools/build-rutas.mjs), con todos los trenes de viajeros con horario público (también Cercanías de ancho
      ibérico e iryo; las fichas de estación del visor usan los mismos datos, vía capas/estaciones-oferta.json).
@@ -68,6 +69,14 @@ const red = {
     return {id: n.id, hs: round(t.get('hs') || 0, 0), conv: round(t.get('conv') || 0, 0), none: round(t.get('none') || 0, 0)};
   }).filter(r => r.hs + r.conv + r.none > 0)
 };
+// Vías añade a la base IGN los mismos tramos Hermes de extraFeatures() en capas.js. Son geometrías de inventarios
+// distintos: esta suma concilia lo que dibuja el visor, no certifica kilómetros de red operativa ni elimina solapes físicos.
+const adicionales = read('capas/corredores.geojson').features.filter(f => f.properties.status !== 'service');
+const extraKm = adicionales.reduce((s, f) => s + (Number(f.properties.km) || 0), 0);
+red.visor = {km: round(m.km + extraKm, 0), tramos: m.sections + adicionales.length, km_adicionales: round(extraKm, 0),
+  tramos_adicionales: adicionales.length,
+  por_estado: ['construction', 'project'].map(id => ({id, km: round(adicionales.filter(f => f.properties.status === id).reduce((s, f) => s + (Number(f.properties.km) || 0), 0), 0)}))};
+red.cobertura_ancho_unidad = 'porcentaje de tramos';
 
 /* ── Estaciones Renfe (catálogo, toda España) ── */
 const st = datos.stations.features.map(f => f.properties);
@@ -230,6 +239,8 @@ for (const m of munis) {
 }
 const cobertura = {
   poblacion: POB, municipios: munis.length, fecha: demo.meta.municipalityDate, distancias: DIST, umbrales: NS,
+  metodo: 'Estimación municipal: se atribuye toda la población del municipio según la mejor estación de la muestra. Distancia 0 si está dentro del término; en otro caso, línea recta desde el centroide. No mide la distancia de cada residente.',
+  ambito: 'Península. Solo horarios de Renfe, OUIGO e iryo; quedan fuera los operadores autonómicos, metros y tranvías, aunque aparezcan en el mapa.',
   curva: DIST.map((km, k) => NS.map(N => round(100 * munis.filter(m => m.best[k] >= N).reduce((a, m) => a + m.pob, 0) / POB, 1))),
   // Huecos: municipios de más de 20.000 habitantes sin estación con ≥ 10 trenes/día a ≤ 10 km.
   huecos: munis.filter(m => m.pob > 20000 && m.best[2] < 10).sort((a, b) => b.pob - a.pob)
@@ -240,7 +251,20 @@ cobertura.curva_pob = DIST.map((km, k) => NS.map(N => munis.filter(m => m.best[k
 // Lista de estaciones con tren (Pareto, ranking filtrable por servicio y territorio). Municipio = término que contiene la
 // estación (INE). Campos: [nombre, [lon, lat], comunidad, provincia, municipio, trenes, [AV, Avant, Intercity, Regional, Cercanías]].
 {
-  const muniOf = s => munis.find(m => inGeom(s.c, m.g, m.bb))?.n || null;
+  const oficiales = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/rutas/municipios-estaciones.json'), 'utf8')).estaciones;
+  oferta.municipios_verificados = [];
+  const muniOf = s => {
+    const contained = munis.find(m => inGeom(s.c, m.g, m.bb));
+    if (contained) return contained.n;
+    const x = oficiales[ST[s.i].k];
+    if (!x) return null;
+    // Una estación trasladada no hereda una corrección antigua. Tampoco se reasigna al polígono más cercano.
+    if (metres(s.c, x.coordenadas) > 1) throw new Error('Revisar el municipio oficial de ' + s.n + ': ha cambiado su punto GTFS');
+    const m = munis.find(m => m.id === x.municipio);
+    if (!m) throw new Error('Municipio oficial no encontrado: ' + x.municipio);
+    oferta.municipios_verificados.push({estacion: ST[s.i].k, municipio: m.id, nombre: m.n, fuente: x.fuente, consultado: x.consultado});
+    return m.n;
+  };
   oferta.estaciones = withTrains.sort((a, b) => b.lab - a.lab).map(s => [s.n, s.c, s.ca, s.pr, muniOf(s), s.lab, s.fam]);
 }
 cobertura.kpi = {n10_5: cobertura.curva[1][NS.indexOf(10)], n1_5: cobertura.curva[1][NS.indexOf(1)], n30_5: cobertura.curva[1][NS.indexOf(30)]};
@@ -312,18 +336,21 @@ cobertura.huecos_pob = cobertura.huecos.reduce((a, m) => a + m.pob, 0);
     }
     if (!ks.length) return null; ks.sort((x, y) => x - y); return ks[Math.floor(ks.length / 2)];   // mediana de hasta 5 variantes
   };
-  // Por cada pareja de capitales, el tren directo más rápido en TIEMPO (cualquier estación de las dos ciudades). Si no se
-  // pueden medir los km de ese tren, la pareja no sale: caer en otro tren más lento daría una velocidad engañosa.
+  // Cada sentido tiene su propio mínimo horario. La distancia es una estimación entre esas estaciones sobre variantes
+  // inferidas, no el kilometraje certificado del tren concreto. Se reutiliza solo la distancia, nunca el tiempo inverso.
+  const distances = new Map();
+  const distanceOf = (a, b) => { const key = [a, b].sort().join('|'); if (!distances.has(key)) distances.set(key, kmBetween(a, b)); return distances.get(key); };
   const fastest = new Map();
-  for (const x of OF.capitales) { const k = [x[6], x[7]].sort().join('|'); if (!fastest.has(k) || x[2] < fastest.get(k)[2]) fastest.set(k, x); }
+  for (const x of OF.capitales) { const k = x[6] + '>' + x[7]; if (!fastest.has(k) || x[2] < fastest.get(k)[2]) fastest.set(k, x); }
   const best = new Map();
   for (const [a, b, min, marca, op, fam, ca, cb] of fastest.values()) {
     const A = caps.get(ca), B = caps.get(cb); if (!A || !B) continue;
-    const km = kmBetween(a, b); if (!km) continue;
-    const kmh = km / (min / 60), key = [A.name, B.name].sort((x, y) => x.localeCompare(y, 'es')).join(' – ');
+    const km = distanceOf(a, b); if (!km) continue;
+    const kmh = km / (min / 60), key = A.name + ' → ' + B.name;
     const n = k => ST.find(s => s.k === k)?.n;
     if (!best.has(key) || kmh > best.get(key).kmh)
-      best.set(key, {rel: key, de: n(a), a: n(b), marca, fam, op, km: round(km, 0), min, kmh: round(kmh, 0), pob: A.population + B.population});
+      best.set(key, {rel: key, origen: A.name, destino: B.name, capitales: [ca, cb], estaciones: [a, b], de: n(a), a: n(b), marca, fam, op,
+        km: round(km, 0), min, kmh: round(kmh, 0), distancia_estimada: true, pob: A.population + B.population});
   }
   oferta.velocidad_pares = best.size;
   oferta.velocidad = [...best.values()].sort((x, y) => y.kmh - x.kmh);
@@ -364,7 +391,7 @@ const nextMonday = (() => { const d = new Date((OF.generado || oferta.referencia
 oferta.actualizacion = {generado: OF.generado, proxima: nextMonday};
 const titulares = {
   ref: 'Horarios del ' + shortDate(oferta.referencia.laborable) + '|Próxima actualización: ' + shortDate(nextMonday),
-  cobertura: `El ${Math.round(cobertura.kpi.n10_5)} % de la población tiene a 5 km una estación con 10 trenes al día o más; ${cobertura.huecos.length} municipios grandes, ni a 10 km`,
+  cobertura: `La cobertura municipal estimada alcanza el ${Math.round(cobertura.kpi.n10_5)} % con al menos 10 trenes al día; ${cobertura.huecos.length} municipios grandes quedan fuera de ese umbral en la muestra`,
   servicio: `${Math.round(cerShare * 10)} de cada 10 trenes son de Cercanías, y el ${pf.format(oferta.pareto.p50)} % de las estaciones concentra la mitad de las paradas`,
   competencia: `iryo y OUIGO paran en ${comp.length} estaciones; donde más pesan, en ${compMax.n}, son ${Math.round(compMax.priv * 100)} de cada 100 trenes de alta velocidad`,
   red: `El ${Math.round(100 * kmAV / red.km)} % de la red es de alta velocidad y el ${Math.round(100 * kmNo / red.km)} % sigue sin electrificar; ya se conoce el ancho del ${pf.format(100 * kmKnown / red.km)} % de los km`

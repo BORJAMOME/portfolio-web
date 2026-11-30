@@ -1,7 +1,25 @@
 # Cabina: estado
 
-Última actualización: 23-11-2026. Todo está en `main`: ola 3 (af14b3f), pendientes de la ola 2 (PR 165) y fichas del visor con el universo de Cabina (PR 167, 02bd98c). No hay ramas abiertas de Cabina.
+Última revisión: 30-11-2026. Los indicadores vigentes se generan en `capas/cabina.json` desde las mismas fuentes que el visor y la tabla de rutas.
 La tabla de rutas tiene su propio estado en `RUTAS_ESTADO.md`.
+
+## Correcciones de coherencia (30-11-2026)
+
+- **Actualización común:** `build-rutas.mjs --download-only` descarga y valida una sola instantánea de Renfe AV/LD/MD, Cercanías e iryo. El mapa y los horarios se generan antes de Rutas y todos leen esos mismos ZIP. La comprobación estricta contrasta sus SHA-256 y sigue conciliando cada relación; no se omiten las diferencias de iryo. Una descarga fallida conserva una copia anterior solo si es válida.
+- **Velocidad por sentido:** cada origen → destino conserva el mínimo de su propio horario y sus estaciones. Barcelona → Zaragoza son 86 minutos y Zaragoza → Barcelona, 99 en la edición de referencia. Se publican 495 sentidos medibles. Los kilómetros proceden de recorridos inferidos (mediana de hasta cinco variantes), así que tanto la distancia como la velocidad se identifican como estimadas. El intercambio se desactiva si no hay medición inversa.
+- **Cobertura municipal estimada:** se atribuye la población completa del municipio. Distancia cero si la estación está dentro del término y, en otro caso, desde el centroide en línea recta. No permite afirmar qué residentes viven a 5 km. El alcance se ve junto al gráfico y al listado: península, horarios de Renfe, OUIGO e iryo; pueden existir otros servicios autonómicos, metros o tranvías fuera de esta muestra. No figurar en ella no equivale a carecer de tren.
+- **Kilómetros conciliados:** 19.690 km de base IGN con atributos, con todos sus estados, más 771 km de 34 geometrías de obras/proyectos = 20.461 km representados en Vías sin filtros. Los porcentajes de atributos siguen usando la base IGN. La suma de inventarios puede contener solapes físicos y no certifica kilómetros de red operativa. `red.cobertura_ancho` mide porcentaje de tramos y lleva su unidad explícita.
+- **Colores comunes:** las marcas y familias toman sus colores de `taxonomia.js`; los anchos, de `AtlasConfig.viasColor.ancho`. OUIGO utiliza el mismo azul que sus bandas en el mapa. El agregado de alta velocidad conserva un tono neutro porque combina varias marcas.
+- **TEN-T:** las barras estadísticas de Hermes 2024 no prometen un filtro inexistente. El enlace general indica expresamente que abre Vías sin filtro TEN-T. Los enlaces a ancho y prestaciones ya usan estado v2.
+- **Municipio de Bordils-Juià:** el punto GTFS `[2.9153, 42.03706]`, que queda fuera de los polígonos simplificados, corresponde a Juià (`17087`) en la consulta espacial del INE original. La evidencia está en `tools/rutas/municipios-estaciones.json`; no se deduce del nombre ni de la dirección postal. Si el punto cambia más de un metro, la generación exige revisar esa asignación.
+- **Tablas adaptables:** toda tabla que desborda horizontalmente tiene nombre accesible, foco visible y desplazamiento por teclado. Se recalcula al redimensionar, filtrar y abrir detalles o diálogos; las tablas que caben no añaden pasos de tabulación.
+- **Regresiones:** `node --test tools/rutas/test-cabina.mjs` contrasta fuentes, oferta, fichas, tiempos dirigidos, kilómetros, cobertura y municipios. Se ejecuta en cada CI y actualización semanal. G04 compara la edición publicada con la instantánea actual, no con el GTFS histórico usado para la regresión del 02075.
+
+La edición regenerada usa el miércoles 02-12-2026: 5.931 trenes, 1.441 estaciones españolas con servicio y 78.633 paradas. Estos totales cambian con la actualización semanal. Las comprobaciones de interfaz incluyen escritorio y móvil de 390 px, accesibilidad WCAG, ida/vuelta y exportación con fondos externos bloqueados.
+
+## Historial de implementación
+
+Las secciones siguientes documentan revisiones anteriores. Sus cifras y pendientes corresponden a las fechas indicadas, no a la edición actual de los datos.
 
 ## Ola 3 (22-11-2026): interacción, marcas y filtros
 

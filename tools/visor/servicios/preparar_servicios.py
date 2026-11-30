@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent
 CUTOFF = "2026-11-16"  # valor por defecto de --cutoff
 SOURCES = {
     "renfe-national": "https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip",
-    "renfe-commuter": "https://opendata.euskadi.eus/transport/moveuskadi/renfe_cercanias/gtfs_renfe_cercanias.zip",
+    "renfe-commuter": "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip",
 }
 # Network and line identifiers in the official feed, contrasted with Renfe network maps.
 METRIC_LINES = {

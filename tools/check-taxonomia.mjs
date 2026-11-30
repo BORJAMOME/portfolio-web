@@ -18,6 +18,17 @@ const corredores = read('capas/corredores.geojson'), turismo = read('capas/turis
 
 const results = [];
 const check = (n, title, problems, info = []) => results.push({n, title, ok: problems.length === 0, problems, info});
+// Los dos generadores deben consumir el mismo GTFS, no dos descargas de la misma URL en momentos distintos.
+{
+  const p = [];
+  const mapSources = {renfe: servicios.meta.sources?.['renfe-national'], cercanias: servicios.meta.sources?.['renfe-commuter'], iryo: servicios.meta.iryo_source};
+  for (const [k, s] of Object.entries(mapSources)) {
+    const tableHash = rutas.fuentes?.[k]?.sha256;
+    if (!tableHash || !s?.sha256) p.push(`${k}: falta la huella de la fuente en el mapa o en la tabla`);
+    else if (tableHash !== s.sha256) p.push(`${k}: el mapa y la tabla usan GTFS distintos`);
+  }
+  check(10, 'Mapa y tabla utilizan la misma instantánea de horarios', p);
+}
 const tally = (items, key) => {const m = {}; for (const x of items) {const k = key(x) ?? '(sin valor)'; m[k] = (m[k] || 0) + 1;} return m;};
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 const fmt = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ');

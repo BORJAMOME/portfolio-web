@@ -4,6 +4,7 @@
    o una línea de Cercanías por núcleo (los dos sentidos juntos). Salida: visor-ferroviario/capas/rutas.json.
 
      node tools/build-rutas.mjs --download        descarga las fuentes a .cache/rutas/ y genera
+     node tools/build-rutas.mjs --download-only   solo descarga y valida (instantánea común del mapa y la tabla)
      node tools/build-rutas.mjs                   genera con lo ya descargado
      node tools/build-rutas.mjs --hoy=2026-11-21  fija «hoy» (pruebas y regeneración reproducible)
 
@@ -11,6 +12,7 @@
    las fuentes. Mes y año son ESTIMACIONES con esa semana tipo (× 4,35 y × 52): no recogen festivos ni cambios de horario.
    Fuentes, licencias y decisiones: visor-ferroviario/RUTAS_ESTADO.md. */
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
@@ -108,7 +110,8 @@ function build(today){
   for(const s of G.iryo.stops)seeStop(s.stop_id,s,3);
 
   const bad={};
-  const add=(k,res)=>{all.push(...res.trains);bad[k]=res.bad;sources[k]={...SOURCES[k],file:undefined,trains:res.trains.length};};
+  const add=(k,res)=>{all.push(...res.trains);bad[k]=res.bad;sources[k]={...SOURCES[k],file:undefined,trains:res.trains.length,
+    sha256:createHash('sha256').update(fs.readFileSync(path.join(CACHE,SOURCES[k].file))).digest('hex')};};
   // CHARTER: tren fletado, no es un servicio comercial publicado; el mapa también lo rechaza (preparar_capa_servicios.py).
   add('renfe',trainsFrom('renfe',G.renfe,{code:id,number:t=>t.trip_short_name,skip:r=>r.route_short_name.trim().toUpperCase()==='CHARTER',
     describe:r=>{const marca=BRAND[r.route_short_name.trim().toUpperCase()]||r.route_short_name.trim();return {operador:'Renfe',marca,familia:FAMILY[marca]||'Regional'};}}));
@@ -234,7 +237,7 @@ function stationOffer(all,stIdx,n,W,sources){
   return {
     referencia:{laborable:WD,sabado:SA,domingo:SU},
     universo:'Trenes de viajeros con horario público: Renfe (alta velocidad, larga y media distancia y Cercanías de todos los núcleos, de ancho ibérico y métrico), OUIGO e iryo.',
-    fuentes:Object.fromEntries(Object.entries(sources).filter(([,s])=>s.from).map(([k,s])=>[k,{label:s.label,from:s.from,to:s.to,official:s.official}])),
+    fuentes:Object.fromEntries(Object.entries(sources).filter(([,s])=>s.from).map(([k,s])=>[k,{label:s.label,from:s.from,to:s.to,official:s.official,...(s.sha256?{sha256:s.sha256}:{})}])),
     familias:fam,marcas,semana:W,av_claves:AVK,
     // Por estación (mismo índice que rutas.json · estaciones): [laborable, sábado, domingo, [por familia], [ave, avlo, avant, ouigo, iryo], primero, último, destinos directos]
     por_estacion:st.map((x,k)=>[x.lab,x.sab,x.dom,x.fam,x.av,x.pri,x.ult,(x.dest.delete(k),x.dest.size)]),
@@ -366,8 +369,10 @@ function viaPorRuta(out,rows,stOut,RED,catalog,shapesFile,week){
   return traces;
 }
 
-if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1])){
-  if(process.argv.includes('--download'))await download();
+async function main(){
+  const downloadOnly=process.argv.includes('--download-only');
+  if(process.argv.includes('--download')||downloadOnly)await download();
+  if(downloadOnly)return;
   const today=arg('hoy')||new Date().toISOString().slice(0,10);
   const {oferta,activity,...data}=build(today),txt=JSON.stringify(data)+'\n';
   // oferta.json: misma lista de estaciones que rutas.json (los índices coinciden) y su oferta del día de referencia.
@@ -387,3 +392,4 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1
   for(const [k,t] of Object.entries(data.totales))console.log(' ',k.padEnd(9),'filas',String(t.filas).padStart(4),'· trenes el',data.referencia.laborable,t.lab);
   for(const n of data.notas)console.log('  aviso:',n);
 }
+if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1]))await main();

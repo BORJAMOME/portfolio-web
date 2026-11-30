@@ -1,0 +1,15 @@
+{
+  "metodo": "Correcciones del municipio del punto GTFS cuando la geometría municipal simplificada deja ese punto sin asignar. Consulta espacial contra los polígonos originales del INE; no se deduce el municipio del nombre de la estación ni de su dirección postal.",
+  "estaciones": {
+    "79302": {
+      "nombre": "Bordils-Juià",
+      "coordenadas": [2.9153, 42.03706],
+      "municipio": "17087",
+      "nombre_municipio": "Juià",
+      "fuente": "https://www.ine.es/servergis/rest/services/Hosted/Censo_2025___N%C3%BAmero_de_personas/FeatureServer/1/query",
+      "consulta": {"geometry": "2.9153,42.03706", "geometryType": "esriGeometryPoint", "inSR": 4326, "spatialRel": "esriSpatialRelIntersects", "outFields": "cumun,nmun", "returnGeometry": false},
+      "resultado": {"cumun": "17087", "nmun": "Juià"},
+      "consultado": "2026-11-30"
+    }
+  }
+}

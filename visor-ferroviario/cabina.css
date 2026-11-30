@@ -11,6 +11,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:400 var(--fs-m)/1.5 
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 a{color:var(--navy)}
 a:focus-visible,button:focus-visible,summary:focus-visible,main:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.tbl-wrap:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .cb-wrap{max-width:1200px;margin:0 auto;padding:0 24px}
 
 /* cabecera */
@@ -88,7 +89,7 @@ h1{font:500 clamp(28px,3.4vw,40px)/1.1 'Newsreader',Georgia,serif;margin:2px 0 6
 .c-soft{background:repeating-linear-gradient(45deg,#586278 0 1.5px,#fff 1.5px 5px)!important;box-shadow:inset 0 0 0 1px #586278}
 /* Operadores de alta velocidad: todos ≥ 3:1 sobre blanco (iryo, el más claro, 3,24:1) y luminancia distinta entre vecinos (≥ 1,4:1).
    Antes Avlo y OUIGO tenían casi la misma luminancia (1,13:1). */
-.c-ave{background:#1d3557!important}.c-avlo{background:#882255!important}.c-ouigo{background:#0072b2!important}.c-iryo{background:#e07000!important}
+.c-ave{background:var(--brand-ave)!important}.c-avlo{background:var(--brand-avlo)!important}.c-ouigo{background:var(--brand-ouigo)!important}.c-iryo{background:var(--brand-iryo)!important}
 
 /* gráficos SVG (columnas y línea) */
 .svgchart{display:block;width:100%;height:auto;overflow:visible}
@@ -98,7 +99,7 @@ h1{font:500 clamp(28px,3.4vw,40px)/1.1 'Newsreader',Georgia,serif;margin:2px 0 6
 .svgchart .axis{stroke:var(--line-strong);stroke-width:1}
 .svgchart .grid{stroke:var(--line);stroke-width:1}
 .svgchart .ln{fill:none;stroke-width:2.2;stroke-linejoin:round}
-.svgchart .ln.renfe{stroke:var(--navy)}.svgchart .ln.ouigo{stroke:#007C91}
+.svgchart .ln.renfe{stroke:var(--brand-intercity)}.svgchart .ln.ouigo{stroke:var(--brand-ouigo)}
 .svgchart .mark{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
 .svgchart .ann{fill:var(--ink)}
 .svgchart .today{fill:var(--navy);font-weight:600}
@@ -179,7 +180,7 @@ details.cb-data[open]>summary{margin-bottom:6px}
 @media(max-width:420px){.sm-grid{grid-template-columns:1fr}}
 /* Puntos de precio por operador (mismos colores que las barras) */
 .svgchart .rng{stroke:var(--line-strong);stroke-width:3;stroke-linecap:round}
-.svgchart .d-ave{fill:#1d3557}.svgchart .d-avlo{fill:#882255}.svgchart .d-ouigo{fill:#0072b2}.svgchart .d-iryo{fill:#e07000}
+.svgchart .d-ave{fill:var(--brand-ave)}.svgchart .d-avlo{fill:var(--brand-avlo)}.svgchart .d-ouigo{fill:var(--brand-ouigo)}.svgchart .d-iryo{fill:var(--brand-iryo)}
 .svgchart circle.d-ave,.svgchart circle.d-avlo,.svgchart circle.d-ouigo,.svgchart circle.d-iryo{stroke:#fff;stroke-width:1.5}
 
 /* ══════════ Ola 3: cabecera, KPIs, interacción y colores de marca ══════════ */
@@ -291,16 +292,15 @@ label.sel select{font:inherit;font-size:var(--fs-s);min-height:var(--hit);paddin
 .legend .logo{height:12px;width:auto;max-width:44px;margin-right:4px;vertical-align:-2px}
 .brand-fam dt .logo{height:14px;width:auto;max-width:56px;margin-right:6px;vertical-align:-2px}
 
-/* colores de marca (logos oficiales): Renfe #5b064b, AVE #001f4c, Avlo #5fcbc6 (con borde: es claro), OUIGO #e3006a, iryo #cb151b */
-.b-renfe{background:#5b064b!important}.b-ave{background:#001f4c!important}.b-avlo{background:#5fcbc6!important;box-shadow:inset 0 0 0 1px #2a8a85}
-.b-ouigo{background:#e3006a!important}.b-iryo{background:#cb151b!important}.b-ctx{background:var(--ctx)!important}
-.svgchart .b-renfe{fill:#5b064b}.svgchart .b-ave{fill:#001f4c}.svgchart .b-avlo{fill:#5fcbc6;stroke:#2a8a85}.svgchart .b-ouigo{fill:#e3006a}.svgchart .b-iryo{fill:#cb151b}
-.svgchart circle.dot.b-avlo{stroke:#2a8a85;stroke-width:1.5}
-.svgchart .ln.b-renfe-ln{stroke:#5b064b;stroke-width:2.6}.svgchart .hdot.b-renfe-ln{fill:#5b064b}
+/* Colores compartidos con el visor: taxonomia.js (marcas) y capas-config.js (anchos). */
+.b-renfe{background:var(--brand-intercity)!important}.b-ave{background:var(--brand-ave)!important}.b-avlo{background:var(--brand-avlo)!important}
+.b-ouigo{background:var(--brand-ouigo)!important}.b-iryo{background:var(--brand-iryo)!important}.b-ctx{background:var(--ctx)!important}
+.svgchart .b-renfe{fill:var(--brand-intercity)}.svgchart .b-ave{fill:var(--brand-ave)}.svgchart .b-avlo{fill:var(--brand-avlo)}.svgchart .b-ouigo{fill:var(--brand-ouigo)}.svgchart .b-iryo{fill:var(--brand-iryo)}
+.svgchart .ln.b-renfe-ln{stroke:var(--brand-intercity);stroke-width:2.6}.svgchart .hdot.b-renfe-ln{fill:var(--brand-intercity)}
 /* familias de servicio (estaciones apiladas): AV, Avant, Intercity, Regional, Cercanías */
-.fam-0{background:#273a5f!important}.fam-1{background:#6d86b8!important}.fam-2{background:#5b064b!important}.fam-3{background:#9aa4b5!important}.fam-4{background:#c8102e!important}
+.fam-0{background:var(--navy)!important}.fam-1{background:var(--brand-avant)!important}.fam-2{background:var(--brand-intercity)!important}.fam-3{background:var(--brand-regional)!important}.fam-4{background:var(--brand-cercanias)!important}
 /* anchos de vía (antes usaban los colores de operador) */
-.g-std{background:#0072b2!important}.g-met{background:#e07000!important}.g-mix{background:#882255!important}
+.g-iberico{background:var(--gauge-1668)!important}.g-std{background:var(--gauge-1435)!important}.g-met{background:var(--gauge-1000)!important}.g-mix{background:var(--gauge-mixed)!important}.g-unknown{background:var(--gauge-unknown)!important}
 
 /* mapa de calor */
 .svgchart.heat .cell{fill:#273a5f;stroke:none}

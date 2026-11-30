@@ -91,8 +91,11 @@ horario tiene trenes, la etapa se dibuja.
 ## Cadena reproducible y tarea semanal (A20)
 Entradas fijas versionadas en `fuentes/`: `sncf-rfn-lineas.geojson` (SNCF Réseau, ODbL, 2022), `osm-lfp.json`, `osm-minho.json` y `osm-espana-huecos.json`
 (OpenStreetMap, ODbL, con sus consultas `q-*.txt`), `ouigo-patrones.json` y `red-ign.geojson`. La tarea semanal
-(`.github/workflows/rutas-semanal.yml`) regenera `servicios.json` justo después de Rutas, con los mismos GTFS de `.cache/rutas`,
-y exige `check-taxonomia --strict` y las pruebas G antes de publicar. Comando local equivalente (desde esta carpeta):
+(`.github/workflows/rutas-semanal.yml`) descarga y valida una sola vez con `build-rutas.mjs --download-only`, regenera
+`servicios.json` y `horarios.json` y después Rutas, siempre con los mismos GTFS de `.cache/rutas` (incluido iryo).
+`check-taxonomia --strict` concilia las relaciones y compara las huellas SHA-256 de las fuentes antes de publicar.
+Una descarga fallida conserva la copia anterior solo si sigue siendo válida; sin copia válida se detiene la tarea.
+Comando local equivalente (desde esta carpeta, tras descargar las fuentes):
 
     node ouigo-patrones.mjs
     python -X utf8 preparar_servicios.py --national ../../../.cache/rutas/renfe.zip --commuter ../../../.cache/rutas/cercanias.zip --out <tmp>/services-catalog.json --cutoff AAAA-MM-DD

@@ -120,7 +120,10 @@ test('G04 Huella y edición: cambiar los bytes de la entrada cambia la huella y 
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'visor-ferroviario/capas/servicios.manifest.json'), 'utf8'));
   assert.equal(s.meta.sources['renfe-national'].sha256, m.inputs['renfe-national'].sha256);
   assert.equal(s.meta.sources['renfe-national'].imported, true);
-  if (fs.existsSync(path.join(REAL, 'renfe-avld.zip'))) assert.equal(m.inputs['renfe-national'].sha256, sha(path.join(REAL, 'renfe-avld.zip')));
+  // REAL es una captura histórica para la regresión del 02075, no necesariamente la entrada de la edición publicada.
+  // Si existe la instantánea usada por la tarea actual, la huella debe corresponder a ella.
+  const current = path.join(ROOT, '.cache/rutas/renfe.zip');
+  if (fs.existsSync(current)) assert.equal(m.inputs['renfe-national'].sha256, sha(current));
   assert.equal(m.sha256, sha(path.join(ROOT, 'visor-ferroviario/capas/servicios.json')));
 });
 test('G05 Identidad y orden: la huella de la red detecta una reordenación; etapas ordenadas y continuas', () => {
