@@ -86,7 +86,7 @@
      const place=length=>{if(x+length>W-margin){x=margin;y+=(fs+2.4)*scale;}};
      for(const item of legend){const length=ctx.measureText(item.name).width+13*scale;place(length);
        ctx.strokeStyle=item.color;ctx.setLineDash((dashOf(item)||[]).map(v=>v*scale));ctx.lineCap=item.pattern==='project'?'round':'butt';
-       if(item.fill){ctx.fillStyle=item.color;ctx.fillRect(x,y-1.5*scale,7*scale,3*scale);}
+       if(item.fill){ctx.fillStyle=item.color;ctx.globalAlpha=item.opacity??1;ctx.fillRect(x,y-1.5*scale,7*scale,3*scale);ctx.globalAlpha=1;}
        else if(item.double){ctx.lineWidth=.45*scale;for(const d of [-.6,.6]){ctx.beginPath();ctx.moveTo(x,y+d*scale);ctx.lineTo(x+7*scale,y+d*scale);ctx.stroke();}}
        else{if(item.outline){ctx.strokeStyle='#657365';ctx.lineWidth=1.5*scale;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+7*scale,y);ctx.stroke();ctx.strokeStyle=item.color;}ctx.lineWidth=(item.thick?1.8:1)*scale;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+7*scale,y);ctx.stroke();}
        ctx.setLineDash([]);ctx.lineCap='butt';ctx.fillStyle='#1D2638';ctx.fillText(item.name,x+9*scale,y+scale);x+=length;}

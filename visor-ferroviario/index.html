@@ -7,15 +7,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; child-src blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.ign.es https://certiserviciosgis.ign.es; connect-src 'self' https://www.ign.es https://tiles.openfreemap.org https://tiles.versatiles.org https://certiserviciosgis.ign.es; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="vendor/maplibre-gl.css?v=7e27dfc9"><link rel="stylesheet" href="atlas.css?v=f10793dd">
-<link rel="stylesheet" href="terrain-explorer.css?v=4c62e09f"><link rel="stylesheet" href="terrain-scene.css?v=fc40adaa"><link rel="stylesheet" href="territory.css?v=e4d0b4ac">
+<link rel="stylesheet" href="terrain-explorer.css?v=4c62e09f"><link rel="stylesheet" href="terrain-scene.css?v=fc40adaa"><link rel="stylesheet" href="territory.css?v=dfae0e7d">
 <script defer src="vendor/maplibre-gl.js?v=a9c9e2aa"></script>
 <script defer src="capas-config.js?v=1536848c"></script><script defer src="etiquetas.js?v=dfb3bddb"></script>
 <script defer src="filtros.js?v=86e735fe"></script><script defer src="taxonomia.js?v=8d475cbe"></script><script defer src="estado.js?v=cd6e423a"></script><script defer src="cartography.js?v=700bc8b0"></script>
-<script defer src="themes.js?v=0f7cd20d"></script><script defer src="export-map.js?v=ad089f78"></script>
+<script defer src="themes.js?v=0f7cd20d"></script><script defer src="export-map.js?v=5980ec38"></script>
 <script defer src="territory-design.js?v=1d5d29e3"></script><script defer src="station-labels.js?v=d7d90107"></script><script defer src="service-bands.js?v=2a544d6c"></script>
 <script defer src="terrain-manifest.js?v=bd5157bd"></script><script defer src="terrain-controls.js?v=cf3a557a"></script>
 <script defer src="basemap.js?v=bb57fd71"></script><script defer src="line-identity.js?v=04458dbd"></script><script defer src="view-state.js?v=b2111d64"></script>
-<script defer src="demografia.js?v=7711f3b9"></script><script defer src="infraestructuras.js?v=c1062b5c"></script>
+<script defer src="demografia.js?v=3249aad8"></script><script defer src="infraestructuras.js?v=c1062b5c"></script>
 <script defer src="poblacion.js?v=125b6c99"></script><script defer src="capas.js?v=4de3c6be"></script>
 <script defer src="transporte.js?v=ed0f927e"></script><script defer src="oferta.js?v=40c6f9a0"></script><script defer src="perfil.js?v=4893b358"></script><script defer src="ruta.js?v=db2f6a89"></script><script defer src="atlas.js?v=2b2644e6"></script><script defer src="panel.js?v=0685d2a0"></script><script defer src="orientacion.js?v=46121d10"></script>
 </head>
@@ -93,13 +93,19 @@
 
 <section class="cat" data-cat="demografia" hidden>
 <p class="muted">Cruza habitantes y densidad con cualquier tema ferroviario. Elige un relleno de población; los límites municipales se pueden superponer.</p>
-<fieldset class="layers"><legend>Población y territorio</legend>
+<fieldset class="layers"><legend>Atlas municipal y población</legend>
 <div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="demo-municipalities-toggle"><span class="layer-text"><span class="layer-name">Municipios</span><small>Límites y ficha de población · Censo INE 2025</small></span></label></div>
 <div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="demo-density-toggle"><span class="layer-text"><span class="layer-name">Densidad de población</span><small>Habitantes por km² · municipios · 1 ene. 2025</small></span></label></div>
 <div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="demo-communities-toggle"><span class="layer-text"><span class="layer-name">Población por comunidad</span><small>Total autonómico · 1 oct. 2026 · provisional</small></span></label></div>
 <div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="demo-provinces-toggle"><span class="layer-text"><span class="layer-name">Población por provincia</span><small>Total provincial · 1 oct. 2026 · provisional</small></span></label></div>
 </fieldset>
-<div id="demo-opacity-options" class="layer-detail" hidden><label for="demo-opacity">Opacidad del relleno <output id="demo-opacity-value" for="demo-opacity">55 %</output></label><input id="demo-opacity" type="range" min="15" max="85" value="55" step="5"></div>
+<div id="demo-style-options" class="demo-style-options" hidden>
+<label for="demo-palette">Tinta de población</label>
+<select id="demo-palette"><optgroup label="Varios colores"><option value="atlas">Atlas multicolor</option><option value="ylgnbu">Amarillo, verde y azul</option><option value="ylorrd">Amarillo, naranja y rojo</option><option value="bupu">Azul y ciruela</option></optgroup><optgroup label="Un color"><option value="terracotta">Terracota</option><option value="amber">Naranja ámbar</option><option value="ink">Azul tinta</option><option value="graphite">Grafito</option><option value="green">Verde salvia</option><option value="plum">Ciruela</option></optgroup></select>
+<div id="demo-ramp" class="demo-ramp" aria-hidden="true"></div><div class="demo-ramp-labels"><span id="demo-ramp-low">Menor densidad</span><span id="demo-ramp-high">Mayor densidad</span></div>
+<div id="demo-opacity-options"><label for="demo-opacity">Intensidad <output id="demo-opacity-value" for="demo-opacity">70 %</output></label><input id="demo-opacity" type="range" min="15" max="85" value="70" step="5"></div>
+<div id="demo-inline-legend" class="demo-inline-legend" aria-label="Escala de población"></div>
+</div>
 <p id="demo-status" class="muted" role="status"></p>
 <fieldset class="layers"><legend>Población</legend>
 <div class="layer"><label class="layer-main"><input type="checkbox" role="switch" id="population-toggle"><span class="layer-text"><span class="layer-name">Población urbana</span><small>Grandes áreas urbanas o capitales de provincia</small></span></label><button type="button" class="layer-more" aria-expanded="true" aria-controls="population-more" aria-label="Opciones de población" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button></div>

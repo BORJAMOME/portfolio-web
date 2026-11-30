@@ -1,6 +1,6 @@
 /* Territorio y cartelas: interfaz compacta sobre una cartografía contenida. */
 [hidden]{display:none!important}
-.territory-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;position:sticky;top:0;z-index:2;background:var(--panel,#fff);padding:6px 0 12px}
+.territory-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;position:sticky;top:0;z-index:2;background:var(--paper,#fff);padding:6px 0 12px}
 .territory-nav button{min-height:40px;border:1px solid #d3d9d3;border-radius:8px;background:#f6f7f4;color:#35483e;font:inherit;font-size:13px;cursor:pointer}
 .territory-nav button[aria-pressed=true]{background:#314e3e;color:#fff;border-color:#314e3e}
 .territory-designs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -66,3 +66,21 @@
 
 .legend-points .poi-key.station{width:9px;height:9px;border:2px solid #314e3d;border-radius:50%;background:#fffef9;box-sizing:border-box;background-image:none}
 .legend-points .poi-key.station::before,.legend-points .poi-key.station::after{display:none}
+
+/* Atlas municipal: la tinta del dato es independiente del diseño del fondo. */
+.demo-style-options{--demo-ink:#5a355b;margin:14px 0 10px;padding:12px;border:1px solid #dce1d8;border-radius:8px;background:#fffefb;min-width:0}
+.demo-style-options>label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
+#demo-palette{width:100%;min-width:0;max-width:100%;min-height:40px;background:#fffefb;color:#243b35;border-color:#cbd3c8}
+.demo-ramp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:12px;border-radius:3px;overflow:hidden;margin-top:10px}
+.demo-ramp-labels{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#58665d;margin:5px 0 15px}
+.demo-ramp-labels span:last-child{text-align:right}
+#demo-opacity{accent-color:var(--demo-ink)}
+#demo-opacity-options label{font-size:13px}
+.demo-inline-legend{margin-top:12px;padding-top:10px;border-top:1px solid #e3e7df;font-size:12px}
+.demo-inline-legend>strong,.demo-inline-legend>small{display:block;margin-bottom:7px}
+.demo-inline-legend>small{color:#58665d;font-size:11px}
+.demo-inline-legend ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;list-style:none;padding:0;margin:0}
+.demo-inline-legend li{display:flex;align-items:center;gap:7px;min-width:0;font-size:11px;line-height:1.4}
+.demo-inline-legend .demo-swatch{margin-right:0}
+.demo-swatch.is-line{height:0;border:0;border-top:1px solid;width:16px;border-radius:0;background:none!important}
+@media(max-width:760px),(max-height:520px){#demo-palette{min-height:44px;font-size:16px}.demo-style-options{padding:10px}.demo-inline-legend li{min-height:20px}}
