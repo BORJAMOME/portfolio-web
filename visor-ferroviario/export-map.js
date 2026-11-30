@@ -3,7 +3,10 @@
  const $=id=>document.getElementById(id);
  function waitMap(map){return new Promise((resolve,reject)=>{
    let settled=false;const errors=new Map();
-   const error=e=>{const message=String(e.error?.message||'Error de capa');if(e.error?.name==='AbortError'||/abort|Fuera de cobertura del MDT IGN/i.test(message))return;errors.set(e.sourceId||'map',message);};
+   // El fondo (teselas de OpenFreeMap, relieve y topografía del IGN) no impide exportar: sin red, el mapa sale sin fondo.
+   // Solo bloquean los errores de las capas ferroviarias y de datos propios.
+   const basemap=(id,message)=>/^(basemap|ign-|topography|terrain)/.test(id||'')||/openfreemap|tiles\.openfreemap/i.test(message);
+   const error=e=>{const message=String(e.error?.message||'Error de capa');if(e.error?.name==='AbortError'||/abort|Fuera de cobertura del MDT IGN/i.test(message)||basemap(e.sourceId,message))return;errors.set(e.sourceId||'map',message);};
    const source=e=>{if(e.sourceDataType==='content'&&e.isSourceLoaded)errors.delete(e.sourceId);};
    const timer=setTimeout(()=>finish(new Error('Las capas no han terminado de cargar. Reintenta cuando la conexión esté disponible.')),60000);
    function finish(e){if(settled)return;settled=true;clearTimeout(timer);map.off('idle',idle);map.off('error',error);map.off('sourcedata',source);e?reject(e):resolve();}
