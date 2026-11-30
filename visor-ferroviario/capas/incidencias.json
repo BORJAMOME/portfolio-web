@@ -6,16 +6,15 @@
     "catalog": "https://data.renfe.com/es/dataset/incidencias-avisos",
     "license": "https://data.renfe.com/es/legal"
   },
-  "updatedAt": "2026-11-23T19:22:54.663Z",
+  "updatedAt": "2026-11-30T20:25:18.744Z",
   "records": [
     {
       "id": "AVISO_442947",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "SERVICIO POR AUTOBÚS C-3: Plan alternativo de transporte por carretera. Más información: https://grupo.renfe.com/es/es/sala-de-prensa/noticias/2025/12/plan-transporte-c3-valencia",
       "routes": [
         "40T0054C3",
-        "40T0026C3",
         "40T0044C3",
         "40T0043C3",
         "40T0055C3",
@@ -23,8 +22,7 @@
         "40T0046C3",
         "40T0008C3",
         "40T0045C3",
-        "40T0007C3",
-        "40T0025C3"
+        "40T0007C3"
       ],
       "stops": [],
       "activePeriod": [
@@ -36,7 +34,7 @@
     {
       "id": "AVISO_442950",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Para los trenes de la línea C3 con origen o destino MÉRIDA, CÁCERES, PLASENCIA y MADRID son válidos los títulos de viaje de Cercanías sin reserva de plaza asignada. Desde el día 3 de febrero, el transporte de bicicletas y otros elementos de movilidad individual y el viaje con animales de compañía, se rige por las condiciones generales de Media Distancia Convencional.",
       "routes": [
         "30T0036C3",
@@ -56,7 +54,7 @@
     {
       "id": "AVISO_446239",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Plan alternativo de transporte para la Línea C2 de Cercanías por obras de Adif en la Región de Murcia. Consulte Horarios: https://www.renfe.com/es/es/grupo-renfe/comunicacion/renfe-al-dia/avisos/plan-alternativo-transporte-derovadp-obras-adif-ave-region-murcia",
       "routes": [
         "41T0023C2",
@@ -75,13 +73,11 @@
     {
       "id": "AVISO_467462",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "#MadC9 Debido a las obras que se están realizando en la línea C-9, los aseos públicos de la estación de Cercedilla permanecen temporalmente inoperativos. ",
       "routes": [
-        "10T0026C9",
         "10T0110C9",
-        "10T0111C9",
-        "10T0025C9"
+        "10T0111C9"
       ],
       "stops": [],
       "activePeriod": [
@@ -93,9 +89,10 @@
     {
       "id": "AVISO_470390",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "SERVICIO POR AUTOBÚS C-5: Plan alternativo de transporte por carretera. Más información: https://www.renfe.com/es/es/grupo-renfe/comunicacion/renfe-al-dia/avisos/plan-alternativo-carretera-zaragoza-teruel-sagunto-valencia-obras",
       "routes": [
+        "40T0031C5",
         "40T0053C5",
         "40T0056C5",
         "40T0020C5",
@@ -113,13 +110,11 @@
     {
       "id": "AVISO_483553",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "#MadC9 Por obras de reforma integral en la línea C-9, se encuentra suspendido el servicio de trenes entre las estaciones de Cercedilla-Puerto de Navacerrada-Los Cotos. Se ha establecido un servicio especial de autobuses con reserva de plaza.",
       "routes": [
-        "10T0026C9",
         "10T0110C9",
-        "10T0111C9",
-        "10T0025C9"
+        "10T0111C9"
       ],
       "stops": [],
       "activePeriod": [
@@ -131,7 +126,7 @@
     {
       "id": "AVISO_505428",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de la estación de Alfafar- Benetusser paso urbano, acceso a paso inferior, se encuentra fuera de servicio. Disculpen las molestias.",
       "routes": [],
       "stops": [
@@ -161,8 +156,8 @@
     {
       "id": "AVISO_512188",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
-      "text": "ATENCIÓN Línea C3:\r\nPor obras de mejora en la infraestructura y para los trenes con origen/destino Madrid:\r\nSe establece un Plan Alternativo de Transporte por carretera entre las estaciones de Los Rosales y Cazalla-Constantina.\r\nEntre Los Rosales y Sevilla Santa Justa el recorrido se realiza con trenes de la línea C1.  (Consulta nuevos horarios por obras en canales oficiales y App).\r\nGracias por tu comprensión.",
+      "lastSeen": "2026-11-30",
+      "text": "ATENCIÓN Línea C3: \r\nPor obras de mejora en la infraestructura y para los trenes con origen/destino Madrid:  \r\nSe establece un Plan Alternativo de Transporte por carretera entre las estaciones de Los Rosales y Cazalla-Constantina. \r\nEntre Los Rosales y Sevilla Santa Justa el recorrido se realiza con trenes de la línea C1.  \r\n(Consulta nuevos horarios por obras en canales oficiales y App). Gracias por tu comprensión. ",
       "routes": [
         "30T0036C3",
         "30T0034C3",
@@ -181,11 +176,10 @@
     {
       "id": "AVISO_512648",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "#LÍNEA C3. SERVICIO ALTERNATIVO POR AUTOBÚS entre las estaciones de Valencia Font de Sant Lluis y Valencia Sant Isidre por obras de mejora en la infraestructura desde el 13 de septiembre. Los viajeros con título de transporte SUMA y destino València, también pueden realizar transbordo en València Sant Isidre con Metro. Consulte los horarios en: https://renfe.com/es/es/cercanias/cercanias-valencia/horarios#/buscar",
       "routes": [
         "40T0054C3",
-        "40T0026C3",
         "40T0044C3",
         "40T0043C3",
         "40T0055C3",
@@ -193,8 +187,7 @@
         "40T0046C3",
         "40T0008C3",
         "40T0045C3",
-        "40T0007C3",
-        "40T0025C3"
+        "40T0007C3"
       ],
       "stops": [],
       "activePeriod": [
@@ -206,7 +199,7 @@
     {
       "id": "AVISO_516966",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Renfe Cercanías Málaga informa que la estación de TORREBLANCA no es accesible temporalmente para PMR, por motivos de mejora de la estación. Rogamos disculpen las molestias(-)",
       "routes": [
         "32T0001C1",
@@ -252,7 +245,7 @@
     {
       "id": "AVISO_519596",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de la estación de Sueca , sentido Gandia de vía 1, se encuentra fuera de servicio. Disculpen las molestias.",
       "routes": [],
       "stops": [
@@ -282,7 +275,7 @@
     {
       "id": "AVISO_521807",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Circulación ferroviaria entre Lleida Pirineus y Manresa. El tramo entre Manresa y Terrassa Estació del Nord se realiza mediante los servicios de la línea R4.",
       "routes": [
         "51T0048RL4",
@@ -298,7 +291,7 @@
     {
       "id": "AVISO_521823",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Circulación ferroviaria entre La Garriga - Puigcerdà/La Tor de Querol. Servicio alternativo por carretera entre Fabra i Puig - La Garriga. Servicio complementario por carretera entre La Garriga - Puigcerdà/La Tor de Querol.",
       "routes": [
         "51T0040R3",
@@ -307,13 +300,13 @@
         "51T0015R3",
         "51T0210R3",
         "51T0196R3",
-        "51T0208R3",
         "51T0016R3",
         "51T0039R3",
         "51T0211R3",
         "51T0197R3",
         "51T0200R3",
         "51T0209R3",
+        "51T0212R3",
         "51T0190R3",
         "51T0198R3",
         "51T0201R3",
@@ -345,7 +338,7 @@
     {
       "id": "AVISO_521824",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Servicio ferroviario entre Lleida Pirineus - Les Borges Blanques y entre La Plana Picamoixons - Barcelona Estació de França. Servicio alternativo por carretera entre Lleida Pirineus - La Plana Picamoixons.",
       "routes": [
         "51T0139R13",
@@ -369,7 +362,7 @@
     {
       "id": "AVISO_523139",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de la estación de Cullera, sentido Gandia de vías 1-3, se encuentra fuera de servicio. Disculpen las molestias.",
       "routes": [],
       "stops": [
@@ -384,7 +377,7 @@
     {
       "id": "AVISO_523425",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "SAN MAMES. Torres Quevedo irtenbidea: 2 trenbideko eskailera mekanikoak zerbitzuz kanpo daude. // Salida Torres Quevedo: escaleras mecánicas de vía 2 se encuentran fuera de servicio.",
       "routes": [],
       "stops": [
@@ -414,7 +407,7 @@
     {
       "id": "AVISO_523760",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Renfe Cercanías Málaga informa que el andén 1 de la estación de Los Álamos no es accesible temporalmente para PMR. Rogamos disculpen las molestias",
       "routes": [
         "32T0001C1",
@@ -453,7 +446,7 @@
     {
       "id": "AVISO_525558",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Atención: Por una incidencia técnica derivada del temporal, la estación de Cortadura se encuentra cerrada. Rogamos planifiquen sus desplazamientos evitando esta estación ya que el acceso a ella permanecerá imposibilitado hasta nuevo aviso. Disculpen las molestias.",
       "routes": [],
       "stops": [
@@ -468,7 +461,7 @@
     {
       "id": "AVISO_525563",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Por obras de Adif en el entorno de Castelldefels, del 12 de noviembre al 14 de diciembre se modifica temporalmente el servicio de la línea R2. Los trenes Granollers Centre - Castelldefels iniciarán y finalizarán su recorrido en Gavà.",
       "routes": [
         "51T0025R2",
@@ -495,10 +488,11 @@
         "51T0012R2S",
         "51T0196R3",
         "51T0207R13",
+        "51T0185R4",
         "51T0187R13",
         "51T0164R15",
         "51T0106R16",
-        "51T0208R3",
+        "51T0208R4",
         "51T0016R3",
         "51T0039R3",
         "51T0211R3",
@@ -514,6 +508,7 @@
         "51T0007R2S",
         "51T0020R4",
         "51T0209R3",
+        "51T0212R3",
         "51T0190R3",
         "51T0198R3",
         "51T0113R15",
@@ -576,7 +571,7 @@
     {
       "id": "AVISO_525838",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de la estación de Carcaixent, sentido Xàtiva de vía 1, se encuentra fuera de servicio. Disculpen las molestias.",
       "routes": [],
       "stops": [
@@ -591,7 +586,7 @@
     {
       "id": "AVISO_526420",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de la estación de Algemesí , sentido València de vía 2, se encuentra fuera de servicio. Disculpen las molestias.",
       "routes": [],
       "stops": [
@@ -606,7 +601,7 @@
     {
       "id": "AVISO_526429",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Sin servicio ferroviario por obras en el entorno de Montcada Bifurcació. El trayecto entre Fabra i Puig y Montcada Bifurcació se realiza mediante los servicios de la línea R4. Servicio alternativo por carretera entre Cerdanyola del Vallès y Cerdanyola Universitat.",
       "routes": [
         "51T0030R7",
@@ -632,10 +627,11 @@
         "51T0196R3",
         "51T0207R13",
         "51T0014R2",
+        "51T0185R4",
         "51T0187R13",
         "51T0164R15",
         "51T0106R16",
-        "51T0208R3",
+        "51T0208R4",
         "51T0016R3",
         "51T0039R3",
         "51T0211R3",
@@ -651,6 +647,7 @@
         "51T0007R2S",
         "51T0020R4",
         "51T0209R3",
+        "51T0212R3",
         "51T0190R3",
         "51T0198R3",
         "51T0113R15",
@@ -876,7 +873,7 @@
     {
       "id": "INFO_465103",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Renfe Cercanías Málaga informa que la estación de Plaza Mayor no es accesible temporalmente para PMR. Rogamos disculpen las molestias",
       "routes": [
         "32T0001C1",
@@ -896,9 +893,10 @@
     {
       "id": "INFO_508393",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "BIDEBIETA-BASAURI. Azpiegiturako lanak direla eta, sarbide berria egongo da, Agirre Lehendakaria etorbidearen eta Fauste kalearen artean dagoen plazatik. // BIDEBIETA-BASAURI. Debido a obras en la infraestructura, el acceso a la estación se realizará por la plaza situada entre Av. Agirre Lehendariak y Calle Fauste. ",
       "routes": [
+        "60T0025C5",
         "60T0002C1",
         "60T0001C1",
         "60T0008C4",
@@ -948,9 +946,10 @@
     {
       "id": "INFO_510941",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Desertu-Barakaldoko geltokia hobetzeko obrak direla eta, eraikin zaharra aldi baterako itxita egongo da. Jarduketek irauten duten bitartean, eraikinaren ondoan egokitutako sarbide batetik egingo da sarrera eta irteera. Irisgarritasuna eta instalazioak hobetzeko lanean jarraitzen dugu. Barkatu eragozpenak. // Debido a las obras de mejora en la estación de Desertu-Barakaldo, el edificio antiguo permanecerá cerrado temporalmente. Mientras duren las actuaciones, la entrada y salida se realizará por un acceso habilitado junto al edificio. Seguimos trabajando para mejorar la accesibilidad y las instalaciones. Disculpen las molestias.",
       "routes": [
+        "60T0025C5",
         "60T0002C1",
         "60T0001C1",
         "60T0008C4",
@@ -974,9 +973,10 @@
     {
       "id": "INFO_512463",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "GÜEÑES. Matxura baten ondorioz, Güeneseko geltokiko sarbide nagusia itxita dago aldi baterako. Geltokiaren eraikinaren ondoko burdin hesi batetik sartzeko aukera ezarri da. //  El acceso principal de la estación de Güenes se encuentra temporalmente cerrado debido a una avería. Se ha habilitado un acceso por una verja colindante al edificio de la estación.",
       "routes": [
+        "60T0025C5",
         "60T0002C1",
         "60T0001C1",
         "60T0008C4",
@@ -1000,7 +1000,7 @@
     {
       "id": "INFO_519283",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de la estación de Nuevos Ministerios, con acceso desde Calle de Raimundo Fernández Villaverde a vestíbulo de Cercanías y Metro, se encuentra fuera de servicio.",
       "routes": [],
       "stops": [
@@ -1015,7 +1015,7 @@
     {
       "id": "INFO_520876",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de Nuevos Ministerios, con acceso a vía 6, sentido Alcobendas-San Sebastián de los Reyes y Colmenar Viejo, se encuentra fuera de servicio por mantenimiento.",
       "routes": [],
       "stops": [
@@ -1030,7 +1030,7 @@
     {
       "id": "INFO_523736",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Por trabajos de mantenimiento, ascensor de Asamblea de Madrid-Entrevías que da acceso a vía 2, sentido Alcalá de Henares y Guadalajara, se encuentra fuera de servicio.",
       "routes": [],
       "stops": [
@@ -1045,7 +1045,7 @@
     {
       "id": "INFO_523929",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "LOIOLA. 1. eta 2. trenbideko igogailuak zerbitzuz kanpo daude. // LOIOLA. Ascensores de vía 1 y 2 se encuentran fuera de servicio. ",
       "routes": [
         "61T0006C1",
@@ -1064,9 +1064,10 @@
     {
       "id": "INFO_524427",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "AMURRIO. 1. trenbideko igogailua zerbitzuz kanpo daude. // AMURRIO. Ascensor de vía 1 se encuentra fuera de servicio. ",
       "routes": [
+        "60T0025C5",
         "60T0002C1",
         "60T0001C1",
         "60T0008C4",
@@ -1090,9 +1091,10 @@
     {
       "id": "INFO_524436",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "LA PEÑA. barruko eskailera mekaniko bat zerbitzuz kanpo dago. //  LA PEÑA. Una de las escaleras mecánicas interiores se encuentra fuera de servicio. ",
       "routes": [
+        "60T0025C5",
         "60T0002C1",
         "60T0001C1",
         "60T0008C4",
@@ -1116,7 +1118,7 @@
     {
       "id": "INFO_524807",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de Villalba, con acceso a vías 2 y 3 sentido Cercedilla y El Escorial, se encuentran fuera de servicio. La estación queda inaccesible. ",
       "routes": [],
       "stops": [
@@ -1151,7 +1153,7 @@
     {
       "id": "INFO_525779",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensores de la estación de Zarzaquemada con acceso a las vías 1 y 2, en ambos sentidos, fuera de servicio. Como alternativa, se encuentran disponibles otros dos ascensores con acceso a ambas vías, situados frente a los afectados.",
       "routes": [],
       "stops": [
@@ -1181,7 +1183,7 @@
     {
       "id": "INFO_525797",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Plataforma de la estación de Zarzaquemada, con acceso a la estación desde la calle María Moliner, se encuentra fuera de servicio. ",
       "routes": [],
       "stops": [
@@ -1196,7 +1198,7 @@
     {
       "id": "INFO_525804",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de la estación de San Cristóbal Industrial, con acceso a vía 2, sentido Aranjuez, se encuentra fuera de servicio.",
       "routes": [],
       "stops": [
@@ -1211,8 +1213,8 @@
     {
       "id": "INFO_525925",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
-      "text": "Actualmente, por motivos técnicos, el ascensor de la vía 1 y 2 de la estación de Bellavista se encuentra fuera de servicio. Si tiene Movilidad Reducida y origen o destino en esta estación, contacte a través de los puntos de información en estaciones, máquinas auto venta o en el 954 485 672. Disculpe las molestias.",
+      "lastSeen": "2026-11-30",
+      "text": "Actualmente, por motivos técnicos, el ascensor de la vía 1 de la estación de Bellavista se encuentra fuera de servicio. Si tiene Movilidad Reducida y origen o destino en esta estación, contacte a través de los puntos de información en estaciones, máquinas auto venta o en el 954 485 672. Disculpe las molestias.",
       "routes": [],
       "stops": [
         "51111"
@@ -1226,7 +1228,7 @@
     {
       "id": "INFO_525950",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor vía 6 de la estación de Las Aletas se encuentra fuera de servicio. Estación inaccesible para personas con movilidad reducida. Disculpen las molestias.",
       "routes": [
         "31T0005T1",
@@ -1308,7 +1310,7 @@
     {
       "id": "INFO_526478",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Actualmente, por motivos técnicos, el ascensor del anden de la estación de San Jeronimo se encuentra fuera de servicio. Si tiene Movilidad Reducida y origen o destino en esta estación, contacte a través de los puntos de información en estaciones, máquinas auto venta o en el 954 485 672. Disculpe las molestias",
       "routes": [],
       "stops": [
@@ -1323,7 +1325,7 @@
     {
       "id": "INFO_526543",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Actualmente, por motivos técnicos, el ascensor de la vía 1 de la estación de Estadio Olímpico se encuentra fuera de servicio. Si tiene Movilidad Reducida y origen o destino en esta estación, contacte a través de los puntos de información en estaciones, máquinas auto venta o en el 954 485 672. Disculpe las molestias.",
       "routes": [],
       "stops": [
@@ -1353,7 +1355,7 @@
     {
       "id": "INFO_527025",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Actualmente, por motivos técnicos, el ascensor de la vía 3 de la estación de Utrera se encuentra fuera de servicio. Si tiene Movilidad Reducida y origen o destino en esta estación, contacte a través de los puntos de información en estaciones, máquinas auto venta o en el 954 485 672. Disculpe las molestias.",
       "routes": [],
       "stops": [
@@ -1442,8 +1444,8 @@
     {
       "id": "INFO_527447",
       "firstSeen": "2026-11-20",
-      "lastSeen": "2026-11-23",
-      "text": "Actualmente, por motivos técnicos, el ascensor de la vía 1 y vía 2 de la estación de Los Rosales se encuentra fuera de servicio. Si tiene Movilidad Reducida y origen o destino en esta estación, contacte a través de los puntos de información en estaciones, máquinas auto venta o en el 954 485 672. Disculpe las molestias.",
+      "lastSeen": "2026-11-30",
+      "text": "Actualmente, por motivos técnicos, el ascensor de la vía 2 de la estación de Los Rosales se encuentra fuera de servicio. Si tiene Movilidad Reducida y origen o destino en esta estación, contacte a través de los puntos de información en estaciones, máquinas auto venta o en el 954 485 672. Disculpe las molestias.",
       "routes": [],
       "stops": [
         "50700"
@@ -1525,7 +1527,7 @@
     {
       "id": "AVISO_527931",
       "firstSeen": "2026-11-23",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "Ascensor de la estación de Albuixech, sentido Castellón de vía 2, se encuentra fuera de servicio. Disculpen las molestias.",
       "routes": [],
       "stops": [
@@ -1746,7 +1748,7 @@
     {
       "id": "INFO_527977",
       "firstSeen": "2026-11-23",
-      "lastSeen": "2026-11-23",
+      "lastSeen": "2026-11-30",
       "text": "ZUMARRAGA. 2. trenbideko igogailua zerbitzuz kanpo daude. //  ZUMARRAGA. Ascensor de vía 2 se encuentra fuera de servicio. ",
       "routes": [
         "61T0006C1",
@@ -1804,6 +1806,585 @@
       "activePeriod": [
         {
           "start": "1795461420"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_528163",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor de la via 2 fora de servei temporalment.",
+      "routes": [],
+      "stops": [
+        "78703"
+      ],
+      "activePeriod": [
+        {
+          "start": "1795521180"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_528396",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Renfe Cercanías Málaga informa que el andén 1 de la estación de Guadalhorce no es accesible temporalmente para PMR por avería de ascensor. Rogamos disculpen las molestias. ",
+      "routes": [
+        "32T0001C1",
+        "32T0002C1",
+        "32T0019C2",
+        "32T0020C2",
+        "32T0004C2",
+        "32T0003C2"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1795601340"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_528454",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Renfe Cercanías Málaga informa que la estación Los Boliches no es accesible temporalmente para PMR por avería de ascensor. Rogamos disculpen las molestias. ",
+      "routes": [
+        "32T0001C1",
+        "32T0002C1",
+        "32T0019C2",
+        "32T0020C2",
+        "32T0004C2",
+        "32T0003C2"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1795613940"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_528649",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Donostia. trenbideko igogailua zerbitzuz kanpo daude. //    Donosti. Ascensor se encuentra fuera de servicio. ",
+      "routes": [],
+      "stops": [
+        "11511"
+      ],
+      "activePeriod": [
+        {
+          "start": "1795679940"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_528707",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "En estos momentos Renfe no garantiza accesibilidad a la estación de Algemesí para usuarios con movilidad reducida. Disculpen las molestias.",
+      "routes": [],
+      "stops": [
+        "64105"
+      ],
+      "activePeriod": [
+        {
+          "start": "1795692000"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_528708",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "En estos momentos Renfe no garantiza accesibilidad a la estación de Carcaixent para usuarios con movilidad reducida. Disculpen las molestias.",
+      "routes": [],
+      "stops": [
+        "64103"
+      ],
+      "activePeriod": [
+        {
+          "start": "1795692120"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_528724",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "#Línea C3. Entran en vigor nuevos horarios a partir del 30 de noviembre. Los Cercanías de la línea C3 modifican su cabecera de origen y destino a la estación de València Font de Sant Lluis, debido a la finalización de las obras de mejora de la infraestructura en la misma. Los viajeros con título de transporte SUMA y origen/destino València Nord, pueden realizar transbordo en València Sant Isidre con Metro. Los viajeros con origen/destino València Nord y con título de transporte válido para viajar en Cercanías, pueden realizar transbordo en València Font de Sant Lluis utilizando los servicios de la línea C6. Pueden consultar los horarios a través de nuestra página web:\r\nhttps://www.renfe.com/es/es/cercanias/cercanias-valencia/horarios#/buscar",
+      "routes": [
+        "40T0002C1",
+        "40T0001C1",
+        "40T0049C2",
+        "40T0030C2",
+        "40T0006C2",
+        "40T0029C2",
+        "40T0005C2",
+        "40T0050C2",
+        "40T0052C2",
+        "40T0051C2",
+        "40T0054C3",
+        "40T0044C3",
+        "40T0043C3",
+        "40T0055C3",
+        "40T0017C3",
+        "40T0046C3",
+        "40T0008C3",
+        "40T0045C3",
+        "40T0007C3",
+        "40T0031C5",
+        "40T0053C5",
+        "40T0056C5",
+        "40T0020C5",
+        "40T0012C5",
+        "40T0011C5",
+        "40T0019C5",
+        "40T0016C6",
+        "40T0015C6",
+        "40T0021C6",
+        "40T0022C6",
+        "40T0014C6",
+        "40T0013C6"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1795696020"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_528843",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor de la estación de Almenara, sentido Castelló de vía 2, se encuentra fuera de servicio. Disculpen las molestias.",
+      "routes": [],
+      "stops": [
+        "65202"
+      ],
+      "activePeriod": [
+        {
+          "start": "1795773240"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529386",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor de la estación de València Sant Isidre, sentido Buñol de vía 4, se encuentra fuera de servicio. Disculpen las molestias.",
+      "routes": [],
+      "stops": [
+        "66212"
+      ],
+      "activePeriod": [
+        {
+          "start": "1795946880"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529589",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor de la estación de Albuixech, sentido València  de vía 1, se encuentra fuera de servicio. Disculpen las molestias.",
+      "routes": [],
+      "stops": [
+        "65005"
+      ],
+      "activePeriod": [
+        {
+          "start": "1796028420"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529624",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor de la estación de Xàtiva, sentido L'Alcúdia de vía 1, se encuentra fuera de servicio. Disculpen las molestias.",
+      "routes": [],
+      "stops": [
+        "64100"
+      ],
+      "activePeriod": [
+        {
+          "start": "1796031000"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529729",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "#Madc4 Debido a una avería en la infraestructura en la estación de Parla  Los trenes, en ambos sentidos, están sufriendo demoras, detenciones y pueden ver variado su recorrido habitual.",
+      "routes": [
+        "10T0011C4",
+        "10T0012C4",
+        "10T0013C4a",
+        "10T0014C4a",
+        "10T0015C4b",
+        "10T0016C4b"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1796054340"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529731",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "ORDIZIA. 1. trenbideko igogailua zerbitzuz kanpo dago. // ORDIZIA. Ascensor de vía 1 se encuentra fuera de servicio.\r\n",
+      "routes": [],
+      "stops": [
+        "11405"
+      ],
+      "activePeriod": [
+        {
+          "start": "1796057880"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529734",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "#DonostiaAldiriakC1 Tren bateko ardatzak trenbidetik atera direlako, Irun eta Ventas de Irungo geltokien arteko zerbitzua eten egin da. // #SanSebastianC1 Debido a que los ejes de un tren se han salido de la vía, queda interrumpida la circulación entre las estaciones de Irun y Ventas de Irun. \r\n\r\n",
+      "routes": [
+        "61T0006C1",
+        "61T0005C1",
+        "61T0003C1",
+        "61T0002C1",
+        "61T0001C1"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1796061540"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529737",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Tren 30535 Barcelona Estació de França 17:15 h - Riba-roja d'Ebre 20:45 h circula con una demora de 60 minutos a causa de una incidencia operativa.",
+      "routes": [
+        "51T0123R15",
+        "51T0164R15",
+        "51T0098R15",
+        "51T0113R15",
+        "51T0163R15",
+        "51T0124R15",
+        "51T0097R15",
+        "51T0114R15"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1796062920"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529738",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "#DonostiaAldiriakC1 Aurreko tren batean dagoen gorabehera baten ondorioz, Brinkolako geltokitik 21:33an irtengo den trenak ez du zerbitzurik prestatuko.  // #SanSebastianC1 Debido a una incidencia en un tren precedente.El tren con origen en la estación de Brinkola y salida a las 21:33h no presta servicio.\r\n\r\n",
+      "routes": [
+        "61T0006C1",
+        "61T0005C1",
+        "61T0003C1",
+        "61T0002C1",
+        "61T0001C1"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1796064360"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529739",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "#DonostiaAldiriakC1 Aurreko tren batean dagoen gorabehera baten ondorioz, Irungo geltokitik 20:03an irtengo den trenak ez du zerbitzurik prestatuko. //  #SanSebastianC1 Debido a una incidencia en un tren precedente.El tren con origen en la estación de Irun y salida a las 20:03h no presta servicio.\r\n\r\n",
+      "routes": [
+        "61T0006C1",
+        "61T0005C1",
+        "61T0003C1",
+        "61T0002C1",
+        "61T0001C1"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1796064480"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529741",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Línea C1. Tren con salida prevista a las 19:10h de la estación de Alacant Terminal con destino Murcia del Carmen, circula por Crevillente con 19 minutos de retraso. Gestión tráfico ferroviario.",
+      "routes": [
+        "41T0002C1",
+        "41T0001C1"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1796066880"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529753",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "#DonostiaAldiriakC1 Aurreko tren batean dagoen gorabehera baten ondorioz, Beasaingo geltokitik 20:23an irtengo den trenak ez du zerbitzurik prestatuko. // #SanSebastianC1 Debido a una incidencia en un tren precedente, el tren con origen en la estación de Beasain y salida a las 20:23h no presta servicio.\r\n\r\n",
+      "routes": [
+        "61T0006C1",
+        "61T0005C1",
+        "61T0003C1",
+        "61T0002C1",
+        "61T0001C1"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1796063400"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529758",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Una vez resuelta la incidencia técnica en un tren en la estación de Arc de Triomf, los trenes circulan con demoras medias que pueden superar los 20 minutos.",
+      "routes": [
+        "51T0002R1",
+        "51T0001R1",
+        "51T0185R4",
+        "51T0208R4",
+        "51T0020R4",
+        "51T0031R4",
+        "51T0032R4",
+        "51T0019R4"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1796065380"
+        }
+      ]
+    },
+    {
+      "id": "AVISO_529760",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Línea C1. Tren con salida prevista a las 20:50h de la estación de Alacant Terminal con destino Murcia del Carmen, sale de origen con 18 minutos de retraso. Incidencia operativa.",
+      "routes": [
+        "41T0002C1",
+        "41T0001C1"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1796069880"
+        }
+      ]
+    },
+    {
+      "id": "INFO_528083",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "ZORROTZA. 2. trenbideko igogailua zerbitzuz kanpo dago. // ZORROZA. Ascensor de vía 2 se encuentra fuera de servicio.",
+      "routes": [
+        "60T0025C5",
+        "60T0002C1",
+        "60T0001C1",
+        "60T0008C4",
+        "60T0007C4",
+        "60T0019C5",
+        "60T0006C3",
+        "60T0018C5",
+        "60T0005C3",
+        "60T0020C5",
+        "60T0017C5",
+        "60T0004C2",
+        "60T0003C2"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1795496940"
+        }
+      ]
+    },
+    {
+      "id": "INFO_528103",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "ABAROA-SAN MIGUEL. 2. trenbideko igogailua zerbitzuz kanpo daude. // ABAROA-SAN MIGUEL. Ascensor de vía 2 se encuentra fuera de servicio.",
+      "routes": [
+        "60T0025C5",
+        "60T0002C1",
+        "60T0001C1",
+        "60T0008C4",
+        "60T0007C4",
+        "60T0019C5",
+        "60T0006C3",
+        "60T0018C5",
+        "60T0005C3",
+        "60T0020C5",
+        "60T0017C5",
+        "60T0004C2",
+        "60T0003C2"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1795497000"
+        }
+      ]
+    },
+    {
+      "id": "INFO_528647",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "AMETZOLA. 1. trenbideko igogailua zerbitzuz kanpo dago. // AMEZOLA. Ascensor de vía 1 se encuentra fuera de servicio.\r\n",
+      "routes": [],
+      "stops": [
+        "13206"
+      ],
+      "activePeriod": [
+        {
+          "start": "1795679160"
+        }
+      ]
+    },
+    {
+      "id": "INFO_528710",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor vía 1 de la estación de Estadio se encuentra fuera de servicio. Estación inaccesible para personas con movilidad reducida en trayectos con dirección Jerez y Chiclana. Para más información contacten con el tl. 856 170 290. Disculpen las molestias",
+      "routes": [],
+      "stops": [
+        "51409"
+      ],
+      "activePeriod": [
+        {
+          "start": "1795693440"
+        }
+      ]
+    },
+    {
+      "id": "INFO_528805",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Actualmente, por motivos técnicos, el ascensor del vestíbulo de la estación de San Jeronimo se encuentra fuera de servicio. Si tiene Movilidad Reducida y origen o destino en esta estación, contacte a través de los puntos de información en estaciones, máquinas auto venta o en el 954 485 672. Disculpe las molestias",
+      "routes": [],
+      "stops": [
+        "43000"
+      ],
+      "activePeriod": [
+        {
+          "start": "1795761540"
+        }
+      ]
+    },
+    {
+      "id": "INFO_529011",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "UGAO MIRABALLES. 2. trenbideko igogailua zerbitzuz kanpo dago. // UGAO MIRABALLES. Ascensor de vía 2 se encuentra fuera de servicio.",
+      "routes": [
+        "60T0025C5",
+        "60T0002C1",
+        "60T0001C1",
+        "60T0008C4",
+        "60T0007C4",
+        "60T0019C5",
+        "60T0006C3",
+        "60T0018C5",
+        "60T0005C3",
+        "60T0020C5",
+        "60T0017C5",
+        "60T0004C2",
+        "60T0003C2"
+      ],
+      "stops": [],
+      "activePeriod": [
+        {
+          "start": "1795815060"
+        }
+      ]
+    },
+    {
+      "id": "INFO_529714",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor de la estación de Nuevos Ministerios, con acceso a vía 4, sentido Príncipe Pío / Villalba, se encuentra fuera de servicio",
+      "routes": [],
+      "stops": [
+        "18002"
+      ],
+      "activePeriod": [
+        {
+          "start": "1796054280"
+        }
+      ]
+    },
+    {
+      "id": "INFO_529715",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor de la estación de Villalba, con acceso del vestíbulo inferior al vestíbulo superior, se encuentra fuera de servicio",
+      "routes": [],
+      "stops": [
+        "10200"
+      ],
+      "activePeriod": [
+        {
+          "start": "1796054520"
+        }
+      ]
+    },
+    {
+      "id": "INFO_529717",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor de la estación de Sol, con acceso a mezanina vía 2, sentido Parla - Aranjuez, se encuentra fuera de servicio",
+      "routes": [],
+      "stops": [
+        "18101"
+      ],
+      "activePeriod": [
+        {
+          "start": "1796054760"
+        }
+      ]
+    },
+    {
+      "id": "INFO_529730",
+      "firstSeen": "2026-11-30",
+      "lastSeen": "2026-11-30",
+      "text": "Ascensor de la estación de Majadahonda, con acceso a vía 1, sentido Príncipe Pío / Chamartín, se encuentra fuera de servicio",
+      "routes": [],
+      "stops": [
+        "10007"
+      ],
+      "activePeriod": [
+        {
+          "start": "1796054640"
         }
       ]
     }
@@ -1966,6 +2547,88 @@
         "INFO_527986",
         "INFO_528052",
         "INFO_528055"
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "collectedAt": "2026-11-30T20:25:18.744Z",
+      "sourceTimestamp": "2026-11-30T20:25:09.000Z",
+      "ids": [
+        "AVISO_442947",
+        "AVISO_442950",
+        "AVISO_446239",
+        "AVISO_467462",
+        "AVISO_470390",
+        "AVISO_483553",
+        "AVISO_505428",
+        "AVISO_512188",
+        "AVISO_512648",
+        "AVISO_516966",
+        "AVISO_519596",
+        "AVISO_521807",
+        "AVISO_521823",
+        "AVISO_521824",
+        "AVISO_523139",
+        "AVISO_523425",
+        "AVISO_523760",
+        "AVISO_525558",
+        "AVISO_525563",
+        "AVISO_525838",
+        "AVISO_526420",
+        "AVISO_526429",
+        "AVISO_527931",
+        "AVISO_528163",
+        "AVISO_528396",
+        "AVISO_528454",
+        "AVISO_528649",
+        "AVISO_528707",
+        "AVISO_528708",
+        "AVISO_528724",
+        "AVISO_528843",
+        "AVISO_529386",
+        "AVISO_529589",
+        "AVISO_529624",
+        "AVISO_529729",
+        "AVISO_529731",
+        "AVISO_529734",
+        "AVISO_529737",
+        "AVISO_529738",
+        "AVISO_529739",
+        "AVISO_529741",
+        "AVISO_529753",
+        "AVISO_529758",
+        "AVISO_529760",
+        "INFO_465103",
+        "INFO_508393",
+        "INFO_510941",
+        "INFO_512463",
+        "INFO_519283",
+        "INFO_520876",
+        "INFO_523736",
+        "INFO_523929",
+        "INFO_524427",
+        "INFO_524436",
+        "INFO_524807",
+        "INFO_525779",
+        "INFO_525797",
+        "INFO_525804",
+        "INFO_525925",
+        "INFO_525950",
+        "INFO_526478",
+        "INFO_526543",
+        "INFO_527025",
+        "INFO_527447",
+        "INFO_527977",
+        "INFO_528083",
+        "INFO_528103",
+        "INFO_528647",
+        "INFO_528710",
+        "INFO_528805",
+        "INFO_529011",
+        "INFO_529714",
+        "INFO_529715",
+        "INFO_529717",
+        "INFO_529730"
       ]
     }
   ]
