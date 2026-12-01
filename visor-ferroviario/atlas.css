@@ -567,27 +567,40 @@ main{flex:1;min-height:0}
 #demo-opacity-options label{display:flex;justify-content:space-between;gap:8px}#demo-opacity{width:100%;accent-color:#28695f}
 #roads-options select,#freight-options select{width:100%;margin-top:7px}
 
-/* Filtros y capas activos sobre el mapa (debajo del buscador): cada etiqueta se quita con su ×. */
-.active-chips{position:absolute;top:calc(14px + var(--rb-h,60px) + 8px);left:332px;right:56px;max-width:700px;margin:0 auto;z-index:4;pointer-events:none}
-.active-chips ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto;width:max-content;max-width:100%}
-.active-chips .chip{display:flex;align-items:center;background:#fff;border:1px solid var(--line-strong);border-radius:999px;box-shadow:0 1px 4px #273a5f1a;font-size:var(--fs-s);color:var(--ink);overflow:hidden}
+/* Filtros activos en una sola fila bajo la leyenda. El margen interior deja sitio al foco de teclado. */
+main{--chips-bottom:36px;--chips-height:52px}
+.active-chips{position:absolute;bottom:var(--chips-bottom);left:12px;right:52px;height:var(--chips-height);z-index:4;pointer-events:none}
+.tools:not([hidden])~.active-chips{left:328px}
+.active-chips ul{list-style:none;margin:0;padding:4px;box-sizing:border-box;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;pointer-events:auto;width:max-content;max-width:100%;height:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#273a5f40 transparent}
+.active-chips li{flex:none}
+.active-chips .chip,.active-chips .chip-clear{background:var(--chip-surface,rgba(251,251,251,.72));border:1px solid #273a5f2e;box-shadow:0 1px 4px #273a5f0d;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.active-chips .chip{display:flex;align-items:center;border-radius:999px;font-size:var(--fs-s);color:var(--ink);overflow:hidden}
 .active-chips .chip-label{padding:0 4px 0 12px;min-height:32px;display:flex;align-items:center;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:none;border-radius:0;color:inherit}
 .active-chips .chip-theme{background:var(--navy);border-color:var(--navy)}
 .active-chips .chip-theme .chip-label{color:#fff;padding-right:12px;font-weight:600}
-.active-chips .chip-remove{border:0;border-left:1px solid var(--line);border-radius:0;background:none;min-width:32px;min-height:32px;padding:0;font-size:17px;line-height:1;color:var(--muted)}
-.active-chips .chip-remove:hover{background:var(--wash);color:var(--ink)}
-.active-chips .chip-clear{border-radius:999px;min-height:34px;padding:0 12px;background:#fbfbfbe6;font-size:var(--fs-s)}
+.active-chips .chip-remove{border:0;border-left:1px solid #273a5f24;border-radius:0;background:none;min-width:32px;min-height:32px;padding:0;font-size:17px;line-height:1;color:var(--ink)}
+.active-chips .chip-remove:hover,.active-chips .chip-clear:hover{background:#fbfbfbf2;color:var(--ink)}
+.active-chips .chip-clear{border-radius:999px;min-height:34px;padding:0 12px;font-size:var(--fs-s);color:var(--ink)}
+.active-chips:not([hidden])~#legend{bottom:calc(var(--chips-bottom) + var(--chips-height) + 8px);max-height:min(70%,460px,calc(100% - var(--chips-bottom) - var(--chips-height) - var(--rb-h,60px) - 42px))}
 @media(min-width:761px) and (min-height:521px){
-  .active-chips{left:calc(var(--rail) + var(--panel) + 24px)}
-  .tools[hidden]~.active-chips{left:calc(var(--rail) + 24px)}
+  .tools:not([hidden])~.active-chips{left:calc(var(--rail) + var(--panel) + 12px)}
+  .tools[hidden]~.active-chips{left:calc(var(--rail) + 12px)}
+}
+@media(max-width:760px),(max-height:520px){
+  main{--chips-bottom:30px;--chips-height:64px}
+  .active-chips,.tools[hidden]~.active-chips{left:4px;right:46px}
+  .active-chips .chip-label{min-height:44px;max-width:min(280px,calc(100vw - 132px))}.active-chips .chip-remove{min-width:44px;min-height:44px}.active-chips .chip-clear{min-height:46px}
+  .tools:not([hidden])~.active-chips{display:none}
+  main:has(#info:not([hidden])) .active-chips{display:none}
 }
 @media(max-width:760px){
-  .active-chips{top:calc(8px + var(--rb-h,52px) + 6px);left:8px;right:50px;max-width:none}
-  .active-chips ul{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:auto;padding-bottom:2px}
-  .active-chips .chip-label{min-height:44px}.active-chips .chip-remove{min-width:44px;min-height:44px}.active-chips .chip-clear{min-height:44px}
-  .tools:not([hidden])~.active-chips{display:none}
+  .active-chips:not([hidden])~#legend{max-height:min(45%,calc(100% - var(--chips-bottom) - var(--chips-height) - var(--rb-h,52px) - 32px))}
 }
-@media(max-height:520px) and (orientation:landscape){.active-chips{display:none}}
+@media(max-height:520px) and (orientation:landscape){main{--chips-bottom:8px}}
+@supports not ((backdrop-filter:blur(10px)) or (-webkit-backdrop-filter:blur(10px))){
+  .active-chips .chip,.active-chips .chip-clear{background:#fbfbfbf2}
+}
+@media(prefers-reduced-transparency:reduce){.active-chips .chip,.active-chips .chip-clear{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Cabecera: «Plano / Inclinado» son dos vistas del mismo mapa; el explorador 3D es otra herramienta. */
 .explorer-launch{display:inline-flex;align-items:center;gap:6px;border-color:var(--line-strong)}
@@ -595,7 +608,8 @@ main{flex:1;min-height:0}
 @media(max-width:560px){.explorer-launch{font-size:0;gap:0;padding:6px 9px}.explorer-launch svg{width:18px;height:18px}}
 
 /* Vista aérea: leyenda y fichas un punto más opacas para leer sobre la imagen. */
-[data-basemap=pnoa] #legend,[data-basemap=pnoa] .active-chips .chip:not(.chip-theme){background:#fff}
+[data-basemap=pnoa] #legend{background:#fff}
+[data-basemap=pnoa] .active-chips{--chip-surface:#fbfbfbe6}
 
 /* Transiciones de orientación al cambiar de vista o selección (sin movimiento si se pide). */
 @media(prefers-reduced-motion:no-preference){

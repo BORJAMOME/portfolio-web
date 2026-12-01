@@ -28,7 +28,7 @@ const motion = ms => CFG.reducedMotion() ? 0 : ms;
 
 /* ── estado en la URL (versión 2): espacios de nombres separados ──
    tr/vi/col/gr: Tren, Vías, color y grosor (estado canónico, estado.js) · sel: ruta o turístico elegido
-   dem: Demografía · p: población · tp: puertos y aeropuertos · ix: otras redes · r: ruta buscada
+   dem: Demografía · cross: cruce municipal INE/oferta · p: población · tp: puertos y aeropuertos · ix: otras redes · r: ruta buscada
    c: cámara · m: inclinado · tv: relieve · b: fondo · l: capas base. Los enlaces v1 se migran en AtlasCapas.restore. */
 function readHash() {
   try { const value=JSON.parse(decodeURIComponent(location.hash.slice(1) || "{}")); return value&&typeof value==="object"&&!Array.isArray(value)?value:{}; } catch { return {}; }
@@ -36,7 +36,7 @@ function readHash() {
 pendingHash = readHash();
 let hashTimer;
 function currentView(){
-  return {...(window.AtlasCapas?.getState() || {}), sel: window.AtlasCapas?.selection?.(), p: window.AtlasPopulation?.state(), tp: window.AtlasTransport?.state(), dem: window.AtlasDemography?.state(), ix: window.AtlasInfrastructure?.state(), r: window.AtlasRoute?.state(), m: terrainEnabled ? 1 : undefined,
+  return {...(window.AtlasCapas?.getState() || {}), sel: window.AtlasCapas?.selection?.(), p: window.AtlasPopulation?.state(), tp: window.AtlasTransport?.state(), dem: window.AtlasDemography?.state(), cross:window.AtlasCross?.state(), ix: window.AtlasInfrastructure?.state(), r: window.AtlasRoute?.state(), m: terrainEnabled ? 1 : undefined,
     b:basemapController?.state(),td:basemapController?.designState(),
     c:window.AtlasViewState.capture(map), tv:window.AtlasViewState.terrain(terrainController?.getState()),
     // Las capas ferroviarias y el mapa base ya tienen estado canónico; «l» conserva la visibilidad de estaciones.
@@ -93,6 +93,7 @@ function renderChips(){
     b.onclick=async()=>{for(const c of removable)await c.remove();renderChips();};li.append(b);ul.append(li);}
   host.hidden=!removable.length;
 }
+$("#active-chips ul")?.addEventListener("focusin",ev=>ev.target.scrollIntoView({block:"nearest",inline:"nearest"}));
 function writeHash() {
   window.AtlasPanel?.sync();renderChips();
   clearTimeout(hashTimer);
@@ -487,6 +488,7 @@ function renderLegend() {
   if(pois)points.append(...pois.children);
   if(points.childElementCount)legend.append(points);
   const demography=window.AtlasDemography?.legend();if(demography)legend.append(demography);
+  const cross=window.AtlasCross?.legend();if(cross)legend.append(cross);
   const infrastructure=window.AtlasInfrastructure?.legendItems()||[];
   for(const item of infrastructure){const row=document.createElement("div"),sw=document.createElement("i");row.className="infrastructure-legend";sw.className="demo-swatch";sw.style.background=item.color;row.append(sw,document.createTextNode(item.name));legend.append(row);}
   const sizes=window.AtlasPopulation?.legend();
@@ -534,6 +536,7 @@ $("#saved-query").onchange=async function(){
     await AtlasPopulation.restore(view.p||{on:false});
     await AtlasTransport.restore(view.tp||'');
     await window.AtlasDemography?.restore(view.dem??(view.d&&typeof view.d==="object"?view.d:undefined));
+    await window.AtlasCross?.restore(view.cross);
     await window.AtlasInfrastructure?.restore(view.ix);
     if(view.r)await window.AtlasRoute?.restore(view.r);else window.AtlasRoute?.reset();
     basemapController.restoreTerritory(view.td);
@@ -588,7 +591,7 @@ function exportSnapshot(){
     return (k==='tren'?'Tren':'Vías')+' · '+(def?.name||key)+': '+(g.values.map(v=>def?.items?.find(i=>i.id===v)?.name||v).join(', ')||'ninguno');
   }));
   const theme=['tren','vias'].filter(k=>st[k].on).map(k=>k==='tren'?'Tren':'Vías').join(' y ')||'Mapa';
-  const legend=[...AtlasCapas.legendItems().filter(i=>i.group!=='urban'),...AtlasCapas.transitLegend().map(i=>({...i,name:'Tren · '+i.name})),...(AtlasDemography?.legendItems()||[]),...(AtlasInfrastructure?.legendItems()||[])];
+  const legend=[...AtlasCapas.legendItems().filter(i=>i.group!=='urban'),...AtlasCapas.transitLegend().map(i=>({...i,name:'Tren · '+i.name})),...(AtlasDemography?.legendItems()||[]),...(window.AtlasCross?.legendItems()||[]),...(AtlasInfrastructure?.legendItems()||[])];
   if(st.vias.on){
     const features=AtlasCapas.filteredFeatures(),has=key=>value=>features.some(f=>f.properties[key]===value);
     if(has('f_s')('construction'))legend.push({name:'En obras',color:'#586278',dash:true});
@@ -601,13 +604,13 @@ function exportSnapshot(){
   if($('#population-toggle')?.checked)for(const value of CFG.population.samples)legend.push({name:'Población · '+number.format(value)+' habitantes',color:'#99768f',bubble:true,radius:CFG.radius(value,map.getZoom())});
   return {view,terrain:terrainEnabled,legend:[...new Map(legend.map(i=>[i.name+'|'+i.color+'|'+!!i.dash,i])).values()],query:'Consulta completa: '+theme+(restrictions.length?' · '+restrictions.join(' · '):' · sin filtros'),
     subtitle:new Date().toLocaleDateString('es-ES')+' · '+(map.getPitch()>.01?'3D':'Plano')+' · '+(basemapController.design().name||basemapController.state()),
-    metrics:[result.vias.on&&'Vías: '+number.format(result.vias.tramos)+' tramos · '+number.format(Math.round(result.vias.metros/1000))+' km de ejes únicos (no es longitud oficial)',result.tren.on&&'Tren: '+number.format(result.tren.relations)+' relaciones o líneas'+(result.tren.metros>0?' · '+number.format(Math.round(result.tren.metros/1000))+' km del trazado IGN disponible':result.tren.relations?' · longitud no calculada para estas líneas':'')].filter(Boolean).join(' · '),
+    metrics:[result.vias.on&&'Vías: '+number.format(result.vias.tramos)+' tramos · '+number.format(Math.round(result.vias.metros/1000))+' km de ejes únicos (no es longitud oficial)',result.tren.on&&'Tren: '+number.format(result.tren.relations)+' relaciones o líneas'+(result.tren.metros>0?' · '+number.format(Math.round(result.tren.metros/1000))+' km del trazado IGN disponible':result.tren.relations?' · longitud no calculada para estas líneas':''),window.AtlasCross?.summary()].filter(Boolean).join(' · '),
     warnings:[terrainWarning&&'Relieve incompleto: se exporta la representación visible.',failedMapSources.size&&'Hay capas incompletas: se exporta la representación visible.'].filter(Boolean)};
 }
 $("#export-map").onclick=()=>{
   if(!ready||!dataset){$("#action-message").textContent="El visor está cargando. Descarga el mapa cuando termine de dibujarse.";return;}
   return AtlasExport.run({map,dataset,snapshot:exportSnapshot,
-    ready:()=>AtlasCapas.bandsReady()&&Object.values(AtlasCapas.result().loads).every(s=>s!=='loading')&&AtlasDemography.ready()&&AtlasInfrastructure.ready()&&AtlasPopulation.ready()});
+    ready:()=>AtlasCapas.bandsReady()&&Object.values(AtlasCapas.result().loads).every(s=>s!=='loading')&&AtlasDemography.ready()&&(window.AtlasCross?.ready()??true)&&AtlasInfrastructure.ready()&&AtlasPopulation.ready()});
 };
 $("#export-cancel").onclick=()=>AtlasExport.cancel();
 
@@ -734,7 +737,7 @@ if(map)map.on("load",async()=>{
     // Prioridad de selección: paradas del tema > estaciones > líneas del tema > tramo IGN > población.
     const themeHit = point => { const layers=[...AtlasCapas.hitLayers(),"theme-hit","urban-stations"].filter(id=>map.getLayer(id)&&map.getLayoutProperty(id,"visibility")!=="none");
       const box=[[point.x-6,point.y-6],[point.x+6,point.y+6]]; return layers.length && map.queryRenderedFeatures(box,{layers}).length; };
-    map.on("click","stations",e=>{ if(window.AtlasInfrastructure?.hit(e.point)||window.AtlasTransport?.hit(e.point))return; if(map.getLayer("cx-stops")&&map.queryRenderedFeatures(e.point,{layers:["cx-stops"]}).length)return; stationInfo(e.features[0]); });
+    map.on("click","stations",e=>{ if(window.AtlasCross?.state()?.on||window.AtlasInfrastructure?.hit(e.point)||window.AtlasTransport?.hit(e.point))return; if(map.getLayer("cx-stops")&&map.queryRenderedFeatures(e.point,{layers:["cx-stops"]}).length)return; stationInfo(e.features[0]); });
     // Estaciones con trenes que no están en el catálogo de Renfe (sobre todo Cercanías de ancho ibérico: Sol,
     // Majadahonda, Hernani…): se añaden con las coordenadas de los GTFS (capas/estaciones-oferta.json) para que tengan ficha.
     window.AtlasOffer?.loadStations().then(({F,byCode})=>{
@@ -746,6 +749,7 @@ if(map)map.on("load",async()=>{
       dataset.stations.features.push(...extra);map.getSource("stations")?.setData(dataset.stations);
     }).catch(e=>console.warn(e));
     map.on("click","rail-hit",e=>{
+      if(window.AtlasCross?.state()?.on)return;
       if(window.AtlasInfrastructure?.hit(e.point)||window.AtlasTransport?.hit(e.point)||themeHit(e.point) || map.queryRenderedFeatures(e.point,{layers:["stations"]}).length)return;
       // Con Población activa, el círculo tiene prioridad sobre el tramo IGN de fondo.
       if(map.getLayer("population-circles")&&map.getLayoutProperty("population-circles","visibility")!=="none"&&map.queryRenderedFeatures(e.point,{layers:["population-circles"]}).length)return;
@@ -767,6 +771,7 @@ if(map)map.on("load",async()=>{
     AtlasCapas.init({map,dataset,showInfo,legacy:AtlasThemes,onChange:()=>applyFilters()});
     $("#urban-stops-toggle")?.addEventListener("change",e=>{for(const id of ["urban-stations","urban-station-labels"])if(map.getLayer(id))map.setLayoutProperty(id,"visibility",e.target.checked?"visible":"none");writeHash();});
     window.AtlasDemography?.init({map,showInfo,onChange:()=>{renderLegend();writeHash();}});
+    window.AtlasCross?.init({map,onChange:()=>{renderLegend();writeHash();}});
     window.AtlasInfrastructure?.init({map,showInfo,onChange:()=>{if(!window.AtlasInfrastructure?.state()?.roads){failedMapSources.delete("infrastructure-roads");updateMapStatus();}renderLegend();writeHash();}});
     AtlasPopulation.init({map,showInfo,onChange:()=>{renderLegend();writeHash();}});
     AtlasTransport.init({map,dataset,showInfo,onChange:()=>{renderLegend();writeHash();}});
@@ -809,6 +814,7 @@ if(map)map.on("load",async()=>{
     // Demografía: «dem» en v2; en v1 solo si «d» era su objeto (un «d» de texto era el color de las vías).
     const dem=hash.dem??(hash.d&&typeof hash.d==="object"?hash.d:undefined);
     if(dem)await window.AtlasDemography?.restore(dem);
+    if(hash.cross)await window.AtlasCross?.restore(hash.cross);
     if(hash.ix)await window.AtlasInfrastructure?.restore(hash.ix);
     basemapController.restoreTerritory(hash.td);
     await basemapController.set(hash.b??(hash.l?.topography?'topographic':undefined));

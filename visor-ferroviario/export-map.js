@@ -26,15 +26,18 @@
    checkAbort(signal);const cancel=()=>reject(abortError());signal.addEventListener('abort',cancel,{once:true});
    promise.then(resolve,reject).finally(()=>signal.removeEventListener('abort',cancel));
  });}
- function requiredSources(map){
-   const style=map.getStyle(),visible=new Set((style?.layers||[]).filter(l=>l.layout?.visibility!=='none').map(l=>l.source));
-   return Object.entries(style?.sources||{}).filter(([id,s])=>visible.has(id)&&s.type==='geojson').map(([id])=>id);
+ function activeSources(map){
+   const style=map.getStyle(),zoom=map.getZoom?.()??0,visible=new Set((style?.layers||[]).filter(l=>l.layout?.visibility!=='none'&&(l.minzoom===undefined||zoom>=l.minzoom)&&(l.maxzoom===undefined||zoom<l.maxzoom)).map(l=>l.source));
+   if(map.getTerrain?.()?.source)visible.add(map.getTerrain().source);
+   return Object.entries(style?.sources||{}).filter(([id])=>visible.has(id));
  }
- async function waitMap(map,{signal,ready=()=>true,timeout=45000}={}){
+ const requiredSources=map=>activeSources(map).filter(([,s])=>s.type==='geojson').map(([id])=>id);
+ async function waitMap(map,{signal,ready=()=>true,timeout=45000,backgroundWait=5000}={}){
    const start=Date.now();let stable=0;
    while(true){
      checkAbort(signal);const pending=requiredSources(map).filter(id=>!map.isSourceLoaded(id));
-     if(ready()&&!pending.length){if(++stable>=2)return;}else stable=0;
+     const backgroundPending=activeSources(map).some(([id,s])=>s.type!=='geojson'&&!map.isSourceLoaded(id));
+     if(ready()&&!pending.length&&(!backgroundPending||Date.now()-start>=Math.min(backgroundWait,timeout/5))){if(++stable>=2)return;}else stable=0;
      if(Date.now()-start>timeout)throw new Error('Las capas siguen cargando'+(pending.length?' ('+pending.join(', ')+')':'')+'. Reintenta al terminar la carga o desactiva la capa que da error.');
      await sleep(120,signal);
    }
@@ -188,6 +191,7 @@
      const states=new Map();for(const f of dataset.rail.features){const s=map.getFeatureState({source:'rail',id:f.id});if(s&&(s.selected||s.trains!==undefined))states.set(f.id,{...s});}
      message.textContent='Capturando tu mapa y sus etiquetas…';originalRatio=map.getPixelRatio();map.setPixelRatio(Math.max(originalRatio,layout.mapW*dim.dpi/25.4/shot.cssWidth));
      await waitMap(map,{signal,ready});frame=await readFrame(map,{signal,ready});
+     if(activeSources(map).some(([id,s])=>s.type!=='geojson'&&!map.isSourceLoaded(id)))shot.warnings.push('El fondo o el relieve tiene teselas pendientes; se guarda la representación disponible.');
      if(initial!==JSON.stringify(snapshot().view))throw new Error('La vista ha cambiado durante la captura. Vuelve a descargar el mapa con la nueva selección.');
      map.setPixelRatio(originalRatio);originalRatio=undefined;
      dim.mapDpi=Math.min(dim.dpi,Math.round(frame.canvas.width/layout.mapW*25.4));

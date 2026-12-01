@@ -1,0 +1,178 @@
+/* Cruzar datos: una selección municipal compartida entre mapa, dispersión, tabla, URL y CSV. */
+(function(root){
+  'use strict';
+  const C=root.AtlasCrossCore,$=s=>document.querySelector(s),el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  const nf=new Intl.NumberFormat('es-ES'),num=(value,digits=1)=>C.finite(value)?new Intl.NumberFormat('es-ES',{maximumFractionDigits:digits}).format(value):'Sin dato';
+  const referenceKeys={weekday:'laborable',saturday:'sabado',sunday:'domingo'};
+  const compact=()=>matchMedia('(max-width:760px),(max-height:520px)').matches;
+  let map,onChange,resources,promise,revision=0,state=C.normalize({log:true}),allRows=[],visible=[],classes,hover=null,points=[],brush=null,page=0,frame;
+  const selected=()=>new Set(state.selected),date=()=>resources?.rail.meta.reference[referenceKeys[state.day]]||'';
+  const source=()=>resources?.ine.meta[state.x==='income'?'income':'population'];
+  const valid=r=>C.finite(r.x)&&C.finite(r.y);
+  function option(value,text){const o=el('option',null,text);o.value=value;return o;}
+  function rangeLabel(scale,index,digits){
+    if(scale.kind==='empty')return 'Sin dato';if(scale.kind==='constant')return index===1?num(scale.cuts[0],digits):'Sin municipios';
+    if(scale.kind==='zero'&&index===0)return '0';
+    return index===0?'≤ '+num(scale.cuts[0],digits):index===1?'> '+num(scale.cuts[0],digits)+' a '+num(scale.cuts[1],digits):'> '+num(scale.cuts[1],digits);
+  }
+  function key(){
+    const box=el('div','cross-key'),matrix=el('div','cross-key-matrix');matrix.setAttribute('role','img');matrix.setAttribute('aria-label','Escala de dos variables: el indicador del INE aumenta a la derecha y la oferta aumenta hacia arriba.');
+    for(let y=2;y>=0;y--)for(let x=0;x<3;x++){
+      const cell=el('span','cross-key-cell');cell.style.background=C.colors[y*3+x];cell.title=C.xFields[state.x].name+': '+rangeLabel(classes.x,x,C.xFields[state.x].digits)+' · '+C.yFields[state.y].name+': '+rangeLabel(classes.y,y,C.yFields[state.y].digits);matrix.append(cell);
+    }
+    box.append(matrix,el('div','cross-key-axis','↑ '+C.yFields[state.y].name),el('div','cross-key-axis',C.xFields[state.x].name+' →'));
+    box.append(el('div','cross-key-ranges','INE: '+[0,1,2].map(i=>rangeLabel(classes.x,i,C.xFields[state.x].digits)).join(' · ')+' '+C.xFields[state.x].unit));
+    box.append(el('div','cross-key-ranges','Oferta: '+[0,1,2].map(i=>rangeLabel(classes.y,i,C.yFields[state.y].digits)).join(' · ')+' '+C.yFields[state.y].unit));
+    box.append(el('div','cross-key-ranges',(classes.y.kind==='zero'?'Oferta: cero y dos grupos de valores positivos. ':'')+'Cortes nacionales fijos para este indicador y año. Gris: sin datos cruzables.'));
+    return box;
+  }
+  function ensureLayers(){
+    if(map.getLayer('cross-fill'))return;
+    const before=map.getStyle().layers.find(l=>/^(rail(?:-|$)|theme(?:-|$)|cx-|population-)/.test(l.id))?.id;
+    map.addLayer({id:'cross-fill',type:'fill',source:'demo-municipalities',layout:{visibility:'none'},paint:{'fill-color':['match',['coalesce',['feature-state','crossBin'],-1],...C.colors.flatMap((c,i)=>[i,c]),'#d5d8d5'],'fill-opacity':['case',['boolean',['feature-state','crossShow'],false],.68,0]}},before);
+    map.addLayer({id:'cross-outline',type:'line',source:'demo-municipalities',layout:{visibility:'none'},paint:{'line-color':'#263854','line-width':['case',['boolean',['feature-state','crossSelected'],false],2.7,1.8],'line-opacity':['case',['all',['boolean',['feature-state','crossShow'],false],['any',['boolean',['feature-state','crossSelected'],false],['boolean',['feature-state','crossHover'],false]]],1,0]}},before);
+    map.on('click',event=>{
+      if(!state.on||!resources)return;
+      const feature=map.queryRenderedFeatures(event.point,{layers:['cross-fill']})[0];
+      if(feature&&visible.some(r=>r.id===String(feature.properties.id)))choose([String(feature.properties.id)],event.originalEvent?.shiftKey);
+    });
+    map.on('mousemove',event=>{if(!state.on||!resources)return;const f=map.queryRenderedFeatures(event.point,{layers:['cross-fill']})[0];setHover(f?String(f.properties.id):null);});
+    map.on('mouseout',()=>setHover(null));
+  }
+  function setHover(id){
+    if(hover===id)return;
+    if(hover&&map?.getSource('demo-municipalities'))map.setFeatureState({source:'demo-municipalities',id:hover},{crossHover:false});
+    hover=id;
+    if(hover&&state.on&&map?.getSource('demo-municipalities'))map.setFeatureState({source:'demo-municipalities',id:hover},{crossHover:true});
+    scheduleDraw();
+  }
+  async function load(){
+    return promise??=Promise.all([root.AtlasDemography.prepare(),fetch('capas/cruces-ine.json').then(r=>{if(!r.ok)throw Error('Indicadores del INE no disponibles');return r.json();}),fetch('capas/cruces-oferta.json').then(r=>{if(!r.ok)throw Error('Oferta municipal no disponible');return r.json();})])
+      .then(([demo,ine,rail])=>{if(ine.meta?.municipalities!==demo.municipalities.features.length||!rail.rows)throw Error('Las ediciones municipales no coinciden');resources={demo,ine,rail};ensureLayers();return resources;})
+      .catch(error=>{promise=null;throw error;});
+  }
+  function syncControls(){
+    $('#cross-toggle').checked=state.on;$('#cross-options').hidden=!state.on;$('#cross-x').value=state.x;$('#cross-y').value=state.y;$('#cross-day').value=state.day;$('#cross-search').value=state.q;$('#cross-log').checked=state.log;
+    if(!resources)return;
+    const years=C.yearsFor(state.x,resources.ine).sort((a,b)=>b-a);if(!years.includes(state.year))state.year=years[0];
+    $('#cross-year').replaceChildren(...years.map(year=>option(String(year),String(year))));$('#cross-year').value=String(state.year);
+    const provinces=new Map(resources.demo.municipalities.features.map(f=>[f.properties.id.slice(0,2),f.properties.province]));
+    if(!provinces.has(state.province))state.province='';
+    $('#cross-province').replaceChildren(option('','Toda España'),...[...provinces].sort((a,b)=>a[1].localeCompare(b[1],'es')).map(([code,name])=>option(code,name)));$('#cross-province').value=state.province;
+  }
+  function showSources(){
+    const content=$('#cross-source-content');content.replaceChildren();
+    const s=source(),p=el('p');p.append(document.createTextNode(C.xFields[state.x].name+' · '+state.year+'. '));const a=el('a',null,state.x==='income'?'INE · Atlas de renta de los hogares':'INE · Censo anual de población');a.href=s.url;a.target='_blank';a.rel='noopener';p.append(a);content.append(p);
+    content.append(el('p',null,'Unidad: '+C.xFields[state.x].unit+'. '+(state.x==='income'?'Renta nominal. Los valores no publicados se muestran sin dato.':state.x==='older'?resources.ine.meta.older.method:state.x==='growth'?'Variación respecto al año anterior del mismo municipio.':state.x==='density'?resources.demo.meta.densityMethod:'Población residente a 1 de enero del año elegido.')));
+    content.append(el('p',null,resources.rail.meta.scope),el('p',null,resources.rail.meta.method),el('p',null,'La oferta corresponde a '+date()+' y se mantiene al cambiar el año del INE: el visor no dispone de una serie histórica ferroviaria. Los filtros de Vías y Tren no modifican esta muestra de horarios.'),el('p',null,'Cada punto es un municipio, sin ponderación por población. La correlación r utiliza valores originales, también con escala logarítmica. Los cortes de color se calculan sobre los municipios con ambos indicadores disponibles en España; los filtros territoriales no cambian esos cortes.'),el('p',null,'Cartografía municipal INE 2025; códigos contrastados con el Censo 2026. Consulta del INE: '+resources.ine.meta.consulted+'. Fuera de la muestra de horarios se conserva sin dato.'));
+  }
+  function renderTable(){
+    const size=25,total=Math.max(1,Math.ceil(visible.length/size));page=Math.min(Math.max(0,page),total-1);
+    const body=$('#cross-table'),set=selected();body.replaceChildren();
+    for(const row of visible.slice(page*size,(page+1)*size)){
+      const tr=el('tr'),name=el('td',null,row.name);name.append(el('small',null,row.id+' · '+row.province));
+      const check=el('input');check.type='checkbox';check.checked=set.has(row.id);check.dataset.code=row.id;check.setAttribute('aria-label','Seleccionar '+row.name);check.onchange=()=>{choose([row.id],true);$('#cross-table input[data-code="'+row.id+'"]')?.focus({preventScroll:true});};
+      const td=el('td');td.append(check);tr.append(name,el('td',null,num(row.x,C.xFields[state.x].digits)),el('td',null,num(row.y,C.yFields[state.y].digits)),td);body.append(tr);
+    }
+    $('#cross-page').textContent=(page+1)+' / '+total;$('#cross-prev').disabled=page===0;$('#cross-next').disabled=page>=total-1;
+    $('#cross-th-x').textContent=C.xFields[state.x].unit;$('#cross-th-y').textContent=C.yFields[state.y].unit;
+    $('#cross-table-note').textContent=nf.format(visible.length)+' municipios filtrados. Sin selección, el CSV incluye todos los municipios filtrados; con selección, solo los elegidos. Los faltantes se exportan vacíos.';
+  }
+  function render(){
+    syncControls();$('#cross-chart').hidden=!state.on||!state.plot;
+    if(!resources){if(!state.on)$('#cross-status').textContent='';return;}
+    ensureLayers();map.setLayoutProperty('cross-fill','visibility',state.on?'visible':'none');map.setLayoutProperty('cross-outline','visibility',state.on?'visible':'none');
+    if(!state.on){$('#cross-status').textContent='';onChange?.();return;}
+    allRows=C.rows(resources.demo.municipalities.features,resources.ine,resources.rail,state);visible=C.filter(allRows,state);classes=C.classify(allRows);
+    const visibleIds=new Set(visible.map(r=>r.id));state.selected=state.selected.filter(id=>visibleIds.has(id));const set=selected();
+    for(const row of allRows)map.setFeatureState({source:'demo-municipalities',id:row.id},{crossBin:classes.bins.get(row.id),crossShow:visibleIds.has(row.id),crossSelected:set.has(row.id)});
+    const validCount=visible.filter(valid).length,chosen=visible.filter(r=>set.has(r.id)),stats=C.summary(chosen.length?chosen:visible);
+    $('#cross-key').replaceChildren(key());$('#cross-periods').textContent='INE: '+state.year+' · Oferta: '+date()+'. Cambiar el año del INE mantiene la oferta de esta semana.';
+    $('#cross-plot-subtitle').textContent=C.xFields[state.x].name+' · '+state.year+' × '+C.yFields[state.y].name+' · '+date();
+    $('#cross-status').textContent=nf.format(validCount)+' de '+nf.format(visible.length)+' municipios con ambos datos. '+nf.format(visible.length-validCount)+' sin dato cruzable.';
+    $('#cross-selection').textContent=(chosen.length?nf.format(chosen.length)+' seleccionados · ':'')+nf.format(validCount)+' municipios en el gráfico · '+(stats.r===null?'r no calculable':'r = '+num(stats.r,2));
+    $('#cross-fit').disabled=!chosen.length;$('#cross-clear').disabled=!chosen.length;$('#cross-csv').disabled=!visible.length;
+    showSources();renderTable();scheduleDraw();onChange?.();
+  }
+  function choose(ids,add=false){
+    const allowed=new Set(visible.map(r=>r.id));ids=ids.filter(id=>allowed.has(id));
+    if(add){const set=selected();for(const id of ids)if(set.has(id))set.delete(id);else set.add(id);state.selected=[...set];}
+    else state.selected=ids.length===1&&state.selected.length===1&&state.selected[0]===ids[0]?[]:[...new Set(ids)];
+    render();
+  }
+  async function setOn(value){
+    const rev=++revision;state.on=Boolean(value);syncControls();
+    if(!value){render();return;}
+    $('#cross-options').inert=true;$('#cross-status').textContent='Preparando el cruce municipal…';
+    try{await load();if(rev!==revision)return;root.AtlasDemography.hideFills();if(!$('#info').hidden)$('#close').click();render();}
+    catch(error){if(rev!==revision)return;state.on=false;syncControls();$('#cross-chart').hidden=true;$('#cross-status').textContent='No se ha podido cargar el cruce. '+error.message+'. Vuelve a activarlo para reintentar.';onChange?.();}
+    finally{if(rev===revision)$('#cross-options').inert=false;}
+  }
+  function scheduleDraw(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}
+  function draw(){
+    const canvas=$('#cross-canvas'),rect=canvas.getBoundingClientRect();if(!state.on||!resources||!rect.width||!rect.height)return;
+    const width=rect.width,height=rect.height,dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+    const data=visible.filter(valid),L=58,R=15,T=12,B=48,w=width-L-R,h=height-T-B;
+    ctx.fillStyle='#586278';ctx.font='11px "Plus Jakarta Sans",sans-serif';
+    if(!data.length){ctx.textAlign='center';ctx.fillText('No hay municipios con ambos datos.',width/2,height/2);points=[];return;}
+    const xs=data.map(r=>r.x),ys=data.map(r=>state.log?Math.log1p(r.y):r.y),xmin=Math.min(...xs),xmax=Math.max(...xs),span=xmax-xmin||Math.max(Math.abs(xmin)*.1,1),lo=xmin>=0?Math.max(0,xmin-span*.04):xmin-span*.04,hi=xmax+span*.04,ymax=Math.max(...ys)||1;
+    const px=x=>L+(x-lo)/(hi-lo)*w,py=y=>T+h-(state.log?Math.log1p(y):y)/ymax*h;
+    ctx.strokeStyle='#dce2eb';ctx.lineWidth=1;
+    for(let k=0;k<=4;k++){
+      const x=lo+(hi-lo)*k/4,screenX=L+w*k/4,y=ymax*k/4,screenY=T+h-h*k/4;
+      ctx.beginPath();ctx.moveTo(L,screenY);ctx.lineTo(width-R,screenY);ctx.stroke();ctx.textAlign='right';ctx.fillText(num(state.log?Math.expm1(y):y,Math.max(...ys)<10?1:0),L-7,screenY+4);
+      ctx.textAlign='center';ctx.fillText(num(x,C.xFields[state.x].digits),screenX,T+h+17);
+    }
+    const set=selected();points=data.map(row=>({row,x:px(row.x),y:py(row.y)}));
+    for(const selectedPass of [false,true])for(const point of points){const chosen=set.has(point.row.id);if(chosen!==selectedPass)continue;ctx.globalAlpha=set.size&&!chosen ? .24 : .72;ctx.fillStyle=C.colors[classes.bins.get(point.row.id)];ctx.beginPath();ctx.arc(point.x,point.y,chosen?4:2.6,0,Math.PI*2);ctx.fill();ctx.strokeStyle=chosen?'#263854':'#6b7480';ctx.lineWidth=chosen?1:.5;ctx.stroke();}
+    ctx.globalAlpha=1;const point=points.find(p=>p.row.id===hover);if(point){ctx.fillStyle='#fff';ctx.strokeStyle='#263854';ctx.lineWidth=2;ctx.beginPath();ctx.arc(point.x,point.y,5,0,Math.PI*2);ctx.fill();ctx.stroke();}
+    ctx.fillStyle='#586278';ctx.textAlign='center';ctx.font='10px "Plus Jakarta Sans",sans-serif';ctx.fillText(C.xFields[state.x].name+' ('+C.xFields[state.x].unit+')',L+w/2,height-7);
+    ctx.save();ctx.translate(11,T+h/2);ctx.rotate(-Math.PI/2);ctx.fillText(C.yFields[state.y].unit+(state.log?' · log':' '),0,0);ctx.restore();
+    if(brush){const x=Math.min(brush.start.x,brush.end.x),y=Math.min(brush.start.y,brush.end.y),bw=Math.abs(brush.end.x-brush.start.x),bh=Math.abs(brush.end.y-brush.start.y);ctx.fillStyle='#273a5f18';ctx.strokeStyle='#273a5f';ctx.lineWidth=1;ctx.fillRect(x,y,bw,bh);ctx.strokeRect(x,y,bw,bh);}
+  }
+  function nearest(x,y){let best=null,distance=14**2;for(const p of points){const d=(p.x-x)**2+(p.y-y)**2;if(d<distance){best=p;distance=d;}}return best;}
+  function pointer(event){const r=$('#cross-canvas').getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};}
+  function tooltip(point){const tip=$('#cross-tooltip');tip.hidden=!point;if(point)tip.textContent=point.row.name+' · '+point.row.province+'\n'+C.xFields[state.x].name+': '+num(point.row.x,C.xFields[state.x].digits)+' '+C.xFields[state.x].unit+'\n'+C.yFields[state.y].name+': '+num(point.row.y,C.yFields[state.y].digits)+' '+C.yFields[state.y].unit;}
+  function fit(){
+    const set=selected(),features=resources.demo.municipalities.features.filter(f=>set.has(f.properties.id));if(!features.length)return;
+    const b=[Infinity,Infinity,-Infinity,-Infinity];for(const f of features){const scan=coords=>{if(typeof coords[0]==='number'){b[0]=Math.min(b[0],coords[0]);b[1]=Math.min(b[1],coords[1]);b[2]=Math.max(b[2],coords[0]);b[3]=Math.max(b[3],coords[1]);}else coords.forEach(scan);};scan(f.geometry.coordinates);}
+    const container=map.getContainer(),width=container.clientWidth,height=container.clientHeight;
+    const pad=compact()?(innerWidth>innerHeight?{top:70,bottom:24,left:24,right:Math.min(390,width*.45)}:{top:80,bottom:height*.5,left:24,right:24}):{top:105,bottom:80,left:Math.min($('#tools').hidden?24:$('#tools').offsetWidth+24,width*.32),right:Math.min(480,width*.37)};
+    map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad,maxZoom:11,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:600});
+  }
+  function csv(){const set=selected();return C.csv(set.size?visible.filter(r=>set.has(r.id)):visible,state,resources.ine.meta,resources.rail.meta);}
+  function showChart(){if(!state.on||!resources)return;state.plot=true;$('#cross-chart').hidden=false;if(compact()&&!$('#tools').hidden)$('#tools-close').click();scheduleDraw();$('#cross-title').focus({preventScroll:true});onChange?.();}
+  function init(options){
+    ({map,onChange}=options);
+    $('#cross-x').replaceChildren(...Object.entries(C.xFields).map(([id,f])=>option(id,f.name)));
+    $('#cross-y').replaceChildren(...Object.entries(C.yFields).map(([id,f])=>option(id,f.name)));
+    $('#cross-toggle').onchange=e=>setOn(e.target.checked);
+    for(const [id,key]of [['cross-x','x'],['cross-y','y'],['cross-day','day'],['cross-province','province']])$('#'+id).onchange=e=>{state[key]=e.target.value;page=0;render();};
+    $('#cross-year').onchange=e=>{state.year=Number(e.target.value);page=0;render();};
+    let timer;$('#cross-search').oninput=e=>{const value=e.target.value;clearTimeout(timer);timer=setTimeout(()=>{state.q=value;page=0;render();},180);};
+    $('#cross-log').onchange=e=>{state.log=e.target.checked;render();};$('#cross-show-chart').onclick=showChart;
+    $('#cross-chart-close').onclick=()=>{state.plot=false;$('#cross-chart').hidden=true;const back=!$('#tools').hidden&&$('#tools').dataset.cat==='demografia'?$('#cross-show-chart'):compact()?$('#toggle-panel'):$('#rail [data-cat="demografia"]');back?.focus({preventScroll:true});onChange?.();};
+    $('#cross-clear').onclick=()=>{state.selected=[];render();};$('#cross-fit').onclick=fit;
+    $('#cross-csv').onclick=()=>{if(!resources)return;root.AtlasExport.deliver([{name:'cruce-'+state.x+'-'+state.y+'-'+state.year+'.csv',blob:new Blob([csv()],{type:'text/csv;charset=utf-8'})}]);};
+    $('#cross-prev').onclick=()=>{page--;renderTable();};$('#cross-next').onclick=()=>{page++;renderTable();};
+    const canvas=$('#cross-canvas');
+    canvas.addEventListener('pointerdown',event=>{if(event.button!==0)return;const p=pointer(event);brush={start:p,end:p,add:event.shiftKey};canvas.setPointerCapture(event.pointerId);tooltip(null);event.preventDefault();});
+    canvas.addEventListener('pointermove',event=>{const p=pointer(event);if(brush){brush.end=p;scheduleDraw();}else{const point=nearest(p.x,p.y);setHover(point?.row.id||null);tooltip(point);}});
+    canvas.addEventListener('pointerup',event=>{if(!brush)return;const end=pointer(event),old=brush;brush=null;const dx=Math.abs(end.x-old.start.x),dy=Math.abs(end.y-old.start.y);
+      if(dx<5&&dy<5){const p=nearest(end.x,end.y);if(p)choose([p.row.id],old.add);}else choose(points.filter(p=>p.x>=Math.min(old.start.x,end.x)&&p.x<=Math.max(old.start.x,end.x)&&p.y>=Math.min(old.start.y,end.y)&&p.y<=Math.max(old.start.y,end.y)).map(p=>p.row.id),old.add);
+      if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);scheduleDraw();});
+    canvas.addEventListener('pointercancel',()=>{brush=null;scheduleDraw();});canvas.addEventListener('pointerleave',()=>{if(!brush){setHover(null);tooltip(null);}});
+    canvas.addEventListener('keydown',event=>{if(!points.length)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)){
+      event.preventDefault();const index=points.findIndex(p=>p.row.id===hover),step=['ArrowLeft','ArrowDown'].includes(event.key)?-1:1,next=event.key==='Home'?0:event.key==='End'?points.length-1:Math.max(0,Math.min(points.length-1,index+step));setHover(points[next].row.id);tooltip(points[next]);canvas.setAttribute('aria-label',points[next].row.name+': '+num(points[next].row.x)+' '+C.xFields[state.x].unit+', '+num(points[next].row.y)+' '+C.yFields[state.y].unit+'. Enter para seleccionar.');
+    }else if(event.key==='Enter'||event.key===' '){event.preventDefault();if(hover)choose([hover],event.shiftKey);}else if(event.key==='Escape'){brush=null;tooltip(null);setHover(null);scheduleDraw();}});
+    new ResizeObserver(scheduleDraw).observe(canvas);syncControls();
+  }
+  root.AtlasCross={init,ready:()=>!state.on||Boolean(resources),state:()=>state.on?{...state,selected:[...state.selected]}:undefined,
+    async restore(raw){state=C.normalize(raw);page=0;await setOn(state.on);},deactivate:()=>setOn(false),
+    legend(){if(!state.on||!resources||!classes)return null;const box=el('div'),title=el('strong','cross-legend-title','Cruce municipal · '+state.year);box.append(title,key());return box;},
+    legendItems(){if(!state.on||!resources||!classes)return [];return C.colors.map((color,i)=>({color,fill:true,opacity:.68,name:'Cruce '+state.year+' · '+C.xFields[state.x].name+' '+rangeLabel(classes.x,i%3,C.xFields[state.x].digits)+' '+C.xFields[state.x].unit+' × '+C.yFields[state.y].name+' '+rangeLabel(classes.y,Math.floor(i/3),C.yFields[state.y].digits)+' '+C.yFields[state.y].unit+' · oferta '+date()})).concat({color:'#d5d8d5',fill:true,name:'Cruce municipal · sin datos cruzables'});},
+    summary:()=>state.on&&resources?C.xFields[state.x].name+' '+state.year+' × '+C.yFields[state.y].name+' · oferta '+date()+' · '+nf.format(state.selected.length)+' municipios seleccionados':'',
+    rows:()=>visible.map(r=>({...r})),selection:()=>[...state.selected],exportCSV:()=>resources?csv():null,
+    plotPoints:()=>points.map(p=>({id:p.row.id,x:p.x,y:p.y})),select:ids=>choose(ids),showChart};
+})(window);

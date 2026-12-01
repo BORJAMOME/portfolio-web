@@ -1,24 +1,25 @@
 # Demografía e infraestructuras
 
-Consulta y corte: **20 de noviembre de 2026**. Implementado en la fuente `mapa/`
-y en la copia pública `portfolio-web-visor-ferroviario/visor-ferroviario/`.
+Municipios actualizados el **1 de diciembre de 2026** en `visor-ferroviario/`.
+Provincias, comunidades e infraestructuras conservan su corte del 20 de noviembre
+de 2026. El modo de análisis se documenta en [CRUCES_FUENTES.md](CRUCES_FUENTES.md).
 
 ## Población
 
 | Capa | Referencia | Fuente oficial | Tratamiento |
 |---|---|---|---|
-| Municipios | 1 enero 2025, definitivo | [INE, Censo anual 2025](https://www.ine.es/dyngs/Prensa/CensoVariables2025.htm) | 8.132 municipios; población `n_personas`, códigos INE |
-| Densidad municipal | 1 enero 2025 | [INE, cartografía y población del Censo 2025](https://www.ine.es/servergis/rest/services/Hosted/Censo_2025___N%C3%BAmero_de_personas/FeatureServer/1) | Elaboración propia: habitantes / superficie de la geometría original en ETRS89 / UTM 30N, en km² |
+| Municipios | 1 enero 2026, definitivo | [INE, Censo anual, tabla 68535](https://www.ine.es/jaxiT3/Tabla.htm?t=68535) | 8.132 municipios; ambos sexos, nacionalidad total y todas las edades; códigos INE |
+| Densidad municipal | Población de 1 enero 2026; superficie de 2025 | [INE, cartografía municipal del Censo 2025](https://www.ine.es/servergis/rest/services/Hosted/Censo_2025___N%C3%BAmero_de_personas/FeatureServer/1) y Censo 2026 | Elaboración propia: habitantes / superficie conservada antes de generalizar, en km². Coinciden los 8.132 códigos municipales. |
 | Población provincial | 1 octubre 2026, provisional | [INE, ECP, tabla 59589](https://www.ine.es/jaxiT3/Tabla.htm?t=59589) | Sexo total, todas las edades, 52 provincias/ciudades autónomas |
 | Población autonómica | 1 octubre 2026, provisional | Misma tabla ECP del INE | Suma de provincias por código autonómico INE; 19 comunidades/ciudades autónomas |
 | Límites provinciales y autonómicos | Servicio consultado el 20 noviembre 2026 | [IGN, SignA, unidades administrativas](https://certiserviciosgis.ign.es/servicios/rest/services/signa/01_unidades_administrativas/MapServer) | Se excluyen territorios no adscritos sin población estadística |
 
-El último censo municipal disponible al corte es 2025. La ECP de octubre de 2026
-fue publicada el [12 de noviembre de 2026](https://www.ine.es/dyngs/Prensa/ECP3T26.htm).
-No se atribuye la fecha 2026 a las cifras municipales ni se calcula una densidad
-municipal mezclando una población provincial de 2026 con habitantes de 2025.
+El Censo 2026 fue publicado el [24 de noviembre de 2026](https://www.ine.es/dyngs/Prensa/es/Censo22026.htm).
+La ECP de octubre de 2026 fue publicada el [12 de noviembre de 2026](https://www.ine.es/dyngs/Prensa/ECP3T26.htm).
+Cada capa conserva su fecha: la población municipal procede del Censo, no de
+repartir totales provinciales de la ECP.
 
-Controles nacionales del generador: **49.128.297** habitantes del Censo 2025;
+Controles nacionales del generador: **49.618.622** habitantes del Censo 2026;
 **49.935.642** en la ECP de octubre de 2026, tanto por provincias como por comunidades.
 Las geometrías se generalizan en el servidor a 0,001 grados para el visor; la
 superficie usada para la densidad es la anterior a esa generalización. Densidad
@@ -49,11 +50,13 @@ mercancías ciruela. La leyenda y las exportaciones incluyen las capas activas.
 El enlace y las consultas guardadas conservan `d` (demografía) e `ix`
 (infraestructuras). Los enlaces antiguos siguen siendo válidos.
 
-Regeneración: `python preparar_demografia.py`. El generador fija deliberadamente
-las ediciones al corte anterior y valida recuentos, códigos y totales; para una
-nueva edición hay que actualizar las fechas, las fuentes y esos controles juntos.
-No requiere paquetes de Python adicionales. Las descargas tienen reintentos y
-las consultas municipales se paginan por identificador estable.
+Población municipal, envejecimiento y renta: `python -X utf8 tools/visor/preparar-cruces.py`;
+oferta para el cruce: `node tools/visor/build-cruces.mjs`. Los generadores fijan las
+ediciones y validan recuentos, códigos, cobertura y totales antes de sustituir los
+datos. Para otra edición deben actualizarse fechas, fuentes y controles juntos.
+No requieren paquetes nuevos. Los agregados y las infraestructuras conservan
+los datos y las fuentes de su corte anterior.
 
-Verificación: `node validar_demografia.cjs` (datos reales y navegador con WebGL),
-además de las comprobaciones existentes de estado, vista y exportación.
+Verificación: `node --test tools/visor/test-cruces.mjs`,
+`node tools/visor/check-cruces.mjs` (navegador con WebGL), además de las
+comprobaciones existentes de Cabina, estado, vista y exportación.

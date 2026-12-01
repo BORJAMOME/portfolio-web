@@ -58,7 +58,7 @@
       paint:{'text-color':['match',['get','kind'],'airports',CFG.transport.airports.color,CFG.transport.ports.color],'text-halo-color':'#fbfbfb','text-halo-width':1.8}});
     map.on('mouseenter','transport-icons',()=>map.getCanvas().style.cursor='pointer');
     map.on('mouseleave','transport-icons',()=>map.getCanvas().style.cursor='');
-    map.on('click','transport-icons',e=>{const p=e.features[0].properties;info(p.kind,p.id);});
+    map.on('click','transport-icons',e=>{if(root.AtlasCross?.state()?.on)return;const p=e.features[0].properties;info(p.kind,p.id);});
   }
   function hit(point){
     if(!map?.getLayer('transport-icons')||!(on.ports||on.airports))return false;

@@ -17,7 +17,7 @@
   const validPalette=value=>typeof value==='string'&&Object.hasOwn(palettes,value);
   const defaults=()=>({municipalities:false,density:false,provinces:false,communities:false,opacity:70,palette:'atlas'});
   const colors=()=>palettes[state.palette].colors;
-  const definitions={density:{title:'Densidad municipal · 2025',unit:'hab./km²',stops:[10,100,500,2000,10000]},
+  const definitions={density:{title:'Densidad municipal · 2026',unit:'hab./km²',stops:[10,100,500,2000,10000]},
     provinces:{title:'Población provincial · oct. 2026',unit:'habitantes',stops:[100000,300000,500000,1000000,2000000]},
     communities:{title:'Población autonómica · oct. 2026',unit:'habitantes',stops:[500000,1000000,2000000,5000000,8000000]}};
   let map,showInfo,onChange,data,promise,revision=0,selection=null;
@@ -33,7 +33,7 @@
   function ensure(){
     if(map.getSource('demo-municipalities'))return;
     const before=map.getStyle().layers.find(l=>/^(rail(?:-|$)|theme(?:-|$)|cx-|population-)/.test(l.id))?.id;
-    for(const kind of ['municipalities','provinces','communities'])map.addSource('demo-'+kind,{type:'geojson',data:data[kind],attribution:'Demografía: INE, Censo 2025 y ECP 1/10/2026 (provisional) · Límites: INE / IGN'});
+    for(const kind of ['municipalities','provinces','communities'])map.addSource('demo-'+kind,{type:'geojson',data:data[kind],promoteId:'id',attribution:'Demografía: INE, Censo 2026 y ECP 1/10/2026 (provisional) · Límites: INE 2025 / IGN'});
     for(const key of Object.keys(definitions))map.addLayer({id:'demo-'+key,type:'fill',source:'demo-'+(key==='density'?'municipalities':key),layout:{visibility:'none'},paint:{'fill-color':expression(key),'fill-opacity':state.opacity/100}},before);
     map.addLayer({id:'demo-municipal-hit',type:'fill',source:'demo-municipalities',layout:{visibility:'none'},paint:{'fill-opacity':0}},before);
     map.addLayer({id:'demo-boundaries',type:'line',source:'demo-municipalities',layout:{visibility:'none'},paint:{'line-color':boundary,'line-opacity':.3,'line-width':['interpolate',['linear'],['zoom'],5,.2,10,.75]}},before);
@@ -41,7 +41,7 @@
     map.addLayer({id:'demo-community-outline',type:'line',source:'demo-communities',layout:{visibility:'none'},paint:{'line-color':boundary,'line-opacity':.5,'line-width':.9}},before);
     for(const kind of ['municipalities','provinces','communities'])map.addLayer({id:'demo-selection-'+kind,type:'line',source:'demo-'+kind,filter:['==',['get','id'],''],layout:{visibility:'none'},paint:{'line-color':colors()[5],'line-width':2}},before);
     map.on('click',e=>{
-      if(!kinds.some(k=>state[k])||root.AtlasInfrastructure?.hit(e.point))return;
+      if(root.AtlasCross?.state()?.on||!kinds.some(k=>state[k])||root.AtlasInfrastructure?.hit(e.point))return;
       const priority=['stations','transport-icons','cx-stops','cx-hit','theme-hit','rail-hit','population-circles'].filter(id=>map.getLayer(id)&&map.getLayoutProperty(id,'visibility')!=='none');
       if(priority.length&&map.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:priority}).length)return;
       const key=active(),id=key?'demo-'+key:'demo-municipal-hit';
@@ -53,11 +53,11 @@
     selection={kind:municipal?'municipalities':key,id:String(p.id)};refreshSelection();
     showInfo(municipal?'Municipio':key==='provinces'?'Provincia':'Comunidad autónoma',p.name,{
       'Provincia':p.province||undefined,'Comunidad autónoma':p.community||undefined,
-      'Fecha del dato':municipal?'1 de enero de 2025 · Censo anual INE':'1 de octubre de 2026 · ECP INE · provisional',
+      'Fecha del dato':municipal?'1 de enero de 2026 · Censo anual INE':'1 de octubre de 2026 · ECP INE · provisional',
       'Superficie':dec.format(p.area)+' km²',
       'Densidad':municipal?dec.format(p.density)+' hab./km² · cálculo sobre superficie INE':undefined,
       'Código INE':p.id
-    },{subtitle:municipal?'Censo anual 2025':'ECP octubre de 2026 · provisional',facts:[{value:n.format(p.population),label:'habitantes'},...(municipal?[{value:dec.format(p.density),label:'hab./km²'}]:[])]});
+    },{subtitle:municipal?'Censo anual 2026':'ECP octubre de 2026 · provisional',facts:[{value:n.format(p.population),label:'habitantes'},...(municipal?[{value:dec.format(p.density),label:'hab./km²'}]:[])]});
   }
   function refreshSelection(){
     if(!data||!map)return;
@@ -71,7 +71,7 @@
   function ranges(key){const d=definitions[key];return d.stops.map((v,i)=>i===0?'< '+n.format(v):n.format(d.stops[i-1])+'–< '+n.format(v)).concat('≥ '+n.format(d.stops.at(-1)));}
   function scaleLegend(key,inline=false){
     const d=definitions[key],box=document.createElement('div');box.className=inline?'':'demo-legend';
-    const h=document.createElement('strong');h.textContent=d?.title||'Municipios · 2025';box.append(h);
+    const h=document.createElement('strong');h.textContent=d?.title||'Municipios · 2026';box.append(h);
     const unit=document.createElement('small');unit.textContent=d?d.unit+' · '+(key==='density'?'Censo INE':'ECP INE, provisional')+' · '+palettes[state.palette].name+' · '+state.opacity+' %':'Límites municipales · Censo INE';box.append(unit);
     const ul=document.createElement('ul');ul.className='legend-cols';
     for(const item of legendItems()){
@@ -101,6 +101,7 @@
   async function set(key,value){
     if(!kinds.includes(key))return;
     const rev=++revision;state[key]=Boolean(value);
+    if(value&&key!=='municipalities')root.AtlasCross?.deactivate();
     selection=null;
     if(value&&key!=='municipalities')for(const k of Object.keys(definitions))if(k!==key)state[k]=false;
     refresh();
@@ -108,9 +109,11 @@
     // Una carga anterior puede terminar tras apagar otra capa: se aplica siempre el estado vigente.
     $('#demo-status').textContent=kinds.some(k=>state[k])?'Pulsa un territorio para consultar sus habitantes. Las vías conservan prioridad al pulsar.':'';refresh();
   }
-  function legendItems(){const key=active(),d=definitions[key],labels=d?ranges(key):[];const items=d?colors().map((color,i)=>({color,fill:true,opacity:state.opacity/100,label:labels[i],name:d.title+' · '+palettes[state.palette].name+' · '+labels[i]+' '+d.unit})):[];if(d)items.push({color:missing,fill:true,opacity:state.opacity/100,label:'Sin dato',name:d.title+' · Sin dato'});if(state.municipalities)items.push({color:boundary,fill:false,label:'Límites municipales',name:'Límites municipales · INE 2025'});return items;}
+  function legendItems(){const key=active(),d=definitions[key],labels=d?ranges(key):[];const items=d?colors().map((color,i)=>({color,fill:true,opacity:state.opacity/100,label:labels[i],name:d.title+' · '+palettes[state.palette].name+' · '+labels[i]+' '+d.unit})):[];if(d)items.push({color:missing,fill:true,opacity:state.opacity/100,label:'Sin dato',name:d.title+' · Sin dato'});if(state.municipalities)items.push({color:boundary,fill:false,label:'Límites municipales',name:'Límites municipales · INE 2025 · población 2026'});return items;}
   function legend(){const key=active();return key||state.municipalities?scaleLegend(key):null;}
   root.AtlasDemography={
+    async prepare(){await load();ensure();return data;},
+    hideFills(){for(const key of Object.keys(definitions))state[key]=false;refresh();},
     ready:()=>!kinds.some(k=>state[k])||Boolean(data),
     init(options){({map,showInfo,onChange}=options);for(const k of kinds)$('#demo-'+k+'-toggle').onchange=e=>set(k,e.target.checked);
       $('#demo-palette').onchange=e=>{state.palette=validPalette(e.target.value)?e.target.value:'atlas';refresh();};

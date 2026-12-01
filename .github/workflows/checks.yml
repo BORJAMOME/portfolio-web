@@ -80,6 +80,11 @@ jobs:
       - name: Visor ferroviario · versiones propias al día
         if: ${{ !cancelled() }}
         run: node tools/visor/versionar.mjs --check
+      - name: Cruces municipales · datos, periodos, geografía, nulos y CSV
+        if: ${{ !cancelled() }}
+        run: |
+          node tools/visor/build-cruces.mjs --check
+          node --test tools/visor/test-cruces.mjs
       - name: Exportación · resolución, esperas, cancelación y paginación
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-exportar-logica.mjs
@@ -105,6 +110,14 @@ jobs:
       - name: Descargas de mapas · PDF, PNG, JPG, 3D, móvil y errores
         if: ${{ !cancelled() }}
         run: node tools/visor/test-exportar.mjs --out "$RUNNER_TEMP/evidencia-exportacion"
+      - name: Cruces INE · mapa, dispersión, selección, URL, CSV y accesibilidad
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-cruces.mjs --out "$RUNNER_TEMP/evidencia-cruces"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: evidencia-cruces
+          path: ${{ runner.temp }}/evidencia-cruces
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
