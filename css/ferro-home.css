@@ -1,15 +1,17 @@
-/* Atlas del Manual de ferrocarriles. Los colores de cada tema proceden del manual. */
+/* Portada del Manual de ferrocarriles (design.md Renfe): hero dividido con panel beige claro
+   para el texto y panel gris para el recurso ferroviario, enmarcado por una ventana dinámica. */
 .ferro-home {
   --fh-ink: var(--ink);
   --fh-blue: var(--accent);
   --fh-copy: var(--text);
   --fh-muted: var(--muted);
   --fh-rule: var(--line-2);
-  --fh-paper: var(--card-2);
+  --fh-paper: var(--surface-hero);
+  --fh-showcase: var(--surface-showcase);
   --fh-surface: var(--card);
   --fh-gap: clamp(1.75rem, 3.2vw, 3rem);
   container: ferro-home / inline-size;
-  max-inline-size: 87rem;
+  max-inline-size: var(--page-max-width);
   min-inline-size: 0;
   margin-inline: auto;
   padding-block: clamp(.85rem, 1.8vw, 1.65rem) 2rem;
@@ -18,33 +20,47 @@
 }
 
 .ferro-home__hero {
+  --fh-window: clamp(72px, 12cqi, 160px);
+  --fh-offset: var(--spacing-14);
   display: grid;
   grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr);
-  border-top: 3px solid var(--fh-blue);
-  border-bottom: 1px solid var(--fh-rule);
-  background: var(--fh-paper);
+  gap: var(--element-gap);
+}
+/* Segunda forma gris desplazada de la ventana dinámica: plana, decorativa, sin foco ni nombre accesible. */
+.ferro-home__hero::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1;
+  z-index: 0;
+  margin: var(--fh-offset) 0 0 var(--fh-offset);
+  border-radius: var(--fh-window) var(--radius-card) var(--radius-card) var(--radius-card);
+  background: var(--color-gray-3-100);
+  pointer-events: none;
 }
 .ferro-home__intro {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .25rem .65rem;
-  align-self: center;
-  padding: clamp(1rem, 1.8vw, 1.8rem);
+  align-self: stretch;
+  align-content: center;
+  padding: var(--card-padding);
+  border-radius: var(--radius-card);
+  background: var(--fh-paper);
 }
 .ferro-home__intro > :is(h1, p) { flex-basis: 100%; }
 .ferro-home__eyebrow,
 .ferro-home__category {
   color: var(--accent-ink);
-  font: 600 .77rem/1.4 var(--sans);
-  letter-spacing: .075em;
+  font: var(--weight-medium) var(--text-eyebrow)/1.4 var(--sans);
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 .ferro-home__intro h1 {
   margin-block: .25rem .3rem;
   color: var(--fh-ink);
-  font: 500 clamp(2rem, 4vw, 3.55rem)/1.02 var(--serif);
-  letter-spacing: -.042em;
+  font: var(--weight-light) var(--text-display)/1.08 var(--sans);
+  letter-spacing: -.02em;
 }
 .ferro-home__intro h1 em {
   color: var(--fh-blue);
@@ -53,7 +69,8 @@
 .ferro-home__lead {
   max-inline-size: 49ch;
   margin-block-end: .45rem;
-  font-size: clamp(1rem, 1.25vw, 1.12rem);
+  font-size: var(--text-lead);
+  font-weight: var(--weight-light);
   line-height: 1.5;
 }
 .ferro-home__actions {
@@ -71,20 +88,24 @@
   gap: .4em;
   min-block-size: 2.75rem;
   max-inline-size: 100%;
-  padding: .5rem .85rem;
+  padding: var(--spacing-14) var(--spacing-21);
   border: 1px solid var(--fh-blue);
-  border-radius: .25rem;
+  border-radius: var(--radius-button);
   background: var(--fh-surface);
   color: var(--accent-ink);
-  font: 600 .92rem/1.35 var(--sans);
+  font: var(--weight-medium) var(--text-ui)/1.3 var(--sans);
+  transition: background-color .15s, border-color .15s;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
 .ferro-home__button--primary {
-  background: var(--fh-blue);
-  color: var(--on-accent);
+  border-color: var(--action-bg);
+  background: var(--action-bg);
+  color: var(--action-text);
 }
+.ferro-home__button--primary:hover { border-color: var(--action-bg-hover); background: var(--action-bg-hover); }
+.ferro-home__button:not(.ferro-home__button--primary):hover { background: var(--accent-soft); }
 .ferro-home__text-link {
   padding-inline: .2rem;
   border-color: transparent;
@@ -102,7 +123,7 @@
 .ferro-home__text-link:hover,
 .ferro-home__metric-link:hover { text-decoration: underline; text-underline-offset: .2em; }
 .ferro-home :focus-visible {
-  outline: 3px solid var(--fh-blue);
+  outline: 3px solid var(--focus-color);
   outline-offset: 3px;
   scroll-margin-block: 8rem 1rem;
 }
@@ -113,7 +134,16 @@
   grid-template-rows: minmax(0, 1fr) auto;
   min-inline-size: 0;
   margin: 0;
-  border-inline-start: 1px solid var(--fh-rule);
+  overflow: hidden;
+  isolation: isolate;
+  /* Ventana dinámica (adaptación web): curva amplia y asimétrica en la esquina superior izquierda;
+     el pie va en su propia fila, sin recorte. */
+  grid-column: 2;
+  grid-row: 1;
+  z-index: 1;
+  margin: 0 var(--fh-offset) var(--fh-offset) 0;
+  border-radius: var(--fh-window) var(--radius-card) var(--radius-card) var(--radius-card);
+  background: var(--fh-showcase);
 }
 .ferro-home__art img {
   /* El pie reserva su propia fila; sólo el texto y las acciones fijan el alto de la cabecera. */
@@ -129,9 +159,8 @@
 }
 .ferro-home__art figcaption {
   grid-row: 2;
-  padding: .35rem .85rem;
-  border-top: 1px solid var(--fh-rule);
-  background: var(--fh-paper);
+  padding: .5rem var(--spacing-21);
+  background: var(--fh-showcase);
   color: var(--fh-muted);
   font-size: .875rem;
   line-height: 1.4;
@@ -152,8 +181,8 @@
 .ferro-home__section-head h2,
 .ferro-home__map-head h2 {
   color: var(--fh-ink);
-  font: 500 clamp(1.7rem, 2.65vw, 2.4rem)/1.12 var(--serif);
-  letter-spacing: -.025em;
+  font: var(--weight-medium) var(--text-h2)/1.2 var(--sans);
+  letter-spacing: -.01em;
 }
 .ferro-home__section-head p,
 .ferro-home__map-head p {
@@ -168,24 +197,21 @@
 .ferro-home__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  overflow: clip;
-  border-block: 1px solid var(--fh-rule);
-  border-top: 2px solid var(--fh-blue);
-  background: var(--fh-rule);
+  gap: var(--element-gap);
 }
 .ferro-home__metric {
   display: flex;
   flex-direction: column;
   align-items: start;
   min-inline-size: 0;
-  padding: .9rem clamp(.8rem, 1.75vw, 1.55rem);
-  background: var(--fh-surface);
+  padding: var(--spacing-21) var(--spacing-28);
+  border-radius: var(--radius-card);
+  background: var(--surface-panel);
 }
 .ferro-home__label {
   color: var(--fh-ink);
   margin-block-start: .22rem;
-  font: 600 1rem/1.38 var(--sans);
+  font: var(--weight-medium) var(--text-ui)/1.4 var(--sans);
 }
 .ferro-home__number {
   display: flex;
@@ -196,8 +222,8 @@
   color: var(--fh-blue);
 }
 .ferro-home__value {
-  font: 500 clamp(2.05rem, 2.7vw, 2.8rem)/1.06 var(--serif);
-  letter-spacing: -.035em;
+  font: var(--weight-light) clamp(2.05rem, 2.7vw, 2.8rem)/1.06 var(--sans);
+  letter-spacing: -.02em;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .ferro-home__unit { color: var(--fh-ink); font-size: 1rem; font-weight: 600; }
@@ -223,14 +249,17 @@
 }
 .ferro-home__map-stage {
   min-inline-size: 0;
-  border: 1px solid var(--fh-rule);
-  background: var(--fh-paper);
+  overflow: hidden;
+  padding: var(--spacing-14);
+  border-radius: var(--radius-card);
+  background: var(--fh-showcase);
 }
 .ferro-home__frame {
   display: block;
   inline-size: 100%;
   block-size: clamp(29rem, 74vh, 49rem);
   border: 0;
+  border-radius: var(--radius-control);
   background: var(--fh-surface);
 }
 .ferro-home__map-status:not(:empty) {
@@ -242,20 +271,23 @@
   flex-wrap: wrap;
   align-items: center;
   gap: .75rem;
-  padding: 1rem;
-  border-block: 1px solid var(--fh-rule);
+  padding: var(--spacing-21);
+  border-radius: var(--radius-card);
   background: var(--fh-paper);
 }
 .ferro-home [hidden] { display: none; }
 
 .ferro-home__methodology {
-  border-block: 1px solid var(--fh-rule);
+  padding-inline: var(--card-padding);
+  border-radius: var(--radius-card);
+  background: var(--surface-example);
   scroll-margin-block-start: 8rem;
 }
 .ferro-home__methodology > summary {
-  padding-block: .85rem;
+  min-block-size: 44px;
+  padding-block: var(--spacing-18);
   color: var(--fh-ink);
-  font: 500 1.4rem/1.35 var(--serif);
+  font: var(--weight-medium) var(--text-h3)/1.3 var(--sans);
   cursor: pointer;
 }
 .ferro-home__methodology > summary::marker { color: var(--fh-blue); }
@@ -267,8 +299,8 @@
   margin-block-start: 1rem;
 }
 .ferro-home__method-content > p { max-inline-size: 76ch; margin-block-end: .4rem; }
-.ferro-home__method { padding-block-start: .75rem; border-block-start: 1px solid var(--fh-rule); }
-.ferro-home__method h3 { font: 600 1.05rem/1.45 var(--sans); color: var(--fh-ink); }
+.ferro-home__method { padding-block-start: .75rem; border-block-start: 1px solid var(--line); }
+.ferro-home__method h3 { font: var(--weight-medium) 1.125rem/1.4 var(--sans); color: var(--fh-ink); }
 .ferro-home__method dl { margin-block: .5rem; font-size: .94rem; line-height: 1.5; }
 .ferro-home__method dt { margin-block-start: .5rem; color: var(--fh-ink); font-weight: 600; }
 .ferro-home__method dd { margin: 0; color: var(--fh-copy); }
@@ -292,11 +324,11 @@
   .ferro-home__grid > article:nth-child(odd):last-child { grid-column: 1 / -1; }
 }
 @container ferro-home (max-width: 41rem) {
-  .ferro-home__hero { grid-template-columns: minmax(0, 1fr); }
+  .ferro-home__hero { --fh-window: clamp(48px, 16cqi, 96px); --fh-offset: var(--spacing-9); grid-template-columns: minmax(0, 1fr); }
+  .ferro-home__art,
+  .ferro-home__hero::after { grid-column: 1; grid-row: 2; }
   .ferro-home__art {
     grid-template-rows: clamp(7rem, 28cqi, 10.5rem) auto;
-    border-inline-start: 0;
-    border-top: 1px solid var(--fh-rule);
   }
   .ferro-home__eyebrow { letter-spacing: .025em; text-transform: none; }
   .ferro-home__section-head,
