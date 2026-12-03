@@ -204,7 +204,7 @@ function dospartes(root){
       {l:"Punto de equilibrio", v:isFinite(be) ? nf(be, M.who === "viajero" ? 1 : 2) + " " + M.what : "no existe", s:isFinite(be) ? "a partir de ahí compensa la cuota" : "el precio por uso no es más barato que la tarifa única"}
     ]);
     clear(f.chart);
-    var tbl = '<div class="tw"><table class="dxtbl sim-tbl"><thead><tr><th>Perfil</th><th>Uso</th><th>Dos partes</th><th>' + esc(M.per.charAt(0).toUpperCase() + M.per.slice(1)) + '</th><th>Tarifa única</th><th>Le conviene</th></tr></thead><tbody>' +
+    var tbl = '<div class="tw" tabindex="0" role="region" aria-label="Comparación de tarifas por perfil"><table class="dxtbl sim-tbl"><thead><tr><th>Perfil</th><th>Uso</th><th>Dos partes</th><th>' + esc(M.per.charAt(0).toUpperCase() + M.per.slice(1)) + '</th><th>Tarifa única</th><th>Le conviene</th></tr></thead><tbody>' +
       rows.map(function(r){ var best = r.two < r.one ? "dos partes" : (r.two > r.one ? "tarifa única" : "igual"); return "<tr><td>" + esc(r.n) + "</td><td>" + nf(r.q, M.who === "viajero" ? 0 : 1) + "</td><td>" + money(r.two) + "</td><td>" + (isFinite(r.avg) ? eur(r.avg, 2) : "—") + "</td><td>" + money(r.one) + "</td><td>" + best + "</td></tr>"; }).join("") + "</tbody></table></div>";
     var W = cw(f, 980), H = 240, s = svgBox(W, H, "Pago total según el uso con la tarifa en dos partes y con la tarifa única");
     var xmax = M.maxN, ymax = niceMax(Math.max(F + p * xmax, u * xmax) * 1.05);
@@ -293,7 +293,7 @@ function ramsey(root){
       });
     });
     f.chart.appendChild(s);
-    var tbl = '<div class="tw"><table class="dxtbl sim-tbl"><thead><tr><th>Segmento</th><th>Precio Ramsey</th><th>Aporta</th><th>Precio con recargo igual</th><th>Aporta</th></tr></thead><tbody>' +
+    var tbl = '<div class="tw" tabindex="0" role="region" aria-label="Precios Ramsey por segmento"><table class="dxtbl sim-tbl"><thead><tr><th>Segmento</th><th>Precio Ramsey</th><th>Aporta</th><th>Precio con recargo igual</th><th>Aporta</th></tr></thead><tbody>' +
       SEG0.map(function(sg, i){ return "<tr><td>" + esc(sg.n) + "</td><td>" + eur(ra.seg[i].p, 2) + "</td><td>" + meur(ra.seg[i].rev) + "</td><td>" + eur(un.seg[i].p, 2) + "</td><td>" + meur(un.seg[i].rev) + "</td></tr>"; }).join("") +
       "<tr><td><b>Total recaudado</b></td><td></td><td><b>" + meur(ra.rev) + "</b></td><td></td><td><b>" + meur(un.rev) + "</b></td></tr></tbody></table></div>";
     f.chart.insertAdjacentHTML("beforeend", tbl);
@@ -770,7 +770,7 @@ function corredor(root){
       row("Margen", meur(I, 2) + " − " + meur(v.C, 0), "<b>" + meur(M, 2) + "</b>") +
       row("Margen por plaza·km", "A × percepción − coste/p·km = " + nf(A, 3) + " × " + nf(PM, 2) + " − " + nf(CPK, 2), "<b>" + nf(MPK, 2) + " c€</b>") +
       row("Aprovechamiento de equilibrio", nf(CPK, 2) + " ÷ " + nf(PM, 2), "<b>" + (isFinite(AE) ? nf(AE, 3) : "—") + "</b>");
-    function tbl(t, body){ return '<div><p class="sim-st">' + t + '</p><div class="tw"><table class="dxtbl sim-tbl sim-steps corredor-tbl"><thead><tr><th>Magnitud</th><th>Cuenta</th><th>Resultado</th></tr></thead><tbody>' + body + "</tbody></table></div></div>"; }
+    function tbl(t, body){ return '<div><p class="sim-st">' + t + '</p><div class="tw" tabindex="0" role="region" aria-label="' + t + '"><table class="dxtbl sim-tbl sim-steps corredor-tbl"><thead><tr><th>Magnitud</th><th>Cuenta</th><th>Resultado</th></tr></thead><tbody>' + body + "</tbody></table></div></div>"; }
     f.chart.insertAdjacentHTML("beforeend", tbl("1 · Demanda e ingresos (año)", dem) + tbl("2 · Oferta, producción y costes (año)", ofe) + tbl("3 · Oferta frente a demanda y margen", mar));
 
     var m = [];
@@ -1582,7 +1582,7 @@ function utiliza(root){
       ["Ah", "Aprovechamiento horizontal: Vm ÷ Vx (= Rvx ÷ km del tren)", nf(Vm, 2) + " ÷ " + nf(Vx) + " = " + (isFinite(Rvx) ? nf(Rvx, 1) : "—") + " ÷ " + nf(L), "<b>" + d3(Ah) + "</b>"],
       ["✓", "Comprobación: Av × Ah = A", nf(Av, 3) + " × " + d3(Ah), "<b>" + (isFinite(Ah) ? nf(Av * Ah, 3) : "—") + "</b>"]
     ];
-    f.chart.insertAdjacentHTML("beforeend", '<p class="sim-st">La cuenta paso a paso</p><div class="tw"><table class="dxtbl sim-tbl sim-steps utiliza-steps"><thead><tr><th>Ind.</th><th>Qué calculas</th><th>Cuenta</th><th>Resultado</th></tr></thead><tbody>' +
+    f.chart.insertAdjacentHTML("beforeend", '<p class="sim-st">La cuenta paso a paso</p><div class="tw" tabindex="0" role="region" aria-label="Cálculo de los indicadores de utilización"><table class="dxtbl sim-tbl sim-steps utiliza-steps"><thead><tr><th>Ind.</th><th>Qué calculas</th><th>Cuenta</th><th>Resultado</th></tr></thead><tbody>' +
       steps.map(function(x){ return "<tr><td>" + x[0] + "</td><td>" + x[1] + "</td><td>" + x[2] + "</td><td>" + x[3] + "</td></tr>"; }).join("") + "</tbody></table></div>");
 
     var m = [];
