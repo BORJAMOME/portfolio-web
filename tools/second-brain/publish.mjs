@@ -28,7 +28,8 @@ export async function publish({ snapshot, run, env = process.env, fetchImpl = fe
   const key = env.SB_SUPABASE_KEY || fromShell('SUPABASE_KEY');
   const email = env.SB_EMAIL || fromShell('OWNER_EMAIL');
   const password = env.SB_PASSWORD;
-  if (!url || !key || !email) throw new Error('Falta la URL, la clave pública o el email de Supabase.');
+  if (!url || !key) throw new Error('Falta la URL o la clave pública de Supabase.');
+  if (!email) throw new Error('Falta el correo de la cuenta: defínelo en SB_EMAIL (el correo ya no está en el código público).');
   if (!password) throw new Error('Define la variable de entorno SB_PASSWORD (la contraseña del área privada). No se guarda en ningún archivo.');
 
   const j = async (r) => { const t = await r.text(); try { return t ? JSON.parse(t) : {}; } catch { return {}; } };

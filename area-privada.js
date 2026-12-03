@@ -21,7 +21,6 @@
   /* ── Configuración: Supabase → Project Settings → API ── */
   var SUPABASE_URL = 'https://rvizmzjkxunkbqomsvcv.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_rozvXk1dBTGMHmd1h7j6Zw_AW2mIWJv';           // sb_publishable_… o la anon key
-  var OWNER_EMAIL = 'borja.mora.mendez@gmail.com'; // el usuario creado en Authentication → Users
   var BUCKET = 'recursos';
   var MAX_FILE = 50 * 1024 * 1024;                 // límite del plan gratuito
   var PREVIEW_MAX = 15 * 1024 * 1024;              // por encima, la vista previa se carga a petición
@@ -34,7 +33,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var els = {
-    lock: $('ap-lock'), app: $('ap-app'), form: $('ap-login'), pass: $('ap-pass'),
+    lock: $('ap-lock'), app: $('ap-app'), form: $('ap-login'), email: $('ap-email'), pass: $('ap-pass'),
     toggle: $('ap-pass-toggle'), loginMsg: $('ap-login-msg'), loginBtn: $('ap-login-btn'),
     logout: $('ap-logout'), title: $('ap-app-title'),
     searchForm: $('ap-search-form'), search: $('ap-search'), file: $('ap-file'),
@@ -154,7 +153,7 @@
       access_token: d.access_token,
       refresh_token: d.refresh_token,
       expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600),
-      email: (d.user && d.user.email) || OWNER_EMAIL
+      email: (d.user && d.user.email) || ''
     };
   }
 
@@ -542,16 +541,16 @@
     fichero:     { global: 'APFichero',     title: 'Fichero' },
     configuracion: { global: 'APConfiguracion', title: 'Configuración' }
   };
-  /* Catálogo de apps (#/apps): única fuente de nombre, icono, ruta y descripción de cada una.
+  /* Catálogo de apps (#/apps): única fuente de nombre, icono y ruta de cada una.
      · Con «module»: vive en esta página y se abre en modo app (sin cabecera, pestañas ni pie
        del área privada; solo «Volver al área privada»). Su módulo va en MODULES con tab: 'apps'.
-     · Sin «module»: página propia con su layout y su vuelta (p. ej. la PWA de roma-aeterna/).
+     · Sin «module»: página propia con su layout y su vuelta (p. ej. una página independiente).
      Orden alfabético. Añadir una app = una entrada aquí (y, si vive aquí, su módulo). */
   var APPS = [
-    { id: 'ahorro', name: 'Ahorro con perspectiva', desc: 'Organiza tu presupuesto y compara escenarios de ahorro', icon: './img/apps/ahorro.svg', href: '#/ahorro', module: 'ahorro' },
-    { id: 'boveda', name: 'Bóveda', desc: 'Cuentas y contraseñas cifradas', icon: './img/apps/boveda.svg', href: './boveda.html' },
-    { id: 'caesar', name: 'Caesar III', desc: 'Tu provincia romana en el iPhone', icon: './roma-aeterna/icons/icon-192.png', href: './roma-aeterna/' },
-    { id: 'color', name: 'Color Studio', desc: 'Color aplicado a tu armario', icon: './img/apps/color-studio.svg', href: '#/color', module: 'color' }
+    { id: 'ahorro', name: 'Ahorro con perspectiva', icon: './img/apps/ahorro.svg', href: '#/ahorro', module: 'ahorro' },
+    { id: 'boveda', name: 'Bóveda', icon: './img/apps/boveda.svg', href: './boveda.html' },
+    { id: 'caesar', name: 'Caesar III', icon: './roma-aeterna/icons/icon-192.png', href: './roma-aeterna/' },
+    { id: 'color', name: 'Color Studio', icon: './img/apps/color-studio.svg', href: '#/color', module: 'color' }
   ];
   function appOf(moduleName) { return APPS.filter(function (a) { return a.module === moduleName; })[0] || null; }
 
@@ -1007,7 +1006,7 @@
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     els.loginMsg.textContent = msg || '';
     els.loginMsg.classList.remove('is-error');
-    els.pass.focus();
+    els.email.focus();
   }
   function logout(msg) {
     var t = session && session.access_token;
@@ -1024,11 +1023,13 @@
   els.form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!CONFIGURED) return loginMessage('El área privada todavía se está configurando.', true);
+    var email = els.email.value.trim();
     var pw = els.pass.value;
+    if (!email) { loginMessage('Escribe el correo asociado a la cuenta.', true); els.email.focus(); return; }
     if (!pw) { loginMessage('Escribe la contraseña.', true); els.pass.focus(); return; }
     els.loginBtn.disabled = true;
     loginMessage('Comprobando…');
-    authPost('token?grant_type=password', { email: OWNER_EMAIL, password: pw }).then(function (d) {
+    authPost('token?grant_type=password', { email: email, password: pw }).then(function (d) {
       fails = 0;
       writeSession(toSession(d));
       els.pass.value = '';

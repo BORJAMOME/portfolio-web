@@ -34,7 +34,8 @@ async function login(env, fetchImpl) {
   const key = env.CM_SUPABASE_KEY || fromShell('SUPABASE_KEY');
   const email = env.CM_EMAIL || fromShell('OWNER_EMAIL');
   const password = env.CM_PASSWORD;
-  if (!url || !key || !email) throw new Error('Falta la URL, la clave pública o el email de Supabase.');
+  if (!url || !key) throw new Error('Falta la URL o la clave pública de Supabase.');
+  if (!email) throw new Error('Falta el correo de la cuenta: defínelo en CM_EMAIL (el correo ya no está en el código público).');
   if (!password) throw new Error('Falta la contraseña: ejecuta el comando en tu terminal (te la pedirá sin mostrarla) o define CM_PASSWORD. No se guarda en ningún archivo.');
   const auth = await fetchImpl(`${url}/auth/v1/token?grant_type=password`, {
     method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }),
