@@ -72,15 +72,15 @@
       '<p class="ferro-home__eyebrow">Manual de ferrocarriles · Visión general</p>' +
       '<h1 id="ferro-home-title">El ferrocarril,<br><em>visto desde los datos.</em></h1>' +
       '<p class="ferro-home__lead">Infraestructura, conexiones, oferta y demanda para situar cada análisis en su contexto.</p>' +
-      '<div class="ferro-home__actions"><button class="ferro-home__button ferro-home__button--primary" type="button" data-home-explore>Explorar el visor</button>' +
-      '<a class="ferro-home__button" href="' + esc(opts.cabinaUrl) + '" target="_blank" rel="noopener" aria-label="Abrir Cabina (otra pestaña)">Abrir Cabina</a></div>' +
-      '<button class="ferro-home__text-link" type="button" data-home-method>Qué mide cada cifra</button></div>' +
+      '<div class="ferro-home__links"><a class="ferro-home__text-link" href="' + esc(opts.cabinaUrl) + '" target="_blank" rel="noopener" aria-label="Abrir Cabina (otra pestaña)">Abrir Cabina</a>' +
+      '<button class="ferro-home__text-link" type="button" data-home-method>Qué mide cada cifra</button></div></div>' +
+      '<button class="ferro-home__cta" type="button" data-home-explore>Explorar el visor</button>' +
       '<figure class="ferro-home__art"><img src="' + esc(opts.coverUrl) + '" width="1600" height="1200" alt="Tren de alta velocidad sobre un viaducto castellano. Grabado en azul sobre papel crema." fetchpriority="high" decoding="async">' +
       '<figcaption>Alta velocidad · Grabado en azul sobre crema</figcaption></figure></section>' +
-      '<section class="ferro-home__metrics" aria-labelledby="ferro-metrics-title"><div class="ferro-home__section-head"><h2 id="ferro-metrics-title">La escala de los datos</h2>' +
+      '<section class="ferro-home__metrics" aria-labelledby="ferro-metrics-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Indicadores</p><h2 id="ferro-metrics-title">La escala de los datos</h2>' +
       '<p>Inventario, oferta programada y resultados del sector. Cada cifra conserva su ámbito y periodo.</p></div>' +
       '<div data-home-metrics aria-busy="true">' + statusHTML('Cargando indicadores…', false) + '</div></section>' +
-      '<section class="ferro-home__map" aria-labelledby="ferro-map-title"><div class="ferro-home__map-head"><div><h2 id="ferro-map-title" tabindex="-1">De la cifra al territorio</h2>' +
+      '<section class="ferro-home__map" aria-labelledby="ferro-map-title"><div class="ferro-home__map-head"><div><p class="ferro-home__tag">Visor</p><h2 id="ferro-map-title" tabindex="-1">De la cifra al territorio</h2>' +
       '<p>Selecciona una línea o una estación para consultar sus rutas y paradas.</p></div><div class="ferro-home__actions">' +
       '<a class="ferro-home__button" href="' + esc(opts.viewerUrl) + '" target="_blank" rel="noopener" aria-label="Abrir el visor a pantalla completa (otra pestaña)">Visor a pantalla completa</a></div></div>' +
       '<div class="ferro-home__map-stage"><iframe class="ferro-home__frame" data-home-frame title="Atlas ferroviario de España: mapa interactivo, capas y búsqueda de estaciones" loading="lazy" allowfullscreen></iframe>' +
