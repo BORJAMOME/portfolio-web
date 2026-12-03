@@ -109,8 +109,8 @@ await step('Portfolio: sección «Manuales privados» con enlace al manual dentr
   eq(await c.page.getAttribute('.app-card .app-link--main[href="#/claude"]', 'href'), '#/claude');
   await c.page.fill('#app-q', 'zzz-inexistente'); await c.page.waitForTimeout(150);
   eq(await c.page.$('#app-s-privados'), null, 'sale con una búsqueda que no encaja');
-  await c.page.fill('#app-q', 'claude'); await c.page.waitForTimeout(150);
-  ok(await c.page.$('#app-s-privados'), 'no sale al buscar «claude» aunque no haya nada más');
+  await c.page.fill('#app-q', 'privado'); await c.page.waitForTimeout(150);
+  ok(await c.page.$('#app-s-privados'), 'no sale al buscar «privado» aunque no haya nada más');
   await c.page.click('.app-link--main[href="#/claude"]');
   await c.page.waitForSelector('.cm-host:not([hidden]) .wrap');
   eq(await c.page.getAttribute('.ap-tabs a[data-tab="portfolio"]', 'aria-current'), 'page', 'la pestaña Portfolio no queda activa');
