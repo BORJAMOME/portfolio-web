@@ -1,0 +1,62 @@
+/* Banco local de ambos motores. La sesión y Supabase se simulan en memoria;
+   ningún contenido privado ni credencial se escribe en este repositorio. */
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, statSync } from 'node:fs';
+import { resolve, dirname, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadSource, toRows } from '../manual-estudio/publish.mjs';
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.mjs':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json', '.geojson':'application/geo+json', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp', '.woff2':'font/woff2', '.pdf':'application/pdf' };
+const sample = [
+  {kind:'meta', pos:0, data:{title:'Manual de ferrocarriles', edition:'prueba'}},
+  {kind:'block', pos:0, data:{id:'b1', n:1, t:'Capítulos de prueba', s:'Datos de prueba'}},
+  {kind:'topic', pos:0, data:{id:'demo',num:1,b:'b1',t:'Capítulo de prueba',q:'Pregunta de prueba',one:'Texto de prueba',nsec:1,clean:true,entries:[],vocab:[],rec:[]}},
+  {kind:'chunk', pos:0, data:{t:'demo',i:0,html:'<h3 class="s1" id="s1">Apartado de prueba</h3><p>Texto para verificar la lectura.</p>',secs:[{id:'s1',t:'Apartado de prueba',lvl:1}]}}
+];
+export async function createPreview({manual, port = 0, axePath, title} = {}) {
+  const manualRoot = manual ? resolve(manual) : null;
+  const rows = manualRoot ? toRows(loadSource(manualRoot)) : sample;
+  if (title) rows.find(row => row.kind === 'meta').data.title = title;
+  const requests = [];
+  const fixture = `(function(){
+    var original=window.fetch;
+    sessionStorage.setItem('bm_ap_session', JSON.stringify({access_token:'prueba-local',refresh_token:'prueba-local',expires_at:Math.floor(Date.now()/1000)+3600,email:'prueba@example.invalid'}));
+    window.fetch=function(input,init){
+      var u=new URL(typeof input==='string'?input:input.url,location.href);
+      if(!u.hostname.endsWith('.supabase.co'))return original(input,init);
+      var json=function(v){return Promise.resolve(new Response(JSON.stringify(v),{status:200,headers:{'content-type':'application/json'}}));};
+      if(u.pathname.indexOf('/auth/v1/')===0)return json({id:'00000000-0000-0000-0000-000000000001',email:'prueba@example.invalid',access_token:'prueba-local',refresh_token:'prueba-local',expires_in:3600});
+      if(u.pathname==='/rest/v1/me_docs')return original('/__inicio_docs').then(function(r){return r.json();}).then(json);
+      return json([]);
+    };
+  })();`;
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    requests.push(url.pathname);
+    if(url.pathname === '/__inicio_axe.js' && axePath) { res.setHeader('content-type','text/javascript');return res.end(readFileSync(axePath)); }
+    if(url.pathname === '/__inicio_docs') { res.setHeader('content-type','application/json');return res.end(JSON.stringify(rows)); }
+    if(url.pathname === '/__inicio_fixture.js') { res.setHeader('content-type','text/javascript');return res.end(fixture); }
+    const isWeb = url.pathname.startsWith('/portfolio/');
+    const base = isWeb ? root : manualRoot;
+    if (!base) { res.writeHead(404);return res.end('No hay manual local en este banco.'); }
+    let file;
+    try { file = resolve(base, '.' + decodeURIComponent(isWeb ? url.pathname.slice(10) : url.pathname)); }
+    catch { res.writeHead(400);return res.end(); }
+    if (file !== base && !file.startsWith(base + sep)) { res.writeHead(403);return res.end(); }
+    if (existsSync(file) && statSync(file).isDirectory()) file = resolve(file,'index.html');
+    if(!existsSync(file)) { res.writeHead(404);return res.end('404'); }
+    let body = readFileSync(file);
+    if (isWeb && file === resolve(root,'area-privada.html')) body = Buffer.from(body.toString('utf8').replace('</head>','<script src="/__inicio_fixture.js"></script></head>'));
+    res.setHeader('content-type', mime[extname(file)] || 'application/octet-stream');
+    res.setHeader('cache-control','no-store');
+    res.end(body);
+  });
+  await new Promise((resolveListen,reject) => { server.once('error',reject);server.listen(port,'127.0.0.1',resolveListen); });
+  return {server,requests,base:'http://127.0.0.1:' + server.address().port};
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const manual = process.argv.find(arg => arg.startsWith('--manual='));
+  const {base} = await createPreview({manual:manual?.slice(9),port:8768});
+  console.log(base + '/index.html');
+  console.log(base + '/portfolio/area-privada.html#/estudio');
+}

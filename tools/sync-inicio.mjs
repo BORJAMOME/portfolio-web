@@ -1,0 +1,30 @@
+/* Copia verificable de los componentes comunes al manual local. */
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const arg = process.argv.find(a => a.startsWith('--manual='));
+if (!arg) throw new Error('Indica --manual=<carpeta del manual local>');
+const manual = resolve(process.cwd(), arg.slice(9));
+if (!existsSync(resolve(manual, 'content.js'))) throw new Error('No es una carpeta de manual');
+const check = process.argv.includes('--check');
+for (const [source, target] of [['ferro-home.js', 'ferro-home.js'], ['css/ferro-home.css', 'ferro-home.css']]) {
+  const content = readFileSync(resolve(root, source));
+  const dest = resolve(manual, target);
+  if (check) {
+    if (!existsSync(dest) || !content.equals(readFileSync(dest))) throw new Error('Componente no sincronizado: ' + target);
+  } else writeFileSync(dest, content);
+}
+const indexPath = resolve(manual, 'index.html');
+const index = readFileSync(indexPath, 'utf8');
+let versioned = index;
+for (const asset of ['ferro-home.css', 'ferro-home.js', 'mapa/capas/inicio-resumen.js']) {
+  const hash = createHash('sha256').update(readFileSync(resolve(manual, asset))).digest('hex').slice(0, 10);
+  const pattern = new RegExp('((?:href|src)="' + asset.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?:\\?v=[^"#]*)?"', 'g');
+  versioned = versioned.replace(pattern, '$1?v=' + hash + '"');
+}
+if (check) {
+  if (versioned !== index) throw new Error('Versiones locales desactualizadas; ejecuta la sincronización.');
+} else if (versioned !== index) writeFileSync(indexPath, versioned);
+console.log(check ? 'Componentes comunes idénticos.' : 'Componentes comunes sincronizados.');

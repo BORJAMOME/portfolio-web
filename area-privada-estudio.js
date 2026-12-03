@@ -16,7 +16,7 @@ window.APEstudio = (function () {
 
   var P = 'bm_me_', TTL = 5 * 60 * 1000;
   var ctx = null, cache = null, D = null;
-  var host = null, root = null, lastArg = null;
+  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null;
   var PROG = {};
   var temasState = { q: '' }, glosState = { q: '', f: '' }, indState = { q: '', f: '', m: 'fichas' };
   var tocObs = null, qk = null, qkSel = 0, qkRes = [], qkPrev = null, listening = false;
@@ -859,6 +859,7 @@ window.APEstudio = (function () {
   }
 
   function paint() {
+    if (ferroHome) { ferroHome.destroy(); ferroHome = null; }
     Marcas.unmount(); Marcas.unpinBar(); Marcas.removeTop();
     ctx.view.textContent = '';
     host = document.createElement('div'); host.className = 'cm-host me-host'; host.hidden = true;
@@ -914,8 +915,47 @@ window.APEstudio = (function () {
         '</ol><div class="bp"><span>' + done + ' de ' + ts.length + ' entendidos</span><span class="bar"><i data-w="' + (ts.length ? Math.round(done / ts.length * 100) : 0) + '"></i></span></div></div>';
     }).join('') + '</div>';
   }
+  function isRailManual(meta) {
+    return meta.slug != null ? meta.slug === 'ferro' : norm(meta.title || '').trim() === 'manual de ferrocarriles';
+  }
+  function loadFerroHome() {
+    if (window.FerroHome) return Promise.resolve();
+    if (ferroHomeP) return ferroHomeP;
+    ferroHomeP = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = assetUrl('ferro-home-js', './ferro-home.js');
+      script.onload = function () { if (window.FerroHome) resolve(); else reject(new Error('Inicio no disponible')); };
+      script.onerror = reject;
+      document.head.appendChild(script);
+    }).catch(function (error) { ferroHomeP = null; throw error; });
+    return ferroHomeP;
+  }
+  function renderRailHome(v) {
+    host.setAttribute('data-ferro-home', '');
+    var styles = new Promise(function (resolve, reject) {
+      var css = document.createElement('link'); css.rel = 'stylesheet';
+      css.href = assetUrl('ferro-home-css', './css/ferro-home.css');
+      css.onload = resolve; css.onerror = reject; root.appendChild(css);
+    });
+    v.innerHTML = '<p role="status">Cargando visión general…</p>';
+    Promise.all([styles, loadFerroHome()]).then(function () {
+      if (!v.isConnected) return;
+      ferroHome = window.FerroHome.mount(v, {
+        coverUrl: 'img/manuales/portada-alta-velocidad.webp',
+        viewerUrl: 'visor-ferroviario/index.html',
+        routesUrl: 'visor-ferroviario/cabina-rutas.html',
+        cabinaUrl: 'visor-ferroviario/cabina.html',
+        summaryUrl: 'visor-ferroviario/capas/inicio-resumen.json'
+      });
+    }).catch(function () {
+      if (!v.isConnected) return;
+      v.innerHTML = '<p role="status">No se ha podido cargar la visión general.</p><button class="btn" type="button" data-ferro-retry>Reintentar</button>';
+      $('[data-ferro-retry]', v).addEventListener('click', function () { renderRailHome(v); });
+    });
+  }
   function renderHome(v) {
     var T = D.TOPICS, M = D.M;
+    if (isRailManual(M)) { renderRailHome(v); return; }
     var done = T.filter(function (t) { return PROG[t.id] === 2; }).length;
     var next = T.filter(function (t) { return PROG[t.id] !== 2; })[0] || T[0];
     var nsec = T.reduce(function (a, t) { return a + (t.nsec || 0); }, 0);

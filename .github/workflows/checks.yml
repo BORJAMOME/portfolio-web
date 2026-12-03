@@ -45,6 +45,11 @@ jobs:
       - name: Agregados del mapa de calor de rutas
         if: ${{ !cancelled() }}
         run: node tools/rutas/test-heatmap.mjs
+      - name: Indicadores de Inicio y compatibilidad del archivo local
+        if: ${{ !cancelled() }}
+        run: |
+          node --test tools/rutas/test-inicio-resumen.mjs tools/inicio/inicio.test.mjs
+          node tools/build-inicio-resumen.mjs --check
       - name: Visor ferroviario · clasificación con el diccionario único (bloque tx y comprobaciones de taxonomia.js)
         if: ${{ !cancelled() }}
         run: |

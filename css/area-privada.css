@@ -1466,3 +1466,9 @@ body:has(#ap-lock:not([hidden])) .ap-lock .ap-pass input:focus-visible { outline
   height: calc(100dvh - 74px);
   border: 0;
 }
+
+/* Inicio ferroviario: elimina el hueco de la cabecera ya oculta del shell.
+   El atributo solo existe al abrir este inicio; los otros manuales conservan su espacio. */
+body.ap-in-manual:has(.me-host[data-ferro-home]) .ap-shell { padding-top: 16px; }
+body.ap-in-manual:has(.me-host[data-ferro-home]) .ap-head { margin-bottom: 0; }
+body.ap-in-manual:has(.me-host[data-ferro-home]) #ap-status:empty { display: none; }

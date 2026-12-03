@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+// Resumen común del manual y el portal. Usa las ediciones publicadas, sin red.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const script = fileURLToPath(import.meta.url);
+const visor = path.resolve(path.dirname(script), '../visor-ferroviario');
+const read = file => JSON.parse(fs.readFileSync(path.join(visor, file), 'utf8'));
+const formatDate = (iso, options) => new Intl.DateTimeFormat('es-ES', {...options, timeZone:'UTC'})
+  .format(new Date(iso)).replaceAll('.', '').replaceAll(' de ', ' ');
+const shortDate = iso => formatDate(iso, {day:'numeric', month:'short', year:'numeric'});
+const shortMonth = iso => formatDate(iso + '-01', {month:'short', year:'numeric'});
+
+// El catálogo del atlas identifica las paradas de iryo con la estación de Renfe.
+// En Puertollano los dos horarios usan códigos diferentes para la misma estación.
+// Las terminales con identidad propia se conservan, incluso con coordenadas idénticas.
+const aliases = new Map([['37700', '37300']]);
+
+export function countConnections(stations, activity, day) {
+  const index = activity.referencia.indexOf(day);
+  assert(index >= 0 && index < 7, 'La fecha de oferta no figura en la semana de actividad');
+  const codes = stations.map(st => {
+    assert(typeof st.k === 'string' && st.k.length, 'Estación sin código');
+    return st.ca && st.ca !== 'Fuera de España' ? aliases.get(st.k) ?? st.k : null;
+  });
+  const stationCode = i => {
+    assert(Number.isInteger(i) && i >= 0 && i < codes.length, 'Actividad con estación desconocida');
+    return codes[i];
+  };
+  const served = new Set(), pairs = new Set();
+  for (const route of Object.values(activity.rutas)) {
+    for (const [i, calls] of route.calls) {
+      const code = stationCode(i);
+      if (code && calls[index] > 0) served.add(code);
+    }
+    // heatmap.routeActivity ya exige que un mismo tren permita subir antes de bajar.
+    for (const [i, j, mask] of route.links) {
+      if (!(mask & (1 << index))) continue;
+      const from = stationCode(i), to = stationCode(j);
+      if (from && to && from !== to) pairs.add(JSON.stringify([from, to]));
+    }
+  }
+  return {stations:served.size, pairs:pairs.size};
+}
+
+export function annualPassengers(series) {
+  const months = ['cercanias','media','av','resto_ld'].map(key => {
+    const records = series[key].meses, map = new Map(records);
+    assert(records.length && records.length === map.size, 'Serie INE vacía o con meses duplicados');
+    return map;
+  });
+  const end = months.map(m => [...m.keys()].sort().at(-1)).sort()[0];
+  const first = new Date(end + '-01T00:00:00Z');
+  first.setUTCMonth(first.getUTCMonth() - 11);
+  const start = first.toISOString().slice(0, 7);
+  let total = 0;
+  for (let i = 0; i < 12; i++) {
+    const month = first.toISOString().slice(0, 7);
+    for (const map of months) {
+      const value = map.get(month);
+      assert(Number.isFinite(value) && value >= 0, 'Falta un valor mensual del INE en ' + month);
+      total += value;
+    }
+    first.setUTCMonth(first.getUTCMonth() + 1);
+  }
+  return {start, end, value:Math.round(total * 1000)};
+}
+
+export function buildSummary() {
+  const oferta = read('capas/oferta.json'), activity = read('capas/rutas-actividad.json');
+  const routes = read('capas/rutas.json'), cab = read('capas/cabina.json');
+  const market = read('capas/mercado.json'), cnmc = read('capas/cnmc.json');
+  const geo = read('datos.json').meta;
+  assert.deepEqual(activity.referencia, oferta.semana, 'Ediciones de actividad y oferta incompatibles');
+  assert.deepEqual(routes.estaciones, oferta.estaciones, 'Índices de estación incompatibles');
+  assert.deepEqual(Object.keys(activity.rutas).sort(), routes.rutas.map(r => r.id).sort(), 'Rutas incompatibles');
+  const day = oferta.referencia.laborable;
+  assert.equal(routes.referencia.laborable, day);
+  const counts = countConnections(oferta.estaciones, activity, day);
+  const trains = {
+    category:'Oferta programada', reference:day, referenceShort:shortDate(day) + ' · laborable',
+    updated:oferta.generado, scopeShort:'Estaciones españolas · Renfe, OUIGO e iryo',
+    universe:'Paradas comerciales españolas de Renfe, OUIGO e iryo en la fecha indicada.',
+    source:'Renfe (GTFS nacional y de Cercanías), OUIGO (PDF oficial) e iryo (GTFS comunitario de Clément Desouche).',
+    sourceUrls:Object.values(routes.fuentes).map(s => s.url),
+    coverage:'Incluye Cercanías y Rodalies de Renfe. Quedan fuera otros operadores, metros, tranvías, autobuses sustitutivos y estaciones extranjeras.',
+    destination:'rutas'
+  };
+  const annual = annualPassengers(market.viajeros.series);
+  const quarter = cnmc.serie.find(q => q.t === cnmc.ultimo_trimestre);
+  assert(quarter?.viajeros > 0 && Number.isFinite(quarter.renfe) && quarter.renfe >= 0 && quarter.renfe <= 100,
+    'Último trimestre CNMC sin cuota ponderada válida');
+  const corridors = cnmc.corredores.map(c => c.corredor);
+  const shortQuarter = quarter.t.slice(-1) + 'T ' + quarter.t.slice(0, 4);
+  assert(cab.red.km > 0 && geo.retrieved && geo.source, 'Falta el inventario IGN fechado');
+  return {version:1, metrics:[
+    {...trains, id:'od', label:'Conexiones directas', value:counts.pairs, unit:'pares origen–destino',
+      contextShort:'Sin transbordos · cada sentido cuenta por separado',
+      definition:'Pares de estaciones distintas entre las que un mismo tren permite subir en origen y bajar en destino. Cada sentido cuenta una vez, aunque lo ofrezcan varios trenes u operadores.'},
+    {id:'red', category:'Inventario', label:'Red cartografiada', value:cab.red.km, unit:'km',
+      definition:'Suma de la longitud de los ejes IGN con atributos, una vez por identificador de tramo. Se redondea una vez, al kilómetro.',
+      universe:'Ejes RailwayLink del IGN de toda España, incluidas las islas y las redes urbanas presentes.',
+      reference:geo.retrieved, referenceShort:shortDate(geo.retrieved), updated:geo.retrieved,
+      source:'IGN · Redes de Transporte, colección RailwayLink.', sourceUrls:[geo.source],
+      scopeShort:'Ejes IGN · España e islas', contextShort:'Incluye redes urbanas cartografiadas',
+      coverage:'Excluye ejes sin atributos y geometrías adicionales de Hermes. La longitud de ejes difiere del inventario oficial de líneas y de los kilómetros de vías físicas. La colección incluye distintos estados y titularidades y su cobertura de todas las redes españolas no está acreditada.',
+      destination:'atlas'},
+    {...trains, id:'estaciones', label:'Estaciones con servicio', value:counts.stations, unit:'estaciones',
+      contextShort:'Paradas comerciales programadas',
+      definition:'Estaciones con al menos una parada comercial programada para subir o bajar. Se cuenta una vez cada código de horario conciliado entre operadores.'},
+    {id:'viajeros', category:'Resultados sectoriales', label:'Viajeros en ferrocarril', value:annual.value, unit:'viajeros',
+      definition:'Suma de doce meses completos de Cercanías, media distancia, alta velocidad y resto de larga distancia. Cada desplazamiento cuenta como un viaje.',
+      universe:'Transporte interurbano por ferrocarril en España según la Estadística de Transporte de Viajeros del INE.',
+      reference:annual.start + ' / ' + annual.end, referenceShort:shortMonth(annual.start) + ' – ' + shortMonth(annual.end),
+      updated:market.descargado, source:market.fuentes.ine.label, sourceUrls:[market.fuentes.ine.url],
+      scopeShort:'España · transporte interurbano', coverage:'Agregado nacional de las cuatro series del INE, expresadas en miles en origen. El metro urbano queda fuera.',
+      contextShort:'12 meses completos · sector ferroviario',
+      destination:'cabina-uso'},
+    {id:'cuota', category:'Resultados sectoriales', label:'Cuota de Renfe en alta velocidad', value:quarter.renfe, unit:'%',
+      definition:'Porcentaje de los viajeros de los corredores analizados que transportó Renfe Viajeros. Se suman primero los viajeros y se divide la cifra de Renfe por el total de operadores.',
+      universe:'Larga distancia de alta velocidad en los ' + corridors.length + ' corredores que desglosa la CNMC.',
+      reference:quarter.t, referenceShort:shortQuarter, updated:cnmc.generado,
+      source:cnmc.fuentes.c24408.label + ' · CC BY-SA 4.0.', sourceUrls:[market.fuentes.cnmc_corredores.url],
+      scopeShort:corridors.length + ' corredores · Renfe, iryo y OUIGO',
+      contextShort:'Cuota sobre los viajeros de los corredores CNMC',
+      coverage:'Incluye trayectos intermedios en ' + corridors.join(', ') + '. La cifra derivada de CNMC Data se distribuye bajo CC BY-SA 4.0.',
+      destination:'cabina-competencia'}
+  ]};
+}
+
+export function serialize(summary) {
+  const json = JSON.stringify(summary);
+  return {'inicio-resumen.json':json + '\n', 'inicio-resumen.js':'window.FerroHomeSummary = ' + json + ';\n'};
+}
+
+// Conservar la fecha de la edición cuando no ha cambiado ningún dato evita que una
+// verificación o un segundo build modifiquen la instantánea sincronizada.
+export function withTimestamp(summary, previous, now = new Date()) {
+  const {generatedAt, ...content} = previous ?? {};
+  const same = JSON.stringify(content) === JSON.stringify(summary);
+  const valid = typeof generatedAt === 'string' && Number.isFinite(Date.parse(generatedAt));
+  return {...summary, generatedAt:same && valid ? generatedAt : now.toISOString()};
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === script) {
+  const args = process.argv.slice(2), manual = args.find(arg => arg.startsWith('--manual='));
+  const folders = [path.join(visor, 'capas')];
+  if (manual) folders.push(path.resolve(manual.slice('--manual='.length), 'mapa', 'capas'));
+  const published = path.join(folders[0], 'inicio-resumen.json');
+  const previous = fs.existsSync(published) ? JSON.parse(fs.readFileSync(published, 'utf8')) : null;
+  const outputs = serialize(withTimestamp(buildSummary(), previous));
+  for (const folder of folders) for (const [name, content] of Object.entries(outputs)) {
+    const file = path.join(folder, name);
+    if (args.includes('--check')) assert.equal(fs.readFileSync(file, 'utf8'), content, 'Resumen desactualizado en ' + file);
+    else fs.writeFileSync(file, content);
+    console.log(path.relative(process.cwd(), file));
+  }
+}
