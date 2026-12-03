@@ -312,8 +312,9 @@ function ramsey(root){
 
 /* ══ 4. Elasticidad-precio de la demanda ══ */
 function elasticidad(root){
-  var PRE = [{l:"Billete de ocio", p0:50, p1:40, q0:1000, q1:1400}, {l:"Viaje de trabajo", p0:80, p1:100, q0:500, q1:470}, {l:"Café del bar", p0:1.5, p1:1.8, q0:200, q1:190}];
+  var PRE = [{l:"Billete de ocio", p0:50, p1:40, q0:1000, q1:1400}, {l:"Viaje profesional", p0:80, p1:100, q0:500, q1:470}, {l:"Café del bar", p0:1.5, p1:1.8, q0:200, q1:190}];
   var f = frame(root, {note:"Ejemplos inventados. La elasticidad mide cuánto cambia la cantidad demandada (en %) cuando cambia el precio (en %), si todo lo demás no cambia."});
+  f.msg.classList.add("formula-block");
   var holder = el("div");
   seg(f.ctrl, "Ejemplos", PRE, function(o){ set(o); draw(); });
   f.ctrl.appendChild(holder);
@@ -334,7 +335,7 @@ function elasticidad(root){
     kpis(f.kpis, [
       {l:"Elasticidad (punto medio)", v:same || !isFinite(Em) ? "no calculable" : nf(Em, 2), s:same ? "el precio no cambia" : (isFinite(Em) ? "demanda " + kind(Em) : "sin viajeros"), cls:"sim-k-acc"},
       {l:"Elasticidad (% simples)", v:same || !isFinite(Es) ? "no calculable" : nf(Es, 2), s:"ΔQ " + (isFinite(dQ) ? pct(dQ) : "—") + " ÷ ΔP " + (isFinite(dP) ? pct(dP) : "—")},
-      {l:"Ingresos (precio × viajeros)", v:eur(p0 * q0) + " → " + eur(p1 * q1), s:(p1 * q1 >= p0 * q0 ? "suben " : "bajan ") + (p0 * q0 ? pct(Math.abs(chg(p0 * q0, p1 * q1))) : "")}
+      {l:"Recaudación bruta (precio con IVA)", v:eur(p0 * q0) + " → " + eur(p1 * q1), s:(p1 * q1 >= p0 * q0 ? "suben " : "bajan ") + (p0 * q0 ? pct(Math.abs(chg(p0 * q0, p1 * q1))) : "")}
     ]);
     clear(f.chart);
     var W = cw(f, 980), H = 260, s = svgBox(W, H, "Precio frente a viajeros: punto inicial y punto nuevo");
@@ -360,7 +361,7 @@ function elasticidad(root){
       ["3", "Divide el paso 2 entre el paso 1", ok ? sp(dQm) + " ÷ " + sp(dPm) : "—", ok ? "<b>" + nf(Em, 2) + "</b>" : "no calculable"],
       ["4", "Quita el signo y compara con 1", ok ? nf(Math.abs(Em), 2) + (Math.abs(Em) > 1 ? " es mayor que 1" : Math.abs(Em) < 1 ? " es menor que 1" : " es igual a 1") : "—", ok ? "<b>" + kind(Em) + "</b>" : "—"]
     ];
-    f.chart.insertAdjacentHTML("beforeend", '<p class="sim-st">La cuenta paso a paso (método del punto medio)</p><div class="tw"><table class="dxtbl sim-tbl sim-steps"><thead><tr><th>Paso</th><th>Qué haces</th><th>Cuenta</th><th>Resultado</th></tr></thead><tbody>' +
+    f.chart.insertAdjacentHTML("beforeend", '<p class="sim-st">La cuenta paso a paso (método del punto medio)</p><div class="tw" tabindex="0" role="region" aria-label="Cálculo de elasticidad"><table class="dxtbl sim-tbl sim-steps"><thead><tr><th>Paso</th><th>Qué haces</th><th>Cuenta</th><th>Resultado</th></tr></thead><tbody>' +
       steps.map(function(r){ return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td></tr>"; }).join("") + "</tbody></table></div>");
     var m = [];
     if(same) m.push("El precio no ha cambiado, así que no se puede medir la reacción al precio: si los viajeros cambian, es por otra causa (horarios, competencia, temporada).");
@@ -368,8 +369,8 @@ function elasticidad(root){
     else {
       m.push("El precio " + (p1 > p0 ? "sube" : "baja") + " un " + pct(Math.abs(dP)) + " y los viajeros " + (q1 >= q0 ? "suben" : "bajan") + " un " + (isFinite(dQ) ? pct(Math.abs(dQ)) : "—") + ". Con el método del punto medio la elasticidad es <b>" + nf(Em, 2) + "</b>: la demanda es <b>" + kind(Em) + "</b>.");
       if(Em > 0) m.push("<b>Ojo:</b> sale positiva (precio y viajeros se mueven en el mismo sentido). En la demanda de transporte suele ser negativa: si te sale positiva, seguramente ha cambiado otra cosa a la vez (una huelga, una obra, la temporada) y no puedes atribuírselo al precio.");
-      else if(Math.abs(Em) < 1) m.push("Cada 1 % de cambio en el precio mueve menos de un 1 % los viajeros: subir el precio <b>aumenta</b> los ingresos y bajarlo los reduce. Es típico de quien viaja por trabajo o no tiene alternativa.");
-      else if(Math.abs(Em) > 1) m.push("Los viajeros reaccionan más que el precio: bajar el precio <b>aumenta</b> los ingresos y subirlo los reduce. Es típico del viaje de ocio, que puede cambiar de fecha, de modo o no hacerse.");
+      else if(Math.abs(Em) < 1) m.push("Cada 1 % de cambio en el precio mueve menos de un 1 % los viajeros: subir el precio <b>aumenta</b> la recaudación bruta y bajarlo los reduce. Puede representar un perfil con pocas alternativas; la elasticidad no identifica por sí sola el motivo del viaje.");
+      else if(Math.abs(Em) > 1) m.push("Los viajeros reaccionan más que el precio: bajar el precio <b>aumenta</b> la recaudación bruta y subirlo los reduce. Puede representar un viaje flexible en fecha o modo; no es una ley universal para el ocio.");
       if(isFinite(Es) && Math.abs(Es - Em) > 0.05) m.push("El cálculo con porcentajes simples da " + nf(Es, 2) + ": depende de qué punto tomes como base. El punto medio da el mismo resultado si recorres el cambio al revés, por eso es el que se usa para comparar.");
     }
     f.msg.innerHTML = m.map(function(x){ return "<p>" + x + "</p>"; }).join("");
@@ -1594,7 +1595,276 @@ function utiliza(root){
   draw(); onResize(draw);
 }
 
-var KINDS = {aprov:aprov, corredor:corredor, equilibrio:equilibrio, estacional:estacional, frecuencia:frecuencia, perfil:perfil, simetria:simetria, unidades:unidades, utiliza:utiliza, costes:costes, dospartes:dospartes, ramsey:ramsey, elasticidad:elasticidad, acb:acb, organigrama:organigrama};
+
+/* Modelos didácticos encadenados. Configuración y cifras: JSON privado de .sim-data.
+   Funciones puras: no leen DOM, no hacen red y no contienen datos del manual. */
+function finiteNumber(value, max){
+  var n = Number(value); return isFinite(n) ? Math.max(0, Math.min(max, n)) : 0;
+}
+function probabilities(logWeights){
+  var valid = logWeights.filter(function(x){ return isFinite(x); });
+  if(!valid.length) return logWeights.map(function(){ return 0; });
+  var max = Math.max.apply(null, valid);
+  var weights = logWeights.map(function(x){ return isFinite(x) ? Math.exp(x - max) : 0; });
+  var sum = weights.reduce(function(a,b){ return a+b; },0);
+  return weights.map(function(x){ return x/sum; });
+}
+function apportion(total, probs){
+  total = Math.round(finiteNumber(total, 1e9));
+  var sum = probs.reduce(function(a,b){ return a + finiteNumber(b,1); },0);
+  if(!(sum>0)) return probs.map(function(){ return 0; });
+  var exact = probs.map(function(p){ return total * finiteNumber(p,1)/sum; });
+  var ints = exact.map(Math.floor), left = total-ints.reduce(function(a,b){ return a+b; },0);
+  var order = exact.map(function(x,i){ return {i:i,rest:x-ints[i]}; }).sort(function(a,b){ return b.rest-a.rest || a.i-b.i; });
+  for(var i=0;i<left;i++) ints[order[i % order.length].i]++;
+  return ints;
+}
+function mobilityState(raw){
+  function id(x, fallback){ return /^[a-z][a-z0-9-]{0,20}$/i.test(String(x)) ? String(x) : fallback; }
+  function label(x){ return String(x || '').slice(0,60); }
+  raw = raw || {};
+  return {
+    population:Math.round(finiteNumber(raw.population,1e7)), rate:finiteNumber(raw.rate,10),
+    beta:finiteNumber(raw.beta,1), valueTime:finiteNumber(raw.valueTime,200),
+    lambda:finiteNumber(raw.lambda,1), theta:finiteNumber(raw.theta,1),
+    origin:id(raw.origin,'A'),
+    destinations:(raw.destinations || []).slice(0,12).map(function(d,i){ return {id:id(d.id,'D'+i), attraction:finiteNumber(d.attraction,100), resistance:finiteNumber(d.resistance,10000)}; }),
+    modes:(raw.modes || []).slice(0,8).map(function(m,i){ return {id:id(m.id,'mode'+i), name:label(m.name), available:!!m.available, price:finiteNumber(m.price,10000), other:finiteNumber(m.other,10000), board:finiteNumber(m.board,2880), access:finiteNumber(m.access,2880), wait:finiteNumber(m.wait,2880), purchase:finiteNumber(m.purchase,2880)}; }),
+    routes:(raw.routes || []).slice(0,8).map(function(r,i){ return {id:id(r.id,'route'+i), name:label(r.name), available:!!r.available, board:finiteNumber(r.board,2880), link:finiteNumber(r.link,2880), penalty:finiteNumber(r.penalty,2880), extra:finiteNumber(r.extra,10000)}; })
+  };
+}
+function mobilityModel(raw){
+  var s = mobilityState(raw), generatedRaw=s.population*s.rate, G=Math.round(generatedRaw);
+  var dp=probabilities(s.destinations.map(function(d){ return d.attraction>0 ? Math.log(d.attraction)-s.beta*d.resistance : -Infinity; }));
+  var flows=apportion(G,dp), noDest=G-flows.reduce(function(a,b){return a+b;},0);
+  var costs=s.modes.map(function(m){
+    var minutes=m.purchase+m.access+m.wait+m.board, money=m.price+m.other, time=s.valueTime*minutes/60;
+    return {minutes:minutes,money:money,time:time,total:money+time};
+  });
+  var mp=probabilities(s.modes.map(function(m,i){return m.available ? -s.lambda*costs[i].total : -Infinity;}));
+  var trainIndex=s.modes.findIndex(function(m){return m.id==='train';});
+  var train=trainIndex<0 ? {price:0,other:0,purchase:0,access:0,wait:0} : s.modes[trainIndex];
+  var routeCosts=s.routes.map(function(r){
+    var real=train.purchase+train.access+train.wait+r.board+r.link, perceived=real+r.penalty;
+    var money=train.price+train.other+r.extra, time=s.valueTime*perceived/60;
+    return {minutes:real,perceived:perceived,money:money,time:time,total:money+time};
+  });
+  var rp=probabilities(s.routes.map(function(r,i){return r.available ? -s.theta*routeCosts[i].total : -Infinity;}));
+  var ledger={noDestination:noDest,noMode:0,noRoute:0,otherModes:0,railAssigned:0};
+  var od=flows.map(function(flow,i){
+    var modes=apportion(flow,mp), noMode=flow-modes.reduce(function(a,b){return a+b;},0);
+    var rail=trainIndex<0 ? 0 : modes[trainIndex], routes=apportion(rail,rp);
+    var assigned=routes.reduce(function(a,b){return a+b;},0);
+    ledger.noMode+=noMode; ledger.noRoute+=rail-assigned;
+    ledger.otherModes+=modes.reduce(function(a,b){return a+b;},0)-rail; ledger.railAssigned+=assigned;
+    return {destination:s.destinations[i].id, flow:flow, modes:modes, rail:rail, routes:routes, noMode:noMode, noRoute:rail-assigned};
+  });
+  return {state:s,generatedRaw:generatedRaw,generated:G,destinationProb:dp,flows:flows,costs:costs,modeProb:mp,routeCosts:routeCosts,routeProb:rp,od:od,ledger:ledger};
+}
+
+/* Estado y suscriptores ligados al contenedor del capítulo: al navegar, el WeakMap
+   permite liberar controles, datos y eventos. Ningún listener global nuevo. */
+var mobilityLabs = new WeakMap();
+function mobilityLab(root){
+  var scope=root.closest('.libro') || root.parentNode, lab=mobilityLabs.get(scope);
+  if(lab) return lab;
+  var data=scope.querySelector('.sim-generacion .sim-data');
+  if(!data) throw new Error('Falta la configuración privada de los modelos.');
+  var config=JSON.parse(data.textContent);
+  if(!Array.isArray(config.destinations) || config.destinations.length!==2 || !Array.isArray(config.modes) || config.modes.length!==4 || !Array.isArray(config.routes) || config.routes.length!==2 || !config.reference) throw new Error('Configuración de modelos incompleta.');
+  if(config.modes.map(function(m){return m.id;}).join(',')!=='train,car,bus,plane' || config.routes.map(function(r){return r.id;}).join(',')!=='direct,transfer') throw new Error('Identificadores de alternativas no válidos.');
+  lab={initial:mobilityState(config),reference:mobilityState(config.reference),state:mobilityState(config),note:String(config.note || '').slice(0,1200),views:[],fields:[],selects:[],selected:0,message:'Escenario inicial. Modifica un control para comparar.',result:null};
+  lab.result=mobilityModel(lab.state);
+  lab.update=function(label,mutation,sync){
+    var old=lab.result; mutation(); lab.result=mobilityModel(lab.state);
+    lab.state=lab.result.state;
+    var i=lab.selected, ti=lab.state.modes.findIndex(function(m){return m.id==='train';});
+    lab.message=label+'. Viajes generados: '+nf(old.generated)+' → '+nf(lab.result.generated)+'.';
+    if(ti>=0) lab.message+=' Participación del tren: '+pct(old.modeProb[ti])+' → '+pct(lab.result.modeProb[ti])+'.';
+    if(sync) lab.fields.forEach(function(f){f.sync();});
+    lab.selects.forEach(function(select){select.value=String(i);});
+    lab.views.forEach(function(draw){draw();});
+  };
+  mobilityLabs.set(scope,lab); return lab;
+}
+function mobilityFormula(title, equation, detail){
+  return '<div class="formula-block"><div class="formula-name">'+esc(title)+'</div><div class="formula-eq">'+esc(equation)+'</div><p>'+esc(detail)+'</p></div>';
+}
+function mobilityTable(headers, rows, caption){
+  return '<div class="tw" tabindex="0" role="region" aria-label="Tabla de resultados del modelo"><table class="dxtbl sim-tbl mob-table"><caption>'+esc(caption)+'</caption><thead><tr>'+headers.map(function(h){return '<th scope="col">'+esc(h)+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(row){return '<tr>'+row.map(function(v,i){return '<'+(i?'td':'th scope="row"')+'>'+esc(v)+'</'+(i?'td':'th')+'>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
+}
+function mobilityNumber(parent,lab,label,max,step,get,set,unit){
+  var wrap=el('label','mob-field'), id='sim-m'+(++uid);
+  wrap.innerHTML='<span>'+esc(label)+'</span><span class="mob-input"><input id="'+id+'" type="number" min="0" max="'+max+'" step="'+step+'"><span>'+esc(unit || '')+'</span></span>';
+  var inp=wrap.querySelector('input'); inp.value=get();
+  function read(){
+    var n=finiteNumber(inp.value,max);
+    lab.update(label,function(){set(n);});
+  }
+  inp.addEventListener('input',read);
+  inp.addEventListener('change',function(){read(); inp.value=get();});
+  lab.fields.push({sync:function(){inp.value=get();}});
+  parent.appendChild(wrap);
+}
+function mobilitySlider(parent,lab,label,min,max,step,get,set,unit){
+  var control=slider({label:label,min:min,max:max,step:step,value:get(),unit:unit},function(){
+    lab.update(label,function(){set(control.get());});
+  });
+  parent.appendChild(control.el); lab.fields.push({sync:function(){control.set(get());}});
+}
+function mobilityCheck(parent,lab,label,get,set){
+  var l=el('label','sim-chk'), input=document.createElement('input');
+  input.type='checkbox'; input.checked=get(); l.appendChild(input); l.appendChild(document.createTextNode(label)); parent.appendChild(l);
+  input.addEventListener('change',function(){lab.update(label,function(){set(input.checked);});});
+  lab.fields.push({sync:function(){input.checked=get();}});
+}
+function mobilityFocus(parent,lab){
+  var l=el('label','mob-focus'), select=document.createElement('select'), id='sim-d'+(++uid);
+  l.setAttribute('for',id); l.appendChild(document.createTextNode('Destino cuyo cálculo observas'));
+  select.id=id;
+  lab.state.destinations.forEach(function(d,i){var o=document.createElement('option');o.value=i;o.textContent=lab.state.origin+' → '+d.id;select.appendChild(o);});
+  select.value=String(lab.selected); l.appendChild(select); parent.appendChild(l); lab.selects.push(select);
+  select.addEventListener('change',function(){lab.update('Cambio de destino observado',function(){lab.selected=+select.value;});});
+}
+function mobilityBars(parent, labels, probs, counts){
+  var bars=el('div','mob-bars');
+  labels.forEach(function(label,i){
+    var row=el('div','mob-bar'), id='sim-b'+(++uid), p=document.createElement('progress');
+    row.innerHTML='<label for="'+id+'"><b>'+esc(label)+'</b><span>'+esc(pct(probs[i])+' · '+nf(counts[i])+' viajes/día')+'</span></label>';
+    p.id=id;p.max=1;p.value=probs[i];row.appendChild(p);bars.appendChild(row);
+  });
+  parent.appendChild(bars);
+}
+function mobilityNetwork(parent,lab,result,kind){
+  var s=lab.state, focus=result.od[lab.selected], target=s.destinations[lab.selected], other=s.destinations[lab.selected?0:1];
+  var graph=svgBox(360,235,kind==='routes'?'Red de itinerarios para el origen y destino seleccionados':'Origen y dos destinos del laboratorio');
+  parent.appendChild(graph);
+  var A={x:40,y:70}, B={x:320,y:70}, C={x:180,y:200};
+  sv('line',{x1:A.x,y1:A.y,x2:B.x,y2:B.y,'class':'sv-l1'},graph);
+  sv('line',{x1:A.x,y1:A.y,x2:C.x,y2:C.y,'class':'sv-l2'},graph);
+  if(kind==='routes') sv('line',{x1:C.x,y1:C.y,x2:B.x,y2:B.y,'class':'sv-l2'},graph);
+  function point(p,label){sv('circle',{cx:p.x,cy:p.y,r:18,'class':'sv-pA'},graph);txt(graph,p.x,p.y+5,label,'sv-lab','middle');}
+  point(A,s.origin);point(B,kind==='routes'?target.id:s.destinations[0].id);point(C,kind==='routes'?other.id:s.destinations[1].id);
+  if(kind==='generation'){
+    txt(graph,180,35,nf(result.generated)+' viajes/día desde '+s.origin,'sv-val','middle');
+    txt(graph,300,108,'Índice '+nf(s.destinations[0].attraction,1),'sv-val','end');
+    txt(graph,180,232,'Índice '+nf(s.destinations[1].attraction,1),'sv-val','middle');
+  }else if(kind==='distribution'){
+    txt(graph,180,35,nf(result.flows[0])+' viajes/día','sv-val','middle');
+    txt(graph,90,160,nf(result.flows[1])+' viajes/día','sv-val','middle');
+  }else{
+    txt(graph,180,35,'Directo: '+nf(focus.routes[0]),'sv-val','middle');
+    txt(graph,75,165,nf(focus.routes[1]),'sv-val','middle');
+    txt(graph,285,165,nf(focus.routes[1]),'sv-val','middle');
+    txt(graph,180,232,'Transbordo en '+other.id,'sv-val','middle');
+  }
+}
+function mobilityModule(root,kind){
+  var lab=mobilityLab(root), f=frame(root,{note:esc(lab.note)}), ctrl=f.ctrl;
+  f.msg.removeAttribute('aria-live');
+  var live=el('p','mob-live');live.setAttribute('role','status');f.out.appendChild(live);
+  root.classList.add('sim-mobility');
+  if(kind==='generacion'){
+    var g=group(ctrl,'Parámetros externos · origen');
+    mobilitySlider(g,lab,'Población',0,100000,100,function(){return lab.state.population;},function(v){lab.state.population=v;},'personas');
+    mobilitySlider(g,lab,'Tasa de viajes',0,2,.01,function(){return lab.state.rate;},function(v){lab.state.rate=v;},'viajes/persona/día');
+    resetBtn(ctrl,function(){lab.update('Restablecimiento de todas las fases',function(){lab.state=mobilityState(lab.initial);lab.selected=0;},true);});
+    var ref=el('button','sim-reset','Cargar caso de referencia de las cuatro fases');ref.type='button';
+    ref.addEventListener('click',function(){lab.update('Caso de referencia cargado',function(){lab.state=mobilityState(lab.reference);lab.selected=0;},true);});ctrl.appendChild(ref);
+    ctrl.appendChild(el('p','sim-note','Los índices de atracción se cambian en el módulo siguiente. Son pesos relativos, no viajes que se suman.'));
+  }
+  if(kind==='distribucion'){
+    lab.state.destinations.forEach(function(d,i){
+      var dg=group(ctrl,'Destino '+d.id);
+      mobilitySlider(dg,lab,'Atractivo de '+d.id,0,10,.1,function(){return lab.state.destinations[i].attraction;},function(v){lab.state.destinations[i].attraction=v;},'índice');
+      mobilitySlider(dg,lab,'Resistencia hacia '+d.id,0,1000,10,function(){return lab.state.destinations[i].resistance;},function(v){lab.state.destinations[i].resistance=v;},'min');
+    });
+    mobilityNumber(ctrl,lab,'Sensibilidad β',1,.001,function(){return lab.state.beta;},function(v){lab.state.beta=v;},'min⁻¹');
+    resetBtn(ctrl,function(){lab.update('Distribución restablecida',function(){lab.state.destinations=mobilityState(lab.initial).destinations;lab.state.beta=lab.initial.beta;},true);});
+  }
+  if(kind==='modal'){
+    mobilityFocus(ctrl,lab);
+    mobilityNumber(ctrl,lab,'Valor del tiempo',200,1,function(){return lab.state.valueTime;},function(v){lab.state.valueTime=v;},'€/h');
+    mobilityNumber(ctrl,lab,'Sensibilidad modal λ',1,.01,function(){return lab.state.lambda;},function(v){lab.state.lambda=v;},'€⁻¹');
+    lab.state.modes.forEach(function(m,i){
+      var detail=el('details','mob-mode'), summary=el('summary','',esc(m.name)+' · oferta');detail.open=i===0;detail.appendChild(summary);
+      var mg=group(detail,'Parámetros de '+m.name);ctrl.appendChild(detail);
+      mobilityCheck(mg,lab,m.name+' disponible',function(){return lab.state.modes[i].available;},function(v){lab.state.modes[i].available=v;});
+      [['price','Precio o gasto principal',10000,.5,'€'],['other','Otros gastos',10000,.5,'€'],['board','Tiempo a bordo',2880,1,'min'],['access','Acceso y dispersión',2880,1,'min'],['wait','Espera inicial',2880,1,'min'],['purchase','Compra e información',2880,1,'min']].forEach(function(field){
+        mobilityNumber(mg,lab,m.name+' · '+field[1],field[2],field[3],function(){return lab.state.modes[i][field[0]];},function(v){lab.state.modes[i][field[0]]=v;},field[4]);
+      });
+    });
+    resetBtn(ctrl,function(){lab.update('Reparto modal restablecido',function(){var d=mobilityState(lab.initial);lab.state.modes=d.modes;lab.state.valueTime=d.valueTime;lab.state.lambda=d.lambda;},true);});
+  }
+  if(kind==='asignacion'){
+    mobilityFocus(ctrl,lab);
+    mobilityNumber(ctrl,lab,'Sensibilidad de ruta θ',1,.01,function(){return lab.state.theta;},function(v){lab.state.theta=v;},'€⁻¹');
+    lab.state.routes.forEach(function(r,i){
+      var rg=group(ctrl,r.name);
+      mobilityCheck(rg,lab,r.name+' disponible',function(){return lab.state.routes[i].available;},function(v){lab.state.routes[i].available=v;});
+      [['board','Tiempo a bordo',2880,1,'min'],['link','Tiempo real de enlace',2880,1,'min'],['penalty','Penalización adicional',2880,1,'min equiv.'],['extra','Suplemento de ruta',10000,.5,'€']].forEach(function(field){
+        mobilityNumber(rg,lab,r.name+' · '+field[1],field[2],field[3],function(){return lab.state.routes[i][field[0]];},function(v){lab.state.routes[i][field[0]]=v;},field[4]);
+      });
+    });
+    ctrl.appendChild(el('p','sim-note','Hereda precio, otros gastos, compra, accesos, espera inicial y valor del tiempo del tren en la fase modal. Sustituye el tiempo a bordo por el de cada itinerario. Sin retroalimentación hacia las otras fases.'));
+    resetBtn(ctrl,function(){lab.update('Itinerarios restablecidos',function(){lab.state.routes=mobilityState(lab.initial).routes;lab.state.theta=lab.initial.theta;},true);});
+  }
+  function draw(){
+    var r=lab.result,s=lab.state,od=r.od[lab.selected], dest=s.destinations[lab.selected], other=s.destinations[lab.selected?0:1];
+    clear(f.chart);
+    var account='',message='';
+    if(kind==='generacion'){
+      kpis(f.kpis,[{l:'Viajes generados',v:nf(r.generated)+' viajes/día',cls:'sim-k-acc'},{l:'Población externa',v:nf(s.population)+' personas'},{l:'Periodo y sentido',v:'Un día · solo ida',s:s.origin+' hacia destinos'}]);
+      mobilityNetwork(f.chart,lab,r,'generation');
+      account=mobilityFormula('Generación con tus valores','G = '+nf(s.population)+' × '+nf(s.rate,2)+' = '+nf(r.generatedRaw,2)+' viajes/día','Para repartir se redondea una vez a '+nf(r.generated)+' viajes. Cada viaje tendrá origen y destino: dos extremos no son dos viajes. Los índices B/C no se suman a G.');
+      message='Prueba esto: duplica población con la misma tasa; G se duplica. No hay demanda inducida en las fases posteriores.';
+    }
+    if(kind==='distribucion'){
+      kpis(f.kpis,[{l:'Recibidos de generación',v:nf(r.generated)},{l:'Con destino',v:nf(r.generated-r.ledger.noDestination)},{l:'Sin destino disponible',v:nf(r.ledger.noDestination),cls:r.ledger.noDestination?'sim-k-neg':''}]);
+      mobilityNetwork(f.chart,lab,r,'distribution');
+      f.chart.insertAdjacentHTML('beforeend',mobilityTable(['Origen','Destino '+s.destinations[0].id,'Destino '+s.destinations[1].id,'Sin destino'],[[s.origin,nf(r.flows[0]),nf(r.flows[1]),nf(r.ledger.noDestination)]],'Matriz origen–destino · viajes/día; solo se genera en '+s.origin));
+      mobilityBars(f.chart,s.destinations.map(function(d){return d.id;}),r.destinationProb,r.flows);
+      var terms=s.destinations.map(function(d){return nf(d.attraction,1)+' × exp(−'+nf(s.beta,3)+' × '+nf(d.resistance)+')';});
+      account=mobilityFormula('Reparto normalizado con tus valores',!r.destinationProb.some(function(p){return p>0;})?'Sin destinos: denominador cero; no se divide.':('T_'+s.origin+s.destinations[0].id+' = '+nf(r.generated)+' × ['+terms[0]+'] / ['+terms.join(' + ')+'] ≈ '+nf(r.flows[0])+' viajes/día'),'c está en min; β en min⁻¹. Atractivo relativo sin unidad. Se conservan los viajes de origen, no una cuota impuesta de llegadas. Se calculan pesos desplazados para evitar desbordamiento de la exponencial y se reparten enteros con restos mayores.');
+      message='Prueba esto: aumenta atractivo de un destino y crece su participación; aumenta su resistencia y baja, con lo demás constante.';
+    }
+    if(kind==='modal'){
+      var ti=s.modes.findIndex(function(m){return m.id==='train';});
+      kpis(f.kpis,[{l:'Flujo '+s.origin+' → '+dest.id,v:nf(od.flow)+' viajes/día'},{l:'Eligen tren',v:nf(od.rail),cls:'sim-k-acc'},{l:'Sin modo disponible',v:nf(od.noMode),cls:od.noMode?'sim-k-neg':''}]);
+      mobilityBars(f.chart,s.modes.map(function(m){return m.name;}),r.modeProb,od.modes);
+      var results=el('div','mob-results');
+      s.modes.forEach(function(m,i){
+        var c=r.costs[i], box=el('div','formula-block mob-cost');
+        box.innerHTML='<div class="formula-name">'+esc(m.name)+(m.available?'':' · no disponible')+'</div><p>Dinero: '+esc(eur(m.price,2)+' + '+eur(m.other,2)+' = '+eur(c.money,2))+'</p>'+
+          '<p>Tiempo real: '+esc(nf(m.purchase)+' + '+nf(m.access)+' + '+nf(m.wait)+' + '+nf(m.board)+' = '+nf(c.minutes)+' min')+'</p>'+
+          '<p>Valor del tiempo: '+esc(eur(s.valueTime,2)+'/h × '+nf(c.minutes)+' / 60 = '+eur(c.time,2))+'</p>'+
+          '<p><strong>Coste generalizado: '+esc(eur(c.money,2)+' + '+eur(c.time,2)+' = '+eur(c.total,2))+'</strong></p>';
+        results.appendChild(box);
+      });f.chart.appendChild(results);
+      account=mobilityFormula('Probabilidad y viajes ferroviarios',!r.modeProb.some(function(p){return p>0;})?'Ningún modo disponible: no se divide; los viajes quedan sin modo.':!s.modes[ti].available?'Tren no disponible: P(tren) = 0; Q tren = 0 viajes/día. Se reparte entre los otros modos disponibles.':('P(tren) = exp(−'+nf(s.lambda,3)+' × '+nf(r.costs[ti].total,2)+') / Σ exp(−λ × CG disponible) = '+pct(r.modeProb[ti],2)+'; Q tren ≈ '+nf(od.flow)+' × '+nf(r.modeProb[ti],5)+' = '+nf(od.rail)),'λ en €⁻¹; precios finales y otros gastos por persona/viaje; todos los tiempos en minutos. Para coche se usa gasto por persona: si compartes coche, hay que ajustar esa entrada. Sin ponderación de fases en este módulo. Los porcentajes son probabilidades previas al redondeo.');
+      message='Prueba esto: sube el precio del tren sin cambiar nada más. Aumenta su coste y disminuye su participación. La elección de operador dentro del tren no se modeliza.';
+    }
+    if(kind==='asignacion'){
+      kpis(f.kpis,[{l:'Tren '+s.origin+' → '+dest.id,v:nf(od.rail)+' viajes/día',cls:'sim-k-acc'},{l:'Asignados a rutas',v:nf(od.rail-od.noRoute)},{l:'Sin itinerario',v:nf(od.noRoute),cls:od.noRoute?'sim-k-neg':''}]);
+      mobilityNetwork(f.chart,lab,r,'routes');
+      mobilityBars(f.chart,s.routes.map(function(route){return route.name;}),r.routeProb,od.routes);
+      f.chart.insertAdjacentHTML('beforeend',mobilityTable(['Itinerario','Min reales','Min percibidos','CG (€)','Viajes/día'],s.routes.map(function(route,i){var c=r.routeCosts[i];return [route.name+(route.available?'':' (cerrado)'),nf(c.minutes),nf(c.perceived),nf(c.total,2),nf(od.routes[i])];}),'Costes por itinerario · base monetaria heredada del tren'));
+      f.chart.insertAdjacentHTML('beforeend',mobilityTable(['Tramo orientado','Viajes/día del OD observado'],[[s.origin+' → '+dest.id,nf(od.routes[0])],[s.origin+' → '+other.id,nf(od.routes[1])],[other.id+' → '+dest.id,nf(od.routes[1])]],'Flujos por tramos del destino observado; no sumar tramos como si fueran viajes nuevos'));
+      var c=r.routeCosts[1], route=s.routes[1], train=s.modes.find(function(m){return m.id==='train';});
+      account=mobilityFormula('Ruta con transbordo: cuenta con tus valores','CG = '+nf(train.price)+' + '+nf(train.other)+' + '+nf(route.extra)+' + '+nf(s.valueTime)+' × ('+nf(train.purchase)+' + '+nf(train.access)+' + '+nf(train.wait)+' + '+nf(route.board)+' + '+nf(route.link)+' + '+nf(route.penalty)+') / 60 = '+nf(c.total,2)+' €',
+        'Orden de minutos: compra + accesos + espera inicial + a bordo de esta ruta + enlace real + penalización adicional. La penalización no vuelve a incluir los minutos de enlace. P(ruta)=exp(−θ×CG)/Σ exp(−θ×CG disponible). Viajes de la ruta ≈ '+nf(od.rail)+' × '+nf(r.routeProb[1],5)+' = '+nf(od.routes[1])+'. Sin rutas disponibles, no se divide y los viajes quedan sin itinerario.');
+      var l=r.ledger;
+      account+=mobilityFormula('Balance de todo el territorio, ambos destinos',nf(r.generated)+' = '+nf(l.noDestination)+' sin destino + '+nf(l.noMode)+' sin modo + '+nf(l.noRoute)+' ferroviarios sin ruta + '+nf(l.otherModes)+' en otros modos + '+nf(l.railAssigned)+' ferroviarios asignados','Son categorías excluyentes de viajes/día desde '+s.origin+'. Los tramos de un mismo itinerario no se suman aquí: contarían el mismo viaje varias veces. Destino observado: '+dest.id+'; el otro destino conserva '+nf(r.od[lab.selected?0:1].flow)+' viajes/día.');
+      message='Prueba esto: cierra una ruta y todos los viajes ferroviarios con destino '+dest.id+' pasan a la otra. Cierra ambas y quedan sin itinerario. No hay equilibrio, horarios reales, congestión ni demanda inducida.';
+    }
+    live.textContent=lab.message;
+    f.msg.innerHTML=account+'<p>'+esc(message)+'</p><p class="mob-change">'+esc(lab.message)+'</p>';
+  }
+  lab.views.push(draw);draw();
+}
+
+
+var KINDS = {aprov:aprov, corredor:corredor, equilibrio:equilibrio, estacional:estacional, frecuencia:frecuencia, perfil:perfil, simetria:simetria, unidades:unidades, utiliza:utiliza, costes:costes, dospartes:dospartes, ramsey:ramsey, elasticidad:elasticidad, acb:acb, organigrama:organigrama, generacion:function(r){mobilityModule(r,"generacion");}, distribucion:function(r){mobilityModule(r,"distribucion");}, modal:function(r){mobilityModule(r,"modal");}, asignacion:function(r){mobilityModule(r,"asignacion");}};
 function mount(scope){
   Array.prototype.forEach.call((scope || document).querySelectorAll(".sim"), function(n){
     if(n.dataset.ok) return;
@@ -1604,5 +1874,5 @@ function mount(scope){
     try{ KINDS[k](n); }catch(e){ n.innerHTML = '<p class="sim-ns">El simulador no ha podido cargarse.</p>'; if(window.console) console.error(e); }
   });
 }
-return {mount:mount, _t:{nf:nf}};
+return {mount:mount, logic:{mobility:mobilityModel,state:mobilityState,probabilities:probabilities,apportion:apportion}, _t:{nf:nf}};
 })();

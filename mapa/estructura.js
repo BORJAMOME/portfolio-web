@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "1e611aa",
+ "huella": "f99739d",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 41,
   "funciones": 5,
-  "herramientas": 44,
-  "relaciones": 207,
+  "herramientas": 47,
+  "relaciones": 212,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2312,6 +2312,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:build-inicio-resumen",
+       "tipo": "herramienta",
+       "etiqueta": "build-inicio-resumen.mjs",
+       "archivo": "tools/build-inicio-resumen.mjs",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:build-rutas",
        "tipo": "herramienta",
        "etiqueta": "build-rutas.mjs",
@@ -2546,6 +2553,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:inicio",
+       "tipo": "herramienta",
+       "etiqueta": "inicio/",
+       "archivo": "tools/inicio/",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:manual-estudio",
        "tipo": "herramienta",
        "etiqueta": "manual-estudio/",
@@ -2557,6 +2571,13 @@ export default {
        "tipo": "herramienta",
        "etiqueta": "rutas/",
        "archivo": "tools/rutas/",
+       "familia": "herramienta"
+      },
+      {
+       "id": "h:sync-inicio",
+       "tipo": "herramienta",
+       "etiqueta": "sync-inicio.mjs",
+       "archivo": "tools/sync-inicio.mjs",
        "familia": "herramienta"
       },
       {
@@ -3197,6 +3218,20 @@ export default {
    "detalle": [
     "cm_docs"
    ]
+  },
+  {
+   "de": "h:inicio",
+   "a": "d:manual-estudio",
+   "tipo": "usa",
+   "detalle": [
+    "me_docs"
+   ]
+  },
+  {
+   "de": "h:inicio",
+   "a": "p:index",
+   "tipo": "lee",
+   "detalle": []
   },
   {
    "de": "h:manual-estudio",
@@ -3852,6 +3887,12 @@ export default {
   },
   {
    "de": "w:checks",
+   "a": "h:build-inicio-resumen",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
    "a": "h:check-a11y",
    "tipo": "ejecuta",
    "detalle": []
@@ -3913,6 +3954,12 @@ export default {
   {
    "de": "w:checks",
    "a": "h:incidencias.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:inicio",
    "tipo": "ejecuta",
    "detalle": []
   },
@@ -3991,6 +4038,12 @@ export default {
   {
    "de": "w:rutas-semanal",
    "a": "h:build-cnmc",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:rutas-semanal",
+   "a": "h:build-inicio-resumen",
    "tipo": "ejecuta",
    "detalle": []
   },
