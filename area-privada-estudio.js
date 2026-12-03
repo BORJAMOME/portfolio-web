@@ -6,7 +6,7 @@
    (supabase/manual-estudio.sql, RLS) y se lee tras iniciar sesión. Se publica con tools/manual-estudio/publish.mjs
    desde una carpeta local que no está en el repositorio.
    · Rutas (arg del módulo): «» inicio · temas · indicadores · indicadores/<id> · glosario · tema/<id> · tema/<id>/<ancla>.
-   · Se pinta dentro de un Shadow DOM con css/claude-manual.css (sistema de diseño de los manuales) y css/manual-estudio.css.
+   · Se pinta dentro de un Shadow DOM con css/manual-estudio-base.css (sistema Renfe, derivado de claude-manual.css), css/manual-estudio.css y css/manual-estudio-sim.css.
    · CSP estricta: sin atributos style ni scripts en línea (los anchos de las barras van por CSSOM).
    · Todo el HTML del contenido pasa por clean() (lista blanca de etiquetas, atributos y enlaces).
    · Progreso y tema claro/oscuro: localStorage (bm_me_*).
@@ -585,7 +585,7 @@ window.APEstudio = (function () {
       });
     }
     var stopEls = t.stops.map(function(q, i){
-      var a = P(q), c = sv("circle", {cx:a[0].toFixed(1), cy:a[1].toFixed(1), r:"3.4", fill:"#FFFFFF", stroke:"#1D2638", "stroke-width":"1.4", "vector-effect":"non-scaling-stroke", tabindex:"-1", class:"vz-st"}, gS);
+      var a = P(q), c = sv("circle", {cx:a[0].toFixed(1), cy:a[1].toFixed(1), r:"3.4", fill:"#FFFFFF", stroke:"#666366", "stroke-width":"1.4", "vector-effect":"non-scaling-stroke", tabindex:"-1", class:"vz-st"}, gS);
       sv("title", {}, c).textContent = q[2];
       c.addEventListener("click", function(e){ e.stopPropagation(); pick(i); });
       return c;
@@ -594,7 +594,7 @@ window.APEstudio = (function () {
     function scale(){ var r = svg.getBoundingClientRect(); return r.width ? vb.w / r.width : 1; }
     function applyVB(){ svg.setAttribute("viewBox", vb.x + " " + vb.y + " " + vb.w + " " + vb.h); refresh(); }
     function label(i, strong){
-      var a = P(t.stops[i]), sc = scale(), tx = sv("text", {x:(a[0] + 7 * sc).toFixed(1), y:(a[1] - 6 * sc).toFixed(1), "font-size":(12.5 * sc).toFixed(2), "font-weight":strong ? "700" : "600", fill:"#1D2638", stroke:"#FFFFFF", "stroke-width":(3.2 * sc).toFixed(2), "paint-order":"stroke", "stroke-linejoin":"round"}, gT);
+      var a = P(t.stops[i]), sc = scale(), tx = sv("text", {x:(a[0] + 7 * sc).toFixed(1), y:(a[1] - 6 * sc).toFixed(1), "font-size":(12.5 * sc).toFixed(2), "font-weight":strong ? "700" : "600", fill:"#666366", stroke:"#FFFFFF", "stroke-width":(3.2 * sc).toFixed(2), "paint-order":"stroke", "stroke-linejoin":"round"}, gT);
       tx.textContent = t.stops[i][2];
     }
     function refresh(){
@@ -608,7 +608,7 @@ window.APEstudio = (function () {
         var on = sel < 0 || inLine[i];
         c.setAttribute("r", ((state.stop === i ? 6.5 : on && sel >= 0 ? 4.6 : 3.4) * sc).toFixed(2));
         c.setAttribute("opacity", on ? "1" : "0.25");
-        c.setAttribute("stroke", state.stop === i ? "#C8602F" : sel >= 0 && inLine[i] ? t.lines[sel].c : "#1D2638");
+        c.setAttribute("stroke", state.stop === i ? "#81005E" : sel >= 0 && inLine[i] ? t.lines[sel].c : "#666366");
         c.setAttribute("stroke-width", state.stop === i ? "3" : sel >= 0 && inLine[i] ? "2.4" : "1.4");
       });
       gT.textContent = "";
@@ -870,7 +870,7 @@ window.APEstudio = (function () {
     host = document.createElement('div'); host.className = 'cm-host me-host'; host.hidden = true;
     root = host.attachShadow({ mode: 'open' });
     var pending = 3, show = function () { if (--pending <= 0) host.hidden = false; };
-    [['cm-css', './css/claude-manual.css'], ['me-css', './css/manual-estudio.css'], ['me-sim-css', './css/manual-estudio-sim.css']].forEach(function (a) {
+    [['me-base-css', './css/manual-estudio-base.css'], ['me-css', './css/manual-estudio.css'], ['me-sim-css', './css/manual-estudio-sim.css']].forEach(function (a) {
       var link = document.createElement('link'); link.rel = 'stylesheet'; link.href = assetUrl(a[0], a[1]);
       link.addEventListener('load', show); link.addEventListener('error', show); root.appendChild(link);
     });
