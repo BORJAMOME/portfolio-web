@@ -720,6 +720,11 @@ window.APEstudio = (function () {
       var e = document.createElement(tag);
       var cls = (n.getAttribute('class') || '').split(/\s+/).filter(function (c) { return /^[a-z0-9-]{1,30}$/.test(c); });
       if (cls.length) e.setAttribute('class', cls.join(' '));
+      // Solo los contenedores de tablas admiten foco; no se copian roles ni ARIA arbitrarios.
+      if (tag === 'div' && cls.indexOf('tw') > -1) {
+        e.setAttribute('tabindex', '0'); e.setAttribute('role', 'region');
+        e.setAttribute('aria-label', 'Tabla de datos; desplazamiento horizontal con teclado');
+      }
       var id = n.getAttribute('id'); if (id && ID.test(id)) e.setAttribute('id', id);
       if (tag === 'mark' && n.getAttribute('title')) e.setAttribute('title', n.getAttribute('title').slice(0, 200));
       if (tag === 'a') {
@@ -1217,7 +1222,7 @@ window.APEstudio = (function () {
       blk('s-rec', 'Lo que te llevas de este capítulo', '<div class="recall"><div class="ck">Recuerda</div><ul>' + (t.rec || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>') +
       (t.pre ? blk('s-mapa', esc(t.pre_t || 'El mapa del capítulo'), '<div class="libro pre-libro">' + clean(t.pre) + '</div>') : '') +   // bloque previo al vocabulario (<id>.antes.md)
       (t.vocab && t.vocab.length ? blk('s-vocab', 'Vocabulario mínimo para leer el capítulo', '<p class="vintro">Palabras que el libro usa sin explicar porque las da por sabidas. Son definiciones generales, no del libro.</p><dl class="gl">' + t.vocab.map(function (v, i) { return '<div><dt>' + esc(v[0]) + '</dt><dd>' + esc(v[1]) + '</dd>' + (typeof v[3] === 'string' && v[3] ? '<dd class="vlk">Fuente oficial: ' + clean(v[3]) + '</dd>' : '') + (typeof v[2] === 'string' && v[2] ? '<dd class="vbt"><button type="button" class="vbtn" data-vf="' + i + '"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m7 14 3-3 3 3 4-5"/></svg>Ver explicación visual</button></dd>' : '') + '</div>'; }).join('') + '</dl>') : '') +
-      (t.clean ? '' : blk('s-como', 'Cómo leer el capítulo', '<div class="call analog"><div class="ck">Guía rápida</div><div class="dbody"><p>El texto del libro está <b>completo</b> y en su orden. Debajo de los apartados que lo necesitan hay un recuadro <b>«En sencillo»</b> con la idea en llano, una analogía o un ejemplo con números; las cuentas que no son del libro lo indican.</p><p>Si ves <mark class="dudoso" title="Pasaje dudoso de la transcripción">[¿?]</mark>, es un pasaje que no se leyó con seguridad: al final del capítulo tienes la lista de dudas para contrastar con el libro.</p></div></div>')));
+      (t.clean || t.guide === 0 ? '' : blk('s-como', 'Cómo leer el capítulo', '<div class="call analog"><div class="ck">Guía rápida</div><div class="dbody"><p>El texto del libro está <b>completo</b> y en su orden. Debajo de los apartados que lo necesitan hay un recuadro <b>«En sencillo»</b> con la idea en llano, una analogía o un ejemplo con números; las cuentas que no son del libro lo indican.</p><p>Si ves <mark class="dudoso" title="Pasaje dudoso de la transcripción">[¿?]</mark>, es un pasaje que no se leyó con seguridad: al final del capítulo tienes la lista de dudas para contrastar con el libro.</p></div></div>')));
 
     if (!t.clean) toc.push(['ch', 'El capítulo completo']);
     bk.secs.filter(function (s) { return s.lvl <= 2; }).forEach(function (s) { toc.push([s.id, s.t, s.lvl]); });
