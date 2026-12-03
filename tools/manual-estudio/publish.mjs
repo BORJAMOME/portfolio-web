@@ -4,6 +4,10 @@
      node tools/manual-estudio/publish.mjs --src <carpeta> --dry-run   valida y enseña qué subiría (sin red ni contraseña)
      node tools/manual-estudio/publish.mjs --src <carpeta>             valida y sube (upsert por id)
      node tools/manual-estudio/publish.mjs --src <carpeta> --prune --yes   además borra de la base lo que ya no está en los archivos
+       Antes de escribir nada enseña la lista, guarda una copia completa en <carpeta>/.publicaciones/borrados-<fecha>.json
+       y pide confirmación. Si la lista incluye capítulos completos se detiene salvo con --borrar-capitulos (y, en
+       terminal, escribiendo BORRAR): un capítulo que solo está en la base no se pierde por un --prune rutinario.
+     node tools/manual-estudio/publish.mjs --restaurar <copia.json>        vuelve a subir lo que guardó --prune (no borra nada)
    Origen del contenido: una carpeta LOCAL fuera de este repositorio con content.js, capitulos.js e indicadores.js, tal como
    los genera su build.py. Se indica con --src <ruta> o con la variable ME_SRC (no hay ruta por defecto: el nombre de la
    carpeta no debe quedar en este repositorio público).
@@ -12,7 +16,7 @@
    Contraseña: ME_PASSWORD o, mejor, el prompt que sale al ejecutarlo en tu terminal (no se muestra). Sin terminal
    interactivo (p. ej. dentro de una sesión de Claude Code) y sin ME_PASSWORD, no sube: es a propósito.
    ═══════════════════════════════════════════════ */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -183,8 +187,7 @@ async function login(env) {
   return { url, headers: { apikey: key, Authorization: `Bearer ${a.access_token}`, 'Content-Type': 'application/json' } };
 }
 
-async function publish(rows, { prune, env, log }) {
-  const { url, headers } = await login(env);
+async function upload(url, headers, rows, log) {
   let sent = 0;
   for (let i = 0; i < rows.length; i += 25) {
     const chunk = rows.slice(i, i + 25);
@@ -192,18 +195,60 @@ async function publish(rows, { prune, env, log }) {
     if (!r.ok) { const d = await j(r); throw new Error(`La base rechazó la subida (HTTP ${r.status}${d.code ? `, ${d.code}` : ''}). ¿Ejecutaste supabase/manual-estudio.sql?`); }
     sent += chunk.length; log(`  subidos ${sent}/${rows.length}`);
   }
-  let pruned = 0;
+  return sent;
+}
+
+/* Resumen de lo que --prune borraría: capítulos por nombre y el resto contado por tipo. */
+export function pruneSummary(stale) {
+  const topics = stale.filter((x) => x.kind === 'topic').map((x) => `${x.id}${x.data && x.data.title ? ` («${x.data.title}»)` : ''}`);
+  const byKind = {}; stale.forEach((x) => { byKind[x.kind] = (byKind[x.kind] || 0) + 1; });
+  return { topics, byKind, text: [
+    `--prune borraría ${stale.length} documentos que están en la base y no en tus archivos:`,
+    ...Object.entries(byKind).map(([k, n]) => `  ${k}: ${n}`),
+    ...(topics.length ? ['  Capítulos completos:', ...topics.map((t) => `    · ${t}`)] : []),
+  ].join('\n') };
+}
+
+/* Publica. Con --prune, ANTES de escribir nada: lee la base, enseña lo que se borraría, guarda una copia completa
+   de esos documentos en <origen>/.publicaciones/ y pide confirmación (para borrar capítulos completos hace falta
+   además --borrar-capitulos y, con terminal, escribir BORRAR). La copia se restaura con --restaurar <archivo>. */
+async function publish(rows, { prune, env, log, src, confirm, allowTopics }) {
+  const { url, headers } = await login(env);
+  let stale = [];
   if (prune) {
-    const r = await fetch(`${url}/rest/v1/me_docs?select=id&limit=10000`, { headers });
+    const r = await fetch(`${url}/rest/v1/me_docs?select=id,kind,pos,data&limit=10000`, { headers });
     if (!r.ok) throw new Error(`No se pudo leer la base para podar (HTTP ${r.status}).`);
-    const keep = new Set(rows.map((x) => x.id)), stale = (await j(r)).map((x) => x.id).filter((id) => !keep.has(id));
-    for (const id of stale) {
-      const d = await fetch(`${url}/rest/v1/me_docs?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers });
-      if (!d.ok) throw new Error(`No se pudo borrar «${id}» (HTTP ${d.status}).`);
-      pruned++; log(`  borrado ${id}`);
-    }
+    const keep = new Set(rows.map((x) => x.id));
+    stale = (await j(r)).filter((x) => !keep.has(x.id));
+    if (stale.length) {
+      const s = pruneSummary(stale); log(s.text);
+      if (s.topics.length && !allowTopics) throw new Error(`Se borrarían ${s.topics.length} capítulos completos. No se ha tocado la base. Si de verdad sobran, repite con --borrar-capitulos.`);
+      const ok = await confirm(s);
+      if (!ok) throw new Error('Cancelado: no se ha tocado la base.');
+      const dir = join(src, '.publicaciones'); mkdirSync(dir, { recursive: true });
+      const file = join(dir, `borrados-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+      writeFileSync(file, JSON.stringify(stale, null, 1));
+      log(`  copia de lo que se borra: ${file}`);
+    } else log('--prune: no hay nada que borrar.');
+  }
+  const sent = await upload(url, headers, rows, log);
+  let pruned = 0;
+  for (const { id } of stale) {
+    const d = await fetch(`${url}/rest/v1/me_docs?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers });
+    if (!d.ok) throw new Error(`No se pudo borrar «${id}» (HTTP ${d.status}).`);
+    pruned++; log(`  borrado ${id}`);
   }
   return { sent, pruned };
+}
+
+/* Confirmación por terminal. Sin terminal interactivo vale --yes; con capítulos en la lista hay que escribir BORRAR. */
+async function askConfirm(s, yes) {
+  if (!process.stdin.isTTY) return yes;
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const word = s.topics.length ? 'BORRAR' : 's';
+  const a = await new Promise((res) => rl.question(s.topics.length ? '¿Borrar también esos capítulos? Escribe BORRAR para seguir: ' : '¿Borrar esos documentos? (s/N) ', res));
+  rl.close();
+  return s.topics.length ? a.trim() === word : /^s(i|í)?$/i.test(a.trim());
 }
 
 /* Pide la contraseña sin mostrarla. Solo con terminal interactivo: una sesión de Claude Code no puede publicar sola. */
@@ -220,6 +265,21 @@ async function askPassword() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), dry = args.includes('--dry-run'), prune = args.includes('--prune'), yes = args.includes('--yes');
+  const ri = args.indexOf('--restaurar');
+  if (ri > -1) {
+    // Vuelve a subir (upsert por id) una copia que guardó --prune antes de borrar. No borra nada.
+    try {
+      const file = resolve(args[ri + 1] || ''), rows = JSON.parse(readFileSync(file, 'utf8'));
+      if (!Array.isArray(rows) || rows.some((x) => !x || typeof x.id !== 'string' || !x.kind || !('data' in x))) throw new Error('La copia no tiene el formato esperado (lista de {id, kind, pos, data}).');
+      console.log(`Restaurar ${rows.length} documentos desde ${file}`);
+      const env = { ...process.env };
+      if (!env.ME_PASSWORD) env.ME_PASSWORD = await askPassword();
+      const { url, headers } = await login(env);
+      const n = await upload(url, headers, rows.map(({ id, kind, pos, data }) => ({ id, kind, pos, data })), console.log);
+      console.log(`✓ Restaurados ${n} documentos. Recarga el manual en el área privada (los datos se cachean 5 min).`);
+    } catch (e) { console.error('✗ ' + e.message); process.exitCode = 1; }
+  } else {
+  // exitCode y no process.exit() tras usar la red: en Windows, salir con conexiones abiertas puede abortar Node.
   const si = args.indexOf('--src');
   const srcArg = si > -1 ? args[si + 1] : process.env.ME_SRC;
   if (!srcArg) { console.error('✗ Indica la carpeta del manual: --src <ruta> (o la variable ME_SRC).'); process.exit(1); }
@@ -236,7 +296,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (prune && !yes) throw new Error('--prune borra de la base lo que no esté en tus archivos. Repite con --yes si es lo que quieres.');
     const env = { ...process.env };
     if (!env.ME_PASSWORD) env.ME_PASSWORD = await askPassword();
-    const r = await publish(rows, { prune, env, log: console.log });
+    const r = await publish(rows, { prune, env, log: console.log, src, allowTopics: args.includes('--borrar-capitulos'), confirm: (s) => askConfirm(s, yes) });
     console.log(`✓ Publicado: ${r.sent} documentos${prune ? `, ${r.pruned} borrados` : ''}. Recarga el manual en el área privada (los datos se cachean 5 min).`);
-  } catch (e) { console.error('✗ ' + e.message); process.exit(1); }
+  } catch (e) { console.error('✗ ' + e.message); process.exitCode = 1; }
+  }
 }
