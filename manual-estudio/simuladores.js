@@ -92,7 +92,9 @@ function axes(svg, o){
   return {X:X, Y:Y};
 }
 /* Ancho de dibujo = ancho real del contenedor (entre 300 y el ancho de diseño), para que el texto no se encoja en móvil. */
-function cw(f, def){ var w = f.chart.clientWidth || def; return Math.max(300, Math.min(def, Math.round(w))); }
+/* Ancho de dibujo = ancho real de la columna (tope 1000 px): el SVG se pinta a escala 1 y sus textos conservan el tamaño;
+   antes se dibujaba a «def» px y se estiraba hasta casi el doble en pantallas anchas. «def» solo cuenta si aún no hay ancho. */
+function cw(f, def){ var w = f.chart.clientWidth || def; return Math.max(300, Math.min(1000, Math.round(w))); }
 var redraws = [], rzT;
 function onResize(fn){ redraws.push(fn); }
 window.addEventListener("resize", function(){ clearTimeout(rzT); rzT = setTimeout(function(){ redraws.forEach(function(fn){ try{ fn(); }catch(e){} }); }, 150); });
@@ -1243,10 +1245,10 @@ function perfil(root){
     });
     /* suben y bajan */
     var y0 = H1 + lab + H2 / 2, mB = Math.max.apply(null, c.st.map(function(r){ return Math.max(r.up, r.dn); })) || 1, bw = Math.max(6, Math.min(18, (W - 70) / c.st.length / 3));
-    sv("line", {x1:ax.X(0) - 6, x2:ax.X(c.L) + 6, y1:y0, y2:y0, "class":"sv-base"}, s);
+    sv("line", {x1:ax.X(0), x2:ax.X(c.L), y1:y0, y2:y0, "class":"sv-base"}, s);
     txt(s, 4, y0 - 20, "suben", "sv-tick sv-c3", "start"); txt(s, 4, y0 + 28, "bajan", "sv-tick sv-c2", "start");
     c.st.forEach(function(r){
-      var x = ax.X(r.km), hu = (H2 / 2 - 6) * r.up / mB, hd = (H2 / 2 - 6) * r.dn / mB;
+      var x = Math.min(Math.max(ax.X(r.km), ax.X(0) + bw / 2), ax.X(c.L) - bw / 2), hu = (H2 / 2 - 6) * r.up / mB, hd = (H2 / 2 - 6) * r.dn / mB; /* la barra de la primera y la última estación queda dentro del eje */
       if(r.up) sv("rect", {x:x - bw / 2, y:y0 - hu, width:bw, height:hu, "class":"sv-f3"}, s);
       if(r.dn) sv("rect", {x:x - bw / 2, y:y0, width:bw, height:hd, "class":"sv-f2"}, s);
     });

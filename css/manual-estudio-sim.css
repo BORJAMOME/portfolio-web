@@ -309,3 +309,26 @@
   .sim-mobility .sim-cn input{width:90px}
   .sim-mobility .sim-kpis{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ── Ajustes de composición (3-dic) ── */
+/* grupo de controles: el título va dentro de la tarjeta, no cortando el borde */
+.sim-g legend{float:left;width:100%;padding:0;margin:0 0 2px}
+/* número y unidad forman un solo campo */
+.sim-cn{gap:0;border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--card);padding-right:10px;min-height:40px}
+.sim-cn:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.sim-cn input{width:62px;min-height:38px;border:0;background:transparent;padding:4px 4px 4px 8px}
+.sim .sim-cn input:focus-visible{outline:0}
+.sim-cu{font-size:13px;color:var(--muted)}
+/* listas desplegables con la misma forma que el resto de controles */
+.perfil-sel,.simetria-sel,.mob-focus select{border:1px solid var(--line-2);border-radius:var(--radius-control);min-height:44px}
+/* la nota de la figura es su pie: filete y ancho completo, separada del resultado */
+.sim-note{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}
+/* en escritorio los controles acompañan al gráfico al bajar */
+@media(min-width:861px){.sim-ctrl{position:sticky;top:150px}}
+/* en el móvil, indicadores de dos en dos (uno por fila ocupaba una pantalla entera); si sobra uno, ocupa la fila */
+@media(max-width:600px){
+  .sim-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sim-kpis>.sim-k:last-child:nth-child(odd){grid-column:1/-1}
+  .sim-k strong{font-size:18px}
+  .sim-kl{font-size:11px;letter-spacing:.02em;overflow-wrap:anywhere}
+}

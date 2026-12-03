@@ -1299,6 +1299,8 @@ window.APEstudio = (function () {
       $$('.blk, .libro h3[id], .libro h4[id]', $('#detail')).forEach(function (s) { tocObs.observe(s); });
     }
     $$('.visor', $('#detail')).forEach(function (v) { Marcas.visor(v); });
+    // Un párrafo que solo contiene una fórmula (<p><code>…</code></p>) se presenta como fórmula destacada, no como código en línea.
+    $$('p', $('#sbody')).forEach(function (p) { var n = Array.prototype.filter.call(p.childNodes, function (x) { return x.nodeType !== 3 || x.textContent.trim(); }); if (n.length === 1 && n[0].nodeName === 'CODE') p.classList.add('eq'); });
     Marcas.mount({ key: P + 'marcas', chapter: t.id, root: $('#sbody'), notesBtn: $('#notesBtn'), countEl: $('#notesN'), host: root });
     Marcas.pinBar($('#sbar'), $('.appbar'));
     Marcas.backTop($('#detail'), root);
