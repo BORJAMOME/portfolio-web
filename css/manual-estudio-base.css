@@ -729,3 +729,15 @@ a.card{text-decoration:none}
 .vz-lt span{color:var(--muted);font-size:13px}
 .vz-sel{height:34px;border:.5px solid var(--line);border-radius:8px;padding:0 8px;background:var(--card);color:var(--ink);font-size:13.5px;max-width:100%}
 @media (max-width:560px){.vz-lay{grid-template-columns:28px minmax(0,1fr)}.vz-lay .vz-sel,.vz-lay>.vz-s{grid-column:2}}
+
+/* ══════════════════════════════════════════════════════════════
+   Composición editorial (referencia: easehealth.com, comparada a 1440 px el 03-12-2026)
+   Títulos de sección grandes y en Light, etiquetas en píldora sobre el título y más aire.
+   Ease usa serifa en los títulos; aquí se mantiene Vialog (marca Renfe) y el tono se logra
+   con el peso Light y el tamaño. Texto grande: contraste mínimo 3:1 (se cumple de sobra).
+   ══════════════════════════════════════════════════════════════ */
+:host{--text-section:clamp(2.25rem,1.6rem + 2.6vw,3.5rem);--leading-section:1.15;--tracking-section:-.03em}
+.th-title,.sec-h h2,.chap-h h2{font-size:var(--text-section);font-weight:var(--weight-light);letter-spacing:var(--tracking-section);line-height:var(--leading-section)}
+.eyebrow::before{content:none}
+.eyebrow{display:inline-flex;align-items:center;min-height:28px;padding:4px 10px;border-radius:var(--radius-control);background:var(--accent-soft);color:var(--accent-ink);font-size:var(--text-caption);font-weight:var(--weight-medium);letter-spacing:0;line-height:1.3;text-transform:none;margin-bottom:16px}
+.modehead{padding:72px 0 40px}

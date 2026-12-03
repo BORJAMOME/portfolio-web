@@ -605,3 +605,7 @@ mark.est-flash{animation:estflash 1.7s ease-out}
   .formula-frac>span{padding:5px 2px}
   .rcards-t11{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Portada en el área privada: su cabecera ocupa más alto que la del manual local; el hero
+   (con el bloque de acción) cabe en la primera pantalla. Mismo criterio que ferro-home.css. */
+@container ferro-home (min-width: 41.01rem){:host .ferro-home__hero{min-block-size:min(50rem,calc(100svh - 12.5rem))}}
