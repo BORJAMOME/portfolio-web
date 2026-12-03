@@ -1300,6 +1300,8 @@ window.APEstudio = (function () {
     }
     $$('.visor', $('#detail')).forEach(function (v) { Marcas.visor(v); });
     // Un párrafo que solo contiene una fórmula (<p><code>…</code></p>) se presenta como fórmula destacada, no como código en línea.
+    // Figuras y tablas con desplazamiento horizontal propio: enfocables con teclado y con nombre (en móvil se desplazan; WCAG 2.1.1).
+    $$('.fig-sc, .tw', $('#sbody')).forEach(function (w) { if (w.hasAttribute('tabindex')) return; var fig = w.closest('figure'), cap = fig && (fig.querySelector('figcaption strong') || fig.querySelector('figcaption')); w.setAttribute('tabindex', '0'); w.setAttribute('role', 'region'); w.setAttribute('aria-label', (cap ? cap.textContent.replace(/\s+/g, ' ').trim().slice(0, 120) : '') || (w.classList.contains('tw') ? 'Tabla' : 'Figura')); });
     $$('p', $('#sbody')).forEach(function (p) { var n = Array.prototype.filter.call(p.childNodes, function (x) { return x.nodeType !== 3 || x.textContent.trim(); }); if (n.length === 1 && n[0].nodeName === 'CODE') p.classList.add('eq'); });
     Marcas.mount({ key: P + 'marcas', chapter: t.id, root: $('#sbody'), notesBtn: $('#notesBtn'), countEl: $('#notesN'), host: root });
     Marcas.pinBar($('#sbar'), $('.appbar'));
