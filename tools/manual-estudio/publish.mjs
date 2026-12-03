@@ -9,7 +9,8 @@
        terminal, escribiendo BORRAR): un capítulo que solo está en la base no se pierde por un --prune rutinario.
      node tools/manual-estudio/publish.mjs --restaurar <copia.json>        vuelve a subir lo que guardó --prune (no borra nada)
    Origen del contenido: una carpeta LOCAL fuera de este repositorio con content.js, capitulos.js e indicadores.js, tal como
-   los genera su build.py. Se indica con --src <ruta> o con la variable ME_SRC (no hay ruta por defecto: el nombre de la
+   los genera su build.py, y opcionalmente docs-extra.json: documentos ya preparados ([{id, kind, pos, data}], el mismo
+   formato de la tabla) que se suben tal cual, para contenido que no sale de build.py. Se indica con --src <ruta> o con la variable ME_SRC (no hay ruta por defecto: el nombre de la
    carpeta no debe quedar en este repositorio público).
    Usa el MISMO acceso que la web: inicia sesión como tú con la clave pública y escribe a través de las políticas RLS de
    supabase/manual-estudio.sql. No hace falta la service_role.
@@ -50,6 +51,8 @@ export function loadSource(src) {
     d.GLOSARIO.IMG = svgImages(src, d.GLOSARIO.GVIS);
     mergeContext(src, d);
   }
+  const x = join(src, 'docs-extra.json');
+  d.EXTRA = existsSync(x) ? JSON.parse(readFileSync(x, 'utf8')) : [];
   return d;
 }
 
@@ -137,6 +140,7 @@ export function toRows(d) {
       rows.push({ id: `gvis:${id}`, kind: 'gvis', pos: i, data: { id, t: v.t, alt: v.alt, img: G.IMG[id] || null, html: v.svg ? null : (v.html || null) } });
     });
   }
+  (d.EXTRA || []).forEach((r) => rows.push({ id: r.id, kind: r.kind, pos: r.pos, data: r.data }));
   return rows;
 }
 
@@ -165,6 +169,11 @@ export function validate(d, rows) {
     G.SIGLAS.forEach((r) => { if (r.g && !ent.has(r.g)) errors.push(`Sigla ${r.s}: la entrada ${r.g} no existe`); });
     Object.keys(G.GVIS).forEach((id) => { if (!SLUG.test(id)) errors.push(`Esquema con id no válido: ${id}`); if (G.GVIS[id].svg && !G.IMG[id]) errors.push(`Esquema ${id}: no se pudo convertir en imagen`); });
   }
+  if (!Array.isArray(d.EXTRA)) errors.push('docs-extra.json debe ser una lista de documentos.');
+  else d.EXTRA.forEach((r, i) => {
+    if (!r || typeof r.id !== 'string' || !/^[a-z]+:[a-z0-9:-]+$/.test(r.id)) errors.push(`docs-extra.json, documento ${i}: id no válido`);
+    else if (!r.kind || r.id.split(':')[0] !== r.kind || !Number.isFinite(r.pos) || !r.data || typeof r.data !== 'object') errors.push(`docs-extra.json, ${r.id}: falta kind (igual al prefijo del id), pos o data`);
+  });
   const ids = new Set();
   rows.forEach((r) => {
     if (ids.has(r.id)) errors.push(`Id repetido: ${r.id}`); ids.add(r.id);
@@ -292,6 +301,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const count = (k) => rows.filter((r) => r.kind === k).length;
     const big = rows.reduce((m, r) => Math.max(m, Buffer.byteLength(JSON.stringify(r.data))), 0);
     console.log(`${rows.length} documentos: ${count('topic')} capítulos en ${count('chunk')} trozos, ${count('block')} bloques, ${count('gloss')} términos, ${count('indic')} indicadores en ${count('fam')} familias${count('gterm') ? `; glosario: ${count('gterm')} entradas, ${count('gsig')} siglas y ${count('gvis')} esquemas${d.GLOSARIO && d.GLOSARIO.CTX ? `; contexto ampliado en ${d.GLOSARIO.CTX} términos` : ''}` : ''}. El mayor ocupa ${Math.round(big / 1024)} KB.`);
+    if (d.EXTRA.length) console.log(`Incluye ${d.EXTRA.length} documentos ya preparados de docs-extra.json.`);
     if (dry) { console.log('\nSimulacro: no se ha tocado la base (sin red).'); process.exit(0); }
     if (prune && !yes) throw new Error('--prune borra de la base lo que no esté en tus archivos. Repite con --yes si es lo que quieres.');
     const env = { ...process.env };
