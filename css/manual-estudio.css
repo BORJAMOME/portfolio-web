@@ -609,3 +609,24 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 /* Portada en el área privada: su cabecera ocupa más alto que la del manual local; el hero
    (con el bloque de acción) cabe en la primera pantalla. Mismo criterio que ferro-home.css. */
 @container ferro-home (min-width: 41.01rem){:host .ferro-home__hero{min-block-size:min(50rem,calc(100svh - 12.5rem))}}
+
+/* ═══ Maquetación del capítulo (3-dic) ═══
+   design.md: contenedor de 1200 px centrado; texto corrido a unos 72 caracteres; tablas anchas, figuras y simuladores en el contenedor.
+   Dos anchos y un solo borde izquierdo: --medida para leer (texto, títulos, recuadros, fórmulas, tablas cortas) y --marco para lo ancho.
+   La medida va en rem, no en ch: el ch depende del tamaño de letra de cada elemento y cada título acababa con su propio ancho
+   (h3 1439 px, h4 1119 px, h5 879 px, frase 1150 px…). 42rem = 672 px, el ancho que ya tenía el párrafo. */
+:host{--medida:42rem;--marco:1200px;--reading-max-width:var(--medida)}
+#detail{max-width:var(--marco);margin-inline:auto}
+#detail .libro>*{max-width:var(--medida)}
+/* el filete de cada apartado cruza todo el contenedor: marca el ancho de lo que viene debajo */
+#detail .libro>h3.s1{max-width:none}
+#detail .libro>:is(.fig-w,.rcards,.rv-figure,.tw-ancha){max-width:none}
+#detail .libro>.tw:has(.dxtbl th:nth-child(4)){max-width:none}
+#detail .libro>.fig-n .fig-img{max-width:600px}
+
+/* código en línea: neutro y discreto (el rosa competía con los enlaces y los destacados) */
+#detail :is(.libro,.call,.mini,.dbody,.recall) code{background:var(--formula-bg);color:var(--ink);border:1px solid var(--formula-line);border-radius:4px;padding:.08em .38em;font-size:.86em}
+/* párrafo que solo es una fórmula (lo marca el motor con .eq): mismo lenguaje que .formula-block */
+#detail p.eq{background:var(--formula-bg);color:var(--formula-fg);border:1px solid var(--formula-line);border-radius:var(--radius-card);padding:16px 24px;margin:20px 0 24px;text-align:center}
+#detail p.eq>code{display:block;background:none;border:0;padding:0;font-family:var(--sans);font-size:clamp(16px,1.3vw,19px);font-weight:600;line-height:1.55;color:inherit;overflow-wrap:anywhere}
+@media(max-width:600px){#detail p.eq{padding:14px 16px}#detail p.eq>code{font-size:16px}}
