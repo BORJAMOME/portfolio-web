@@ -1760,7 +1760,7 @@ function mobilityNetwork(parent,lab,result,kind){
   }
 }
 function mobilityModule(root,kind){
-  var lab=mobilityLab(root), f=frame(root,{note:lab.note}), ctrl=f.ctrl;
+  var lab=mobilityLab(root), f=frame(root,{note:esc(lab.note)}), ctrl=f.ctrl;
   f.msg.removeAttribute('aria-live');
   var live=el('p','mob-live');live.setAttribute('role','status');f.out.appendChild(live);
   root.classList.add('sim-mobility');
