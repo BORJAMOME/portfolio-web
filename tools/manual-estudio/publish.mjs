@@ -77,16 +77,23 @@ export function mergeContext(src, d) {
    styles.css (:root) y de las reglas .gvis svg / .gv-* de libro.css. Una imagen SVG no ejecuta scripts. */
 export function svgImages(src, GVIS) {
   const read = (f) => (existsSync(join(src, f)) ? readFileSync(join(src, f), 'utf8') : '');
-  const rootBlock = (/:root\s*\{([^}]*)\}/.exec(read('styles.css')) || [])[1] || '';
-  const vars = {}; rootBlock.replace(/--([\w-]+)\s*:\s*([^;]+);/g, (m, k, v) => { vars[k] = v.trim(); return m; });
+  // Variables del tema claro: todos los bloques «:root{…}» de styles.css (los temas oscuros van en
+  // «:root[data-theme…]» o dentro de @media y no entran). Los tokens se apoyan unos en otros
+  // (--accent → --color-purple), así que se resuelven en cadena; lo que no se resuelva queda en #000.
+  const vars = {};
+  for (const m of read('styles.css').matchAll(/(?:^|[}\s]):root\s*\{([^}]*)\}/g)) {
+    m[1].replace(/--([\w-]+)\s*:\s*([^;]+);/g, (x, k, v) => { vars[k] = v.trim(); return x; });
+  }
+  const resolve = (v, depth = 0) => (depth > 12 ? '#000'
+    : v.replace(/var\(--([\w-]+)\s*(?:,\s*([^)]+))?\)/g, (m, k, fb) => (vars[k] !== undefined ? resolve(vars[k], depth + 1) : (fb ? fb.trim() : '#000'))));
   const css = read('libro.css').replace(/@media[^{]*\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, '')
     .split('\n').filter((l) => /^\.(gvis svg|gv-)/.test(l.trim()))
-    .map((l) => l.trim().replace(/\.gvis svg /g, '').replace(/var\(--([\w-]+)\)/g, (m, k) => vars[k] || '#000')).join('');
+    .map((l) => resolve(l.trim().replace(/\.gvis svg /g, ''))).join('');
   const out = {};
   Object.keys(GVIS).forEach((id) => {
     const svg = GVIS[id] && GVIS[id].svg; if (!svg) return;
     const doc = svg.replace(/^<svg /, '<svg xmlns="http://www.w3.org/2000/svg" ')
-      .replace(/(<svg[^>]*>)/, `$1<style>text{font-family:'Segoe UI',system-ui,sans-serif}${css}</style><rect width="100%" height="100%" fill="#FFFFFF"/>`);
+      .replace(/(<svg[^>]*>)/, `$1<style>text{font-family:'Renfe Vialog','Segoe UI',Arial,sans-serif}${css}</style><rect width="100%" height="100%" fill="#FFFFFF"/>`);
     out[id] = 'data:image/svg+xml;base64,' + Buffer.from(doc, 'utf8').toString('base64');
   });
   return out;
