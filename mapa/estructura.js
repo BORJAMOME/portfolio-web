@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "f99739d",
+ "huella": "465d97e",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -9,8 +9,8 @@ export default {
   "capitulos": 10,
   "plataformas": 11,
   "pestanas": 10,
-  "tablas": 41,
-  "funciones": 5,
+  "tablas": 44,
+  "funciones": 6,
   "herramientas": 47,
   "relaciones": 212,
   "sinExplicar": 0
@@ -2227,6 +2227,33 @@ export default {
      "familia": "dato"
     },
     {
+     "id": "d:teleindicador",
+     "tipo": "esquema",
+     "etiqueta": "teleindicador.sql",
+     "archivo": "supabase/teleindicador.sql",
+     "hijos": [
+      {
+       "id": "q:tl_dias",
+       "tipo": "tabla",
+       "etiqueta": "tl_dias",
+       "familia": "dato"
+      },
+      {
+       "id": "q:tl_paradas",
+       "tipo": "tabla",
+       "etiqueta": "tl_paradas",
+       "familia": "dato"
+      },
+      {
+       "id": "q:tl_eventos",
+       "tipo": "tabla",
+       "etiqueta": "tl_eventos",
+       "familia": "dato"
+      }
+     ],
+     "familia": "dato"
+    },
+    {
      "id": "g:datos:functions",
      "tipo": "grupo",
      "etiqueta": "functions/",
@@ -2265,6 +2292,13 @@ export default {
        "tipo": "funcion",
        "etiqueta": "procesos-sync",
        "archivo": "supabase/functions/procesos-sync/",
+       "familia": "dato"
+      },
+      {
+       "id": "f:teleindicador",
+       "tipo": "funcion",
+       "etiqueta": "teleindicador",
+       "archivo": "supabase/functions/teleindicador/",
        "familia": "dato"
       }
      ]

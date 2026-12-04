@@ -65,7 +65,7 @@
   }
   function mount(container, options) {
     if (container.__ferroHome) return container.__ferroHome;
-    var alive = true, abort = null, mapTimer = 0, mapProbe = 0, mapDeadline = 0, mapReady = false, mapObserver = null, frame = null, frameStarted = false;
+    var alive = true, abort = null, mapTimer = 0, mapProbe = 0, mapDeadline = 0, mapReady = false, mapObserver = null, frame = null, frameStarted = false, board = null;
     var opts = options;
     container.innerHTML = '<div class="ferro-home">' +
       '<section class="ferro-home__hero" aria-labelledby="ferro-home-title"><div class="ferro-home__intro">' +
@@ -201,12 +201,19 @@
       detail.querySelector('summary').focus({ preventScroll: true });
     });
     loadSummary();
+    // Teleindicador en directo sobre el grabado: solo donde hay sesión y API (área privada). El manual local no lo pasa.
+    if (opts.teleindicador && opts.teleindicador.url) {
+      import(opts.teleindicador.url).then(function (m) {
+        if (alive) board = m.mount(home.querySelector('.ferro-home__art'), { api: opts.teleindicador.api });
+      }).catch(function () { /* sin panel: queda el grabado */ });
+    }
     if ('IntersectionObserver' in global) {
       mapObserver = new IntersectionObserver(function (entries) { if (entries.some(function (entry) { return entry.isIntersecting; })) startMap(false); }, { rootMargin: '120px' });
       mapObserver.observe(frame);
     } else startMap(false);
     var controller = { destroy: function () {
       alive = false;
+      if (board) { board.destroy(); board = null; }
       if (abort) abort.abort();
       if (mapObserver) mapObserver.disconnect();
       clearTimeout(mapTimer);
