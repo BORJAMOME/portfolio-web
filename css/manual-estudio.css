@@ -378,10 +378,10 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 @media print{.est-card,.est-panel{display:none}mark.est-n.est-end::after{display:none}}
 
 /* ═══ Ajustes 13-nov (tarde) ═══ */
-/* texto del capítulo a todo el ancho: sin topes que dejen hueco a la derecha */
+/* Los bloques de texto toman su ancho del ámbito del capítulo. */
 #detail .libro>p,#detail .libro>ul,#detail .libro>ol,#detail .libro>h3,#detail .libro>h4,#detail .libro>h5,#detail .libro>h6,#detail .libro>blockquote,
 #detail .dbody,#detail .call,#detail .oneliner,#detail .recall,#detail .pasos,#detail .mini,#detail .vintro,#detail .dhero-q,#detail .libro blockquote.cita-legal{max-width:var(--reading-max-width)}
-/* design.md: el texto corrido mantiene unos 72 caracteres; tablas, figuras, mapas y simuladores usan el contenedor completo */
+/* El ámbito #detail fija la medida de los textos sin alterar las otras vistas. */
 /* gráficos y esquemas a tamaño de lectura; las redes y visores, a todo el ancho */
 .libro .fig{max-width:820px}
 .libro .fig.fig-w{max-width:none}
@@ -610,14 +610,14 @@ mark.est-flash{animation:estflash 1.7s ease-out}
    (con el bloque de acción) cabe en la primera pantalla. Mismo criterio que ferro-home.css. */
 @container ferro-home (min-width: 41.01rem){:host .ferro-home__hero{min-block-size:0}}
 
-/* ═══ Maquetación del capítulo (3-dic) ═══
-   design.md: contenedor de 1280 px centrado; texto corrido a unos 72 caracteres; tablas anchas, figuras y simuladores en el contenedor.
-   Dos anchos y un solo borde izquierdo: --medida para leer (texto, títulos, recuadros, fórmulas, tablas cortas) y --marco para lo ancho.
-   La medida va en rem, no en ch: el ch depende del tamaño de letra de cada elemento y cada título acababa con su propio ancho
-   (h3 1439 px, h4 1119 px, h5 879 px, frase 1150 px…). 42rem = 672 px, el ancho que ya tenía el párrafo. */
+/* ═══ Texto de los capítulos a todo el ancho (5-dic) ═══
+   La prosa utiliza todo el marco de 1280 px y se justifica a ambos márgenes.
+   El límite de lectura de las otras vistas y las dimensiones de los recursos técnicos conservan su propio ámbito. */
 :host{--medida:48rem;--marco:var(--page-max-width);--reading-max-width:min(72ch,var(--medida))}
-#detail{max-width:var(--marco);margin-inline:auto}
+#detail{--medida:100%;--reading-max-width:100%;max-width:var(--marco);margin-inline:auto}
 #detail .libro>*{max-width:var(--medida)}
+#detail .libro>:is(.fig:not(.fig-w),.formula-block,.tw,.sim){max-width:48rem}
+#detail .dhero-q,#detail .sbody :is(p:not(.eq):not(.formula-eq),li,dd,blockquote){text-align:justify;text-align-last:start;text-justify:inter-word;hyphens:auto}
 /* el filete de cada apartado cruza todo el contenedor: marca el ancho de lo que viene debajo */
 #detail .libro>h3.s1{max-width:none}
 #detail .libro>:is(.fig-w,.rcards,.rv-figure,.tw-ancha){max-width:none}
