@@ -4,12 +4,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atlas ferroviario de España</title>
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; child-src blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://www.ign.es https://certiserviciosgis.ign.es; connect-src 'self' https://www.ign.es https://tiles.openfreemap.org https://tiles.versatiles.org https://certiserviciosgis.ign.es; object-src 'none'; base-uri 'self'; form-action 'self'">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="vendor/maplibre-gl.css?v=7e27dfc9"><link rel="stylesheet" href="atlas.css?v=4ef5a129">
-<link rel="stylesheet" href="terrain-explorer.css?v=4c62e09f"><link rel="stylesheet" href="terrain-scene.css?v=fc40adaa"><link rel="stylesheet" href="territory.css?v=dfae0e7d">
-<link rel="stylesheet" href="cruces.css?v=9bc03293">
-<script defer src="vendor/maplibre-gl.js?v=a9c9e2aa"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; child-src blob:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://www.ign.es https://certiserviciosgis.ign.es; connect-src 'self' https://www.ign.es https://tiles.openfreemap.org https://tiles.versatiles.org https://certiserviciosgis.ign.es; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="theme.js?v=ee86cc8f"></script>
+<link rel="stylesheet" href="../css/manual-estudio-fonts.css?v=527065e06e">
+<link rel="stylesheet" href="../css/railway-design.css?v=c603b1f03c">
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=ab1e70d59e"><link rel="stylesheet" href="atlas.css?v=aae7d501">
+<link rel="stylesheet" href="terrain-explorer.css?v=2b0542c9"><link rel="stylesheet" href="terrain-scene.css?v=e7052f75"><link rel="stylesheet" href="territory.css?v=573ff13f">
+<link rel="stylesheet" href="cruces.css?v=70c53f42">
+<script defer src="vendor/maplibre-gl.js?v=a9c9e2aa36"></script>
 <script defer src="capas-config.js?v=1536848c"></script><script defer src="etiquetas.js?v=dfb3bddb"></script>
 <script defer src="filtros.js?v=86e735fe"></script><script defer src="taxonomia.js?v=8d475cbe"></script><script defer src="estado.js?v=cd6e423a"></script><script defer src="cartography.js?v=700bc8b0"></script>
 <script defer src="themes.js?v=0172230a"></script><script defer src="export-map.js?v=978d9ffe"></script>
@@ -20,11 +22,12 @@
 <script defer src="cruces-core.js?v=7293e1f5"></script><script defer src="cruces.js?v=da2ba845"></script>
 <script defer src="poblacion.js?v=5e1c6f4f"></script><script defer src="capas.js?v=2c25802f"></script>
 <script defer src="transporte.js?v=46464545"></script><script defer src="oferta.js?v=40c6f9a0"></script><script defer src="perfil.js?v=4893b358"></script><script defer src="ruta.js?v=db2f6a89"></script><script defer src="atlas.js?v=cb302833"></script><script defer src="panel.js?v=0685d2a0"></script><script defer src="orientacion.js?v=46121d10"></script>
+<link rel="stylesheet" href="editorial.css?v=05c6a89d">
 </head>
 <body>
 <a class="skip" href="#map">Saltar al mapa</a>
-<header class="atlas-header">
-<h1>Atlas ferroviario de España</h1>
+<header class="atlas-header"><div class="atlas-heading">
+<h1>Atlas ferroviario de España</h1></div>
 <nav aria-label="Vista del mapa">
 <button id="home" type="button" title="Volver a la vista de la península y Baleares">Vista inicial</button><select id="view-jump" aria-label="Ir a otra zona"><option value="">Ir a…</option><option value="peninsula">Península y Baleares</option><option value="baleares">Illes Balears</option><option value="canarias">Canarias</option><option value="francia">Rutas a Francia</option></select>
 <a id="cabina-link" class="nav-link" href="cabina.html" title="Todos los indicadores del atlas en un cuadro de mando">Cabina<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5"/></svg></a><a id="rutas-link" class="nav-link" href="cabina-rutas.html" title="Tabla de todas las rutas ferroviarias de viajeros">Rutas</a>
