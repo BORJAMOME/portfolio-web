@@ -1472,3 +1472,14 @@ body:has(#ap-lock:not([hidden])) .ap-lock .ap-pass input:focus-visible { outline
 body.ap-in-manual:has(.me-host[data-ferro-home]) .ap-shell { padding-top: 16px; }
 body.ap-in-manual:has(.me-host[data-ferro-home]) .ap-head { margin-bottom: 0; }
 body.ap-in-manual:has(.me-host[data-ferro-home]) #ap-status:empty { display: none; }
+
+/* El manual de estudio ocupa la ventana; el portfolio conserva su propia cabecera. */
+body.ap-in-study{--ap-top-h:0px;margin:0;padding:0;background:#f7f7f4}
+body.ap-in-study .ap-top,body.ap-in-study .ap-head,body.ap-in-study .ap-foot,
+body.ap-in-study .ap-bar,body.ap-in-study .ap-more{display:none!important}
+body.ap-in-study #main-content,body.ap-in-study .ap-app,body.ap-in-study .ap-shell,
+body.ap-in-study .ap-view{width:100%;max-width:none;min-width:0;margin:0;padding:0!important}
+body.ap-in-study .ap-shell,body.ap-in-study .me-host{min-height:100dvh}
+body.ap-in-study #ap-status:empty{display:none}
+body.ap-in-study:has(.me-host[data-theme="dark"]){background:#1b1a17}
+@media(prefers-color-scheme:dark){body.ap-in-study:not(:has(.me-host[data-theme="light"])){background:#1b1a17}}

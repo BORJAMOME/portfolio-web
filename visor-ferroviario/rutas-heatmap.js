@@ -35,7 +35,7 @@
     potential:'Paradas programadas por cada 10.000 habitantes de una provincia peninsular. El detalle muestra habitantes, estaciones y paradas para contrastar el indicador. Es oferta relativa; no mide demanda real.',
     reliability:'No hay histórico de llegadas reales ni cancelaciones. No se pinta un mapa ni una tabla con cifras inventadas. Este modo se habilitará cuando exista una serie de operación verificable.'
   };
-  function kpis(entries){$('rh-kpis').replaceChildren(...entries.map(([label,value])=>{const box=node('div');box.append(node('span',label),node('strong',value));return box;}));}
+  function kpis(entries){$('rh-kpis').replaceChildren(...entries.map(([label,value])=>{const box=node('div'),metric=node('strong'),parts=/^([\d.,]+)(\s+rutas)?$/.exec(value);if(parts){metric.textContent=parts[1];if(parts[2])metric.append(node('small',parts[2]));}else{metric.className='rh-kpi-text';metric.textContent=value;}box.append(node('span',label),metric);return box;}));}
   function legend(entries){$('rh-legend').replaceChildren(...entries.map(([cls,label])=>{const span=node('span'),swatch=node('i');swatch.className='rh-swatch '+cls;span.append(swatch,label);return span;}));}
   function numericLegend(unit){legend([['rh-na','Sin dato'],...thresholds.map((n,i)=>['rh-c'+i,(i?'> '+number(thresholds[i-1])+' – ':'0 – ')+number(n)+' '+unit]),['rh-c4','> '+number(thresholds.at(-1))+' '+unit]]);}
   function nearestStation(coordinates,indices,stations){let best=null,min=Infinity;for(const i of indices){const d=distance(coordinates,stations[i].c);if(d<min){min=d;best=i;}}return {index:best,distance:min};}
