@@ -36,7 +36,7 @@ h1{font:400 var(--text-page-title)/1.15 var(--font-brand);margin:2px 0 6px}
 }
 
 /* avisos */
-.cb-alert{margin:16px 0 0;padding:10px 14px;border:1px solid #d9c38a;border-left:4px solid #8B6B16;background:#fbf6e8;border-radius:6px;font-size:var(--fs-s)}
+.cb-alert{margin:16px 0 0;padding:10px 14px;border:1px solid #d9c38a;border-left:4px solid #8B6B16;background:#fbf6e8;color:var(--color-ink);border-radius:6px;font-size:var(--fs-s)}
 
 /* KPI: etiqueta pequeña, valor corto con unidad, referencia explícita (cap. 06 del manual) */
 .cb-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin:24px 0 8px}
