@@ -13,6 +13,8 @@ const shared = [['ferro-home.js', 'ferro-home.js'], ['css/ferro-home.css', 'ferr
 for (const id of ['ave', 'avlo', 'avant', 'intercity', 'regional', 'cercanias']) {
   shared.push(['img/manuales/trenes-renfe/' + id + '.png', 'visuales/trenes-renfe/' + id + '.png']);
   shared.push(['img/manuales/trenes-renfe/' + id + '-transparent.png', 'visuales/trenes-renfe/' + id + '-transparent.png']);
+  const logo = 'logo-' + id + (id === 'avant' ? '.png' : '.svg');
+  shared.push(['img/manuales/trenes-renfe/' + logo, 'visuales/trenes-renfe/' + logo]);
 }
 for (const [source, target] of shared) {
   const content = readFileSync(resolve(root, source));

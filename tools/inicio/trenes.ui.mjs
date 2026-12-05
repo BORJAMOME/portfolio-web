@@ -19,6 +19,7 @@ const preview = await createPreview({ manual, axePath });
 const browser = await chromium.launch({ executablePath: process.env.INICIO_BROWSER || undefined, headless: true });
 const results = [];
 async function check(name, run) {
+  if (process.env.INICIO_ONLY && !new RegExp(process.env.INICIO_ONLY).test(name)) return;
   try { await run(); results.push({ name, ok: true }); console.log('OK · ' + name); }
   catch (error) { results.push({ name, ok: false, error: error.stack }); console.log('FALLO · ' + name + ' · ' + error.message.slice(0, 1000)); }
 }
@@ -46,10 +47,20 @@ try {
             assert.deepEqual(await fleet.locator('h3').allTextContents(), ['AVE', 'Avlo', 'Avant', 'Intercity', 'Regional', 'Cercanías']);
             assert.equal(await fleet.evaluate(e => e.parentElement.lastElementChild === e), true, 'Las fichas deben cerrar el inicio');
             assert.equal(await fleet.evaluate(e => e.previousElementSibling.classList.contains('ferro-home__metrics')), true);
+            assert.equal(await fleet.locator('.ferro-home__train-sources').count(), 0);
+            assert.ok(!(await fleet.innerText()).includes('Fuentes de esta ficha'));
             for (const card of await fleet.locator('.ferro-home__train').all()) {
               await card.scrollIntoViewIfNeeded();
-              await card.locator('img').evaluate(img => img.decode());
-              assert.equal(await card.locator('img').evaluate(img => img.complete && img.naturalWidth > 2000), true);
+              await card.locator('.ferro-home__train-image img').evaluate(img => img.decode());
+              assert.equal(await card.locator('.ferro-home__train-image img').evaluate(img => img.complete && img.naturalWidth > 2000), true);
+              const logo = card.locator('.ferro-home__train-logo');
+              await logo.evaluate(img => img.decode());
+              assert.ok(await logo.evaluate(img => img.complete && img.naturalWidth > 0));
+              assert.ok(await card.locator('.ferro-home__train-heading').evaluate(e => {
+                const title = e.querySelector('h3').getBoundingClientRect();
+                const logo = e.querySelector('img').getBoundingClientRect();
+                return logo.left >= title.right + 8 && logo.right <= e.getBoundingClientRect().right + 1;
+              }), 'El logotipo debe quedar a la derecha del título sin solaparse');
               // La apertura y el cierre funcionan con teclado sin perder el foco.
               const summary = card.locator('summary');
               await summary.focus();
@@ -97,10 +108,15 @@ try {
     try {
       await page.goto(pathToFileURL(resolve(manual, 'index.html')).href);
       assert.equal(await page.locator('.ferro-home__train').count(), 6);
-      for (const img of await page.locator('.ferro-home__train img').all()) {
+      for (const img of await page.locator('.ferro-home__train-image img').all()) {
         await img.scrollIntoViewIfNeeded();
         await img.evaluate(e => e.decode());
         assert.ok(await img.evaluate(e => e.naturalWidth > 2000));
+      }
+      for (const logo of await page.locator('.ferro-home__train-logo').all()) {
+        await logo.scrollIntoViewIfNeeded();
+        await logo.evaluate(e => e.decode());
+        assert.ok(await logo.evaluate(e => e.naturalWidth > 0));
       }
     } finally { await page.close(); }
   });
