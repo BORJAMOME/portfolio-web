@@ -198,12 +198,12 @@ export function createBoard3D(container, { reducedMotion = false, insets = () =>
     loop();
   }
   function place(t) {
-    const sway = reducedMotion ? 0 : Math.sin(t * .00025) * .06;
-    look.lerp(pointer, reducedMotion ? 1 : .06);
+    const sway = reducedMotion ? 0 : Math.sin(t * .00025) * .04;
+    look.lerp(pointer, reducedMotion ? 1 : .025);   // seguimiento lento del ratón: movimiento suave
     // Sin cabeceo (la cámara y el punto al que mira están a la misma altura): los cables bajan verticales
     // desde el borde de la web. El giro lateral y el paralaje no los inclinan.
-    const y = look.y * .2;
-    camera.position.set(-.55 + look.x * .45 + sway, y, baseDist);
+    const y = look.y * .08;
+    camera.position.set(-.55 + look.x * .2 + sway, y, baseDist);
     target.set(0, y, 0);
     camera.lookAt(target);
   }
