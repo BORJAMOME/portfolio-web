@@ -856,9 +856,9 @@ window.APEstudio = (function () {
     return '<a class="skip-link" href="#" data-skip>Saltar al contenido</a>' +
       '<header class="appbar"><div class="appbar-in"><a class="brand" href="' + R('') + '" aria-label="' + title + ', ir al inicio">' + title + '</a>' +
       '<nav class="topnav" aria-label="Secciones del manual"><a class="tnb" href="' + R('') + '" data-v="home">Inicio</a><a class="tnb" href="' + R('temas') + '" data-v="temas">Capítulos</a><a class="tnb" href="' + R('indicadores') + '" data-v="indicadores">Indicadores</a><a class="tnb" href="' + R('glosario') + '" data-v="glosario">Glosario</a></nav>' +
-      '<div class="appbar-r"><a class="iconbtn" href="#/portfolio">Portfolio</a>' +
+      '<div class="appbar-r"><a class="iconbtn iconbtn--symbol" href="#/portfolio" aria-label="Volver al portfolio" title="Volver al portfolio"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6-6 6 6 6M3 12h12a5 5 0 0 0 5-5V4"/></svg></a>' +
       '<button class="iconbtn" id="qkBtn" type="button" aria-label="Buscar Ctrl K, un capítulo, un indicador o un término"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="qk-l">Buscar</span> <kbd>Ctrl K</kbd></button>' +
-      '<button class="iconbtn" id="themeBtn" type="button" aria-label="Cambiar entre tema claro y oscuro">Oscuro</button></div></div></header>' +
+      '<button class="iconbtn iconbtn--symbol" id="themeBtn" type="button" aria-label="Activar tema oscuro" title="Activar tema oscuro"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.1A8.4 8.4 0 0 1 9.9 3.8 8.5 8.5 0 1 0 20.2 14.1Z"/></svg></button></div></div></header>' +
       '<main id="main" tabindex="-1"><section id="view"></section></main><article id="detail" class="hidden" tabindex="-1"></article>' +
       '<footer class="foot"><span>' + title + ' · notas de estudio · edición ' + esc(D.M.edition || '') + '</span><span>Manual privado: solo visible con tu sesión</span></footer>';
   }
@@ -909,7 +909,13 @@ window.APEstudio = (function () {
     } else if (ctx.arg !== lastArg) { window.scrollTo({ top: 0, behavior: 'instant' }); lastArg = ctx.arg; }
   }
   function isDark() { var t = host.getAttribute('data-theme'); return t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches; }
-  function syncThemeBtn() { $('#themeBtn').textContent = isDark() ? 'Claro' : 'Oscuro'; }
+  function syncThemeBtn() {
+  var dark = isDark(), button = $('#themeBtn');
+  var label = dark ? 'Activar tema claro' : 'Activar tema oscuro';
+  button.innerHTML = dark ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>' : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.1A8.4 8.4 0 0 1 9.9 3.8 8.5 8.5 0 1 0 20.2 14.1Z"/></svg>';
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
 
   /* ══ INICIO ══════════════════════════════ */
   function blocksHTML() {
@@ -946,11 +952,13 @@ window.APEstudio = (function () {
     Promise.all([styles, loadFerroHome()]).then(function () {
       if (!v.isConnected) return;
       ferroHome = window.FerroHome.mount(v, {
-        coverUrl: 'img/manuales/portada-alta-velocidad.webp',
+        heroImageUrl: 'img/manuales/hero-trenes-espanoles-gris-v1.png',
         viewerUrl: 'visor-ferroviario/index.html',
         routesUrl: 'visor-ferroviario/cabina-rutas.html',
         cabinaUrl: 'visor-ferroviario/cabina.html',
-        summaryUrl: 'visor-ferroviario/capas/inicio-resumen.json'
+        summaryUrl: 'visor-ferroviario/capas/inicio-resumen.json',
+        // Teleindicador en directo a la derecha del hook (Edge Function `teleindicador`, con la sesión del área privada)
+        teleindicador: { url: assetUrl('tl-panel', './teleindicador/panel.js'), api: function (path) { return ctx.api(path); } }
       });
     }).catch(function () {
       if (!v.isConnected) return;
@@ -990,7 +998,7 @@ window.APEstudio = (function () {
 
   /* ══ CAPÍTULOS ═══════════════════════════ */
   function renderTemas(v) {
-    v.innerHTML = '<div class="modehead"><div class="eyebrow">Catálogo</div><h2 class="th-title">Los ' + D.TOPICS.length + ' capítulos, de un vistazo</h2><p class="th-sub">Busca por concepto o por apartado. Cada capítulo empieza con <b>«La pregunta que responde»</b>.</p></div>' +
+    v.innerHTML = '<div class="modehead"><div class="eyebrow">Catálogo</div><h1 class="th-title">Los ' + D.TOPICS.length + ' capítulos, de un vistazo</h1><p class="th-sub">Busca por concepto o por apartado. Cada capítulo empieza con <b>«La pregunta que responde»</b>.</p></div>' +
       '<div class="toolbar"><label class="search"><span class="sr">Buscar capítulo</span><input id="tq" type="search" placeholder="Buscar un concepto…" value="' + esc(temasState.q) + '"></label><span class="count" id="tcount"></span></div><div class="cards" id="tcards"></div>';
     $('#tq', v).addEventListener('input', function (e) { temasState.q = e.target.value; drawCards(v); });
     drawCards(v);
@@ -1024,7 +1032,7 @@ window.APEstudio = (function () {
   }
   function renderIndicadores(v, anchor) {
     if (anchor) { indState = { q: '', f: '', m: 'fichas' }; }
-    v.innerHTML = '<div class="modehead"><div class="eyebrow">Indicadores</div><h2 class="th-title">' + D.INDIC.length + ' indicadores del manual</h2>' +
+    v.innerHTML = '<div class="modehead"><div class="eyebrow">Indicadores</div><h1 class="th-title">' + D.INDIC.length + ' indicadores del manual</h1>' +
       '<p class="th-sub">Cada uno con la pregunta que responde, una explicación en llano, la fórmula, un ejemplo con números y la trampa habitual. La etiqueta del ejemplo te dice si el dato es <b>del libro</b>, una <b>cuenta propia con datos del libro</b> o un <b>ejemplo inventado</b>.</p></div>' +
       '<div class="toolbar"><label class="search"><span class="sr">Buscar indicador</span><input id="iq" type="search" placeholder="Buscar un indicador…" value="' + esc(indState.q) + '"></label><span class="count" id="icount"></span>' +
       '<div class="seg" id="imode" role="group" aria-label="Modo de vista"><button type="button" data-m="fichas">Fichas</button><button type="button" data-m="chuleta">Chuleta</button></div></div>' +
@@ -1063,7 +1071,7 @@ window.APEstudio = (function () {
     var cnt = { s: 0, l: 0, m: 0, v: 0 };
     D.ALLG.forEach(function (g) { cnt[gcat(g)]++; });
     function fbtn(f, label) { return cnt[f] ? '<button class="fb" data-f="' + f + '">' + label + ' (' + cnt[f] + ')</button>' : ''; }
-    v.innerHTML = '<div class="modehead"><div class="eyebrow">Glosario</div><h2 class="th-title">' + D.ALLG.length + ' términos</h2><p class="th-sub">Las <b>siglas</b> y los <b>términos</b> del glosario del libro, los conceptos de cada capítulo y el <b>vocabulario básico</b> que el libro da por sabido. Cada término enlaza con el sitio donde se explica.</p></div>' +
+    v.innerHTML = '<div class="modehead"><div class="eyebrow">Glosario</div><h1 class="th-title">' + D.ALLG.length + ' términos</h1><p class="th-sub">Las <b>siglas</b> y los <b>términos</b> del glosario del libro, los conceptos de cada capítulo y el <b>vocabulario básico</b> que el libro da por sabido. Cada término enlaza con el sitio donde se explica.</p></div>' +
       '<div class="toolbar"><label class="search"><span class="sr">Buscar término</span><input id="gq" type="search" placeholder="Buscar una sigla o un término…" value="' + esc(glosState.q) + '"></label><span class="count" id="gcount"></span></div>' +
       '<div class="toolbar"><div class="filters" id="gf" role="group" aria-label="Filtrar términos"><button class="fb" data-f="">Todos</button>' + fbtn('s', 'Siglas') + fbtn('l', 'Términos del libro') + fbtn('m', 'Conceptos de los capítulos') + fbtn('v', 'Vocabulario básico') + '</div></div><div class="cards" id="gcards"></div>';
     function syncBtns() { $$('#gf .fb', v).forEach(function (b) { var on = b.dataset.f === glosState.f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); }
@@ -1220,7 +1228,7 @@ window.APEstudio = (function () {
       return '<section class="gsec gfam" id="gf-' + esc(f.id) + '"><div class="sec-h"><h2>' + esc(f.n) + '</h2><p>' + esc(f.s) + '</p></div>' + (f.v ? gVis(f.v) : '') + '<div class="gents">' + xs.map(gEntry).join('') + '</div></section>';
     }).join('');
     var sigBtn = D.SIGLAS.length ? '<a class="gsl-open" href="' + R('glosario/siglas') + '" aria-haspopup="dialog"><span class="gsl-ic" aria-hidden="true">Aa</span><span class="gsl-l"><span class="gsl-t">Siglas y abreviaturas</span><span class="gsl-n">' + D.SIGLAS.length + ' siglas</span></span></a>' : '';
-    v.innerHTML = '<div class="modehead gmh"><div class="gmh-in"><div><div class="eyebrow">Glosario</div><h2 class="th-title">Glosario</h2></div>' + sigBtn + '</div></div>' +
+    v.innerHTML = '<div class="modehead gmh"><div class="gmh-in"><div><div class="eyebrow">Glosario</div><h1 class="th-title">Glosario</h1></div>' + sigBtn + '</div></div>' +
       '<div class="toolbar"><label class="search"><span class="sr">Buscar en el glosario</span><input id="gq" type="search" placeholder="Busca un término o una palabra de su definición…" value="' + esc(glosState.q) + '"></label><span class="count" id="gcount"></span></div>' +
       '<p class="gsl-hint" id="gsl-hint" hidden></p>' +
       nav + fams + '<p class="lead" id="gempty" hidden>Ningún término coincide con la búsqueda.</p>';

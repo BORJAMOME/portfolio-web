@@ -18,7 +18,7 @@
 window.APSecondBrain = (function () {
   'use strict';
 
-  const THREE_URL = './vendor/three-0.186.1-sb2.min.js';
+  const THREE_URL = './vendor/three-0.186.1-sb3.min.js';
   const DEMO_URL = './second-brain/demo-snapshot.json';
   const STALE_DAYS = 14;
 

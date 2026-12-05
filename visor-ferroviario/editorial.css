@@ -1,0 +1,41 @@
+/* La cartografía conserva sus colores; la interfaz comparte los roles editoriales. */
+.atlas-header,.rail{--navy:var(--text-heading-color);--focus:var(--text-heading-color);--focus-color:var(--text-heading-color)}
+:root{--ink:var(--text-body-color);--navy:var(--link-color);--muted:var(--text-muted-color);--line:var(--border-decorative);--line-strong:var(--border-control);--paper:var(--surface-page);--wash:var(--surface-panel);--focus:var(--focus-color);--hit:44px;--fs-xs:var(--text-caption);--fs-s:var(--text-ui);--fs-m:var(--text-ui)}
+body{font-family:var(--font-brand);font-weight:400;line-height:1.5}
+h1,h2,h3{color:var(--text-heading-color);font-weight:400}
+button,input[type=search],input[type=text],select{border-radius:var(--radius-control);border-color:var(--border-control)}
+.tools,#info,#legend,.maplibregl-popup-content{background:var(--surface-page);border-radius:var(--radius-popover);box-shadow:var(--shadow-popover)}
+#toggle-panel,#export-map{background:var(--action-bg);color:var(--action-text);border-color:var(--action-bg)}
+#toggle-panel:hover,#export-map:hover{background:var(--action-hover)}
+.mode button[aria-pressed=true]{background:var(--surface-panel);color:var(--text-heading-color)}
+.maplibregl-ctrl-group{background:var(--surface-page);border:1px solid var(--line);border-radius:var(--radius-control);box-shadow:var(--shadow-popover)!important}
+.maplibregl-ctrl-group button{width:44px;height:44px;border-radius:var(--radius-control)}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon{background-color:#f7f7f4;border-radius:var(--radius-control)}
+.maplibregl-ctrl-attrib{color:#26251e}
+.atlas-header{height:auto;min-height:88px;padding:12px 24px}
+.back{min-height:24px}
+@media(max-width:760px){.atlas-header{padding:12px 16px}.atlas-header nav{position:static;flex-wrap:wrap}#info{border-radius:var(--radius-dialog) var(--radius-dialog) 0 0;box-shadow:var(--shadow-dialog)}}
+
+
+.terrain-studio{--studio-ink:var(--text-body-color);--studio-muted:var(--text-secondary-color);--studio-line:var(--border-decorative);background:var(--surface-page);border-radius:var(--radius-dialog);box-shadow:var(--shadow-dialog);font-family:var(--font-brand)}
+.terrain-studio::backdrop{background:var(--overlay-bg)}
+.terrain-studio button,.terrain-studio select{min-height:44px;border-radius:var(--radius-control);border-color:var(--border-control);color:var(--text-body-color)}
+.terrain-studio-header,.terrain-studio-controls,.terrain-studio-footer,.terrain-studio-stage,.terrain-studio-loading{background:var(--surface-page)}
+#terrain-controls .terrain-launch{background:var(--action-bg);color:var(--action-text);border-color:var(--action-bg);font-weight:400;border-radius:var(--radius-control)}
+#terrain-controls .terrain-launch:hover{background:var(--action-hover)}
+.terrain-hero::after{background:linear-gradient(180deg,transparent 10%,var(--surface-card) 75%)}
+.territory-nav button,.territory-reference select{background:var(--surface-page);color:var(--text-body-color);border-color:var(--border-control);min-height:44px;border-radius:var(--radius-control)}
+.territory-design-card{background:var(--surface-card);color:var(--text-body-color);border-color:var(--border-decorative)}
+.cross-panel,.basemap-ctrl-panel{background:var(--surface-page);color:var(--text-body-color);border:1px solid var(--border-decorative);border-radius:var(--radius-popover);box-shadow:var(--shadow-popover)}
+button{font-weight:400}
+@media(max-width:650px){.terrain-studio{border-radius:0}}
+
+/* Cabecera funcional: evita el solapamiento entre título largo y acciones. */
+.atlas-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--spacing-16);height:auto;padding:var(--spacing-16) var(--page-gutter)}
+.atlas-heading{min-width:0}
+.atlas-header h1{font-size:var(--text-page-title);line-height:1.15;margin:0;font-weight:400;overflow-wrap:anywhere}
+.atlas-header nav{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:var(--spacing-8);margin:0}
+.atlas-header nav>select{width:auto;min-width:0;max-width:100%}
+.atlas-header .back{min-height:44px;display:inline-flex;align-items:center;font-size:var(--text-caption)}
+#map{height:calc(100dvh - var(--atlas-chrome-height,120px))}
+@media(max-width:1023px){.atlas-header{grid-template-columns:minmax(0,1fr)}.atlas-header nav{justify-content:flex-start}}
