@@ -27,6 +27,11 @@ export async function createPreview({manual, port = 0, axePath, title} = {}) {
       var json=function(v){return Promise.resolve(new Response(JSON.stringify(v),{status:200,headers:{'content-type':'application/json'}}));};
       if(u.pathname.indexOf('/auth/v1/')===0)return json({id:'00000000-0000-0000-0000-000000000001',email:'prueba@example.invalid',access_token:'prueba-local',refresh_token:'prueba-local',expires_in:3600});
       if(u.pathname==='/rest/v1/me_docs')return original('/__inicio_docs').then(function(r){return r.json();}).then(json);
+      if(u.pathname==='/functions/v1/teleindicador'){
+        if(u.searchParams.get('stations'))return json([{id:'60000',name:'Madrid-Puerta de Atocha'},{id:'17000',name:'Madrid-Chamartín-Clara Campoamor'},{id:'71801',name:'Barcelona-Sants'}]);
+        var dep=u.searchParams.get('kind')==='dep',p=dep?['Barcelona-Sants','Sevilla-Santa Justa','Valencia-Joaquín Sorolla','Málaga-María Zambrano','Toledo','Alicante/Alacant-Terminal','Ourense','Zaragoza-Delicias']:['Sevilla-Santa Justa','Barcelona-Sants','Toledo','Valencia-Joaquín Sorolla','Málaga-María Zambrano','Granada','Huesca','Badajoz'];
+        return json({station:'Madrid-Puerta de Atocha',kind:dep?'dep':'arr',now:'12:00',feedTime:'11:59:40',feedAgeS:20,rtError:null,rows:p.map(function(n,i){return{time:(12+Math.floor(i*20/60))+':'+String(i*20%60).padStart(2,'0'),place:n,product:['AVE','AVANT','Alvia','Intercity'][i%4],number:String(2100+i*37).padStart(5,'0'),live:i<6,est:i===1?'12:31':'',delayMin:i===1?11:0};})});
+      }
       return json([]);
     };
   })();`;
