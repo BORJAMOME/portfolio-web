@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "2d8f4f6",
+ "huella": "cb72d4a",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 44,
   "funciones": 6,
-  "herramientas": 48,
-  "relaciones": 214,
+  "herramientas": 49,
+  "relaciones": 217,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2601,6 +2601,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:inicio-analisis",
+       "tipo": "herramienta",
+       "etiqueta": "inicio-analisis/",
+       "archivo": "tools/inicio-analisis/",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:manual-estudio",
        "tipo": "herramienta",
        "etiqueta": "manual-estudio/",
@@ -3262,6 +3269,12 @@ export default {
   },
   {
    "de": "h:estaciones",
+   "a": "p:index",
+   "tipo": "lee",
+   "detalle": []
+  },
+  {
+   "de": "h:inicio-analisis",
    "a": "p:index",
    "tipo": "lee",
    "detalle": []
@@ -4012,6 +4025,12 @@ export default {
   },
   {
    "de": "w:checks",
+   "a": "h:inicio-analisis",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
    "a": "h:inicio",
    "tipo": "ejecuta",
    "detalle": []
@@ -4115,6 +4134,12 @@ export default {
   {
    "de": "w:rutas-semanal",
    "a": "h:check-taxonomia",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:rutas-semanal",
+   "a": "h:inicio-analisis",
    "tipo": "ejecuta",
    "detalle": []
   },

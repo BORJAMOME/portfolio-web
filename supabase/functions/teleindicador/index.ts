@@ -9,6 +9,8 @@
 //   · tiempo real (GTFS-RT, JSON): se consulta como mucho cada 30 s por instancia.
 // verify_jwt = true: solo la llama el área privada con la sesión del usuario.
 import { addDays, board, dayEvents, type Event, madridNow, readZip, stationNames } from "./gtfs.ts";
+import { createCurrentReader } from "./delays.ts";
+const currentDelays = createCurrentReader();
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -126,6 +128,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const { today, nowS } = madridNow();
   try {
+    if (url.searchParams.has("delays")) return json(200, await currentDelays());
     await ensure(today);
     if (url.searchParams.has("stations")) {
       const r = await ok(await db("tl_paradas?select=id:parada,name:nombre&order=nombre"));

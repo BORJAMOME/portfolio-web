@@ -1,0 +1,1306 @@
+{
+  "av": {
+    "resource": "ee6e508d-32c8-42ca-9ab0-a18cad98316a",
+    "modelId": 2502853,
+    "refreshed": "2026-11-16T10:58:45.61",
+    "query": {
+      "Query": {
+        "Commands": [
+          {
+            "SemanticQueryDataShapeCommand": {
+              "Query": {
+                "Version": 2,
+                "From": [
+                  {
+                    "Name": "p",
+                    "Entity": "Puntualidad SSCC 2025",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "m",
+                    "Entity": "Metricas",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "l",
+                    "Entity": "LocalDateTable_b3feb4d7-2f4b-45bc-871f-9a52f737d567",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "a",
+                    "Entity": "Area de Gestion",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "f",
+                    "Entity": "FechasCalendario",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "l1",
+                    "Entity": "Lengua",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "dmonth",
+                    "Entity": "DimMes",
+                    "Type": 0
+                  }
+                ],
+                "Select": [
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes Total mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Trenes Total mes",
+                    "NativeReferenceName": "metric0"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes <5min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Trenes <5min mes",
+                    "NativeReferenceName": "metric1"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "n trenes<15 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.n trenes<15 min mes",
+                    "NativeReferenceName": "metric2"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes <30 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Trenes <30 min mes",
+                    "NativeReferenceName": "metric3"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Tren x<60 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Tren x<60 min mes",
+                    "NativeReferenceName": "metric4"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "Retraso medio llegada mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.Retraso medio llegada mes",
+                    "NativeReferenceName": "metric5"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "Retraso medio llegada Todos trenes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.Retraso medio llegada Todos trenes",
+                    "NativeReferenceName": "metric6"
+                  }
+                ],
+                "Where": [
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "l"
+                                }
+                              },
+                              "Property": "Año"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "2026L"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "a"
+                                }
+                              },
+                              "Property": "Núcleo"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'.TODO SSCC'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "f"
+                                }
+                              },
+                              "Property": "Mes_ES"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Octubre'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "l1"
+                                }
+                              },
+                              "Property": "Lengua"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Castellano'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "Comparison": {
+                        "ComparisonKind": 3,
+                        "Left": {
+                          "Column": {
+                            "Expression": {
+                              "SourceRef": {
+                                "Source": "p"
+                              }
+                            },
+                            "Property": "Fecha Tren Produccion"
+                          }
+                        },
+                        "Right": {
+                          "DateSpan": {
+                            "Expression": {
+                              "Literal": {
+                                "Value": "datetime'2026-11-01T00:00:00'"
+                              }
+                            },
+                            "TimeUnit": 5
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "dmonth"
+                                }
+                              },
+                              "Property": "Mes_ES"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Octubre'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "Binding": {
+                "Primary": {
+                  "Groupings": [
+                    {
+                      "Projections": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6
+                      ]
+                    }
+                  ]
+                },
+                "Version": 1
+              },
+              "ExecutionMetricsKind": 1
+            }
+          }
+        ]
+      },
+      "QueryId": ""
+    },
+    "cutoff": "2026-11-01"
+  },
+  "avant": {
+    "resource": "152ca109-b946-4119-a1e5-bb39c8b10aa4",
+    "modelId": 2502858,
+    "refreshed": "2026-11-16T11:49:08.157",
+    "query": {
+      "Query": {
+        "Commands": [
+          {
+            "SemanticQueryDataShapeCommand": {
+              "Query": {
+                "Version": 2,
+                "From": [
+                  {
+                    "Name": "p",
+                    "Entity": "Puntualidad SSCC 2025",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "m",
+                    "Entity": "Metricas",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "l",
+                    "Entity": "LocalDateTable_b3feb4d7-2f4b-45bc-871f-9a52f737d567",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "a",
+                    "Entity": "Area de Gestion",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "f",
+                    "Entity": "FechasCalendario",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "l1",
+                    "Entity": "Lengua",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "dmonth",
+                    "Entity": "DimMes",
+                    "Type": 0
+                  }
+                ],
+                "Select": [
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes Total mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Trenes Total mes",
+                    "NativeReferenceName": "metric0"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes <5min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Trenes <5min mes",
+                    "NativeReferenceName": "metric1"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "n trenes<15 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.n trenes<15 min mes",
+                    "NativeReferenceName": "metric2"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes <30 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Trenes <30 min mes",
+                    "NativeReferenceName": "metric3"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Tren x<60 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Tren x<60 min mes",
+                    "NativeReferenceName": "metric4"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "Retraso medio llegada mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.Retraso medio llegada mes",
+                    "NativeReferenceName": "metric5"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "Retraso medio llegada Todos trenes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.Retraso medio llegada Todos trenes",
+                    "NativeReferenceName": "metric6"
+                  }
+                ],
+                "Where": [
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "l"
+                                }
+                              },
+                              "Property": "Año"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "2026L"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "a"
+                                }
+                              },
+                              "Property": "Núcleo"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'.TODO AVANT'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "f"
+                                }
+                              },
+                              "Property": "Mes_ES"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Octubre'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "l1"
+                                }
+                              },
+                              "Property": "Lengua"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Castellano'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "Comparison": {
+                        "ComparisonKind": 3,
+                        "Left": {
+                          "Column": {
+                            "Expression": {
+                              "SourceRef": {
+                                "Source": "p"
+                              }
+                            },
+                            "Property": "Fecha Tren Produccion"
+                          }
+                        },
+                        "Right": {
+                          "DateSpan": {
+                            "Expression": {
+                              "Literal": {
+                                "Value": "datetime'2026-11-01T00:00:00'"
+                              }
+                            },
+                            "TimeUnit": 5
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "dmonth"
+                                }
+                              },
+                              "Property": "Mes_ES"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Octubre'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "Binding": {
+                "Primary": {
+                  "Groupings": [
+                    {
+                      "Projections": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6
+                      ]
+                    }
+                  ]
+                },
+                "Version": 1
+              },
+              "ExecutionMetricsKind": 1
+            }
+          }
+        ]
+      },
+      "QueryId": ""
+    },
+    "cutoff": "2026-11-01"
+  },
+  "regional": {
+    "resource": "6663bb18-6127-4f19-b249-b86e5f4641d1",
+    "modelId": 2502867,
+    "refreshed": "2026-11-16T11:17:32.107",
+    "query": {
+      "Query": {
+        "Commands": [
+          {
+            "SemanticQueryDataShapeCommand": {
+              "Query": {
+                "Version": 2,
+                "From": [
+                  {
+                    "Name": "p",
+                    "Entity": "Puntualidad SSCC 2025",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "m",
+                    "Entity": "Metricas",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "f",
+                    "Entity": "FechasCalendario",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "l",
+                    "Entity": "LocalDateTable_b3feb4d7-2f4b-45bc-871f-9a52f737d567",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "a",
+                    "Entity": "Area de Gestion",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "l1",
+                    "Entity": "Lengua",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "dmonth",
+                    "Entity": "DimMes",
+                    "Type": 0
+                  }
+                ],
+                "Select": [
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes Total mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Trenes Total mes",
+                    "NativeReferenceName": "metric0"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes <5min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Trenes <5min mes",
+                    "NativeReferenceName": "metric1"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "n trenes<15 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.n trenes<15 min mes",
+                    "NativeReferenceName": "metric2"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes <30 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Trenes <30 min mes",
+                    "NativeReferenceName": "metric3"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Tren x<60 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.N Tren x<60 min mes",
+                    "NativeReferenceName": "metric4"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "Retraso medio llegada mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.Retraso medio llegada mes",
+                    "NativeReferenceName": "metric5"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "Retraso medio llegada Todos trenes"
+                    },
+                    "Name": "Puntualidad SSCC 2025.Retraso medio llegada Todos trenes",
+                    "NativeReferenceName": "metric6"
+                  }
+                ],
+                "Where": [
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "f"
+                                }
+                              },
+                              "Property": "Mes_ES"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Octubre'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "l"
+                                }
+                              },
+                              "Property": "Año"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "2026L"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "a"
+                                }
+                              },
+                              "Property": "Núcleo"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'.TODO MD'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "l1"
+                                }
+                              },
+                              "Property": "Lengua"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Castellano'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "Comparison": {
+                        "ComparisonKind": 3,
+                        "Left": {
+                          "Column": {
+                            "Expression": {
+                              "SourceRef": {
+                                "Source": "p"
+                              }
+                            },
+                            "Property": "Fecha Tren Produccion"
+                          }
+                        },
+                        "Right": {
+                          "DateSpan": {
+                            "Expression": {
+                              "Literal": {
+                                "Value": "datetime'2026-11-01T00:00:00'"
+                              }
+                            },
+                            "TimeUnit": 5
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "dmonth"
+                                }
+                              },
+                              "Property": "Mes_ES"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Octubre'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "Binding": {
+                "Primary": {
+                  "Groupings": [
+                    {
+                      "Projections": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6
+                      ]
+                    }
+                  ]
+                },
+                "Version": 1
+              },
+              "ExecutionMetricsKind": 1
+            }
+          }
+        ]
+      },
+      "QueryId": ""
+    },
+    "cutoff": "2026-11-01"
+  },
+  "cercanias": {
+    "resource": "4ec7240f-a23a-4333-a438-a668b1d239ec",
+    "modelId": 2651382,
+    "refreshed": "2026-11-16T10:36:19.25",
+    "query": {
+      "Query": {
+        "Commands": [
+          {
+            "SemanticQueryDataShapeCommand": {
+              "Query": {
+                "Version": 2,
+                "From": [
+                  {
+                    "Name": "p",
+                    "Entity": "Puntualidad SSCC 2025 Sin Bus",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "m",
+                    "Entity": "Metricas",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "l",
+                    "Entity": "LocalDateTable_b3feb4d7-2f4b-45bc-871f-9a52f737d567",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "f",
+                    "Entity": "FechasCalendario",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "d",
+                    "Entity": "DimNucleos",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "l1",
+                    "Entity": "Lengua",
+                    "Type": 0
+                  },
+                  {
+                    "Name": "dmonth",
+                    "Entity": "DimMes",
+                    "Type": 0
+                  }
+                ],
+                "Select": [
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes Total mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025 Sin Bus.N Trenes Total mes",
+                    "NativeReferenceName": "metric0"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes <5min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025 Sin Bus.N Trenes <5min mes",
+                    "NativeReferenceName": "metric1"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "n trenes<15 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025 Sin Bus.n trenes<15 min mes",
+                    "NativeReferenceName": "metric2"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Trenes <30 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025 Sin Bus.N Trenes <30 min mes",
+                    "NativeReferenceName": "metric3"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "N Tren x<60 min mes"
+                    },
+                    "Name": "Puntualidad SSCC 2025 Sin Bus.N Tren x<60 min mes",
+                    "NativeReferenceName": "metric4"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "Retraso medio llegada"
+                    },
+                    "Name": "Puntualidad SSCC 2025 Sin Bus.Retraso medio llegada",
+                    "NativeReferenceName": "metric5"
+                  },
+                  {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "p"
+                        }
+                      },
+                      "Property": "Retraso medio llegada Todos trenes"
+                    },
+                    "Name": "Puntualidad SSCC 2025 Sin Bus.Retraso medio llegada Todos trenes",
+                    "NativeReferenceName": "metric6"
+                  }
+                ],
+                "Where": [
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "l"
+                                }
+                              },
+                              "Property": "Año"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "2026L"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "f"
+                                }
+                              },
+                              "Property": "Mes_ES"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Octubre'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "d"
+                                }
+                              },
+                              "Property": "Nucleo_ES"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Asturias'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "l1"
+                                }
+                              },
+                              "Property": "Lengua"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Castellano'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "Comparison": {
+                        "ComparisonKind": 3,
+                        "Left": {
+                          "Column": {
+                            "Expression": {
+                              "SourceRef": {
+                                "Source": "p"
+                              }
+                            },
+                            "Property": "Fecha Tren Produccion"
+                          }
+                        },
+                        "Right": {
+                          "DateSpan": {
+                            "Expression": {
+                              "Literal": {
+                                "Value": "datetime'2026-11-01T00:00:00'"
+                              }
+                            },
+                            "TimeUnit": 5
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "dmonth"
+                                }
+                              },
+                              "Property": "Mes_ES"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Octubre'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "Binding": {
+                "Primary": {
+                  "Groupings": [
+                    {
+                      "Projections": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6
+                      ]
+                    }
+                  ]
+                },
+                "Version": 1
+              },
+              "ExecutionMetricsKind": 1
+            }
+          }
+        ]
+      },
+      "QueryId": ""
+    },
+    "cutoff": "2026-11-01"
+  }
+}

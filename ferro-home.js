@@ -178,6 +178,7 @@
   function mount(container, options) {
     if (container.__ferroHome) return container.__ferroHome;
     var alive = true, abort = null, opts = options, board = null, stations = null, stationObserver = null, stationsLoading = false;
+    var analysis = null, analysisObserver = null, analysisLoading = false;
     var withBoard = !!(opts.teleindicador && opts.teleindicador.url);
     container.innerHTML = '<div class="ferro-home">' +
       '<section class="ferro-home__hero' + (withBoard ? ' ferro-home__hero--board' : '') + '" aria-labelledby="ferro-home-title">' +
@@ -195,7 +196,8 @@
       '<section class="ferro-home__metrics" aria-labelledby="ferro-metrics-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Indicadores</p><h2 id="ferro-metrics-title">La escala de los datos</h2>' +
       '<p>Inventario, oferta programada y resultados del sector. Cada cifra conserva su ámbito y periodo.</p></div>' +
       '<div data-home-metrics aria-busy="true">' + statusHTML('Cargando indicadores…', false) + '</div></section>' + renderTrains(opts) +
-      '<section class="ferro-home__stations" aria-labelledby="ferro-stations-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Estaciones de España</p><h2 id="ferro-stations-title">La red, estación a estación.</h2><p>Busca un lugar, descubre su ficha y explora todos sus destinos directos.</p></div><div data-home-stations aria-busy="true">' + statusHTML('Preparando el catálogo de estaciones…', false) + '</div></section></div>';
+      '<section class="ferro-home__stations" aria-labelledby="ferro-stations-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Estaciones de España</p><h2 id="ferro-stations-title">La red, estación a estación.</h2><p>Busca un lugar, descubre su ficha y explora todos sus destinos directos.</p></div><div data-home-stations aria-busy="true">' + statusHTML('Preparando el catálogo de estaciones…', false) + '</div></section>' +
+      '<section class="ferro-home__analysis" aria-labelledby="ferro-analysis-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Datos para entender la movilidad</p><h2 id="ferro-analysis-title">El ferrocarril, en cifras.</h2><p>Uso, infraestructura, conexiones, puntualidad y hábitos de viaje en las ciudades.</p></div><div data-home-analysis aria-busy="true">' + statusHTML('Preparando los indicadores de movilidad…', false) + '</div></section></div>';
     var stationSlot = container.querySelector('[data-home-stations]');
     function loadStations() {
       if (!alive || stations || stationsLoading) return;
@@ -219,6 +221,29 @@
       stationObserver = new IntersectionObserver(function (entries) { if (entries.some(function (entry) { return entry.isIntersecting; })) loadStations(); }, {rootMargin:'400px'});
       stationObserver.observe(stationSlot);
     } else loadStations();
+    var analysisSlot = container.querySelector('[data-home-analysis]');
+    function loadAnalysis() {
+      if (!alive || analysis || analysisLoading) return;
+      analysisLoading = true;
+      if (analysisObserver) analysisObserver.disconnect();
+      analysisSlot.setAttribute('aria-busy', 'true');
+      analysisSlot.innerHTML = statusHTML('Cargando estadísticas y tablas…', false);
+      Promise.all([
+        global.FerroAnalysis ? Promise.resolve() : loadScript(opts.analysisModuleUrl || 'ferro-analysis.js'),
+        global.FerroAnalysisData ? Promise.resolve() : loadScript(opts.analysisDataUrl || 'inicio-analisis/datos.js')
+      ]).then(function () {
+        if (alive) analysis = global.FerroAnalysis.mount(analysisSlot, global.FerroAnalysisData, {request:opts.analysisRequest});
+      }).catch(function () {
+        if (!alive) return;
+        analysisSlot.setAttribute('aria-busy', 'false');
+        analysisSlot.innerHTML = '<div class="ferro-home__status" role="status"><p>No se han podido cargar los indicadores de movilidad.</p><button class="ferro-home__button" type="button" data-analysis-retry>Reintentar indicadores</button></div>';
+        analysisSlot.querySelector('[data-analysis-retry]').addEventListener('click', loadAnalysis);
+      }).finally(function () { analysisLoading = false; });
+    }
+    if (typeof IntersectionObserver !== 'undefined') {
+      analysisObserver = new IntersectionObserver(function (entries) { if (entries.some(function (entry) { return entry.isIntersecting; })) loadAnalysis(); }, {rootMargin:'400px'});
+      analysisObserver.observe(analysisSlot);
+    } else loadAnalysis();
     var slot = container.querySelector('[data-home-metrics]');
     function present(summary) {
       if (!alive) return;
@@ -254,6 +279,8 @@
       if (board) { board.destroy(); board = null; }
       if (stationObserver) stationObserver.disconnect();
       if (stations) { stations.destroy(); stations = null; }
+      if (analysisObserver) analysisObserver.disconnect();
+      if (analysis) { analysis.destroy(); analysis = null; }
       if (abort) abort.abort();
       delete container.__ferroHome;
     } };

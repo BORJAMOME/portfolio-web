@@ -45,7 +45,9 @@ jobs:
       - name: Conservar GTFS validados, ETag y datos procesados entre ejecuciones
         uses: actions/cache@v4
         with:
-          path: .cache/rutas
+          path: |
+            .cache/rutas
+            .cache/inicio-analisis
           key: rutas-gtfs-v1-${{ runner.os }}-${{ github.run_id }}
           restore-keys: rutas-gtfs-v1-${{ runner.os }}-
 
@@ -96,6 +98,26 @@ jobs:
       - name: Resumen ferroviario de Inicio
         run: node tools/build-inicio-resumen.mjs
 
+      - name: Tarjetas de análisis de Inicio y conciliación del tiempo real
+        run: |
+          set -euo pipefail
+          mkdir -p .cache/inicio-analisis
+          cp .cache/rutas/renfe.zip .cache/inicio-analisis/renfe-gtfs.zip
+          cp .cache/rutas/cercanias.zip .cache/inicio-analisis/cercanias-gtfs.zip
+          cp .cache/rutas/iryo.zip .cache/inicio-analisis/iryo-gtfs.zip
+          python -X utf8 tools/inicio-analisis/download.py --refresh --statistics-only
+          node tools/inicio-analisis/prepare-ouigo.mjs
+          # Si el informe oficial no responde se conserva la edición publicada;
+          # su mes y fecha de actualización siguen visibles en los datos.
+          node -e "const fs=require('fs'),d=JSON.parse(fs.readFileSync('inicio-analisis/datos.json'));fs.writeFileSync('.cache/inicio-analisis/renfe-monthly.json',JSON.stringify(d.monthly))"
+          if ! python -X utf8 tools/inicio-analisis/renfe_monthly.py --refresh-templates; then
+            echo '::warning::Renfe: se conserva el informe mensual anterior con su fecha original.'
+          fi
+          python -X utf8 tools/inicio-analisis/build.py --date="$(TZ=Europe/Madrid date +%F)"
+          python -X utf8 tools/inicio-analisis/test_statistics.py
+          node --test tools/inicio-analisis/data.test.mjs
+          node tools/version-assets.mjs
+
       - name: Oferta municipal para Cruzar datos (misma semana y estaciones)
         run: node tools/visor/build-cruces.mjs
 
@@ -123,6 +145,7 @@ jobs:
       - name: Publicar en main si hay cambios
         run: |
           git add visor-ferroviario/capas/inicio-resumen.json visor-ferroviario/capas/inicio-resumen.js
+          git add inicio-analisis/datos.js inicio-analisis/datos.json tools/inicio-analisis/sources.json tools/inicio-analisis/renfe-queries.json area-privada.html
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json visor-ferroviario/capas/cruces-oferta.json \
                   visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html visor-ferroviario/capas/cercanias.json                   visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json                   visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json

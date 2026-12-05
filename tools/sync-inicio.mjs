@@ -11,6 +11,7 @@ if (!existsSync(resolve(manual, 'content.js'))) throw new Error('No es una carpe
 const check = process.argv.includes('--check');
 const shared = [['ferro-home.js', 'ferro-home.js'], ['css/ferro-home.css', 'ferro-home.css']];
 shared.push(['ferro-stations.js', 'ferro-stations.js'], ['estaciones/catalogo.js', 'estaciones/catalogo.js'], ['estaciones/catalogo.json', 'estaciones/catalogo.json']);
+shared.push(['ferro-analysis.js', 'ferro-analysis.js'], ['inicio-analisis/datos.js', 'inicio-analisis/datos.js'], ['inicio-analisis/datos.json', 'inicio-analisis/datos.json']);
 for (const id of ['ave', 'avlo', 'avant', 'intercity', 'regional', 'cercanias']) {
   shared.push(['img/manuales/trenes-renfe/' + id + '.png', 'visuales/trenes-renfe/' + id + '.png']);
   shared.push(['img/manuales/trenes-renfe/' + id + '-transparent.png', 'visuales/trenes-renfe/' + id + '-transparent.png']);
@@ -30,7 +31,7 @@ for (const [source, target] of shared) {
 const indexPath = resolve(manual, 'index.html');
 const index = readFileSync(indexPath, 'utf8');
 let versioned = index;
-for (const asset of ['app.js', 'ferro-home.css', 'ferro-home.js', 'ferro-stations.js', 'estaciones/catalogo.js', 'mapa/capas/inicio-resumen.js']) {
+for (const asset of ['app.js', 'ferro-home.css', 'ferro-home.js', 'ferro-stations.js', 'estaciones/catalogo.js', 'ferro-analysis.js', 'inicio-analisis/datos.js', 'mapa/capas/inicio-resumen.js']) {
   const hash = createHash('sha256').update(readFileSync(resolve(manual, asset))).digest('hex').slice(0, 10);
   const pattern = new RegExp('((?:href|src)="' + asset.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?:\\?v=[^"#]*)?"', 'g');
   versioned = versioned.replace(pattern, '$1?v=' + hash + '"');

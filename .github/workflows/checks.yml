@@ -50,6 +50,11 @@ jobs:
         run: |
           node --test tools/rutas/test-inicio-resumen.mjs tools/inicio/inicio.test.mjs
           node tools/build-inicio-resumen.mjs --check
+      - name: Análisis de Inicio (unidades, periodos, sentidos y datos ausentes)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/inicio-analisis/test_statistics.py
+          node --test tools/inicio-analisis/data.test.mjs
       - name: Visor ferroviario · clasificación con el diccionario único (bloque tx y comprobaciones de taxonomia.js)
         if: ${{ !cancelled() }}
         run: |
@@ -138,7 +143,7 @@ jobs:
     name: Accesibilidad (WCAG 2.2 AA) y errores JS
     # Fijada: ubuntu-latest pasó a 26.04 y Playwright 1.56.1 no soporta Chromium ahí. Subirla al actualizar Playwright.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -185,6 +190,9 @@ jobs:
         run: |
           python3 tools/estaciones/test_catalogue.py
           node tools/estaciones/stations.ui.mjs --out "$RUNNER_TEMP/evidencia-estaciones"
+      - name: Análisis de Inicio (gráficos, filtros, CSV, puntualidad, móvil y accesibilidad)
+        if: ${{ !cancelled() }}
+        run: node tools/inicio-analisis/analysis.ui.mjs --out "$RUNNER_TEMP/evidencia-analisis"
 
   funciones:
     name: Edge Functions (Deno)
