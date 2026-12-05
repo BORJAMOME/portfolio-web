@@ -741,9 +741,12 @@ window.APEstudio = (function () {
   }
 
   /* ── datos ── */
+  var loading = null;   // descarga completa en curso: la comparten el inicio (en segundo plano) y el resto de vistas
+  function fresh() { return !!(cache && Date.now() - cache.at < TTL); }
   function load() {
-    if (cache && Date.now() - cache.at < TTL) { D = cache.data; return Promise.resolve(); }
-    return ctx.api('/rest/v1/me_docs?select=kind,pos,data&order=pos.asc&limit=10000').then(function (rows) {
+    if (fresh()) { D = cache.data; return Promise.resolve(); }
+    if (loading) return loading;
+    loading = ctx.api('/rest/v1/me_docs?select=kind,pos,data&order=pos.asc&limit=10000').then(function (rows) {
       rows = (rows || []).filter(function (x) { return x && x.data && typeof x.data === 'object'; });
       function of(kind) { return rows.filter(function (x) { return x.kind === kind; }).map(function (x) { return x.data; }); }
       var meta = of('meta')[0] || {};
@@ -776,7 +779,9 @@ window.APEstudio = (function () {
       cache = { at: Date.now(), data: data };
       D = data;
       D.IDX = buildIndex(D);
-    });
+      loading = null;
+    }, function (err) { loading = null; throw err; });
+    return loading;
   }
 
   /* glosario completo: conceptos de los capítulos → siglas y términos del libro → vocabulario básico (sin repetir) */
@@ -838,6 +843,20 @@ window.APEstudio = (function () {
   function render(c) {
     ctx = c;
     PROG = lsGet('prog', {});
+    /* Inicio del manual de ferrocarriles: solo necesita la ficha meta (unos bytes), no los ~2,4 MB del manual.
+       Se pinta con ella y el manual completo se descarga en segundo plano para el resto de vistas y la búsqueda. */
+    if (!fresh() && !((c.arg || '').split('/')[0])) {
+      return ctx.api('/rest/v1/me_docs?select=data&kind=eq.meta&limit=1').then(function (rows) {
+        var meta = rows && rows[0] && rows[0].data;
+        if (!meta || typeof meta !== 'object' || !isRailManual(meta)) return full();
+        D = fresh() ? cache.data : { M: meta, TOPICS: [], light: true };   // si la descarga completa ya llegó, se usa
+        load().catch(function () {});
+        return paint;
+      }, full);
+    }
+    return full();
+  }
+  function full() {
     return load().then(function () { return D.TOPICS.length ? paint : paintEmpty; }, function (err) {
       if (err && err.auth) throw err;
       if (err && (err.status === 404 || err.code === 'PGRST205' || err.code === '42P01')) return paintSetup;
@@ -1350,6 +1369,7 @@ window.APEstudio = (function () {
   /* ══ BUSCADOR (Ctrl K  o  /) ═════════════ */
   function openQk() {
     if (qk || !root) return;
+    if (!D || !D.IDX) { load().then(function () { if (host && host.isConnected) openQk(); }, function () {}); return; }   // inicio ligero: espera al manual completo
     qkPrev = root.activeElement;
     qk = document.createElement('div'); qk.className = 'qk';
     qk.innerHTML = '<div class="qk-box" role="dialog" aria-modal="true" aria-label="Buscar en el manual"><input type="text" placeholder="Busca un concepto, una sigla o una palabra del texto…" aria-label="Buscar" autocomplete="off"><div class="qk-res" role="listbox"></div><div class="qk-foot"><span>↑ ↓ para moverte</span><span>Intro para abrir</span><span>Esc para cerrar</span></div></div>';
