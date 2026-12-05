@@ -681,3 +681,133 @@
 @media (forced-colors: active) {
   .tl-board, .tl-toolbar, .tl-status { border: 1px solid CanvasText; }
 }
+
+/* Fichas Renfe: imágenes oficiales y configuraciones técnicas documentadas. */
+.ferro-home__fleet {
+  margin-block-start: var(--fh-gap);
+  padding-block-start: var(--spacing-32);
+  border-block-start: 1px solid var(--fh-rule);
+}
+.ferro-home__fleet-context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-24);
+  margin-block-end: var(--spacing-32);
+  color: var(--fh-muted);
+  font-size: var(--text-caption);
+  line-height: 1.6;
+}
+.ferro-home__fleet-context p { margin: 0; }
+.ferro-home__fleet-context strong { font-weight: 500; color: var(--fh-ink); }
+.ferro-home__fleet a { color: var(--accent-ink); text-underline-offset: .2em; }
+.ferro-home__trains {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-24);
+  align-items: start;
+}
+.ferro-home__train {
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--fh-surface);
+}
+.ferro-home__train-image {
+  position: relative;
+  block-size: clamp(7.5rem, 12cqi, 10rem);
+  overflow: hidden;
+  background: transparent;
+  border-block-end: 1px solid var(--line);
+}
+.ferro-home__train-image img {
+  position: absolute;
+  inset-inline-end: 16px;
+  inset-block-start: 50%;
+  transform: translateY(calc(-1 * var(--train-art-offset, 50%)));
+  display: block;
+  inline-size: auto;
+  max-inline-size: none;
+  max-width: none;
+  block-size: calc(76% * var(--train-art-scale, 1));
+  height: calc(76% * var(--train-art-scale, 1));
+}
+/* Compensa el lienzo transparente de los recortes sin modificar sus píxeles. */
+.ferro-home__train-image[data-train-art="ave"] { --train-art-scale: 3.6912; --train-art-offset: 49.7238%; }
+.ferro-home__train-image[data-train-art="avlo"] { --train-art-scale: 3.3846; --train-art-offset: 50.6906%; }
+.ferro-home__train-image[data-train-art="avant"] { --train-art-scale: 3.6235; --train-art-offset: 49.9309%; }
+.ferro-home__train-image[data-train-art="intercity"] { --train-art-scale: 3.0829; --train-art-offset: 50.6156%; }
+.ferro-home__train-image[data-train-art="regional"] { --train-art-scale: 2.7595; --train-art-offset: 50.2759%; }
+.ferro-home__train-image[data-train-art="cercanias"] { --train-art-scale: 3.201; --train-art-offset: 50.6215%; }
+.ferro-home__train-body { padding: var(--card-padding); }
+.ferro-home__train-body > .ferro-home__category { margin: 0 0 var(--spacing-8); }
+.ferro-home__train h3 {
+  margin: 0;
+  color: var(--fh-ink);
+  font: 400 var(--text-h3)/1.3 var(--sans);
+  letter-spacing: -.02em;
+}
+.ferro-home__train-model { margin-block: var(--spacing-8) var(--spacing-16); color: var(--fh-muted); font-size: var(--text-caption); }
+.ferro-home__train-description { margin: 0; min-block-size: 4.5em; font-size: var(--text-ui); line-height: 1.5; }
+.ferro-home__train-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-16);
+  margin: var(--spacing-24) 0;
+  padding: var(--spacing-24) 0;
+  border-block: 1px solid var(--fh-rule);
+}
+.ferro-home__train-metrics > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--spacing-8); }
+.ferro-home__train-metrics dt { color: var(--fh-muted); font-size: var(--text-caption); line-height: 1.4; }
+.ferro-home__train-metrics dd { margin: 0; color: var(--fh-ink); font-size: clamp(1.75rem, 3cqi, 2.5rem); font-weight: 400; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ferro-home__train-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-16);
+  min-block-size: 44px;
+  padding-block: var(--spacing-8);
+  color: var(--accent-ink);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.ferro-home__train-details > summary::-webkit-details-marker { display: none; }
+.ferro-home__train-details > summary > span { flex: 0 0 auto; font-size: 1.5rem; font-weight: 400; }
+.ferro-home__train-details[open] > summary > span { font-size: 0; }
+.ferro-home__train-details[open] > summary > span::after { content: '−'; font-size: 1.5rem; }
+.ferro-home__train-details > summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.ferro-home__train-detail-body { padding-block: var(--spacing-16); font-size: var(--text-caption); line-height: 1.6; }
+.ferro-home__train-detail-body h4 { margin: var(--spacing-24) 0 var(--spacing-8); color: var(--fh-ink); font-size: var(--text-ui); font-weight: 500; line-height: 1.4; }
+.ferro-home__train-detail-body h4:first-child { margin-block-start: 0; }
+.ferro-home__train-detail-body p { margin: 0; }
+.ferro-home__seats { inline-size: 100%; margin-block: var(--spacing-24) var(--spacing-16); border-collapse: collapse; table-layout: fixed; font-size: var(--text-caption); }
+.ferro-home__seats caption { padding-block-end: var(--spacing-8); text-align: start; font-weight: 500; color: var(--fh-ink); }
+.ferro-home__seats th, .ferro-home__seats td { padding: var(--spacing-12) var(--spacing-8); border-block-end: 1px solid var(--fh-rule); text-align: start; vertical-align: top; }
+.ferro-home__seats th { font-weight: 400; }
+.ferro-home__seats thead th { font-weight: 500; color: var(--fh-muted); }
+.ferro-home__train-note { color: var(--fh-muted); }
+.ferro-home__train-specs { margin-block: var(--spacing-24) 0; }
+.ferro-home__train-specs > div { display: grid; grid-template-columns: 1fr 1.3fr; gap: var(--spacing-16); padding-block: var(--spacing-12); border-block-end: 1px solid var(--fh-rule); }
+.ferro-home__train-specs dt { color: var(--fh-muted); }
+.ferro-home__train-specs dd { margin: 0; }
+.ferro-home__train-sources ul { display: grid; gap: var(--spacing-8); margin: 0; padding-inline-start: 1.2em; }
+.ferro-home__train-sources a { display: inline-block; padding-block: 3px; }
+.ferro-home__train-insight { margin-block-start: var(--spacing-24); padding-block-start: var(--spacing-24); border-block-start: 1px solid var(--fh-rule); }
+.ferro-home__train-insight .ferro-home__category { margin-block: 0 var(--spacing-8); }
+.ferro-home__train-insight .ferro-home__train-finding { margin-block: 0 var(--spacing-8); color: var(--fh-ink); font-size: var(--text-ui); font-weight: 500; line-height: 1.4; }
+.ferro-home__train-insight > p:last-child { margin: 0; color: var(--fh-muted); font-size: var(--text-caption); line-height: 1.6; }
+.ferro-home__fleet-footnote { margin-block: var(--spacing-24) 0; max-inline-size: 95ch; color: var(--fh-muted); font-size: var(--text-caption); line-height: 1.6; }
+@container ferro-home (max-width: 41rem) {
+  .ferro-home__trains, .ferro-home__fleet-context { grid-template-columns: minmax(0, 1fr); }
+  .ferro-home__train-description { min-block-size: 0; }
+  .ferro-home__fleet-context { gap: var(--spacing-16); }
+}
+@media print {
+  .ferro-home__train { break-inside: avoid; }
+  .ferro-home__train-details > .ferro-home__train-detail-body { display: block; }
+}
+@media (forced-colors: active) {
+  .ferro-home__train { border-color: CanvasText; }
+}

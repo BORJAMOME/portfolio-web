@@ -45,6 +45,121 @@
     if (!summary.metrics.length) return statusHTML('No hay indicadores disponibles en este resumen.', false);
     return '<div class="ferro-home__grid">' + summary.metrics.map(function (metric) { return metricHTML(metric, options); }).join('') + '</div>';
   }
+
+  // Configuraciones documentadas, no inventario de unidades asignadas a cada ruta.
+  // Fuentes y decisiones de cómputo: docs/renfe-fichas-tecnicas.md.
+  var renfe = 'https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes/';
+  var seatTypes = 'https://www.renfe.com/es/es/viajar/el-viaje/a-bordo/tipos-asiento';
+  var trains = [
+    {
+      id: 'ave', name: 'AVE', family: 'Alta velocidad', model: 'S-103 · Siemens Velaro',
+      description: 'Larga distancia de alta velocidad. La tracción se reparte bajo los coches para aprovechar el espacio interior.',
+      coaches: '8', coachUnit: 'coches', seats: '404', seatUnit: 'plazas sentadas', speed: '350', speedUnit: 'km/h de diseño',
+      composition: '8 coches con tracción distribuida; sin cabezas motrices independientes. Uno de los coches es cafetería.',
+      classes: 'Estándar y Confort en la oferta actual. El reparto técnico de referencia conserva las denominaciones originales Club, Preferente y Turista.',
+      seatRows: [['Coche 1 · Club', '37'], ['Coches 2–3 · Preferente', '103 en conjunto'], ['Coche 4 · Cafetería', 'Sin plazas de viajero en este reparto'], ['Coches 5–8 · Turista', '264 en conjunto']],
+      seatNote: 'Configuración original de 404 plazas: 37 + 103 + 264. Incluye dos plazas adaptadas en Turista. Las reformas pueden modificar el reparto; no equivale al plano de un billete actual.',
+      technical: [['Velocidad comercial de referencia', '300 km/h (Nertus)'], ['Longitud', '200 m'], ['Ancho de vía', '1.435 mm · fijo'], ['Alimentación y potencia', '25 kV CA · 8.800 kW'], ['Accesibilidad', '2 plazas para silla de ruedas y aseo adaptado']],
+      insight: '2,02 plazas por metro',
+      analysis: '404 plazas ÷ 200 m. Esta densidad permite comparar el espacio destinado a viajeros entre configuraciones de tren.',
+      sources: [['Renfe · S-103', renfe + 's-103'], ['Siemens · reparto original (p. 109)', 'https://adfersit.pt/site/revista-fer-xxi/ferxxi28.pdf#page=111'], ['Nertus · velocidad comercial', 'https://www.nertus.es/es/node/2'], ['Renfe · tipos de asiento', seatTypes]]
+    },
+    {
+      id: 'avlo', name: 'Avlo', family: 'Alta velocidad', model: 'S-106 · Talgo Avril',
+      description: 'Alta velocidad de precio reducido. La configuración de alta capacidad reúne todas las plazas en una sola clase.',
+      coaches: '12', coachUnit: 'coches + 2 motrices', seats: '581', seatUnit: 'plazas sentadas', speed: '330', speedUnit: 'km/h máx. técnica',
+      composition: '12 coches de viajeros entre dos cabezas motrices. Las motrices no se cuentan como coches de viajeros.',
+      classes: 'Clase única. La ficha técnica de Renfe describe la versión Avlo como monoclase.',
+      seatRows: [['Clase única · tren completo', '581'], ['Reparto por coche', 'No publicado en la ficha consultada']],
+      seatNote: '581 corresponde a la versión Avlo de alta capacidad del S-106. Otras series y configuraciones pueden prestar el mismo servicio. La velocidad efectiva depende de la línea y de la autorización de circulación.',
+      technical: [['Longitud', '202 m'], ['Ancho de vía', '1.435 mm fijo o 1.435/1.668 mm variable, según versión'], ['Tracción', 'Eléctrica · dos cabezas motrices'], ['Accesibilidad', 'Coche accesible con 2 plazas y aseo PMR']],
+      insight: 'Un 14,6 % más de plazas',
+      analysis: '(581 − 507) ÷ 507 × 100. Comparación con el S-106 AVE de 507 plazas; mide capacidad, no ocupación ni rentabilidad.',
+      sources: [['Renfe · S-106', renfe + 's-106']]
+    },
+    {
+      id: 'avant', name: 'Avant', family: 'Alta velocidad', model: 'S-104 · Alstom–CAF',
+      description: 'Alta velocidad para trayectos de media distancia. Un tren compacto pensado para conectar ciudades cercanas.',
+      coaches: '4', coachUnit: 'coches', seats: '237', seatUnit: 'plazas, incluida 1 PMR', speed: '250', speedUnit: 'km/h comerciales máx.',
+      composition: '4 coches autopropulsados. La ficha técnica admite hasta tres unidades acopladas.',
+      classes: 'El servicio Avant se comercializa en clase única. El reparto por coche procede de la configuración técnica publicada del S-104.',
+      seatRows: [['Coche 1', '31'], ['Coche 2', '67 + 1 PMR'], ['Coche 3', '74'], ['Coche 4', '64']],
+      seatNote: '236 asientos + 1 plaza PMR = 237. La ficha original utiliza las denominaciones Preferente y Turista para este reparto; no son las clases de venta actuales de Avant.',
+      technical: [['Velocidad máxima técnica', '270 km/h; comercial: 250 km/h'], ['Ancho de vía', '1.435 mm · fijo'], ['Alimentación y potencia', '25 kV CA · 4.000 kW'], ['Tracción', 'Distribuida · 8 motores']],
+      insight: '474 plazas en doble composición',
+      analysis: '237 × 2 unidades. Para estimar la oferta, el número de trenes debe combinarse con su composición y capacidad.',
+      sources: [['Renfe · S-104', 'https://grupo.renfe.com/es/eu/conoce-renfe/gure-trenak/s-104'], ['Renfe · Avant en clase única', 'https://embed-rech-01.dialog.cm/clubrenfe/docs/club_renfe_119']]
+    },
+    {
+      id: 'intercity', name: 'Intercity', family: 'Larga y media distancia', model: 'S-130 · Talgo–Bombardier',
+      description: 'Conexiones entre ciudades con pocas paradas. El cambio de ancho permite enlazar la alta velocidad con la red convencional.',
+      coaches: '11', coachUnit: 'coches + 2 motrices', seats: '299', seatUnit: 'plazas sentadas', speed: '250', speedUnit: 'km/h máx. en ancho UIC',
+      composition: '11 coches Talgo: 3 Preferente, 1 cafetería y 7 Turista, entre dos cabezas motrices.',
+      classes: 'Estándar y Confort en la oferta actual. Renfe publica el reparto técnico como Turista y Preferente.',
+      seatRows: [['3 coches Preferente', '63 en conjunto, incluida 1 PMR'], ['7 coches Turista', '236 en conjunto'], ['1 coche Cafetería', 'Sin plazas de viajero en este reparto']],
+      seatNote: '63 + 236 = 299 plazas por tren. El reparto por cada coche individual no se detalla en la fuente. Alvia se integra en Intercity con la nueva organización de Renfe.',
+      technical: [['Velocidad máxima técnica en ancho ibérico', '220 km/h según la tabla técnica de Renfe'], ['Longitud', '184,158 m'], ['Ancho de vía', 'Variable · 1.435/1.668 mm'], ['Alimentación', '25 kV CA / 3 kV CC'], ['Potencia', '4.800 kW CA / 4.000 kW CC']],
+      insight: 'El ancho también explica la oferta',
+      analysis: 'Analiza el tiempo de viaje por tramo: velocidad autorizada, paradas y paso por cambiadores. La velocidad máxima del tren no es su velocidad media.',
+      sources: [['Renfe · S-130', renfe + 's-130'], ['Renfe · tipos de asiento', seatTypes]]
+    },
+    {
+      id: 'regional', name: 'Regional', family: 'Larga y media distancia', model: 'S-449 · CAF',
+      description: 'Más paradas para conectar ciudades y localidades. Este ejemplo eléctrico de media distancia incorpora un coche central de piso bajo.',
+      coaches: '5', coachUnit: 'coches', seats: '260', seatUnit: 'asientos + 1 plaza PMR', speed: '160', speedUnit: 'km/h máx. en ancho ibérico',
+      composition: '5 coches articulados: A1–A4–A3–A5–A2. A3 es el coche central accesible.',
+      classes: 'Clase única, con asientos reclinables, mesas y enchufes.',
+      seatRows: [['A1 · Extremo', '60'], ['A4 · Intermedio', '56'], ['A3 · Central accesible', '28 + 1 PMR'], ['A5 · Intermedio', '56'], ['A2 · Extremo', '60']],
+      seatNote: 'El reparto detallado suma 260 asientos + 1 PMR; no se añaden los dos estrapontines citados por Renfe. El resumen de esa misma página indica 258 + 1 PMR: aquí se usa el desglose por coche, sin ocultar la discrepancia.',
+      technical: [['Ancho de vía', '1.668 mm · ibérico'], ['Alimentación y potencia', '3 kV CC · 2.400 kW'], ['Composición múltiple', 'Hasta 3 unidades · 15 coches'], ['Accesibilidad', 'Coche central de piso bajo y aseo adaptado']],
+      insight: 'La capacidad depende de la composición',
+      analysis: 'Distingue los asientos, las plazas PMR y los asientos plegables al preparar una tabla de capacidad. Conserva la configuración y la fuente de cada cifra.',
+      sources: [['Renfe · S-449 y reparto por coche', renfe + 'r449']]
+    },
+    {
+      id: 'cercanias', name: 'Cercanías', family: 'Movilidad metropolitana', model: 'S-465 · Civia de 5 coches',
+      description: 'Movilidad cotidiana con paradas frecuentes. Combina asientos y espacios para viajar de pie en recorridos metropolitanos.',
+      coaches: '5', coachUnit: 'coches', seats: '997', seatUnit: 'plazas totales de referencia', speed: '120', speedUnit: 'km/h máx.',
+      composition: 'Civia de 5 coches. La familia también dispone de composiciones de distinta longitud.',
+      classes: 'Clase única. La capacidad total incluye viajeros sentados y de pie.',
+      seatRows: [['Plazas sentadas · tren completo', '277'], ['Plazas de pie · tren completo', '720'], ['Capacidad total de referencia', '997']],
+      seatNote: 'Referencia de 4 viajeros de pie por m². Renfe también cita 757 plazas con 480 de pie, por lo que 997 no debe tratarse como una capacidad universal. No se publica aquí un reparto individual por coche.',
+      technical: [['Ancho de vía', '1.668 mm · ibérico'], ['Alimentación', '3 kV CC'], ['Accesibilidad', 'Coche intermedio de piso bajo y aseo'], ['Frenado', 'Regenerativo y reostático']],
+      insight: 'El 72,2 % de la capacidad es de pie',
+      analysis: '720 ÷ 997 × 100. La capacidad total de Cercanías y los asientos de larga distancia son magnitudes diferentes; deben analizarse por separado.',
+      sources: [['Renfe · Civia S-465', 'https://www.renfe.com/es/es/cercanias/cercanias-madrid/rodajes/unidad-465'], ['Rodalies · datos Civia', 'https://rodalies.gencat.cat/es/sobre-rodalies/tipus_de_trens/servei_rodalia_barcelona/civia/']]
+    }
+  ];
+  function trainHTML(train, options) {
+    var assetBase = options.trainAssetsUrl || 'img/manuales/trenes-renfe';
+    var metrics = [[train.coaches, train.coachUnit], [train.seats, train.seatUnit], [train.speed, train.speedUnit]];
+    return '<article class="ferro-home__train" aria-labelledby="train-' + train.id + '">' +
+      '<div class="ferro-home__train-image" data-train-art="' + train.id + '"><img src="' + esc(assetBase + '/' + train.id + '-transparent.png') + '" alt="Nueva librea de ' + esc(train.name) + ', a partir de la imagen de Renfe" loading="lazy" decoding="async"></div>' +
+      '<div class="ferro-home__train-body"><p class="ferro-home__category">' + esc(train.family) + '</p>' +
+      '<h3 id="train-' + train.id + '">' + esc(train.name) + '</h3><p class="ferro-home__train-model">Serie de referencia · ' + esc(train.model) + '</p>' +
+      '<p class="ferro-home__train-description">' + esc(train.description) + '</p>' +
+      '<dl class="ferro-home__train-metrics">' + metrics.map(function (metric) { return '<div><dt>' + esc(metric[1]) + '</dt><dd>' + esc(metric[0]) + '</dd></div>'; }).join('') + '</dl>' +
+      '<details class="ferro-home__train-details"><summary>Plazas y ficha técnica<span aria-hidden="true">+</span></summary>' +
+      '<div class="ferro-home__train-detail-body"><h4>Composición</h4><p>' + esc(train.composition) + '</p>' +
+      '<h4>Clases y tipos de plaza</h4><p>' + esc(train.classes) + '</p>' +
+      '<table class="ferro-home__seats"><caption>Distribución de plazas · configuración de referencia</caption><thead><tr><th scope="col">Coche o tipo de plaza</th><th scope="col">Plazas</th></tr></thead><tbody>' +
+      train.seatRows.map(function (row) { return '<tr><th scope="row">' + esc(row[0]) + '</th><td>' + esc(row[1]) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<p class="ferro-home__train-note">' + esc(train.seatNote) + '</p>' +
+      '<dl class="ferro-home__train-specs">' + train.technical.map(function (row) { return '<div><dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd></div>'; }).join('') + '</dl>' +
+      '<div class="ferro-home__train-sources"><h4>Fuentes de esta ficha</h4><ul>' + train.sources.map(function (source) {
+        return '<li><a href="' + esc(source[1]) + '" target="_blank" rel="noopener" aria-label="' + esc(source[0] + ' (otra pestaña)') + '">' + esc(source[0]) + '</a></li>';
+      }).join('') + '</ul></div></div></details>' +
+      '<div class="ferro-home__train-insight"><p class="ferro-home__category">Mirada de analista</p><p class="ferro-home__train-finding">' + esc(train.insight) + '</p><p>' + esc(train.analysis) + '</p></div></div></article>';
+  }
+  function renderTrains(options) {
+    return '<section class="ferro-home__fleet" aria-labelledby="ferro-fleet-title"><div class="ferro-home__section-head">' +
+      '<p class="ferro-home__tag">Fichas técnicas · Renfe</p><h2 id="ferro-fleet-title">Seis servicios, muchas formas de viajar.</h2>' +
+      '<p>Coches, plazas y prestaciones para entender qué hay detrás de cada servicio.</p></div>' +
+      '<div class="ferro-home__fleet-context"><p>AVE, Avlo, Avant, Intercity, Regional y Cercanías son servicios que pueden utilizar distintas series. Cada ficha toma una <strong>configuración de referencia</strong>; las cifras corresponden a esa serie, no a toda la marca.</p>' +
+      '<p>Las imágenes muestran las nuevas libreas oficiales y no identifican necesariamente la serie de la ficha. Renfe las incorporará progresivamente. <a href="https://trenes.renfe.com/" target="_blank" rel="noopener" aria-label="Conocer la nueva imagen de Renfe (otra pestaña)">Conocer la nueva imagen de Renfe <span aria-hidden="true">↗</span></a></p></div>' +
+      '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div>' +
+      '<p class="ferro-home__fleet-footnote">Fuentes consultadas el <time datetime="2026-12-05">5 de diciembre de 2026</time>. PMR: personas con movilidad reducida. Las velocidades máximas no equivalen a la velocidad media de viaje. Los cálculos de «Mirada de analista» son elaboración propia a partir de las cifras citadas.</p></section>';
+  }
   function mount(container, options) {
     if (container.__ferroHome) return container.__ferroHome;
     var alive = true, abort = null, opts = options, board = null;
@@ -64,7 +179,7 @@
       (withBoard ? '<div class="ferro-home__board" data-home-board></div>' : '') + '</section>' +
       '<section class="ferro-home__metrics" aria-labelledby="ferro-metrics-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Indicadores</p><h2 id="ferro-metrics-title">La escala de los datos</h2>' +
       '<p>Inventario, oferta programada y resultados del sector. Cada cifra conserva su ámbito y periodo.</p></div>' +
-      '<div data-home-metrics aria-busy="true">' + statusHTML('Cargando indicadores…', false) + '</div></section></div>';
+      '<div data-home-metrics aria-busy="true">' + statusHTML('Cargando indicadores…', false) + '</div></section>' + renderTrains(opts) + '</div>';
     var slot = container.querySelector('[data-home-metrics]');
     function present(summary) {
       if (!alive) return;
@@ -105,7 +220,7 @@
     return controller;
   }
 
-  var api = { mount: mount, formatMetric: formatMetric, renderMetrics: renderMetrics };
+  var api = { mount: mount, formatMetric: formatMetric, renderMetrics: renderMetrics, renderTrains: renderTrains };
   global.FerroHome = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

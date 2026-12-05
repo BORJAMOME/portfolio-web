@@ -1,0 +1,125 @@
+/* Comprueba las fichas en los dos motores reales y con la CSP de producción.
+   Solo simula autenticación y datos en memoria; no escribe en Supabase.
+   node tools/inicio/trenes.ui.mjs --manual=../manual-ferrocarriles --out=../manual-ferrocarriles/validacion/trenes
+   INICIO_PLAYWRIGHT, INICIO_AXE e INICIO_BROWSER permiten reutilizar instalaciones. */
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createPreview } from './preview.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.INICIO_PLAYWRIGHT || 'playwright');
+const axePath = process.env.INICIO_AXE || require.resolve('axe-core/axe.min.js');
+const arg = name => process.argv.find(a => a.startsWith('--' + name + '='))?.slice(name.length + 3);
+const manual = arg('manual'), out = arg('out');
+if (out) mkdirSync(out, { recursive: true });
+const preview = await createPreview({ manual, axePath });
+const browser = await chromium.launch({ executablePath: process.env.INICIO_BROWSER || undefined, headless: true });
+const results = [];
+async function check(name, run) {
+  try { await run(); results.push({ name, ok: true }); console.log('OK · ' + name); }
+  catch (error) { results.push({ name, ok: false, error: error.stack }); console.log('FALLO · ' + name + ' · ' + error.message.slice(0, 1000)); }
+}
+const modes = manual ? ['local', 'privado'] : ['privado'];
+try {
+  for (const mode of modes) {
+    for (const width of [1440, 768, 390, 320]) {
+      for (const theme of ['light', 'dark']) {
+        await check(mode + ' · ' + width + ' px · ' + theme, async () => {
+          const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme, reducedMotion: 'reduce' });
+          const errors = [], failed = [];
+          await context.addInitScript(theme => {
+            localStorage.setItem('ferro_theme', theme);
+            localStorage.setItem('bm_me_theme', JSON.stringify(theme));
+            document.addEventListener('securitypolicyviolation', e => (window.__trainCsp ||= []).push(e.violatedDirective + ' ' + e.blockedURI));
+          }, theme);
+          await context.route(/fonts\.(googleapis|gstatic)|googletagmanager|google-analytics/, r => r.abort());
+          const page = await context.newPage();
+          page.on('pageerror', e => errors.push(e.message));
+          page.on('response', r => { if (r.url().startsWith(preview.base) && r.status() >= 400) failed.push(r.status() + ' ' + r.url()); });
+          try {
+            await page.goto(preview.base + (mode === 'local' ? '/index.html' : '/portfolio/area-privada.html#/estudio'));
+            const fleet = page.locator('.ferro-home__fleet');
+            await fleet.waitFor();
+            assert.deepEqual(await fleet.locator('h3').allTextContents(), ['AVE', 'Avlo', 'Avant', 'Intercity', 'Regional', 'Cercanías']);
+            assert.equal(await fleet.evaluate(e => e.parentElement.lastElementChild === e), true, 'Las fichas deben cerrar el inicio');
+            assert.equal(await fleet.evaluate(e => e.previousElementSibling.classList.contains('ferro-home__metrics')), true);
+            for (const card of await fleet.locator('.ferro-home__train').all()) {
+              await card.scrollIntoViewIfNeeded();
+              await card.locator('img').evaluate(img => img.decode());
+              assert.equal(await card.locator('img').evaluate(img => img.complete && img.naturalWidth > 2000), true);
+              // La apertura y el cierre funcionan con teclado sin perder el foco.
+              const summary = card.locator('summary');
+              await summary.focus();
+              await summary.press('Enter');
+              assert.equal(await card.locator('details').evaluate(e => e.open), true);
+              assert.ok(await card.locator('table').isVisible());
+              assert.ok(await card.locator('table caption').isVisible());
+              assert.ok(await card.locator('table tbody th[scope="row"]').count() >= 2);
+              assert.equal(await summary.evaluate(e => e.getRootNode().activeElement === e), true);
+              assert.notEqual(await summary.evaluate(e => getComputedStyle(e).outlineStyle), 'none');
+              const overflow = await card.evaluate(e => [e, ...e.querySelectorAll('p,dl,table,summary')].filter(n => n.scrollWidth > n.clientWidth + 2).map(n => n.className || n.tagName));
+              assert.deepEqual(overflow, [], 'Desbordamiento dentro de una ficha');
+              await summary.press('Enter');
+              assert.equal(await card.locator('details').evaluate(e => e.open), false);
+            }
+            // Todas abiertas: verifica la lectura de la tabla y los enlaces en la anchura real.
+            await fleet.locator('details').evaluateAll(nodes => nodes.forEach(e => { e.open = true; }));
+            assert.equal(await fleet.locator('table:visible').count(), 6);
+            const badLinks = await fleet.locator('a').evaluateAll(nodes => nodes.filter(a => a.protocol !== 'https:' || !a.rel.includes('noopener')).map(a => a.href));
+            assert.deepEqual(badLinks, []);
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'Desbordamiento de página');
+            assert.deepEqual(await page.evaluate(() => window.__trainCsp || []), []);
+            assert.deepEqual(errors, []);
+            assert.deepEqual(failed, []);
+            await page.addScriptTag({ url: preview.base + '/__inicio_axe.js' });
+            const violations = await page.evaluate(async mode => {
+              const result = await axe.run({ include: mode === 'local' ? ['.ferro-home__fleet'] : [['.me-host', '.ferro-home__fleet']] }, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
+              return result.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }));
+            }, mode);
+            assert.deepEqual(violations, []);
+            if (out && [1440, 390].includes(width)) {
+              await fleet.locator('details').evaluateAll(nodes => nodes.forEach(e => { e.open = false; }));
+              await fleet.scrollIntoViewIfNeeded();
+              await fleet.screenshot({ path: resolve(out, mode + '-' + width + '-' + theme + '.png') });
+              await fleet.locator('details').first().evaluate(e => { e.open = true; });
+              if (width === 390) await fleet.locator('.ferro-home__train').first().screenshot({ path: resolve(out, mode + '-' + width + '-' + theme + '-detalle.png') });
+            }
+          } finally { await context.close(); }
+        });
+      }
+    }
+  }
+  if (manual) await check('Manual local · imágenes y fichas desde file://', async () => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(pathToFileURL(resolve(manual, 'index.html')).href);
+      assert.equal(await page.locator('.ferro-home__train').count(), 6);
+      for (const img of await page.locator('.ferro-home__train img').all()) {
+        await img.scrollIntoViewIfNeeded();
+        await img.evaluate(e => e.decode());
+        assert.ok(await img.evaluate(e => e.naturalWidth > 2000));
+      }
+    } finally { await page.close(); }
+  });
+  await check('Fallo de indicadores · las seis fichas siguen disponibles', async () => {
+    const context = await browser.newContext();
+    await context.route(/inicio-resumen\.json/, r => r.fulfill({ status: 503, body: 'Error de prueba' }));
+    const page = await context.newPage();
+    try {
+      await page.goto(preview.base + '/portfolio/area-privada.html#/estudio');
+      await page.getByRole('button', { name: 'Reintentar', exact: true }).waitFor();
+      assert.equal(await page.locator('.ferro-home__train').count(), 6);
+      await page.locator('.ferro-home__train summary').first().click();
+      assert.ok(await page.locator('.ferro-home__train table').first().isVisible());
+    } finally { await context.close(); }
+  });
+} finally {
+  await browser.close();
+  await new Promise(resolve => preview.server.close(resolve));
+  if (out) writeFileSync(resolve(out, 'resultados.json'), JSON.stringify(results, null, 2));
+  console.log(results.filter(r => r.ok).length + '/' + results.length + ' comprobaciones correctas.');
+  if (results.some(r => !r.ok)) process.exitCode = 1;
+}

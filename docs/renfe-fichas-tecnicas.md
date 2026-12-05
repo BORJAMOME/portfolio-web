@@ -1,0 +1,88 @@
+# Fichas Renfe en el inicio
+
+Consulta de fuentes: **5 de diciembre de 2026**. Las seis tarjetas se sitúan después de los indicadores del inicio ferroviario, tanto en el manual local como en el motor privado. No se modifica contenido de los capítulos ni se escribe en Supabase.
+
+## Alcance
+
+La [nueva organización oficial](https://trenes.renfe.com/) distingue seis servicios en tres familias. Un servicio comercial no identifica una única serie de material rodante. Por ello, cada tarjeta declara una configuración de referencia y no pretende inventariar todas las series, las asignaciones actuales por corredor ni el plano de una circulación concreta.
+
+Se conservan los seis PNG oficiales originales. Las tarjetas utilizan versiones `*-transparent.png` con el fondo exterior eliminado mediante la herramienta integrada ImageGen, a petición del usuario. Los originales permanecen como referencia. Son ilustraciones de las nuevas libreas, no fotografías ni una identificación de la serie usada para las cifras. La implantación de esa imagen es progresiva. Los archivos se conservan en `img/manuales/trenes-renfe/` con nombres estables; `tools/sync-inicio.mjs` comprueba y copia tanto los originales como sus versiones transparentes a `visuales/trenes-renfe/` del manual local.
+
+| Archivo | Origen oficial |
+| --- | --- |
+| ave.png | https://trenes.renfe.com/assets/landing-4/librea-ave-v2.png |
+| avlo.png | https://trenes.renfe.com/assets/landing-4/librea-avlo.png |
+| avant.png | https://trenes.renfe.com/assets/landing-4/librea-avant.png |
+| intercity.png | https://trenes.renfe.com/assets/landing-4/librea-intercity-v2.png |
+| regional.png | https://trenes.renfe.com/assets/landing-4/librea-regional.png |
+| cercanias.png | https://trenes.renfe.com/assets/landing-4/librea-cercanias.png |
+
+Las imágenes y marcas pertenecen a sus titulares. La interfaz atribuye su origen y enlaza la campaña.
+
+La zona de imagen de la tarjeta es transparente y hereda la superficie del tema. El CSS compensa los márgenes transparentes de los archivos para conservar el encuadre lateral. Se verifica el canal alfa real de los seis recortes y se conserva la pintura blanca del Cercanías.
+
+Modo de edición: herramienta integrada `image_gen.imagegen`, un recorte por cada original. Prompt utilizado para cada servicio, sustituyendo `{servicio}` y `{ancho}` por el nombre y tamaño del original:
+
+> Remove ONLY the external white background and external ground shadow/line to genuine alpha transparency. Preserve the Renfe {servicio} train exactly, including its proportions, entire visible side-on silhouette, right-facing nose, crop at the left edge, wheels, windows, original livery, all text and logos. Preserve all white paint and white logos ON the train itself; especially on Cercanías, its white roof, body, doors and nose must remain opaque. Do not redesign, redraw, rearrange, add or reinterpret anything. Keep the wide panoramic train framing; ideally keep the original {ancho} x 330 canvas. If output requires a larger transparent canvas, center the unchanged train on it without stretching. Output one transparent PNG of this same train, no opaque background, no checkerboard baked in, no new objects.
+
+## Criterios de los datos
+
+| Servicio / referencia | Coches y plazas | Velocidad mostrada | Fuentes |
+| --- | --- | --- | --- |
+| AVE / S-103 | 8 coches, uno cafetería; reparto original 37 Club + 103 Preferente + 264 Turista = 404 | 350 km/h de diseño; 300 km/h comerciales de referencia en el detalle | [Renfe S-103](https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes/s-103), [presentación de Siemens, página impresa 109 / PDF 111](https://adfersit.pt/site/revista-fer-xxi/ferxxi28.pdf#page=111), [Nertus](https://www.nertus.es/es/node/2) |
+| Avlo / S-106 | 12 coches + 2 motrices; 581 plazas monoclase; sin reparto individual publicado en la ficha | 330 km/h, máxima técnica | [Renfe S-106](https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes/s-106) |
+| Avant / S-104 | 4 coches; 31 + (67 + 1 PMR) + 74 + 64 = 237 | 250 km/h comerciales máximos; 270 km/h técnicos en el detalle | [Renfe S-104, contenido en castellano bajo ruta eu](https://grupo.renfe.com/es/eu/conoce-renfe/gure-trenak/s-104), [Club Renfe 119, clase única actual](https://embed-rech-01.dialog.cm/clubrenfe/docs/club_renfe_119) |
+| Intercity / S-130 | 11 coches + 2 motrices: 3 Preferente (63, incluida PMR), 1 cafetería, 7 Turista (236); total 299 | 250 km/h, máxima técnica en ancho UIC | [Renfe S-130](https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes/s-130) |
+| Regional / S-449 | 5 coches; 60 + 56 + (28 + 1 PMR) + 56 + 60 = 260 asientos + 1 PMR; excluye estrapontines | 160 km/h en ancho ibérico | [Renfe S-449, tabla por coche](https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes/r449) |
+| Cercanías / Civia S-465 | 5 coches; referencia de 277 sentadas + 720 de pie = 997 | 120 km/h, máxima | [Renfe S-465](https://www.renfe.com/es/es/cercanias/cercanias-madrid/rodajes/unidad-465), [Rodalies](https://rodalies.gencat.cat/es/sobre-rodalies/tipus_de_trens/servei_rodalia_barcelona/civia/) |
+
+Las categorías de venta actuales Estándar y Confort se apoyan en [Renfe: tipos de asiento](https://www.renfe.com/es/es/viajar/el-viaje/a-bordo/tipos-asiento). Las clases históricas de las fichas técnicas se identifican explícitamente como tales. Se publica el reparto disponible por coche o grupo de coches; no se divide uniformemente un total para inventar capacidades individuales.
+
+### Discrepancias y límites visibles en las tarjetas
+
+- **S-103:** la página de Renfe cita 404 y 404/405. Se fija la configuración original de 404 documentada por Siemens, sin presentarla como plano actual. La denominación Club pertenece al reparto histórico.
+- **S-104:** la página conserva clases originales; Avant se comercializa en clase única. Se diferencian los 236 asientos de la plaza PMR.
+- **S-130:** el texto introductorio menciona 200 km/h en convencional y la tabla técnica 220 km/h en ibérico. Se muestra 250 en UIC y se atribuye expresamente 220 a la tabla técnica, sin afirmar una velocidad efectiva por ruta.
+- **S-449:** el resumen dice 258 + 1 PMR, mientras el desglose por coche suma 260 + 1 PMR. Se elige el desglose verificable y se avisa de la discrepancia en la ficha. Los dos estrapontines no se suman.
+- **S-465:** Renfe publica diferentes configuraciones. Las 997 plazas se vinculan a la referencia de 277 sentadas y 720 de pie, a 4 viajeros de pie/m². También se conserva la alternativa de 757 citada por Renfe. No se supone que esa cifra sea idéntica en todos los núcleos o unidades.
+
+No se confunden motrices independientes con coches de viajeros, velocidad de diseño con comercial o media, plazas ofertadas con viajeros reales, ni asientos con capacidad total de Cercanías.
+
+## Lectura analítica
+
+Los cálculos son propios y se identifican como tales en el pie de la sección:
+
+- S-103: 404 / 200 = **2,02 plazas/m**.
+- S-106: (581 − 507) / 507 × 100 = **14,6 %** más capacidad en la configuración Avlo respecto a la AVE de la misma serie. No compara el Avlo con el S-103 de la primera tarjeta.
+- S-104: 237 × 2 = **474 plazas** en doble composición; no implica una programación concreta de oferta.
+- S-465: 720 / 997 × 100 = **72,2 %** de capacidad de pie en la referencia seleccionada; no mide ocupación observada.
+
+Las lecturas de Intercity y Regional son criterios de análisis, no estadísticas observadas.
+
+## Mantenimiento
+
+Datos y renderizado están en `ferro-home.js`; estilos en `css/ferro-home.css`. Los adaptadores declaran `trainAssetsUrl` para resolver las imágenes sin depender de un dominio externo. Tras modificar:
+
+```sh
+node tools/sync-inicio.mjs --manual=../manual-ferrocarriles
+node tools/version-assets.mjs
+node tools/sync-inicio.mjs --check --manual=../manual-ferrocarriles
+```
+
+Los desplegables utilizan `details` y `summary` nativos, las tablas tienen cabecera, leyenda y encabezados de fila, y las imágenes se cargan de forma diferida.
+
+## Validación realizada
+
+- 18/18 comprobaciones del nuevo banco `tools/inicio/trenes.ui.mjs`: ambos motores a 1440, 768, 390 y 320 px en claro y oscuro; teclado y foco en cada desplegable; carga real de los seis PNG; tablas visibles y sin desbordamientos; axe WCAG A/AA sin incidencias y CSP sin infracciones de la aplicación.
+- Las fichas y sus imágenes funcionan también al abrir el manual por `file://`, y siguen disponibles si falla la petición de indicadores.
+- 4/4 pruebas existentes del componente de inicio, incluida la identidad de la portada original al indicar `INICIO_MANUAL`.
+- Sincronización de JS, CSS e imágenes y versiones de caché comprobadas; sintaxis JS y `git diff --check` correctos.
+- Revisión visual de capturas de escritorio y móvil en ambos temas. Las evidencias se guardan en la carpeta privada e ignorada `validacion/trenes/` del manual local.
+
+```sh
+node tools/inicio/trenes.ui.mjs --manual=../manual-ferrocarriles --out=../manual-ferrocarriles/validacion/trenes
+```
+
+El banco permite señalar instalaciones existentes con `INICIO_PLAYWRIGHT`, `INICIO_AXE` e `INICIO_BROWSER`. El banco anterior `tools/inicio/ui.mjs` incluye expectativas de la antigua portada con visor incrustado; no se ha usado para validar esta ampliación.
+
+La integración final conserva el teleindicador de la cabecera incorporado a `main`. Las 18 comprobaciones se repitieron sobre esa versión y se añadió a CI la validación de las fichas del motor privado. También pasan las nueve pruebas de inicio y resumen, los enlaces, las traducciones, la generación del resumen y las versiones de caché.

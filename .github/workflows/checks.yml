@@ -177,6 +177,9 @@ jobs:
       - name: Manual de Claude en el área privada (interfaz con Supabase simulado, CSP real y axe)
         if: ${{ !cancelled() }}
         run: node tools/check-claude-manual.mjs
+      - name: Fichas de trenes del manual (móvil, escritorio, teclado y accesibilidad)
+        if: ${{ !cancelled() }}
+        run: node tools/inicio/trenes.ui.mjs --out "$RUNNER_TEMP/evidencia-trenes"
 
   funciones:
     name: Edge Functions (Deno)

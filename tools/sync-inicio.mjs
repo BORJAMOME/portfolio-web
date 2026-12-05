@@ -1,5 +1,5 @@
 /* Copia verificable de los componentes comunes al manual local. */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -9,12 +9,20 @@ if (!arg) throw new Error('Indica --manual=<carpeta del manual local>');
 const manual = resolve(process.cwd(), arg.slice(9));
 if (!existsSync(resolve(manual, 'content.js'))) throw new Error('No es una carpeta de manual');
 const check = process.argv.includes('--check');
-for (const [source, target] of [['ferro-home.js', 'ferro-home.js'], ['css/ferro-home.css', 'ferro-home.css']]) {
+const shared = [['ferro-home.js', 'ferro-home.js'], ['css/ferro-home.css', 'ferro-home.css']];
+for (const id of ['ave', 'avlo', 'avant', 'intercity', 'regional', 'cercanias']) {
+  shared.push(['img/manuales/trenes-renfe/' + id + '.png', 'visuales/trenes-renfe/' + id + '.png']);
+  shared.push(['img/manuales/trenes-renfe/' + id + '-transparent.png', 'visuales/trenes-renfe/' + id + '-transparent.png']);
+}
+for (const [source, target] of shared) {
   const content = readFileSync(resolve(root, source));
   const dest = resolve(manual, target);
   if (check) {
     if (!existsSync(dest) || !content.equals(readFileSync(dest))) throw new Error('Componente no sincronizado: ' + target);
-  } else writeFileSync(dest, content);
+  } else {
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, content);
+  }
 }
 const indexPath = resolve(manual, 'index.html');
 const index = readFileSync(indexPath, 'utf8');
