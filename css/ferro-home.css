@@ -1,8 +1,4 @@
-/* Portada del Manual de ferrocarriles (design.md Renfe): hero dividido con panel beige claro
-   para el texto y panel gris para el recurso ferroviario, enmarcado por una ventana dinámica.
-   Composición según easehealth.com (comparada el 03-12-2026): hero casi a pantalla completa,
-   una sola acción principal en bloque propio bajo el texto, etiquetas en píldora, títulos de
-   sección grandes en Light, más aire entre secciones y cifras grandes en tres columnas. */
+/* Portada editorial compartida: Cursor y acento ciruela. */
 .ferro-home {
   --fh-ink: var(--ink);
   --fh-blue: var(--accent);
@@ -12,7 +8,7 @@
   --fh-paper: var(--surface-hero);
   --fh-showcase: var(--surface-showcase);
   --fh-surface: var(--card);
-  --fh-gap: clamp(3rem, 7vw, 7.5rem);
+  --fh-gap:var(--section-gap);
   container: ferro-home / inline-size;
   max-inline-size: var(--page-max-width);
   min-inline-size: 0;
@@ -23,25 +19,16 @@
 }
 
 .ferro-home__hero {
-  --fh-window: clamp(72px, 12cqi, 160px);
-  --fh-offset: var(--spacing-14);
+  --fh-window:var(--radius-card);
+  --fh-offset:0px;
   display: grid;
   grid-template-columns: minmax(0, .95fr) minmax(0, 1.2fr);
   grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--element-gap);
-  min-block-size: min(50rem, calc(100svh - 7.5rem));
+  min-block-size: 0;
 }
-/* Segunda forma gris desplazada de la ventana dinámica: plana, decorativa, sin foco ni nombre accesible. */
-.ferro-home__hero::after {
-  content: "";
-  grid-column: 2;
-  grid-row: 1 / 3;
-  z-index: 0;
-  margin: var(--fh-offset) 0 0 var(--fh-offset);
-  border-radius: var(--fh-window) var(--radius-card) var(--radius-card) var(--radius-card);
-  background: var(--color-gray-3-100);
-  pointer-events: none;
-}
+
+.ferro-home__hero::after { content:none; }
 .ferro-home__intro {
   grid-column: 1;
   grid-row: 1;
@@ -52,7 +39,7 @@
   align-self: stretch;
   align-content: center;
   padding: var(--card-padding);
-  border-radius: var(--radius-card);
+  border-radius:var(--radius-card);
   background: var(--fh-paper);
 }
 .ferro-home__intro > :is(h1, p):not(.ferro-home__eyebrow) { flex-basis: 100%; }
@@ -62,15 +49,15 @@
   letter-spacing: .06em;
   text-transform: uppercase;
 }
-/* Etiqueta en píldora sobre el título (Ease): tinte suave, radio de control, texto normal. */
+
 .ferro-home__eyebrow,
 .ferro-home__tag {
   display: inline-flex;
   align-items: center;
   min-block-size: 28px;
   margin-block-end: .75rem;
-  padding: 4px 10px;
-  border-radius: var(--radius-control);
+  padding: 4px 8px;
+  border-radius:var(--radius-control);
   background: var(--accent-soft);
   color: var(--accent-ink);
   font: var(--weight-medium) var(--text-caption)/1.3 var(--sans);
@@ -79,12 +66,12 @@
 .ferro-home__intro h1 {
   margin-block: .25rem .3rem;
   color: var(--fh-ink);
-  font: var(--weight-light) var(--text-display)/1.08 var(--sans);
-  letter-spacing: -.02em;
+  font: var(--weight-regular) var(--text-display)/var(--leading-display) var(--sans);
+  letter-spacing: -.03em;
 }
 .ferro-home__intro h1 em {
   color: var(--fh-blue);
-  font-weight: inherit;
+  font-weight:var(--weight-regular);
 }
 .ferro-home__lead {
   max-inline-size: 49ch;
@@ -107,7 +94,7 @@
   margin-block-start: .5rem;
 }
 .ferro-home__links .ferro-home__text-link { padding-inline: 0; }
-/* Acción principal en bloque propio, como el «Request a Demo» de Ease, con flecha decorativa. */
+
 .ferro-home__cta {
   grid-column: 1;
   grid-row: 2;
@@ -115,13 +102,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-block-size: clamp(5rem, 9cqi, 7.5rem);
-  padding: var(--spacing-21) var(--card-padding);
+  min-block-size: 44px;
+  justify-self:start;
+  align-self:start;
+  padding: var(--spacing-12) var(--spacing-20);
   border: 0;
-  border-radius: var(--radius-card);
+  border-radius:var(--radius-card);
   background: var(--action-bg);
   color: var(--action-text);
-  font: var(--weight-medium) clamp(1.25rem, 1.9cqi, 1.75rem)/1.2 var(--sans);
+  font: var(--weight-regular) var(--text-ui)/1.5 var(--sans);
   text-align: start;
   cursor: pointer;
   transition: background-color .15s;
@@ -133,7 +122,7 @@
   transition: transform .15s;
 }
 .ferro-home__cta:hover { background: var(--action-bg-hover); }
-.ferro-home__cta:hover::after { transform: translateX(4px); }
+.ferro-home__cta:hover::after { transform: none; }
 .ferro-home__button,
 .ferro-home__text-link {
   display: inline-flex;
@@ -142,9 +131,9 @@
   gap: .4em;
   min-block-size: 2.75rem;
   max-inline-size: 100%;
-  padding: var(--spacing-14) var(--spacing-21);
+  padding: var(--spacing-16) var(--spacing-24);
   border: 1px solid var(--fh-blue);
-  border-radius: var(--radius-button);
+  border-radius:var(--radius-button);
   background: var(--fh-surface);
   color: var(--accent-ink);
   font: var(--weight-medium) var(--text-ui)/1.3 var(--sans);
@@ -190,17 +179,16 @@
   margin: 0;
   overflow: hidden;
   isolation: isolate;
-  /* Ventana dinámica (adaptación web): curva amplia y asimétrica en la esquina superior izquierda;
-     el pie va en su propia fila, sin recorte. */
+
   grid-column: 2;
   grid-row: 1 / 3;
   z-index: 1;
   margin: 0 var(--fh-offset) var(--fh-offset) 0;
-  border-radius: var(--fh-window) var(--radius-card) var(--radius-card) var(--radius-card);
+  border-radius:var(--fh-window) var(--radius-card) var(--radius-card) var(--radius-card);
   background: var(--fh-showcase);
 }
 .ferro-home__art img {
-  /* El pie reserva su propia fila; sólo el texto y las acciones fijan el alto de la cabecera. */
+
   position: absolute;
   grid-area: 1 / 1 / 2 / 2;
   inset: 0;
@@ -213,7 +201,7 @@
 }
 .ferro-home__art figcaption {
   grid-row: 2;
-  padding: .5rem var(--spacing-21);
+  padding: .5rem var(--spacing-24);
   background: var(--fh-showcase);
   color: var(--fh-muted);
   font-size: .875rem;
@@ -263,7 +251,7 @@
   align-items: start;
   min-inline-size: 0;
   padding: var(--card-padding);
-  border-radius: var(--radius-card);
+  border-radius:var(--radius-card);
   background: var(--surface-panel);
 }
 .ferro-home__label {
@@ -279,8 +267,10 @@
   margin-block: .4rem .35rem;
   color: var(--fh-blue);
 }
+.ferro-home__amount { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.ferro-home__percent { color: var(--text-secondary-color); font: 400 var(--text-metric-unit)/1.5 var(--sans); }
 .ferro-home__value {
-  font: var(--weight-light) clamp(2.5rem, 4.6cqi, 3.5rem)/1.05 var(--sans);
+  font: var(--weight-metric) var(--text-metric)/1 var(--sans);
   letter-spacing: -.03em;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -308,8 +298,8 @@
 .ferro-home__map-stage {
   min-inline-size: 0;
   overflow: hidden;
-  padding: var(--spacing-14);
-  border-radius: var(--radius-card);
+  padding: var(--spacing-16);
+  border-radius:var(--radius-card);
   background: var(--fh-showcase);
 }
 .ferro-home__frame {
@@ -317,7 +307,7 @@
   inline-size: 100%;
   block-size: clamp(29rem, 74vh, 49rem);
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius:var(--radius-control);
   background: var(--fh-surface);
 }
 .ferro-home__map-status:not(:empty) {
@@ -329,21 +319,21 @@
   flex-wrap: wrap;
   align-items: center;
   gap: .75rem;
-  padding: var(--spacing-21);
-  border-radius: var(--radius-card);
+  padding: var(--spacing-24);
+  border-radius:var(--radius-card);
   background: var(--fh-paper);
 }
 .ferro-home [hidden] { display: none; }
 
 .ferro-home__methodology {
   padding-inline: var(--card-padding);
-  border-radius: var(--radius-card);
+  border-radius:var(--radius-card);
   background: var(--surface-example);
   scroll-margin-block-start: 8rem;
 }
 .ferro-home__methodology > summary {
   min-block-size: 44px;
-  padding-block: var(--spacing-18);
+  padding-block: var(--spacing-16);
   color: var(--fh-ink);
   font: var(--weight-medium) var(--text-h3)/1.3 var(--sans);
   cursor: pointer;
@@ -358,12 +348,12 @@
 }
 .ferro-home__method-content > p { max-inline-size: 76ch; margin-block-end: .4rem; }
 .ferro-home__method { padding-block-start: .75rem; border-block-start: 1px solid var(--line); }
-.ferro-home__method h3 { font: var(--weight-medium) 1.125rem/1.4 var(--sans); color: var(--fh-ink); }
+.ferro-home__method h3 { font:var(--weight-regular) 1.125rem/1.4 var(--sans); color: var(--fh-ink); }
 .ferro-home__method dl { margin-block: .5rem; font-size: .94rem; line-height: 1.5; }
 .ferro-home__method dt { margin-block-start: .5rem; color: var(--fh-ink); font-weight: 600; }
 .ferro-home__method dd { margin: 0; color: var(--fh-copy); }
 
-/* Cifras en tres columnas como mucho (Ease): con 5, tres arriba y dos abajo; con 4, dos y dos. */
+
 @container ferro-home (min-width: 53.01rem) {
   .ferro-home__grid:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ferro-home__grid:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -378,7 +368,7 @@
   .ferro-home__grid > article:nth-child(odd):last-child { grid-column: 1 / -1; }
 }
 @container ferro-home (max-width: 41rem) {
-  .ferro-home__hero { --fh-window: clamp(48px, 16cqi, 96px); --fh-offset: var(--spacing-9); grid-template-columns: minmax(0, 1fr); }
+  .ferro-home__hero { --fh-window:var(--radius-card); --fh-offset:0px; grid-template-columns: minmax(0, 1fr); }
   .ferro-home__hero { grid-template-rows: auto; min-block-size: 0; }
   .ferro-home__cta { grid-row: 2; }
   .ferro-home__art,
@@ -397,7 +387,7 @@
   .ferro-home__grid { grid-template-columns: minmax(0, 1fr); }
   .ferro-home__metric { padding: .85rem 1rem; }
 }
-/* En la portada activa el índice sigue visible junto a las acciones del área privada. */
+
 @media (max-width: 54rem) {
   .wrap:has(.ferro-home) > .appbar:has(.tnb[data-v="home"].active) .appbar-in {
     display: grid;
@@ -463,11 +453,95 @@
   .ferro-home :focus-visible { outline-color: Highlight; }
 }
 
-/* ── Teleindicador (teleindicador/panel.js) sobre el grabado ─────────────────────────────
+/* Portada editorial: una figura útil, alineaciones abiertas y énfasis dosificado. */
+.ferro-home{padding-block:var(--spacing-48) var(--spacing-32)}
+.ferro-home__hero{column-gap:var(--spacing-48);row-gap:var(--spacing-16);grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.ferro-home__intro{align-content:center;align-items:start}
+.ferro-home__art{border-radius:var(--radius-card);margin:0;border:1px solid var(--line);min-block-size:360px}
+.ferro-home__art figcaption{background:var(--surface-card);padding:var(--spacing-12) var(--spacing-16)}
+.ferro-home__eyebrow,.ferro-home__tag,.ferro-home__intro .ferro-home__eyebrow{padding:0;background:transparent;font-size:var(--text-eyebrow);color:var(--text-secondary-color);letter-spacing:.04em;text-transform:uppercase}
+.ferro-home__section-head p.ferro-home__tag,.ferro-home__map-head p.ferro-home__tag{color:var(--text-secondary-color);font-size:var(--text-eyebrow)}
+.ferro-home__number{color:var(--fh-ink)}
+.ferro-home__metric{background:var(--surface-card);border:1px solid var(--line)}
+.ferro-home__button{font-weight:400;border-color:transparent;background:var(--action-secondary-bg);color:var(--action-secondary-text)}
+.ferro-home__button:not(.ferro-home__button--primary):hover{background:var(--action-secondary-hover)}
+.ferro-home__button--primary{background:var(--action-bg);color:var(--action-text)}
+.ferro-home__text-link{font-weight:400}
+.ferro-home__map-stage{padding:0;border:1px solid var(--line)}
+.ferro-home__map-status:not(:empty){padding:var(--spacing-16)}
+.ferro-home__methodology{padding-inline:0;border-radius:0;border-top:1px solid var(--line);background:transparent}
+.ferro-home__methodology>summary{padding-block:var(--spacing-24);font-weight:400}
+@container ferro-home (max-width:41rem){
+  .ferro-home__hero{grid-template-columns:minmax(0,1fr);gap:var(--spacing-24)}
+  .ferro-home__intro{padding-block:0}
+  .ferro-home__art{min-block-size:0;grid-template-rows:clamp(12rem,48cqi,20rem) auto}
+}
+@media(max-width:767px){.ferro-home{padding-block-start:var(--spacing-32)}}
+
+.ferro-home__intro{padding-inline:0}
+.ferro-home__intro h1 em{color:var(--text-heading-color);font-style:normal}
+.ferro-home__category{color:var(--text-secondary-color)}
+
+/* Portada sin imagen: hook editorial y tres accesos a páginas completas. */
+.ferro-home__hero{display:block;min-block-size:0}
+.ferro-home__intro{display:block;max-inline-size:62rem;padding:var(--spacing-24) 0;background:transparent}
+.ferro-home__intro h1{max-inline-size:20ch;margin:0 0 var(--spacing-24)}
+.ferro-home__lead{max-inline-size:52ch;margin:0}
+.ferro-home__hero-actions{display:flex;flex-wrap:wrap;gap:var(--spacing-12);margin-block-start:var(--spacing-32)}
+.ferro-home__hero-actions .ferro-home__button{min-block-size:44px;padding:var(--spacing-12) var(--spacing-20);font-size:var(--text-ui);text-decoration:none}
+@container ferro-home (max-width:29rem){
+  .ferro-home__intro{padding-block:var(--spacing-16)}
+  .ferro-home__hero-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+
+/* Textura ferroviaria fundida con el lienzo, a todo el ancho del hook. */
+.ferro-home{--hero-image-opacity:.24;--hero-image-blend:multiply}
+.ferro-home__hero{position:relative;isolation:isolate;overflow:hidden;background:var(--surface-page)}
+.ferro-home__backdrop{position:absolute;inset:0;z-index:0;display:block;inline-size:100%;block-size:100%;object-fit:cover;object-position:center;filter:grayscale(1) blur(8px);opacity:var(--hero-image-opacity);mix-blend-mode:var(--hero-image-blend);pointer-events:none;mask-image:radial-gradient(ellipse at 50% 50%,#000 24%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 24%,transparent 70%)}
+.ferro-home__intro{position:relative;z-index:1}
+:root[data-theme="dark"] .ferro-home,:host([data-theme="dark"]) .ferro-home{--hero-image-opacity:.10;--hero-image-blend:screen}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .ferro-home,:host(:not([data-theme="light"])) .ferro-home{--hero-image-opacity:.10;--hero-image-blend:screen}
+}
+@media print{.ferro-home__backdrop{display:none!important}}
+
+/* Insights: jerarquía numérica basada en «Anatomía de un KPI» de Data Storytelling. */
+.ferro-home__metric{align-items:stretch}
+.ferro-home__metric-heading{display:grid;gap:var(--spacing-8);align-content:start}
+.ferro-home__metric .ferro-home__category{margin:0;color:var(--text-secondary-color);line-height:1.5}
+.ferro-home__metric .ferro-home__label{margin:0;min-block-size:2.8em;line-height:1.4;font-weight:500}
+.ferro-home__number{flex-direction:column;align-items:flex-start;gap:var(--spacing-8);margin-block:var(--spacing-16) var(--spacing-24)}
+.ferro-home__value{color:var(--text-heading-color);font-weight:var(--weight-metric);line-height:1;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.ferro-home__unit{color:var(--text-secondary-color);font-size:var(--text-metric-unit);font-weight:400;line-height:1.5}
+.ferro-home__context{display:grid;gap:var(--spacing-8);padding-block-start:var(--spacing-16);border-block-start:1px solid var(--border-decorative)}
+.ferro-home__context .ferro-home__reference,.ferro-home__context .ferro-home__scope{margin:0;font-size:var(--text-caption);line-height:1.5;color:var(--text-secondary-color)}
+.ferro-home__metric-link{padding-block-start:var(--spacing-24);font-size:var(--text-caption);font-weight:500}
+/* ── Teleindicador (teleindicador/panel.js) en la columna derecha del hook ────────────────
    Controles arriba a la derecha, estado abajo a la izquierda; entre los dos, el panel.
-   Con 3D (.is-3d) el panel lo dibuja una capa del documento alineada con el grabado y la tabla
-   queda solo para lectores de pantalla; sin 3D (grabado estrecho o sin WebGL) se ve la tabla. */
-.ferro-home__art.has-tl .tl {
+   Con 3D (.is-3d) el panel lo dibuja una capa del documento alineada con este hueco (desde y = 0,
+   para que los cables nazcan en el borde de la web) y la tabla queda solo para lectores de pantalla;
+   sin 3D (hueco estrecho o sin WebGL) se ve la tabla. */
+.ferro-home__hero--board {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  column-gap: var(--spacing-32, 2rem);
+}
+.ferro-home__hero--board .ferro-home__intro { align-self: center; }
+.ferro-home__board {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: clamp(26rem, 36vw, 32rem);
+  container: tl / inline-size;
+}
+@container ferro-home (max-width: 56rem) {
+  .ferro-home__hero--board { grid-template-columns: minmax(0, 1fr); row-gap: var(--spacing-24, 1.5rem); }
+  /* En una columna los cables cruzarían el titular: se ve la tabla (panel.js lee --tl-3d) */
+  .ferro-home__board { --tl-3d: 0; min-block-size: 0; }
+}
+.ferro-home__board .tl {
   position: relative;
   z-index: 2;
   grid-area: 1 / 1 / 2 / 2;
@@ -476,7 +550,7 @@
   justify-content: space-between;
   gap: .75rem;
   min-inline-size: 0;
-  padding: .85rem .85rem .75rem calc(var(--fh-window, 64px) * .55 + .85rem);
+  padding: .85rem 0 .75rem;
   color: #f2f2f2;
   font-family: var(--sans);
 }
@@ -585,20 +659,15 @@
 @keyframes tl-in { from { background: rgb(255 210 63 / .14); } to { background: transparent; } }
 
 /* Con 3D: la tabla sigue en el árbol de accesibilidad, pero no se ve; el hueco lo ocupa la escena */
-.ferro-home__art.is-3d .tl-board {
+.ferro-home__board.is-3d .tl-board {
   position: absolute;
   inline-size: 1px; block-size: 1px;
   overflow: hidden; clip-path: inset(50%);
   border: 0;
 }
 
-/* Sin 3D el grabado crece con la tabla */
-.ferro-home__art.has-tl { container: tl / inline-size; }
-.ferro-home__art.has-tl:not(.is-3d) { grid-template-rows: minmax(0, auto) auto; }
-.ferro-home__art.has-tl:not(.is-3d) .tl { justify-content: flex-start; padding-inline-start: .85rem; padding-block-start: calc(var(--fh-window, 48px) * .5 + .5rem); }
-@container ferro-home (max-width: 41rem) {
-  .ferro-home__art.has-tl:not(.is-3d) { grid-template-rows: auto auto; }
-}
+/* Sin 3D la tabla ocupa el hueco con su alto natural */
+.ferro-home__board:not(.is-3d) .tl { justify-content: flex-start; }
 @container tl (max-width: 34rem) {
   .tl-c-tren { inline-size: 0; }
   .tl-board :is(th, td):nth-child(3) { display: none; }

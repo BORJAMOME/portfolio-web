@@ -7,7 +7,7 @@
      El HTML es público pero no contiene datos: todo llega de Supabase tras iniciar sesión. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="theme-color" content="#111111">
 <title>Área privada · Borja Mora Méndez</title>
 <link rel="icon" type="image/svg+xml" href="./img/favicon.svg">
@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Merriweather:ital,opsz,wght@0,18..144,400..700;1,18..144,400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/manual-estudio-fonts.css?v=527065e06e">
 <link rel="stylesheet" href="./shared.css?v=c30c72119e">
 <!-- Pestañas con archivo propio: area-privada.js las inyecta al abrirlas; el navegador las precarga en reposo -->
 <link rel="prefetch" as="script" href="./area-privada-hoy.js?v=4950d5f1b7" data-ap-module="hoy">
@@ -40,13 +41,13 @@
 <link rel="prefetch" as="script" href="./claude-manual/mapa.js?v=74801f52e6" data-ap-asset="cm-mapa">
 <link rel="prefetch" as="script" href="./claude-manual/viz.js?v=1a25e6a1cc" data-ap-asset="cm-viz">
 <link rel="prefetch" as="style" href="./css/claude-manual.css?v=253b86941f" data-ap-asset="cm-css">
-<link rel="prefetch" as="style" href="./css/manual-estudio-base.css?v=936a08b1cd" data-ap-asset="me-base-css">
-<link rel="prefetch" as="script" href="./area-privada-estudio.js?v=15629abb33" data-ap-module="estudio">
-<link rel="prefetch" as="script" href="./ferro-home.js?v=b46dcc024f" data-ap-asset="ferro-home-js">
-<link rel="prefetch" as="style" href="./css/ferro-home.css?v=0a7718a887" data-ap-asset="ferro-home-css">
-<link rel="modulepreload" href="./teleindicador/panel.js?v=894f43bf53" data-ap-asset="tl-panel">
-<link rel="prefetch" as="style" href="./css/manual-estudio.css?v=b49dcb488d" data-ap-asset="me-css">
-<link rel="prefetch" as="style" href="./css/manual-estudio-sim.css?v=4bdb82422d" data-ap-asset="me-sim-css">
+<link rel="prefetch" as="style" href="./css/manual-estudio-base.css?v=27ad62dedf" data-ap-asset="me-base-css">
+<link rel="prefetch" as="script" href="./area-privada-estudio.js?v=2c5aab4d9b" data-ap-module="estudio">
+<link rel="prefetch" as="script" href="./ferro-home.js?v=c88ed6dc73" data-ap-asset="ferro-home-js">
+<link rel="prefetch" as="style" href="./css/ferro-home.css?v=cf7f69642d" data-ap-asset="ferro-home-css">
+<link rel="modulepreload" href="./teleindicador/panel.js?v=5a068d6ba6" data-ap-asset="tl-panel">
+<link rel="prefetch" as="style" href="./css/manual-estudio.css?v=1d6d54149b" data-ap-asset="me-css">
+<link rel="prefetch" as="style" href="./css/manual-estudio-sim.css?v=1806419ee5" data-ap-asset="me-sim-css">
 <link rel="prefetch" as="script" href="./manual-estudio/simuladores.js?v=ead5f15341" data-ap-asset="me-sims">
 <link rel="prefetch" as="script" href="./area-privada-configuracion.js?v=148bb7f791" data-ap-module="configuracion">
 <link rel="prefetch" as="script" href="./area-privada-second-brain.js?v=01c098cdb4" data-ap-module="second-brain">
@@ -61,7 +62,7 @@
 <link rel="stylesheet" href="./css/second-brain.css?v=02aa895e48">
 <link rel="stylesheet" href="./css/mapa.css?v=9a1505f87b">
 <link rel="stylesheet" href="./css/color-studio.css?v=6a26d8541f">
-<link rel="stylesheet" href="./css/area-privada.css?v=909fb50acd">
+<link rel="stylesheet" href="./css/area-privada.css?v=89886e8fef">
 </head>
 <body>
 <a href="#main-content" class="skip-link">Saltar al contenido</a>
@@ -90,10 +91,8 @@
       <h1 class="ap-lock-title" id="ap-lock-title">Acceso restringido</h1>
 
       <form class="ap-login" id="ap-login" novalidate>
-        <label class="ap-field-label" for="ap-email">Correo electrónico</label>
-        <div class="ap-pass ap-email">
-          <input id="ap-email" name="username" type="email" autocomplete="username" placeholder="Correo electrónico" required aria-describedby="ap-login-msg">
-        </div>
+        <!-- usuario fijo: solo para que el gestor de contraseñas reconozca el acceso -->
+        <input class="sr-only" type="email" name="username" autocomplete="username" value="borja.mora.mendez@gmail.com" tabindex="-1" aria-hidden="true" readonly>
         <label class="ap-field-label" for="ap-pass">Contraseña</label>
         <div class="ap-pass">
           <input id="ap-pass" name="password" type="password" autocomplete="current-password" placeholder="Contraseña" required aria-describedby="ap-login-msg">
@@ -182,6 +181,6 @@
   <p class="ap-foot-copy">© 2026 Borja Mora Méndez · <a href="./privacidad.html">Privacidad</a></p>
 </footer>
 
-<script src="./area-privada.js?v=0d70db9c37" defer></script>
+<script src="./area-privada.js?v=89ca8bc0ec" defer></script>
 </body>
 </html>

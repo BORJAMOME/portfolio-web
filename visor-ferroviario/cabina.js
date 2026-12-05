@@ -221,11 +221,11 @@
   function kpi({label,value,unit,info,href,extra}){
     const k=el('div','kpi'),id='kpi-i-'+(++kpiN);
     const head=el('div','kpi-head');head.append(el('span','kpi-label',label));
-    const b=el('button','kpi-i','i');b.type='button';b.setAttribute('aria-label','Qué mide y fuente: '+label);b.setAttribute('aria-describedby',id);
+    const b=el('button','kpi-i'),icon=svg('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':1.5,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'});icon.append(svg('circle',{cx:12,cy:12,r:9}),svg('path',{d:'M12 11v6M12 7h.01'}));b.append(icon);b.type='button';b.setAttribute('aria-label','Qué mide y fuente: '+label);b.setAttribute('aria-describedby',id);
     const pop=el('span','kpi-pop');pop.id=id;pop.setAttribute('role','tooltip');for(const [t,c] of info)pop.append(el('span',c||null,t));
     const wrap=el('span','kpi-iw');wrap.append(b,pop);head.append(wrap);
     b.addEventListener('click',()=>wrap.classList.toggle('open'));b.addEventListener('blur',()=>wrap.classList.remove('open'));
-    const v=el(href?'a':'span','kpi-value');if(href)v.href=href;v.append(value);if(unit)v.append(el('small',null,unit));
+    const v=el(href?'a':'span','kpi-value');if(href)v.href=href;v.append(value);if(unit)v.append(el('small',unit.trim()==='%'?'kpi-unit--percent':null,unit));
     k.append(head,v);if(extra)k.append(extra);return k;
   }
   // Mini barras de un KPI: [etiqueta, valor %, ¿énfasis?]
@@ -698,6 +698,13 @@
     for(const [name,fn] of [['indicadores',renderKpis],['cobertura',renderCobertura],['servicio',renderServicio],['uso',renderUso],['alta velocidad · viajeros',renderViajerosAV],['competencia',renderCompetencia],['red',renderRed],['seguridad',renderSeguridad],['método',renderMetodo],['anexo',renderAnexo]]){
       try{fn(J);}catch(e){console.error(name,e);const a=$('#alert');a.hidden=false;a.textContent='No se ha podido pintar el bloque «'+name+'». El resto de la página sigue disponible.';}
     }
+    document.querySelectorAll('.cb-card .svgchart').forEach(svg=>{
+      if(svg.closest('.kpi,.sm,.rail-chart-scroll'))return;
+      const wrapper=el('div','rail-chart-scroll');wrapper.tabIndex=0;wrapper.setAttribute('role','region');
+      wrapper.setAttribute('aria-label',svg.closest('.cb-card').querySelector('h3')?.textContent||'Gráfico ferroviario');
+      svg.before(wrapper);wrapper.append(svg);
+    });
+    document.querySelectorAll('.tbl-wrap').forEach(w=>{w.tabIndex=0;w.setAttribute('role','region');w.setAttribute('aria-label',w.querySelector('caption')?.textContent||'Tabla de datos ferroviarios');});
   }
   start();
 })();

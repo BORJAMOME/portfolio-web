@@ -1,33 +1,33 @@
 /* Cruzar datos mantiene el mapa visible y comparte los controles de Demografía. */
 .cross-controls{margin-bottom:20px!important;padding-bottom:16px;border-bottom:1px solid var(--line)}
-#cross-options select,#cross-options input[type=search]{box-sizing:border-box;width:100%;min-height:36px;font-size:13px}
+#cross-options select,#cross-options input[type=search]{box-sizing:border-box;width:100%;min-height:36px;font-size:var(--text-caption)}
 #cross-options .stack{margin:12px 0 5px}
 .cross-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.cross-note{margin:8px 0;font-size:11.5px;line-height:1.55;color:var(--muted)}
-#cross-show-chart{width:100%;margin-top:8px;background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
-.cross-sources{font-size:12px;line-height:1.6;margin:14px 0 0}.cross-sources summary{font-weight:600;cursor:pointer}.cross-sources p{margin:8px 0}.cross-sources a{color:var(--navy);text-decoration:underline}
-.cross-key{margin:16px 0 8px;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;font-size:11px}
+.cross-note{margin:8px 0;font-size:var(--text-caption);line-height:1.55;color:var(--muted)}
+#cross-show-chart{width:100%;margin-top:8px;background:var(--action-bg);color:var(--action-text);border-color:var(--action-bg);font-weight:600}
+.cross-sources{font-size:var(--text-caption);line-height:1.6;margin:14px 0 0}.cross-sources summary{font-weight:600;cursor:pointer}.cross-sources p{margin:8px 0}.cross-sources a{color:var(--navy);text-decoration:underline}
+.cross-key{margin:16px 0 8px;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;font-size:var(--text-caption)}
 .cross-key-matrix{display:grid;grid-template-columns:repeat(3,28px);gap:2px;grid-row:1/3}
-.cross-key-cell{width:28px;height:28px;border-radius:2px;box-shadow:inset 0 0 0 1px #1d26380d}
+.cross-key-cell{width:28px;height:28px;border-radius:2px;box-shadow:none}
 .cross-key-axis{color:var(--ink);font-weight:600;line-height:1.45}.cross-key-ranges{grid-column:1/-1;color:var(--muted);line-height:1.6}
-.cross-chart{position:absolute;z-index:5;right:52px;top:94px;width:min(430px,calc(100% - var(--rail,84px) - 48px));max-height:calc(100% - 122px);overflow:auto;background:#fbfbfbf5;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 38px #273a5f24;scrollbar-width:thin;box-sizing:border-box}
+.cross-chart{position:absolute;z-index:5;right:52px;top:94px;width:min(430px,calc(100% - var(--rail,84px) - 48px));max-height:calc(100% - 122px);overflow:auto;background:var(--surface-card);border:1px solid var(--line);border-radius:12px;box-shadow:none;scrollbar-width:thin;box-sizing:border-box}
 .cross-chart[hidden]{display:none}
 .cross-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
-.cross-head h2{margin:3px 0 0;font:500 24px/1.1 'Newsreader',Georgia,serif}.cross-head button{min-width:36px;min-height:36px;font-size:22px;border:0;background:transparent;padding:0}
-.cross-eyebrow{font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.cross-head h2{margin:3px 0 0;font:400 24px/1.1 var(--font-brand)}.cross-head button{min-width:36px;min-height:44px;font-size:22px;border:0;background:transparent;padding:0}
+.cross-eyebrow{font-size:var(--text-caption);font-weight:500;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
 .cross-chart-body{padding:0 14px 14px}.cross-chart-body>.cross-note{margin:10px 2px 6px}
 .cross-canvas-wrap{position:relative}#cross-canvas{display:block;width:100%;height:255px;touch-action:none;border-radius:4px}#cross-canvas:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.cross-tooltip{position:absolute;left:8px;top:8px;max-width:calc(100% - 32px);pointer-events:none;background:#1d2638f5;color:#fff;border-radius:7px;padding:9px 11px;font-size:11px;line-height:1.5;white-space:pre-line;box-shadow:0 3px 14px #1d263833;z-index:1}
-.cross-log{display:flex;align-items:center;gap:7px;font-size:11.5px;min-height:32px;color:var(--muted)}.cross-log input{accent-color:var(--navy)}
-.cross-selection{font-size:12px;font-weight:600;line-height:1.55;margin:5px 0;color:var(--ink)}
-.cross-instruction{font-size:11px;line-height:1.5;color:var(--muted);margin:7px 0 10px}
-.cross-actions{display:flex;flex-wrap:wrap;gap:6px}.cross-actions button{flex:1;white-space:nowrap;font-size:11.5px;padding:6px 9px}.cross-actions #cross-csv{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cross-tooltip{position:absolute;left:8px;top:8px;max-width:calc(100% - 32px);pointer-events:none;background:var(--surface-card);color:var(--text-body-color);border-radius:4px;padding:9px 11px;font-size:var(--text-caption);line-height:1.5;white-space:pre-line;box-shadow:none;z-index:1}
+.cross-log{display:flex;align-items:center;gap:7px;font-size:var(--text-caption);min-height:32px;color:var(--muted)}.cross-log input{accent-color:var(--navy)}
+.cross-selection{font-size:var(--text-caption);font-weight:600;line-height:1.55;margin:5px 0;color:var(--ink)}
+.cross-instruction{font-size:var(--text-caption);line-height:1.5;color:var(--muted);margin:7px 0 10px}
+.cross-actions{display:flex;flex-wrap:wrap;gap:6px}.cross-actions button{flex:1;white-space:nowrap;font-size:var(--text-caption);padding:6px 9px}.cross-actions #cross-csv{background:var(--action-bg);color:var(--action-text);border-color:var(--action-bg)}
 .cross-actions button:disabled{opacity:.5;cursor:default}
-.cross-table-details{margin-top:14px;font-size:12px}.cross-table-details summary{cursor:pointer;min-height:28px;display:list-item;line-height:1.6;font-weight:600}
-.cross-table-wrap{overflow:auto;max-height:250px}.cross-table-wrap table{border-collapse:collapse;width:100%;font-size:11px}.cross-table-wrap th{position:sticky;top:0;background:var(--paper);text-align:left;color:var(--muted)}
-.cross-table-wrap td,.cross-table-wrap th{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:middle}.cross-table-wrap td:nth-child(2),.cross-table-wrap td:nth-child(3){font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.cross-table-wrap td small{display:block;color:var(--muted);font-size:10px}.cross-table-wrap input{accent-color:var(--navy);width:18px;height:18px}
-.cross-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:11px}.cross-pagination button{font-size:11px}
-#legend .cross-key{padding:0 12px 10px;margin-bottom:0}#legend .cross-legend-title{padding:10px 12px 0;margin-top:8px;border-top:1px solid var(--line);font-size:12px}#legend .cross-key-matrix{grid-template-columns:repeat(3,22px)}#legend .cross-key-cell{height:22px;width:22px}
+.cross-table-details{margin-top:14px;font-size:var(--text-caption)}.cross-table-details summary{cursor:pointer;min-height:44px;display:list-item;line-height:1.6;font-weight:600}
+.cross-table-wrap{overflow:auto;max-height:250px}.cross-table-wrap table{border-collapse:collapse;width:100%;font-size:var(--text-caption)}.cross-table-wrap th{position:sticky;top:0;background:var(--paper);text-align:left;color:var(--muted)}
+.cross-table-wrap td,.cross-table-wrap th{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:middle}.cross-table-wrap td:nth-child(2),.cross-table-wrap td:nth-child(3){font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.cross-table-wrap td small{display:block;color:var(--muted);font-size:var(--text-caption)}.cross-table-wrap input{accent-color:var(--navy);width:18px;height:18px}
+.cross-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:var(--text-caption)}.cross-pagination button{font-size:var(--text-caption)}
+#legend .cross-key{padding:0 12px 10px;margin-bottom:0}#legend .cross-legend-title{padding:10px 12px 0;margin-top:8px;border-top:1px solid var(--line);font-size:var(--text-caption)}#legend .cross-key-matrix{grid-template-columns:repeat(3,22px)}#legend .cross-key-cell{height:22px;width:22px}
 #info:not([hidden])~.cross-chart{display:none}
 main:has(#info:not([hidden])) .cross-chart{display:none}
 @media(max-width:1100px) and (min-width:761px) and (min-height:521px){.cross-chart{width:340px;right:42px}}

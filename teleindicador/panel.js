@@ -1,7 +1,7 @@
-/* Teleindicador del Manual de ferrocarriles: salidas y llegadas de Renfe en directo sobre el grabado del inicio.
-   - Dentro del grabado (`figure`): controles, tabla HTML (lectura accesible y respaldo) y línea de estado.
+/* Teleindicador del Manual de ferrocarriles: salidas y llegadas de Renfe en directo a la derecha del hook del inicio.
+   - Dentro del hueco del hook (`.ferro-home__board`): controles, tabla HTML (lectura accesible y respaldo) y línea de estado.
    - Fuera, en el documento: la escena 3D (`board3d.js`), una capa sin eventos que empieza en el borde superior
-     de la web para que los cables del panel nazcan ahí. Se alinea con el grabado y se destruye con él.
+     de la web para que los cables del panel nazcan ahí. Se alinea con ese hueco y se destruye con él.
    Los datos los da la Edge Function `teleindicador` (supabase/functions/teleindicador) con la sesión del usuario. */
 
 const SHORT = { 'Intercity': 'INTCITY', 'AVE Euromed': 'EUROMED', 'AVANT EXP': 'AVANT EX' };
@@ -14,7 +14,7 @@ const ABBR = [
 ];
 const abbr = (name) => ABBR.reduce((s, r) => s.replace(r[0], r[1]), name);
 const ROWS = 8;
-const MIN_3D = 560;   // ancho mínimo del grabado para el panel 3D; por debajo se ve la tabla
+const MIN_3D = 560;   // ancho mínimo del hueco para el panel 3D; por debajo se ve la tabla
 const FN = '/functions/v1/teleindicador';
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -33,13 +33,13 @@ function cell(text, extra, title, short) {
   td.appendChild(sp); return td;
 }
 
-/** figure: el <figure> del grabado. opts.api(path) → Promise<JSON> con la sesión del área privada. */
+/** figure: el hueco del hook (`[data-home-board]`). opts.api(path) → Promise<JSON> con la sesión del área privada. */
 export function mount(figure, opts) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const state = { stop: '60000', kind: 'arr' };   // llegadas: es donde Renfe publica retrasos en directo
   let stations = [], lastKeys = {}, timer = 0, board3d = null, lamp = null, lastData = null, alive = true, stage = null, slot = null;
 
-  /* ---------- DOM dentro del grabado ---------- */
+  /* ---------- DOM dentro del hueco ---------- */
   const root = el('div', 'tl');
   const bar = el('div', 'tl-toolbar');
   const seg = el('div', 'tl-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Tipo de panel');
@@ -139,8 +139,8 @@ export function mount(figure, opts) {
     if (hit) setStop(hit.id);
   });
 
-  /* ---------- Escena 3D: capa del documento alineada con el grabado ---------- */
-  // Rectángulo del grabado en coordenadas del documento; la capa va de y = 0 hasta su borde inferior.
+  /* ---------- Escena 3D: capa del documento alineada con el hueco ---------- */
+  // Rectángulo del hueco en coordenadas del documento; la capa va de y = 0 hasta su borde inferior.
   function frame() {
     const r = figure.getBoundingClientRect();
     return { left: r.left + scrollX, top: r.top + scrollY, width: r.width, bottom: r.bottom + scrollY };
@@ -165,7 +165,8 @@ export function mount(figure, opts) {
   }
   async function sync3d() {
     if (!alive) return;
-    const want = figure.clientWidth >= MIN_3D && !!window.WebGLRenderingContext;
+    // El CSS puede desactivarlo (--tl-3d: 0) cuando el hueco no está al lado del texto.
+    const want = figure.clientWidth >= MIN_3D && getComputedStyle(figure).getPropertyValue('--tl-3d').trim() !== '0' && !!window.WebGLRenderingContext;
     if (want && !board3d) {
       // Capa a todo el ancho que recorta lo que sobresalga (nunca crea scroll horizontal) y, dentro, el hueco del panel.
       stage = el('div', 'tl-stage'); stage.setAttribute('aria-hidden', 'true'); slot = el('div');
@@ -192,7 +193,7 @@ export function mount(figure, opts) {
     board3d = lamp = stage = slot = null;
     figure.classList.remove('is-3d'); dot.classList.remove('has-lamp');
   }
-  // Seguimiento barato: posición del grabado (cambia con el contenido de encima) y si sigue en la página.
+  // Seguimiento barato: posición del hueco (cambia con el contenido de encima) y si sigue en la página.
   const poll = setInterval(() => { if (!figure.isConnected) return destroy(); placeStage(); }, 250);
   let rz = 0;
   const ro = new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { sync3d(); placeStage(); }, 120); });

@@ -626,6 +626,7 @@
     stampHistory();
     setAppMode(isModule ? appOf(r.name) : null);
     document.body.classList.toggle('ap-in-manual', isModule && (r.name === 'claude' || r.name === 'estudio'));   // los manuales llevan su propia cabecera: sin el título ni las pestañas del área privada
+    document.body.classList.toggle('ap-in-study', isModule && r.name === 'estudio');
     lastWasApps = isModule && r.name === 'apps';
     lastIdx = navIdx;
     // la barra del drive (buscar, + Carpeta, subir) y las migas solo tienen sentido en «Archivos y notas»
@@ -999,7 +1000,7 @@
     els.crumbs.textContent = '';
     els.uploads.textContent = '';
     setStatus('');
-    document.body.classList.remove('ap-in-manual');
+    document.body.classList.remove('ap-in-manual', 'ap-in-study');
     setAppMode(null);                   // la pantalla de acceso lleva siempre la cabecera del área privada
     els.app.hidden = true;
     els.lock.hidden = false;
