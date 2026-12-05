@@ -954,6 +954,8 @@ window.APEstudio = (function () {
       ferroHome = window.FerroHome.mount(v, {
         heroImageUrl: 'img/manuales/hero-trenes-espanoles-gris-v1.png',
         trainAssetsUrl: 'img/manuales/trenes-renfe',
+        stationsModuleUrl: assetUrl('ferro-stations-js', './ferro-stations.js'),
+        stationsDataUrl: assetUrl('ferro-stations-data', './estaciones/catalogo.js'),
         viewerUrl: 'visor-ferroviario/index.html',
         routesUrl: 'visor-ferroviario/cabina-rutas.html',
         cabinaUrl: 'visor-ferroviario/cabina.html',

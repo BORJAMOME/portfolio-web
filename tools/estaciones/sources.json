@@ -1,0 +1,94 @@
+{
+  "updated": "2026-12-05",
+  "stations": 1668,
+  "photos": 1247,
+  "destinations": 59549,
+  "inputs": [
+    {
+      "id": "fgc",
+      "file": "fgc.zip",
+      "source": "https://www.fgc.cat/google/google_transit.zip",
+      "bytes": 1213253,
+      "sha256": "7406afbd9ef4c1ef73e8fedc38e8ba70e04951fd38ad33efd32db4ee273f3277"
+    },
+    {
+      "id": "euskotren",
+      "file": "euskotren.zip",
+      "source": "https://opendata.euskadi.eus/transport/moveuskadi/euskotren/gtfs_euskotren.zip",
+      "bytes": 1872522,
+      "sha256": "80b9709c4824986d33adf37b0e6323ab3c15cd7930da3f7186e439e32aa56426"
+    },
+    {
+      "id": "mallorca",
+      "file": "mallorca.zip",
+      "source": "https://www.tib.org/documents/20124/478141/ctm-mallorca-es.zip/8481f8a8-7907-5118-4934-5b428b458ae7?t=1796304097428",
+      "bytes": 4743958,
+      "sha256": "02cf57c3882c3cea21c3660bbc6c30f4c7a774f456333554af31a1d9dc8a133c"
+    },
+    {
+      "id": "fgv",
+      "file": "fgv.zip",
+      "source": "https://www.tramalicante.es/google_transit_feed/google_transit.zip",
+      "bytes": 203804,
+      "sha256": "41ac92157ae18aee8ffd9a49391a70f3fb69d0becb283e5e6ecb1aa706d187c7"
+    },
+    {
+      "id": "renfe",
+      "file": "renfe-estaciones.csv",
+      "source": "https://ssl.renfe.com/ftransit/Fichero_estaciones/estaciones.csv",
+      "bytes": 142462,
+      "sha256": "7f8d005312eeb807527c805f5475b9c041b3de626073fd8881fb8db3a633c61e"
+    },
+    {
+      "id": "provinces",
+      "file": "provinces.json",
+      "source": "https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_03M_2024_4326_LEVL_3.geojson",
+      "bytes": 316960,
+      "sha256": "0dc152f691aa5d3a6b46b2e322d81757c9d063b04dfe0bfa69fc8d9bfefe6212"
+    },
+    {
+      "id": "wikidata",
+      "file": "wikidata.json",
+      "source": "stations.sparql",
+      "bytes": 3223922,
+      "sha256": "e5c4514bd6267a255401e04d4a8f2965f4ce5dcfeebcc16c6632a23fff650894"
+    },
+    {
+      "id": "transport",
+      "file": "transport.json",
+      "source": "transport.sparql",
+      "bytes": 573780,
+      "sha256": "65cb7488dae5a5a4d39769928e2ae06bf26a790a479441fbb125b2353f48d38b"
+    },
+    {
+      "file": "visor-ferroviario/capas/rutas.json",
+      "bytes": 823234,
+      "sha256": "5eb965c24ce225273d94dcc6a99f5e322ee60a8969e4f6b403ad50caa82e91da"
+    },
+    {
+      "file": "visor-ferroviario/capas/rutas-actividad.json",
+      "bytes": 16182153,
+      "sha256": "2de583fd0707b316b200f93451c9072ccefb67607a318200511e3805839d3150"
+    },
+    {
+      "file": "visor-ferroviario/capas/oferta.json",
+      "bytes": 335850,
+      "sha256": "f139d63ca2bf99e72b2805335fb3c42a9ca6ecb9da235dda9dc6c9ae1a7fe91b"
+    },
+    {
+      "file": "visor-ferroviario/capas/urbano.json",
+      "bytes": 351435,
+      "sha256": "06edb3322bf2ab971e93796d409b7aa98f015ab4339f801343988a0d37a7c467"
+    },
+    {
+      "file": "visor-ferroviario/datos.json",
+      "bytes": 33593221,
+      "sha256": "bc3a31c157704d426126fc4c7ff9e9319fa0364f5e14e2b4349c83481fe70be8"
+    },
+    {
+      "file": ".cache/estaciones/commons.json",
+      "bytes": 575620,
+      "sha256": "430bf7751f529de9431a454a900998a565a178e87648796b622fd4467b4f4d5c"
+    }
+  ]
+}

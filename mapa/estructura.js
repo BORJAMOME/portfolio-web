@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "465d97e",
+ "huella": "2d8f4f6",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 44,
   "funciones": 6,
-  "herramientas": 47,
-  "relaciones": 212,
+  "herramientas": 48,
+  "relaciones": 214,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2517,6 +2517,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:estaciones",
+       "tipo": "herramienta",
+       "etiqueta": "estaciones/",
+       "archivo": "tools/estaciones/",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:incidencias-ledger",
        "tipo": "herramienta",
        "etiqueta": "incidencias-ledger.mjs",
@@ -3254,6 +3261,12 @@ export default {
    ]
   },
   {
+   "de": "h:estaciones",
+   "a": "p:index",
+   "tipo": "lee",
+   "detalle": []
+  },
+  {
    "de": "h:inicio",
    "a": "d:manual-estudio",
    "tipo": "usa",
@@ -3982,6 +3995,12 @@ export default {
   {
    "de": "w:checks",
    "a": "h:check-taxonomia",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:estaciones",
    "tipo": "ejecuta",
    "detalle": []
   },
