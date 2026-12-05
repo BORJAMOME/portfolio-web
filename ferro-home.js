@@ -5,6 +5,20 @@
 
   var number = new Intl.NumberFormat('es-ES', { useGrouping: 'always', maximumFractionDigits: 0 });
   var decimal = new Intl.NumberFormat('es-ES', { useGrouping: 'always', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  var sharedScripts = {};
+  function loadScript(url) {
+    if (sharedScripts[url]) return sharedScripts[url];
+    sharedScripts[url] = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = url; script.async = true;
+      var timeout = setTimeout(fail, 15000);
+      function fail() { clearTimeout(timeout); delete sharedScripts[url]; script.remove(); reject(new Error('No se pudo cargar ' + url)); }
+      script.onload = function () { clearTimeout(timeout); resolve(); };
+      script.onerror = fail;
+      document.head.appendChild(script);
+    });
+    return sharedScripts[url];
+  }
   function esc(value) { return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function validValue(value) { return typeof value === 'number' && Number.isFinite(value); }
   function formatMetric(metric) {
@@ -163,7 +177,7 @@
   }
   function mount(container, options) {
     if (container.__ferroHome) return container.__ferroHome;
-    var alive = true, abort = null, opts = options, board = null;
+    var alive = true, abort = null, opts = options, board = null, stations = null, stationObserver = null, stationsLoading = false;
     var withBoard = !!(opts.teleindicador && opts.teleindicador.url);
     container.innerHTML = '<div class="ferro-home">' +
       '<section class="ferro-home__hero' + (withBoard ? ' ferro-home__hero--board' : '') + '" aria-labelledby="ferro-home-title">' +
@@ -180,7 +194,31 @@
       (withBoard ? '<div class="ferro-home__board" data-home-board></div>' : '') + '</section>' +
       '<section class="ferro-home__metrics" aria-labelledby="ferro-metrics-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Indicadores</p><h2 id="ferro-metrics-title">La escala de los datos</h2>' +
       '<p>Inventario, oferta programada y resultados del sector. Cada cifra conserva su ámbito y periodo.</p></div>' +
-      '<div data-home-metrics aria-busy="true">' + statusHTML('Cargando indicadores…', false) + '</div></section>' + renderTrains(opts) + '</div>';
+      '<div data-home-metrics aria-busy="true">' + statusHTML('Cargando indicadores…', false) + '</div></section>' + renderTrains(opts) +
+      '<section class="ferro-home__stations" aria-labelledby="ferro-stations-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Estaciones de España</p><h2 id="ferro-stations-title">La red, estación a estación.</h2><p>Busca un lugar, descubre su ficha y explora todos sus destinos directos.</p></div><div data-home-stations aria-busy="true">' + statusHTML('Preparando el catálogo de estaciones…', false) + '</div></section></div>';
+    var stationSlot = container.querySelector('[data-home-stations]');
+    function loadStations() {
+      if (!alive || stations || stationsLoading) return;
+      stationsLoading = true;
+      if (stationObserver) stationObserver.disconnect();
+      stationSlot.setAttribute('aria-busy', 'true');
+      stationSlot.innerHTML = statusHTML('Cargando estaciones…', false);
+      Promise.all([
+        global.FerroStations ? Promise.resolve() : loadScript(opts.stationsModuleUrl || 'ferro-stations.js'),
+        global.FerroStationsData ? Promise.resolve() : loadScript(opts.stationsDataUrl || 'estaciones/catalogo.js')
+      ]).then(function () {
+        if (alive) stations = global.FerroStations.mount(stationSlot, global.FerroStationsData);
+      }).catch(function () {
+        if (!alive) return;
+        stationSlot.setAttribute('aria-busy', 'false');
+        stationSlot.innerHTML = '<div class="ferro-home__status" role="status"><p>No se ha podido cargar el catálogo de estaciones.</p><button class="ferro-home__button" type="button" data-stations-retry>Reintentar catálogo</button></div>';
+        stationSlot.querySelector('[data-stations-retry]').addEventListener('click', loadStations);
+      }).finally(function () { stationsLoading = false; });
+    }
+    if (typeof IntersectionObserver !== 'undefined') {
+      stationObserver = new IntersectionObserver(function (entries) { if (entries.some(function (entry) { return entry.isIntersecting; })) loadStations(); }, {rootMargin:'400px'});
+      stationObserver.observe(stationSlot);
+    } else loadStations();
     var slot = container.querySelector('[data-home-metrics]');
     function present(summary) {
       if (!alive) return;
@@ -214,6 +252,8 @@
     var controller = { destroy: function () {
       alive = false;
       if (board) { board.destroy(); board = null; }
+      if (stationObserver) stationObserver.disconnect();
+      if (stations) { stations.destroy(); stations = null; }
       if (abort) abort.abort();
       delete container.__ferroHome;
     } };

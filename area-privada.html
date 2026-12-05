@@ -7,7 +7,7 @@
      El HTML es público pero no contiene datos: todo llega de Supabase tras iniciar sesión. -->
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="theme-color" content="#111111">
 <title>Área privada · Borja Mora Méndez</title>
 <link rel="icon" type="image/svg+xml" href="./img/favicon.svg">
@@ -42,9 +42,11 @@
 <link rel="prefetch" as="script" href="./claude-manual/viz.js?v=1a25e6a1cc" data-ap-asset="cm-viz">
 <link rel="prefetch" as="style" href="./css/claude-manual.css?v=253b86941f" data-ap-asset="cm-css">
 <link rel="prefetch" as="style" href="./css/manual-estudio-base.css?v=27ad62dedf" data-ap-asset="me-base-css">
-<link rel="prefetch" as="script" href="./area-privada-estudio.js?v=7af3338bf8" data-ap-module="estudio">
-<link rel="prefetch" as="script" href="./ferro-home.js?v=f0110dcc6a" data-ap-asset="ferro-home-js">
-<link rel="prefetch" as="style" href="./css/ferro-home.css?v=d1970d13f0" data-ap-asset="ferro-home-css">
+<link rel="prefetch" as="script" href="./area-privada-estudio.js?v=140d2ec746" data-ap-module="estudio">
+<link rel="prefetch" as="script" href="./ferro-home.js?v=d980dc1adf" data-ap-asset="ferro-home-js">
+<link rel="prefetch" as="script" href="./ferro-stations.js?v=a0e76b38cb" data-ap-asset="ferro-stations-js">
+<link rel="prefetch" as="script" href="./estaciones/catalogo.js?v=220a48bb35" data-ap-asset="ferro-stations-data">
+<link rel="prefetch" as="style" href="./css/ferro-home.css?v=fa7bd4bffe" data-ap-asset="ferro-home-css">
 <link rel="modulepreload" href="./teleindicador/panel.js?v=7faac04072" data-ap-asset="tl-panel">
 <link rel="prefetch" as="style" href="./css/manual-estudio.css?v=1d6d54149b" data-ap-asset="me-css">
 <link rel="prefetch" as="style" href="./css/manual-estudio-sim.css?v=1806419ee5" data-ap-asset="me-sim-css">
@@ -58,7 +60,7 @@
 <link rel="prefetch" as="script" href="./second-brain/viewer.js?v=6c0aa3a1e3" data-ap-asset="sb-viewer">
 <link rel="prefetch" as="script" href="./area-privada-fichero.js?v=5834b6b4aa" data-ap-module="fichero">
 <link rel="prefetch" as="script" href="./area-privada-mapa.js?v=d3db579c96" data-ap-module="mapa">
-<link rel="prefetch" as="script" href="./mapa/estructura.js?v=2d8725bce7" data-ap-asset="mapa-datos">
+<link rel="prefetch" as="script" href="./mapa/estructura.js?v=773a82a43e" data-ap-asset="mapa-datos">
 <link rel="stylesheet" href="./css/second-brain.css?v=02aa895e48">
 <link rel="stylesheet" href="./css/mapa.css?v=9a1505f87b">
 <link rel="stylesheet" href="./css/color-studio.css?v=6a26d8541f">

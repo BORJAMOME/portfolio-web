@@ -180,6 +180,11 @@ jobs:
       - name: Fichas de trenes del manual (móvil, escritorio, teclado y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/trenes.ui.mjs --out "$RUNNER_TEMP/evidencia-trenes"
+      - name: Catálogo de estaciones (datos, filtros, teclado, CSP y accesibilidad)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/estaciones/test_catalogue.py
+          node tools/estaciones/stations.ui.mjs --out "$RUNNER_TEMP/evidencia-estaciones"
 
   funciones:
     name: Edge Functions (Deno)

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "nuria", "operator": "FGC", "service": "Cremallera", "line": "Cremallera de Núria",
+    "community": "Cataluña", "province": "Girona",
+    "source": "https://turistren.cat/es/trenes/cremallera-de-nuria/historia-del-tren-linea-de-nuria/",
+    "stations": [
+      {"id": "ribes-enllac", "name": "Ribes-Enllaç", "wikiId": "Q8841610"},
+      {"id": "ribes-vila", "name": "Ribes-Vila", "wikiId": "Q8841612"},
+      {"id": "queralbs", "name": "Queralbs", "wikiId": "Q11011581"},
+      {"id": "nuria", "name": "Núria", "wikiId": "Q8841133"}
+    ]
+  },
+  {
+    "id": "soller", "operator": "Ferrocarril de Sóller", "service": "Ferrocarril histórico regular", "line": "Palma–Bunyola–Sóller",
+    "community": "Illes Balears", "province": "Illes Balears",
+    "source": "https://trendesoller.com/horarios",
+    "stations": [
+      {"id": "palma", "name": "Palma · Tren de Sóller", "wikiId": "Q125622790"},
+      {"id": "bunyola", "name": "Bunyola", "wikiId": "Q115756690"},
+      {"id": "soller", "name": "Sóller", "wikiId": "Q107137148"}
+    ]
+  }
+]

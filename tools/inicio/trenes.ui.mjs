@@ -45,7 +45,7 @@ try {
             const fleet = page.locator('.ferro-home__fleet');
             await fleet.waitFor();
             assert.deepEqual(await fleet.locator('h3').allTextContents(), ['AVE', 'Avlo', 'Avant', 'Intercity', 'Regional', 'Cercanías']);
-            assert.equal(await fleet.evaluate(e => e.parentElement.lastElementChild === e), true, 'Las fichas deben cerrar el inicio');
+            assert.equal(await fleet.evaluate(e => e.nextElementSibling.classList.contains('ferro-home__stations')), true, 'El catálogo de estaciones debe seguir a los trenes');
             assert.equal(await fleet.evaluate(e => e.previousElementSibling.classList.contains('ferro-home__metrics')), true);
             assert.equal(await fleet.locator('.ferro-home__train-sources').count(), 0);
             assert.ok(!(await fleet.innerText()).includes('Fuentes de esta ficha'));

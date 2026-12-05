@@ -1,0 +1,10 @@
+SELECT ?item ?itemLabel ?coord ?image ?code ?opening ?elevation ?platforms ?article WHERE {
+  ?item wdt:P17 wd:Q29; wdt:P31/wdt:P279* wd:Q55488; wdt:P625 ?coord.
+  OPTIONAL { ?item wdt:P18 ?image }
+  OPTIONAL { ?item wdt:P722 ?code }
+  OPTIONAL { ?item wdt:P1619 ?opening }
+  OPTIONAL { ?item wdt:P2044 ?elevation }
+  OPTIONAL { ?item wdt:P1103 ?platforms }
+  OPTIONAL { ?article schema:about ?item; schema:isPartOf <https://es.wikipedia.org/> }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,ca,eu,en" }
+}

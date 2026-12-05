@@ -1,0 +1,8 @@
+SELECT ?item ?itemLabel ?coord ?mode ?lineLabel WHERE {
+  VALUES (?class ?mode) {
+    (wd:Q928830 "Metro") (wd:Q494829 "Autobús") (wd:Q2175765 "Tranvía")
+  }
+  ?item wdt:P17 wd:Q29; wdt:P31 ?class; wdt:P625 ?coord.
+  FILTER NOT EXISTS { ?item wdt:P576 ?closed }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,ca,eu,en" }
+}
