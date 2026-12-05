@@ -41,7 +41,7 @@ declare
   t text;
   -- Todo lo que SANCHO puede consultar.
   lectura text[] := array[
-    'items', 'agenda', 'calendar_events', 'calendar_sync', 'cm_docs',
+    'items', 'agenda', 'calendar_events', 'calendar_sync', 'cm_docs', 'me_docs',
     'cs_garments', 'cs_palettes', 'cs_outfits', 'cs_inspirations',
     'procesos', 'entrevistas', 'procesos_correo', 'links',
     'ii_interviews', 'ii_runs', 'ii_reports',

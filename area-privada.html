@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="./shared.css?v=c30c72119e">
 <!-- Pestañas con archivo propio: area-privada.js las inyecta al abrirlas; el navegador las precarga en reposo -->
 <link rel="prefetch" as="script" href="./area-privada-hoy.js?v=4950d5f1b7" data-ap-module="hoy">
-<link rel="prefetch" as="script" href="./area-privada-apps.js?v=b486ca669c" data-ap-module="apps">
+<link rel="prefetch" as="script" href="./area-privada-apps.js?v=8f48c66f7e" data-ap-module="apps">
 <link rel="prefetch" as="script" href="./area-privada-ahorro.js?v=c1c1d616fa" data-ap-module="ahorro">
 <link rel="prefetch" as="script" href="./area-privada-color.js?v=4cac461e60" data-ap-module="color">
 <link rel="prefetch" as="script" href="./color-studio/engine.js?v=a649e19a90" data-ap-asset="cs-engine">
@@ -34,8 +34,8 @@
 <link rel="prefetch" as="script" href="./area-privada-calendario.js?v=82be64ce48" data-ap-module="calendario">
 <link rel="prefetch" as="script" href="./area-privada-entrevistas.js?v=bdaabb17fe" data-ap-module="entrevistas">
 <link rel="prefetch" as="script" href="./area-privada-preparacion.js?v=e043ec3be5" data-ap-module="preparacion">
-<link rel="prefetch" as="script" href="./area-privada-portfolio.js?v=a0b4282c38" data-ap-module="portfolio">
-<link rel="prefetch" as="script" href="./area-privada-claude.js?v=9afd645cb8" data-ap-module="claude">
+<link rel="prefetch" as="script" href="./area-privada-portfolio.js?v=37f7649fcd" data-ap-module="portfolio">
+<link rel="prefetch" as="script" href="./area-privada-claude.js?v=e3115ec7da" data-ap-module="claude">
 <link rel="prefetch" as="script" href="./claude-manual/config.js?v=ce7322929f" data-ap-asset="cm-config">
 <link rel="prefetch" as="script" href="./claude-manual/grafo.js?v=73a0d40eb2" data-ap-asset="cm-grafo">
 <link rel="prefetch" as="script" href="./claude-manual/mapa.js?v=74801f52e6" data-ap-asset="cm-mapa">
@@ -62,7 +62,7 @@
 <link rel="stylesheet" href="./css/second-brain.css?v=02aa895e48">
 <link rel="stylesheet" href="./css/mapa.css?v=9a1505f87b">
 <link rel="stylesheet" href="./css/color-studio.css?v=6a26d8541f">
-<link rel="stylesheet" href="./css/area-privada.css?v=bab3419b10">
+<link rel="stylesheet" href="./css/area-privada.css?v=89886e8fef">
 </head>
 <body>
 <a href="#main-content" class="skip-link">Saltar al contenido</a>
@@ -91,8 +91,10 @@
       <h1 class="ap-lock-title" id="ap-lock-title">Acceso restringido</h1>
 
       <form class="ap-login" id="ap-login" novalidate>
-        <!-- usuario fijo: solo para que el gestor de contraseñas reconozca el acceso -->
-        <input class="sr-only" type="email" name="username" autocomplete="username" value="borja.mora.mendez@gmail.com" tabindex="-1" aria-hidden="true" readonly>
+        <label class="ap-field-label" for="ap-email">Correo electrónico</label>
+        <div class="ap-pass ap-email">
+          <input id="ap-email" name="username" type="email" autocomplete="username" placeholder="Correo electrónico" required aria-describedby="ap-login-msg">
+        </div>
         <label class="ap-field-label" for="ap-pass">Contraseña</label>
         <div class="ap-pass">
           <input id="ap-pass" name="password" type="password" autocomplete="current-password" placeholder="Contraseña" required aria-describedby="ap-login-msg">
@@ -181,6 +183,6 @@
   <p class="ap-foot-copy">© 2026 Borja Mora Méndez · <a href="./privacidad.html">Privacidad</a></p>
 </footer>
 
-<script src="./area-privada.js?v=8952341a96" defer></script>
+<script src="./area-privada.js?v=89ca8bc0ec" defer></script>
 </body>
 </html>

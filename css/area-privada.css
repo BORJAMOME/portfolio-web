@@ -1434,6 +1434,7 @@ body:has(#ap-lock:not([hidden])) main { min-height: calc(100vh - var(--ap-top-h)
 .ap-lock .ap-pass { border: 0; border-bottom: 1px solid #fff; border-radius: 0; background: transparent; }
 .ap-lock .ap-pass:focus-within { border-color: #fff; box-shadow: 0 2px 0 #fff; }
 .ap-lock .ap-pass input { padding: 12px 0; color: #fff; border-radius: 0; caret-color: #fff; letter-spacing: .08em; }
+.ap-lock .ap-email input { letter-spacing: normal; }
 .ap-lock .ap-pass input[aria-invalid="true"] { color: #fff; }
 .ap-lock .ap-pass input:-webkit-autofill { -webkit-text-fill-color: #fff; box-shadow: 0 0 0 100px #000 inset; }
 .ap-lock .ap-pass-toggle { padding: 0 0 0 14px; border-radius: 0; color: #fff; opacity: .7; font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
@@ -1449,6 +1450,7 @@ body:has(#ap-lock:not([hidden])) main { min-height: calc(100vh - var(--ap-top-h)
 .ap-lock .ap-login-btn:focus-visible { outline-color: #fff; outline-offset: 4px; }
 body:has(#ap-lock:not([hidden])) .ap-lock .ap-pass input:focus-visible { outline: none; }   /* el foco lo marca el subrayado */
 .ap-lock .ap-pass input::placeholder { color: rgba(255, 255, 255, .55); letter-spacing: .08em; }
+.ap-lock .ap-email input::placeholder { letter-spacing: normal; }
 
 /* Selección múltiple del Tablero (area-privada-kanban.js → selBar) */
 .apk-card.is-selected { outline: 2px solid var(--purple-text); outline-offset: 2px; }

@@ -148,8 +148,8 @@ create policy "recursos: borrar" on storage.objects for delete to authenticated
 -- ─── ALTA DEL USUARIO ───
 -- 1. Authentication → Users → Add user → Create new user
 --    (tu email + una contraseña larga, «Auto Confirm User» marcado).
--- 2. Ejecuta esta línea con tu email:
+-- 2. Sustituye el marcador por el correo de la cuenta autorizada y ejecuta la consulta:
 --
 -- insert into public.members (user_id)
---   select id from auth.users where email = 'borja.mora.mendez@gmail.com'
+--   select id from auth.users where email = 'TU_CORREO'
 --   on conflict do nothing;

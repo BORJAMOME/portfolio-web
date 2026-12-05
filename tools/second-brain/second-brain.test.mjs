@@ -566,7 +566,8 @@ test('etapas: «evaluado» y «dominio» solo existen si las registras con motiv
   assert.equal(validateSnapshot(bad).ok, false);
 });
 
-test('TAXONOMIA.md está al día con framework.json (regenera con --doc)', async () => {
+// TAXONOMIA.md es un documento local (fuera del repositorio público): sin él, la comprobación no aplica
+test('TAXONOMIA.md está al día con framework.json (regenera con --doc)', { skip: !existsSync(join(HERE, 'TAXONOMIA.md')) && 'TAXONOMIA.md no está en esta copia' }, async () => {
   const { taxonomyDoc } = await import('./inventory.mjs');
   const doc = readFileSync(join(HERE, 'TAXONOMIA.md'), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(doc, taxonomyDoc(loadFramework().framework), 'ejecuta: node tools/second-brain/analyze.mjs --doc');

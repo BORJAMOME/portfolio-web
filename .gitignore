@@ -23,7 +23,9 @@ supabase/.temp/
 
 # Configuración local del editor y de Claude Code
 .vscode/
-.claude/
+.claude/*
+# …salvo las reglas por ruta, que documentan el repo (Claude Code las carga según el archivo que se toca)
+!.claude/rules/
 
 # Archivos del sistema operativo y logs
 .DS_Store
@@ -41,3 +43,19 @@ tools/second-brain/fixtures/demo/.state/
 # Caché de Python y evidencias locales de las pruebas del visor (se regeneran con tools/visor/test-visor-v3.mjs)
 __pycache__/
 tools/visor/evidencia-v3/
+
+# Contexto y guías internas: conservar en esta copia, fuera del repositorio público
+/CLAUDE.md
+/.claude/rules/**
+/claude-manual/ESTADO.md
+/claude-manual/README.md
+/color-studio/README.md
+/color-studio/AUDITORIA-2026-10.md
+/tools/gmail-procesos/README.md
+/tools/second-brain/README.md
+/tools/second-brain/TAXONOMIA.md
+/supabase/functions/calendario-sync/README.md
+/supabase/functions/interview-intel/README.md
+/supabase/functions/kanban-ia/README.md
+/supabase/functions/inspiracion-meta/README.md
+/boveda/README.md

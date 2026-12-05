@@ -177,7 +177,7 @@ window.APClaude = (function () {
     '<button class="iconbtn" id="qkBtn" type="button" aria-label="Buscar Ctrl K, un tema o un término"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="qk-l">Buscar</span> <kbd>Ctrl K</kbd></button>' +
     '<button class="iconbtn" id="themeBtn" type="button" aria-label="Cambiar entre tema claro y oscuro">Oscuro</button></div></div></header>' +
     '<main id="main" tabindex="-1"><section id="view"></section></main><article id="detail" class="hidden" tabindex="-1"></article>' +
-    '<footer class="foot"><span>Manual de Claude · Borja Mora Méndez · edición octubre de 2026</span><span>Manual privado: solo visible con tu sesión</span></footer>';
+    '<footer class="foot"><span>Manual privado</span><span>Solo visible con tu sesión</span></footer>';
 
   function paint() {
     var M = A.CFG.MANUAL;

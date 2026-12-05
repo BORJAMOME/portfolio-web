@@ -188,7 +188,8 @@ async function login(env) {
   const key = env.ME_SUPABASE_KEY || fromShell('SUPABASE_KEY');
   const email = env.ME_EMAIL || fromShell('OWNER_EMAIL');
   const password = env.ME_PASSWORD;
-  if (!url || !key || !email) throw new Error('Falta la URL, la clave pública o el email de Supabase.');
+  if (!url || !key) throw new Error('Falta la URL o la clave pública de Supabase.');
+  if (!email) throw new Error('Falta el correo de la cuenta: defínelo en ME_EMAIL (el correo ya no está en el código público).');
   if (!password) throw new Error('Falta la contraseña: ejecuta el comando en tu terminal (te la pedirá sin mostrarla) o define ME_PASSWORD.');
   const auth = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
   const a = await j(auth);
