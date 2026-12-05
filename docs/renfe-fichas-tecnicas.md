@@ -19,6 +19,10 @@ Se conservan los seis PNG oficiales originales. Las tarjetas utilizan versiones 
 
 Las imágenes y marcas pertenecen a sus titulares. La interfaz atribuye su origen y enlaza la campaña.
 
+Los seis logotipos oficiales se sitúan a la derecha del título, bajo la imagen del tren, con escala contenida y proporciones originales. Se cargan localmente desde `logo-ave.svg`, `logo-avlo.svg`, `logo-avant.png`, `logo-intercity.svg`, `logo-regional.svg` y `logo-cercanias.svg`. Sus fuentes son `https://trenes.renfe.com/assets/landing-4/{servicio}-color.svg`, excepto Avant, cuyo original es `avant-color.png`. Los SVG de Intercity y Regional tienen el fondo circular del símbolo en transparente para mantener el espacio negativo al adaptar el contraste; se conservan sus trazados. En oscuro se utiliza la silueta clara, manteniendo Cercanías rojo. El blanco del PNG de Avant se integra mediante mezcla CSS, sin modificar sus píxeles.
+
+Por petición del usuario, el bloque «Fuentes de esta ficha» ya no se muestra en las tarjetas. Las referencias se conservan en los registros de datos y en este documento de mantenimiento.
+
 La zona de imagen de la tarjeta es transparente y hereda la superficie del tema. El CSS compensa los márgenes transparentes de los archivos para conservar el encuadre lateral. Se verifica el canal alfa real de los seis recortes y se conserva la pintura blanca del Cercanías.
 
 Modo de edición: herramienta integrada `image_gen.imagegen`, un recorte por cada original. Prompt utilizado para cada servicio, sustituyendo `{servicio}` y `{ancho}` por el nombre y tamaño del original:

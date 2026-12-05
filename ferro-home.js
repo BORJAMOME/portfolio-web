@@ -132,11 +132,14 @@
   ];
   function trainHTML(train, options) {
     var assetBase = options.trainAssetsUrl || 'img/manuales/trenes-renfe';
+    var logoExtension = train.id === 'avant' ? 'png' : 'svg';
     var metrics = [[train.coaches, train.coachUnit], [train.seats, train.seatUnit], [train.speed, train.speedUnit]];
     return '<article class="ferro-home__train" aria-labelledby="train-' + train.id + '">' +
       '<div class="ferro-home__train-image" data-train-art="' + train.id + '"><img src="' + esc(assetBase + '/' + train.id + '-transparent.png') + '" alt="Nueva librea de ' + esc(train.name) + ', a partir de la imagen de Renfe" loading="lazy" decoding="async"></div>' +
-      '<div class="ferro-home__train-body"><p class="ferro-home__category">' + esc(train.family) + '</p>' +
-      '<h3 id="train-' + train.id + '">' + esc(train.name) + '</h3><p class="ferro-home__train-model">Serie de referencia · ' + esc(train.model) + '</p>' +
+      '<div class="ferro-home__train-body"><div class="ferro-home__train-heading"><div class="ferro-home__train-heading-copy"><p class="ferro-home__category">' + esc(train.family) + '</p>' +
+      '<h3 id="train-' + train.id + '">' + esc(train.name) + '</h3></div>' +
+      '<img class="ferro-home__train-logo' + (logoExtension === 'png' ? ' ferro-home__train-logo--raster' : '') + '" data-train-logo="' + train.id + '" src="' + esc(assetBase + '/logo-' + train.id + '.' + logoExtension) + '" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>' +
+      '<p class="ferro-home__train-model">Serie de referencia · ' + esc(train.model) + '</p>' +
       '<p class="ferro-home__train-description">' + esc(train.description) + '</p>' +
       '<dl class="ferro-home__train-metrics">' + metrics.map(function (metric) { return '<div><dt>' + esc(metric[1]) + '</dt><dd>' + esc(metric[0]) + '</dd></div>'; }).join('') + '</dl>' +
       '<details class="ferro-home__train-details"><summary>Plazas y ficha técnica<span aria-hidden="true">+</span></summary>' +
@@ -146,9 +149,7 @@
       train.seatRows.map(function (row) { return '<tr><th scope="row">' + esc(row[0]) + '</th><td>' + esc(row[1]) + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<p class="ferro-home__train-note">' + esc(train.seatNote) + '</p>' +
       '<dl class="ferro-home__train-specs">' + train.technical.map(function (row) { return '<div><dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd></div>'; }).join('') + '</dl>' +
-      '<div class="ferro-home__train-sources"><h4>Fuentes de esta ficha</h4><ul>' + train.sources.map(function (source) {
-        return '<li><a href="' + esc(source[1]) + '" target="_blank" rel="noopener" aria-label="' + esc(source[0] + ' (otra pestaña)') + '">' + esc(source[0]) + '</a></li>';
-      }).join('') + '</ul></div></div></details>' +
+      '</div></details>' +
       '<div class="ferro-home__train-insight"><p class="ferro-home__category">Mirada de analista</p><p class="ferro-home__train-finding">' + esc(train.insight) + '</p><p>' + esc(train.analysis) + '</p></div></div></article>';
   }
   function renderTrains(options) {
