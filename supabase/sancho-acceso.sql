@@ -48,7 +48,8 @@ declare
     'kb_proyectos', 'kb_tarjetas', 'kb_subtareas', 'kb_historial', 'kb_ajustes',
     'ap_opciones', 'portfolio', 'sb_notas', 'sb_snapshots', 'sb_runs',
     'ps_projects', 'ps_tasks', 'ps_settings', 'ps_activity',
-    'ps_ideas', 'ps_notes', 'ps_deliverables'
+    'ps_ideas', 'ps_notes', 'ps_deliverables',
+    'tl_dias', 'tl_paradas', 'tl_eventos'
   ];
   -- Lo que SANCHO puede crear y editar (siempre tras la aprobación de Borja en SANCHO).
   -- Fuera: historiales y ejecuciones que escriben triggers o funciones, sincronizaciones,

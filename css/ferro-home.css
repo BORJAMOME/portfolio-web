@@ -516,3 +516,168 @@
 .ferro-home__context{display:grid;gap:var(--spacing-8);padding-block-start:var(--spacing-16);border-block-start:1px solid var(--border-decorative)}
 .ferro-home__context .ferro-home__reference,.ferro-home__context .ferro-home__scope{margin:0;font-size:var(--text-caption);line-height:1.5;color:var(--text-secondary-color)}
 .ferro-home__metric-link{padding-block-start:var(--spacing-24);font-size:var(--text-caption);font-weight:500}
+/* ── Teleindicador (teleindicador/panel.js) en la columna derecha del hook ────────────────
+   Controles arriba a la derecha, estado abajo a la izquierda; entre los dos, el panel.
+   Con 3D (.is-3d) el panel lo dibuja una capa del documento alineada con este hueco (desde y = 0,
+   para que los cables nazcan en el borde de la web) y la tabla queda solo para lectores de pantalla;
+   sin 3D (hueco estrecho o sin WebGL) se ve la tabla. */
+.ferro-home__hero--board {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  column-gap: var(--spacing-32, 2rem);
+}
+.ferro-home__hero--board .ferro-home__intro { align-self: center; }
+.ferro-home__board {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: clamp(26rem, 36vw, 32rem);
+  container: tl / inline-size;
+}
+@container ferro-home (max-width: 56rem) {
+  .ferro-home__hero--board { grid-template-columns: minmax(0, 1fr); row-gap: var(--spacing-24, 1.5rem); }
+  /* En una columna los cables cruzarían el titular: se ve la tabla (panel.js lee --tl-3d) */
+  .ferro-home__board { --tl-3d: 0; min-block-size: 0; }
+}
+.ferro-home__board .tl {
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1 / 2 / 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .75rem;
+  min-inline-size: 0;
+  padding: .85rem 0 .75rem;
+  color: #f2f2f2;
+  font-family: var(--sans);
+}
+.tl-vh {
+  position: absolute !important;
+  inline-size: 1px; block-size: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.tl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .4rem;
+  align-self: flex-end;
+  max-inline-size: 100%;
+  padding: .35rem;
+  border: 1px solid rgb(255 255 255 / .5);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .14);
+  color: var(--ink);
+}
+.tl-seg { display: inline-flex; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.tl-toolbar button {
+  min-block-size: 2rem;
+  padding: .25rem .8rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: 500 .84rem/1 var(--sans);
+  cursor: pointer;
+}
+.tl-seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / .18); }
+.tl-chip { border: 1px solid var(--line-2) !important; }
+.tl-chip[aria-pressed="true"] { border-color: var(--accent) !important; background: var(--accent-soft) !important; color: var(--accent-ink) !important; }
+.tl-toolbar button:hover { background: var(--accent-soft); }
+.tl-toolbar :focus-visible { outline: 3px solid var(--focus-color); outline-offset: 2px; }
+.tl-search input {
+  inline-size: 9.5rem;
+  min-block-size: 2rem;
+  padding: .25rem .75rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: .84rem/1 var(--sans);
+}
+.tl-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  align-self: flex-start;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: .35rem .8rem .35rem .6rem;
+  border-radius: 999px;
+  background: rgb(10 12 16 / .62);
+  backdrop-filter: blur(8px);
+  color: #f2f2f2;
+  font-size: .8rem;
+  line-height: 1.3;
+}
+.tl-dot {
+  position: relative;
+  flex: none;
+  inline-size: .6rem;
+  block-size: .6rem;
+  border-radius: 50%;
+  background: #35d07f;
+  box-shadow: 0 0 6px #35d07f;
+}
+.tl-dot.is-stale { background: #f0b429; box-shadow: 0 0 6px #f0b429; }
+.tl-dot.has-lamp { inline-size: 1.3rem; block-size: 1.3rem; margin: -.35rem -.15rem; background: none; box-shadow: none; }
+.tl-dot .lamp3d, .tl-dot canvas { display: block; inline-size: 100% !important; block-size: 100% !important; }
+
+/* Tabla HTML: respaldo visible sin 3D */
+.tl-board {
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 6px solid #2b2e33;
+  border-radius: 10px;
+  background: #07090c;
+  box-shadow: 0 14px 30px rgb(0 0 0 / .35);
+  font-family: var(--mono, ui-monospace, monospace);
+}
+.tl-board__bar { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .5rem .75rem; background: #12161c; }
+.tl-board__title { margin: 0; color: #ffd23f; font: 600 1rem/1.2 var(--sans); }
+.tl-board__title small { margin-inline-start: .5rem; color: #9aa3ad; font-weight: 400; font-size: .75rem; }
+.tl-board__clock { color: #ffd23f; font-variant-numeric: tabular-nums; }
+.tl-board table { inline-size: 100%; border-collapse: collapse; table-layout: fixed; font-size: .8rem; }
+.tl-board caption { padding: .3rem .75rem; background: #12161c; color: #c9d1d9; text-align: start; font: 500 .8rem/1.3 var(--sans); }
+.tl-board th { padding: .3rem .5rem; color: #9aa3ad; font: 500 .7rem/1.2 var(--sans); text-align: start; }
+.tl-board th span { display: block; font-size: .62rem; opacity: .7; }
+.tl-board td { overflow: hidden; padding: .3rem .5rem; border-block-start: 1px solid #1b2028; white-space: nowrap; text-overflow: ellipsis; }
+.tl-c-hora { inline-size: 3.6rem; }
+.tl-c-tren { inline-size: 7.5rem; }
+.tl-c-obs { inline-size: 7rem; }
+.tl-led { color: #ffd23f; text-shadow: 0 0 6px rgb(255 210 63 / .45); }
+.tl-led--dim { color: #8b94a0; text-shadow: none; }
+.tl-led--late { color: #ff8a3d; text-shadow: 0 0 6px rgb(255 138 61 / .4); }
+.tl-short { display: none; }
+.tl-board tr.is-new td { animation: tl-in .6s ease-out; }
+@keyframes tl-in { from { background: rgb(255 210 63 / .14); } to { background: transparent; } }
+
+/* Con 3D: la tabla sigue en el árbol de accesibilidad, pero no se ve; el hueco lo ocupa la escena */
+.ferro-home__board.is-3d .tl-board {
+  position: absolute;
+  inline-size: 1px; block-size: 1px;
+  overflow: hidden; clip-path: inset(50%);
+  border: 0;
+}
+
+/* Sin 3D la tabla ocupa el hueco con su alto natural */
+.ferro-home__board:not(.is-3d) .tl { justify-content: flex-start; }
+@container tl (max-width: 34rem) {
+  .tl-c-tren { inline-size: 0; }
+  .tl-board :is(th, td):nth-child(3) { display: none; }
+  .tl-c-obs { inline-size: 5.8rem; }
+  .tl-long { display: none; }
+  .tl-short { display: inline; }
+  .tl-toolbar { border-radius: 1rem; justify-content: flex-start; align-self: stretch; }
+  .tl-search { flex: 1 1 8rem; }
+  .tl-search input { inline-size: 100%; }
+}
+@media (forced-colors: active) {
+  .tl-board, .tl-toolbar, .tl-status { border: 1px solid CanvasText; }
+}
