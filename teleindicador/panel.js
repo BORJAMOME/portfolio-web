@@ -169,13 +169,14 @@ export function mount(figure, opts) {
     const want = figure.clientWidth >= MIN_3D && getComputedStyle(figure).getPropertyValue('--tl-3d').trim() !== '0' && !!window.WebGLRenderingContext;
     if (want && !board3d) {
       // Capa a todo el ancho que recorta lo que sobresalga (nunca crea scroll horizontal) y, dentro, el hueco del panel.
+      // z-index 0: por encima del fondo de la página, por debajo del hueco (z-index 1), así controles y estado tapan los cables.
       stage = el('div', 'tl-stage'); stage.setAttribute('aria-hidden', 'true'); slot = el('div');
-      Object.assign(stage.style, { position: 'absolute', top: '0px', left: '0px', right: '0px', overflow: 'hidden', zIndex: '30', pointerEvents: 'none' });
+      Object.assign(stage.style, { position: 'absolute', top: '0px', left: '0px', right: '0px', overflow: 'hidden', zIndex: '0', pointerEvents: 'none' });
       Object.assign(slot.style, { position: 'absolute', top: '0px' });
       stage.appendChild(slot); document.body.appendChild(stage);
       last = ''; placeStage();
       try {
-        const mod = await import('./board3d.js?v=bc2ff29b65');
+        const mod = await import('./board3d.js?v=85c7bb4555');
         if (!alive) return;
         board3d = mod.createBoard3D(slot, { reducedMotion: reduced, insets });
       } catch (e) { board3d = null; }

@@ -605,12 +605,12 @@
   display: inline-flex;
   align-items: center;
   gap: .5rem;
-  align-self: flex-start;
+  align-self: center;
   max-inline-size: 100%;
   margin: 0;
   padding: .35rem .8rem .35rem .6rem;
   border-radius: 999px;
-  background: rgb(10 12 16 / .62);
+  background: rgb(84 90 99 / .9);
   backdrop-filter: blur(8px);
   color: #f2f2f2;
   font-size: .8rem;
