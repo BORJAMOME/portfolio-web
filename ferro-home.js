@@ -197,7 +197,7 @@
       '<p>Inventario, oferta programada y resultados del sector. Cada cifra conserva su ámbito y periodo.</p></div>' +
       '<div data-home-metrics aria-busy="true">' + statusHTML('Cargando indicadores…', false) + '</div></section>' + renderTrains(opts) +
       '<section class="ferro-home__stations" aria-labelledby="ferro-stations-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Estaciones de España</p><h2 id="ferro-stations-title">La red, estación a estación.</h2><p>Busca un lugar, descubre su ficha y explora todos sus destinos directos.</p></div><div data-home-stations aria-busy="true">' + statusHTML('Preparando el catálogo de estaciones…', false) + '</div></section>' +
-      '<section class="ferro-home__analysis" aria-labelledby="ferro-analysis-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Datos para entender la movilidad</p><h2 id="ferro-analysis-title">El ferrocarril, en cifras.</h2><p>Uso, infraestructura, conexiones, puntualidad y hábitos de viaje en las ciudades.</p></div><div data-home-analysis aria-busy="true">' + statusHTML('Preparando los indicadores de movilidad…', false) + '</div></section></div>';
+      '<section class="ferro-home__analysis" aria-labelledby="ferro-analysis-title"><div class="ferro-home__section-head"><h2 id="ferro-analysis-title">Movilidad</h2><p>Uso, infraestructura, conexiones, puntualidad y hábitos de viaje en las ciudades.</p></div><div data-home-analysis aria-busy="true">' + statusHTML('Preparando los indicadores de movilidad…', false) + '</div></section></div>';
     var stationSlot = container.querySelector('[data-home-stations]');
     function loadStations() {
       if (!alive || stations || stationsLoading) return;
