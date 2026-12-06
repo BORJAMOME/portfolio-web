@@ -35,7 +35,10 @@ export function buildTimetable(services,feeds,previous,sourceMeta={}){
       calls.sort((a,b)=>a.seq-b.seq);
       const options=variants.get(scheduleKey(source,route.route_short_name||route.route_long_name,calls))||[];
       if(options.length!==1){stat[options.length?'ambiguous':'unmatched']++;continue;}
-      if(calls.some((c,i)=>!Number.isFinite(c.arr)||!Number.isFinite(c.dep)||c.dep<c.arr||(i&&c.arr<calls[i-1].dep)))throw new Error(source+': horas incoherentes en '+trip.trip_id);
+      // Un tren con horas imposibles (llega antes de salir de la parada anterior) no entra en el buscador y queda contado;
+      // no se inventan horas ni se detiene la actualización de todo el horario por un error puntual de la fuente.
+      if(calls.some((c,i)=>!Number.isFinite(c.arr)||!Number.isFinite(c.dep)||c.dep<c.arr||(i&&c.arr<calls[i-1].dep))){
+        stat.incoherent=(stat.incoherent||0)+1;console.warn(source+': horas incoherentes en '+trip.trip_id+' (se omite)');continue;}
       const t0=calls[0].dep,profile=[];
       for(let i=1;i<calls.length;i++){profile.push(calls[i].arr-t0);if(i<calls.length-1)profile.push(calls[i].dep-t0);}
       matched.push({vid:options[0].id,t0,profile,dates,number:trip.trip_short_name||null,

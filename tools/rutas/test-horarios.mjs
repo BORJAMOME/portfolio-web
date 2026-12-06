@@ -54,3 +54,8 @@ test('las horas posteriores a 24 conservan el día de servicio',()=>{
   const h=buildTimetable(services(),feeds({'stop_times.txt':text}));
   assert.equal(h.trips.v[0][0],1410);assert.deepEqual(h.patterns[h.trips.v[0][1]],[100]);
 });
+test('un tren con horas imposibles se omite y se cuenta sin detener el resto del horario',()=>{
+  const h=buildTimetable(services(),feeds({'trips.txt':files['trips.txt']+'r,s,mal,99998\n',
+    'stop_times.txt':files['stop_times.txt']+'mal,10:00:00,10:00:00,O,1,0,1\nmal,09:00:00,09:00:00,D,2,1,0\n'}));
+  assert.equal(h.meta.coverage[source].incoherent,1);assert.equal(h.trips.v.length,1);assert.equal(h.trips.v[0][3],'02075');
+});
