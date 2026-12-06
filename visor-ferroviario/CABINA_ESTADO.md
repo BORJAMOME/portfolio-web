@@ -178,14 +178,14 @@ Página `cabina-analisis.html` (+ `.css`, `.js`), enlazada desde Cabina y desde 
 
 **Comprobado (6-12-2026):** las mismas pruebas que la CI de la PR y `build-inicio-resumen --check`, `build-cabina-analisis --check`, `repair-demografia --check`, `build-cabina --check`, `check-links`, `version-assets --check`, `build-mapa --check`, `build-en --check`, `test-heatmap`, `check-heatmap`, `check-incidencias` y `check-a11y` (cabina, cabina-rutas y cabina-analisis) sin infracciones; escritorio y móvil sin scroll horizontal.
 
-**Límites:** sin viajeros por ruta ni estación; en estaciones y túneles paralelos (Chamartín – Nuevos Ministerios) un eje puede recoger todas las líneas que entran; las filas sin trazado no se dibujan (semana del 7-12-2026: 22 filas, 121 trenes del miércoles; `analisis.json` · `mapa`); las caídas de fin de semana de Cercanías se leen por núcleo porque algunas líneas cambian de nombre el fin de semana.
+**Límites:** sin viajeros por ruta ni estación; en estaciones y túneles paralelos (Chamartín – Nuevos Ministerios) un eje puede recoger todas las líneas que entran; las filas sin trazado no se dibujan (semana del 7-12-2026: 8 filas, 87 trenes del miércoles; `analisis.json` · `mapa`); las caídas de fin de semana de Cercanías se leen por núcleo porque algunas líneas cambian de nombre el fin de semana.
 
 ## Auditoría de Cabina (22-11-2026), integrada sobre la ola 3 (25-11-2026)
 
 La auditoría se hizo sobre la Cabina anterior a la ola 3 (#165). Al fusionar `main`, la base es la Cabina de la ola 3 y solo se conserva lo que esta no cubre:
 
 - **Calidad en el capítulo 2** (`cabina.js` · `renderCalidad`, lee `capas/analisis.json`): espera en hora punta por núcleo de Cercanías y horas al día con trenes por servicio, con enlaces a cada lectura de `cabina-analisis.html`. Sin ese archivo, las dos tarjetas se ocultan.
-- **Titular de Red** calculado en la página con `analisis.json` · `electrificacion.total` (semana del 7-12-2026: 34 % de la red sin catenaria → 7,9 % de los trenes·km de media y larga distancia); el de `build-cabina` queda como respaldo.
+- **Titular de Red** calculado en la página con `analisis.json` · `electrificacion.total` (semana del 7-12-2026: 34 % de la red sin catenaria → 8,1 % de los trenes·km de media y larga distancia); el de `build-cabina` queda como respaldo.
 - **Precio (CNMC ds_24410):** se quita «sin IVA, media de todas las tarifas vendidas»: la ficha del catálogo (consultada el 22-11-2026) no lo dice y la nota metodológica no está publicada en el catálogo. Pendiente de confirmar con la CNMC.
 - **Incidencias:** titular con conclusión, avisos activos por tipo y por núcleo, y el histórico mensual y el listado plegados. Detalle en `INCIDENCIAS.md`.
 - **Enlaces al análisis** en las migas y en el índice de Cabina y en la Tabla de rutas.

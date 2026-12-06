@@ -353,22 +353,21 @@ async function sectionInfo(rendered, location) {
     "Estación más próxima":station?station.name+" · a "+(station.metres<1000?number.format(Math.round(station.metres/10)*10)+" m":number.format(Math.round(station.metres/100)/10)+" km"):undefined,
     "Longitud del tramo seleccionado":number.format(Math.round(p.length_m))+" m"
   };
-  // Grosor «por trenes al día»: universo más amplio que «Trenes un día laborable» (incluye iryo y Cercanías de ancho ibérico).
-  const flow=AtlasCapas.width?.()==="traffic"?AtlasCapas.trafficOn?.(rendered.id):null;
-  if(flow)base["Grosor en el mapa"]=number.format(flow.total)+" trenes de viajeros en día laborable, los dos sentidos. Incluye iryo y Cercanías de ancho ibérico, que no salen en «Trenes un día laborable»";
   const opts = {subtitle:station?"Cerca de "+station.name:undefined,chips:[...(perf.id!=="unknown"?[{label:perf.name,color:perf.color}]:[]),...(net.id!=="none"?[{label:net.name,color:net.color}]:[])],facts};
   showInfo("Tramo ferroviario", "Tramo ferroviario", {"Línea":"Buscando en el catálogo de Adif…", ...base}, opts);
   const revision = infoRevision;
   const match = await loadLineCatalog();
   if(revision !== infoRevision || $("#info").hidden) return;
   const identity = feature === original ? match?.(feature.geometry.coordinates) : null;
-  // Trenes al día por el tramo (oferta.js): se añaden a la ficha cuando llegan los horarios.
+  // Trenes al día por el tramo: la misma cifra que el grosor «por trenes al día» (trafico-tramos.json), una sola para mapa y ficha.
   const finish = (kind,title,fields,o) => {
     showInfo(kind,title,fields,o);
     const rev = infoRevision;
-    window.AtlasOffer?.forEdge(rendered.id).then(x => {
+    AtlasCapas.trafficFor?.(rendered.id).then(x => {
       if(!x || rev !== infoRevision || $("#info").hidden) return;
-      showInfo(kind,title,{...fields,"Trenes un día laborable":x.by.map(([n,c])=>n+" "+c).join(" · ")+" ("+x.label+"; sin OUIGO, cuyo horario oficial no trae el recorrido)"},
+      // «Ningún servicio…» sale de los recorridos integrados (sin iryo ni Cercanías de ancho ibérico): con trenes contados, sobra.
+      const {["Servicios que circulan"]:svc,...rest}=fields;
+      showInfo(kind,title,{...rest,...(svc&&!svc.startsWith("Ningún")&&{"Servicios que circulan":svc}),"Trenes un día laborable":x.by.map(([n,c])=>n+" "+number.format(c)).join(" · ")+" ("+x.scope+")"},
         {...o,keepFocus:true,facts:[{value:number.format(x.trains),label:"trenes al día"},...o.facts].slice(0,3)});
     }).catch(e=>console.warn(e));
   };

@@ -102,12 +102,12 @@
   };
   const opts={subtitle:ids.map(id=>'Corredor '+tent[id]?.name).join(' · '),chips:[...ids.map(id=>({label:tent[id]?.name,color:tent[id]?.color})),...(p.status?[{label:p.status}]:[])],facts};
   context.showInfo('Corredor TEN-T',title,fields,opts);
-  // Trenes al día por el tramo IGN más próximo al punto pulsado (oferta.js, ≤ 150 m).
-  const D=context.dataset;if(!at||!D||!root.AtlasOffer)return;
+  // Trenes al día por el tramo IGN más próximo al punto pulsado (≤ 150 m): la misma cifra que el grosor del mapa.
+  const D=context.dataset;if(!at||!D||!root.AtlasOffer||!root.AtlasCapas?.trafficFor)return;
   const fid=root.AtlasOffer.nearestEdge(D.rail.features,at,150);if(fid===null)return;
-  root.AtlasOffer.forEdge(fid).then(x=>{
+  root.AtlasCapas.trafficFor(fid).then(x=>{
    if(!x||document.querySelector('#info').hidden||document.querySelector('#name').textContent!==title)return;
-   context.showInfo('Corredor TEN-T',title,{'Trenes de viajeros por aquí':x.by.map(([n,c])=>n+' '+c).join(' · ')+' ('+x.label+'; horarios integrados de Renfe, sin OUIGO ni iryo ni mercancías).',...fields},
+   context.showInfo('Corredor TEN-T',title,{'Trenes de viajeros por aquí':x.by.map(([n,c])=>n+' '+number.format(c)).join(' · ')+' ('+x.scope+'; sin mercancías).',...fields},
     {...opts,keepFocus:true,facts:[{value:number.format(x.trains),label:'trenes de viajeros al día'},...facts].slice(0,3)});
   }).catch(e=>console.warn(e));
  }

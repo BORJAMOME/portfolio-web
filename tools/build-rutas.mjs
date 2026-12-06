@@ -85,6 +85,30 @@ function trainsFrom(src,g,opts){
   }
   return {trains:out,bad};
 }
+/* Trenes publicados en los dos GTFS de Renfe: los regionales y media distancia que circulan dentro de un núcleo
+   (Zaragoza C1, Rodalies R11-R17, RT2 y R2N, Valencia C6…) están en el GTFS nacional y en el de Cercanías, y sin esto
+   se contaban dos veces. Es el mismo tren si (a) el número coincide (el de Cercanías va en el trip_id, «5142X34562R11»)
+   y comparten al menos una parada a la misma hora, o (b) con otro número (30716 en Cercanías es 38016 en el nacional),
+   comparten al menos 3 paradas a la misma hora y son como mínimo la mitad de las del recorrido más corto (o todas,
+   si es de 2): dos trenes
+   distintos no paran a la vez en las mismas estaciones a lo largo de un recorrido. Se conserva la copia del GTFS
+   nacional (recorrido completo y número oficial); a la de Cercanías se le quitan los días en que circula la nacional
+   y, si no le queda ninguno, se descarta. `dropped`: días quitados a cada tren, para contarlos en las fuentes. */
+export function withoutDuplicates(national,commuter){
+  const byNumber=new Map(),byCall=new Map(),dropped=[];
+  const push=(m,k,t)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(t);};
+  for(const t of national){if(/^\d+$/.test(t.number||''))push(byNumber,String(+t.number),t);t.stops.forEach((s,i)=>push(byCall,s+'@'+t.times[i],t));}
+  const trains=[];
+  for(const t of commuter){
+    const n=/X(\d+)[A-Z]/.exec(t.trip)?.[1],shared=new Map();
+    for(let i=0;i<t.stops.length;i++)for(const x of byCall.get(t.stops[i]+'@'+t.times[i])||[])shared.set(x,(shared.get(x)||0)+1);
+    const twins=[...shared].filter(([x,c])=>(n&&/^\d+$/.test(x.number||'')&&+x.number===+n)||(c>=3&&c*2>=Math.min(t.stops.length,x.stops.length))||(c>=2&&c===Math.min(t.stops.length,x.stops.length))).map(([x])=>x);
+    const days=new Set([...t.days].filter(d=>!twins.some(x=>x.days.has(d))));
+    if(days.size<t.days.size)dropped.push(new Set([...t.days].filter(d=>!days.has(d))));
+    if(days.size===t.days.size)trains.push(t);else if(days.size)trains.push({...t,days});
+  }
+  return {trains,dropped};
+}
 
 function build(today){
   const need=Object.values(SOURCES).filter(s=>!fs.existsSync(path.join(CACHE,s.file)));
@@ -115,9 +139,11 @@ function build(today){
   // CHARTER: tren fletado, no es un servicio comercial publicado; el mapa también lo rechaza (preparar_capa_servicios.py).
   add('renfe',trainsFrom('renfe',G.renfe,{code:id,number:t=>t.trip_short_name,skip:r=>r.route_short_name.trim().toUpperCase()==='CHARTER',
     describe:r=>{const marca=BRAND[r.route_short_name.trim().toUpperCase()]||r.route_short_name.trim();return {operador:'Renfe',marca,familia:FAMILY[marca]||'Regional'};}}));
-  add('cercanias',trainsFrom('cercanias',G.cercanias,{code:id,
+  const cer=trainsFrom('cercanias',G.cercanias,{code:id,
     skip:r=>r.route_type==='3',   // autobuses de sustitución: no son trenes
-    describe:(r,t)=>{const n=r.route_id.slice(0,2);return {operador:'Renfe',marca:r.route_short_name,familia:TAX.familiaTren(n,r.route_short_name)==='regional'?'Regional':'Cercanías',nucleo:nuc[n]||('Núcleo '+n),line:n+'|'+r.route_short_name,long:r.route_long_name.replace(/\s+/g,' ').trim(),color:r.route_color?'#'+r.route_color:null,shape:t.shape_id||null};}}));
+    describe:(r,t)=>{const n=r.route_id.slice(0,2);return {operador:'Renfe',marca:r.route_short_name,familia:TAX.familiaTren(n,r.route_short_name)==='regional'?'Regional':'Cercanías',nucleo:nuc[n]||('Núcleo '+n),line:n+'|'+r.route_short_name,long:r.route_long_name.replace(/\s+/g,' ').trim(),color:r.route_color?'#'+r.route_color:null,shape:t.shape_id||null};}});
+  const unique=withoutDuplicates(all.filter(t=>t.src==='renfe'),cer.trains);
+  add('cercanias',{trains:unique.trains,bad:{...cer.bad,dup:unique.dropped}});
   // OUIGO: su GTFS del NAP es el plan de julio de 2026 (no recoge la suspensión Madrid–Andalucía ni la programación
   // de diciembre). Se usa el PDF oficial «Horarios OUIGO 2026-2027» que ya integra el visor (capas/horarios.json).
   const ou=ouigoFromAtlas();for(const [code,s] of ou.stations)seeStop(code,s,4);
@@ -136,6 +162,7 @@ function build(today){
   for(const [k,b] of Object.entries(bad)){const on=a=>a.filter(d=>d?.has(WD)).length,parts=[];
     if(b.bus.length)parts.push(b.bus.length+' viajes de autobús de sustitución ('+on(b.bus)+' el día de referencia)');
     if(b.incomplete.length)parts.push(b.incomplete.length+' viajes sin paradas u horas en el GTFS ('+on(b.incomplete)+' el día de referencia)');
+    if(b.dup?.length)parts.push(b.dup.length+' trenes que también publica el GTFS nacional de Renfe, que se cuentan una sola vez con los datos de ese fichero ('+on(b.dup)+' el día de referencia)');
     if(parts.length)sources[k].excluidos='Se excluyen '+parts.join(' y ')+'.';}
   for(const [k,s] of Object.entries(sources))if(s.to<iso(U(week)+28*864e5))notes.push(s.label+': horarios publicados solo hasta el '+s.to+'.');
 
