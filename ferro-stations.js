@@ -4,7 +4,7 @@
   'use strict';
   function esc(value) { return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function norm(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es'); }
-  var number = new Intl.NumberFormat('es-ES');
+  var number = new Intl.NumberFormat('es-ES', {useGrouping:'always'});
   function unique(values) { return Array.from(new Set(values.filter(Boolean))).sort(function (a, b) { return a.localeCompare(b, 'es'); }); }
   function options(values, any) { return '<option value="">' + esc(any) + '</option>' + values.map(function (value) { return '<option value="' + esc(value) + '">' + esc(value) + '</option>'; }).join(''); }
   function lineLabel(value) {
@@ -46,8 +46,8 @@
     var indexed = stations.map(function (station, index) {
       return {station:station, index:index, search:norm([station.name, station.municipality, station.province, station.community, station.id].join(' '))};
     });
-    container.innerHTML = '<div class="station-browser"><div class="station-browser__toolbar"><div><p class="ferro-home__category">Catálogo de viajeros</p><p class="station-browser__total"><strong>' + number.format(stations.length) + '</strong> estaciones para explorar</p></div>' +
-      '<p class="station-browser__updated">Revisado el ' + esc(date(data.updated)) + '</p></div>' +
+    container.innerHTML = '<div class="station-browser"><div class="station-browser__toolbar"><div><p class="ferro-home__category">Catálogo de viajeros</p><p class="station-browser__total"><strong>' + number.format(stations.length) + '</strong> estaciones de viajeros · red estatal y redes autonómicas</p></div>' +
+      '<p class="station-browser__updated">Revisado el ' + esc(date(data.updated)) + '<br>Fuentes: Renfe, OUIGO, iryo, FGC, Euskotren, FGV, CTM (CC BY 4.0), CRTM y Wikidata</p></div>' +
       '<div class="station-browser__filters"><label class="station-field station-field--search">Buscar estación<input type="search" data-station-filter="query" placeholder="Nombre, municipio o código" autocomplete="off"></label>' +
       '<label class="station-field">Comunidad<select data-station-filter="community">' + options(unique(stations.map(function (s) { return s.community; })), 'Todas las comunidades') + '</select></label>' +
       '<label class="station-field">Provincia<select data-station-filter="province">' + options(unique(stations.map(function (s) { return s.province; })), 'Todas las provincias') + '</select></label>' +
@@ -58,10 +58,7 @@
       '<div class="station-browser__workspace"><aside class="station-browser__index" aria-label="Resultados de estaciones"><div class="station-browser__result-head"><p data-station-count role="status" aria-live="polite"></p>' +
       '<label class="station-field station-field--sort">Ordenar<select data-station-filter="sort"><option value="destinations">Más destinos directos</option><option value="name">Nombre A–Z</option></select></label></div>' +
       '<ul class="station-browser__list" data-station-list></ul><div class="station-browser__pagination"><button type="button" class="ferro-home__button" data-station-page="-1" aria-label="Página anterior de estaciones">Anterior</button><span data-station-page-status></span><button type="button" class="ferro-home__button" data-station-page="1" aria-label="Página siguiente de estaciones">Siguiente</button></div></aside>' +
-      '<div class="station-browser__detail" data-station-detail></div></div>' +
-      '<div class="station-browser__note"><p>Estaciones de viajeros de la red estatal y de redes autonómicas. Metro y tranvía aparecen únicamente como enlaces. Los destinos se obtienen de horarios de referencia y pueden cambiar: este catálogo no muestra salidas en tiempo real.</p>' +
-      '<p>La información técnica se muestra cuando existe un dato verificable. Los enlaces locales identificados no son un inventario completo; las distancias son aproximadas y en línea recta.</p>' +
-      '<details class="station-browser__credits"><summary>Créditos y licencias</summary><p>Elaboración a partir de datos abiertos de Renfe, OUIGO, iryo, FGC, Euskotren / Open Data Euskadi, FGV, Consorcio de Transportes de Mallorca (CTM), CRTM, Eurostat / GISCO y Wikidata (CC0). Datos de Mallorca: <a href="https://www.tib.org/es/sobre-ctm/portal-de-transparencia/datos-abiertos" target="_blank" rel="noopener">CTM</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Las fotografías conservan su autoría y licencia junto a la imagen. Se han conciliado estaciones, calculado destinos y distancias y normalizado los datos.</p></details></div></div>';
+      '<div class="station-browser__detail" data-station-detail></div></div></div>';
     var list = container.querySelector('[data-station-list]'), detail = container.querySelector('[data-station-detail]');
     var filtered = [];
     function renderList() {
