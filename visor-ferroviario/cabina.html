@@ -9,26 +9,26 @@
 <script src="theme.js?v=ee86cc8f"></script>
 <link rel="stylesheet" href="../css/manual-estudio-fonts.css?v=527065e06e">
 <link rel="stylesheet" href="../css/railway-design.css?v=c603b1f03c">
-<link rel="stylesheet" href="cabina.css?v=d9bf2bfa">
+<link rel="stylesheet" href="cabina.css?v=6a8e2068">
 <script defer src="capas-config.js?v=1536848c"></script>
 <script defer src="taxonomia.js?v=8d475cbe"></script>
-<script defer src="cabina.js?v=e19f1af6"></script>
-<script defer src="cabina-incidencias.js?v=42a2d5ff"></script>
+<script defer src="cabina.js?v=014573f1"></script>
+<script defer src="cabina-incidencias.js?v=e9eca623"></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <header class="cb-header">
 <div class="cb-wrap cb-head">
 <div>
-<p class="cb-crumbs"><a id="back" class="cb-back" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5"/></svg>Volver al visor</a><a class="cb-back" href="cabina-rutas.html">Tabla de rutas</a></p>
+<p class="cb-crumbs"><a id="back" class="cb-back" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5"/></svg>Volver al visor</a><a class="cb-back" href="cabina-rutas.html">Tabla de rutas</a><a class="cb-back" href="cabina-analisis.html">Análisis de la oferta</a></p>
 <h1 class="cb-title">Cabina</h1>
 </div>
-<p class="cb-pill" id="ref"><span class="cb-pill-dot" aria-hidden="true"></span><span class="cb-pill-main" id="ref-date">Horarios del mié 2 dic</span><span class="cb-pill-sep" aria-hidden="true"></span><span class="cb-pill-next" id="ref-next">Próxima actualización: lun 7 dic</span></p>
+<p class="cb-pill" id="ref"><span class="cb-pill-dot" aria-hidden="true"></span><span class="cb-pill-main" id="ref-date">Horarios del mié 9 dic</span><span class="cb-pill-sep" aria-hidden="true"></span><span class="cb-pill-next" id="ref-next">Próxima actualización: lun 7 dic</span></p>
 </div>
 </header>
 <div class="cb-tocbar">
 <nav class="cb-wrap cb-toc" aria-label="Capítulos de la Cabina">
-<a href="#cobertura">Dónde hay tren</a><a href="#servicio">Cuánto servicio</a><a href="#uso">Cuánto se usa</a><a href="#competencia">Alta velocidad</a><a href="#red">Red</a><a href="#incidencias">Incidencias</a><a href="#metodo">Método y límites</a><a href="#anexo">Anexo</a><a class="cb-toc-out" href="cabina-rutas.html">Tabla de rutas</a>
+<a href="#cobertura">Dónde hay tren</a><a href="#servicio">Cuánto servicio</a><a href="#uso">Cuánto se usa</a><a href="#competencia">Alta velocidad</a><a href="#red">Red</a><a href="#incidencias">Incidencias</a><a href="#metodo">Método y límites</a><a href="#anexo">Anexo</a><a class="cb-toc-out" href="cabina-rutas.html">Tabla de rutas</a><a class="cb-toc-out" href="cabina-analisis.html">Análisis</a>
 </nav>
 </div>
 
@@ -48,13 +48,15 @@
 
 <section class="cb-section" id="servicio" aria-labelledby="servicio-t">
 <p class="cb-q">2 · ¿Cuánto servicio y de qué calidad?</p>
-<h2 id="servicio-t">7 de cada 10 trenes son de Cercanías, y el 13,1 % de las estaciones concentra la mitad de las paradas</h2>
+<h2 id="servicio-t">7 de cada 10 trenes son de Cercanías, y el 13,2 % de las estaciones concentra la mitad de las paradas</h2>
 <div class="cb-grid">
 <article class="cb-card span-5" id="c-familia"></article>
 <article class="cb-card span-7" id="c-horas"></article>
 <article class="cb-card span-12" id="c-pareto"></article>
 <article class="cb-card span-12" id="c-estaciones"></article>
 <article class="cb-card span-12" id="c-velocidad"></article>
+<article class="cb-card span-7" id="c-q-espera"></article>
+<article class="cb-card span-5" id="c-q-horas"></article>
 </div>
 </section>
 
@@ -92,8 +94,12 @@
 
 <section class="cb-section" id="incidencias" aria-labelledby="incidencias-t">
 <p class="cb-q">6 · ¿Qué avisos publica Cercanías?</p>
-<h2 id="incidencias-t">Incidencias y recuento mensual</h2>
-<div class="cb-grid"><article class="cb-card span-12" id="c-incidencias"></article></div>
+<h2 id="incidencias-t">Avisos activos de Cercanías por tipo y por núcleo</h2>
+<div class="cb-grid">
+<article class="cb-card span-7" id="c-inc-tipo"></article>
+<article class="cb-card span-5" id="c-inc-nucleo"></article>
+<details class="cb-card cb-more span-12" id="c-incidencias"><summary>Histórico mensual y listado de avisos</summary><div class="cb-more-body"></div></details>
+</div>
 </section>
 
 <section class="cb-section" id="metodo" aria-labelledby="metodo-t">

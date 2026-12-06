@@ -367,3 +367,5 @@ table.compact tr.tot td{font-weight:700;border-top:1px solid var(--line-strong)}
 #c-incidencias td:nth-child(2){min-width:180px}
 #c-incidencias button:disabled{opacity:.5;cursor:default}
 #c-incidencias .ci-summary td,#c-incidencias .ci-summary th{white-space:nowrap;overflow-wrap:normal}
+/* Dos enlaces de salida seguidos en el índice (Tabla de rutas, Análisis) */
+.cb-toc a.cb-toc-out+a.cb-toc-out{margin-left:0}

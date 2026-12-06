@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "cb72d4a",
+ "huella": "d499f43",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 44,
   "funciones": 6,
-  "herramientas": 49,
-  "relaciones": 217,
+  "herramientas": 51,
+  "relaciones": 220,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2318,6 +2318,13 @@ export default {
      "nota": "producen archivos del sitio",
      "hijos": [
       {
+       "id": "h:build-cabina-analisis",
+       "tipo": "herramienta",
+       "etiqueta": "build-cabina-analisis.mjs",
+       "archivo": "tools/build-cabina-analisis.mjs",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:build-cabina-mercado",
        "tipo": "herramienta",
        "etiqueta": "build-cabina-mercado.mjs",
@@ -2612,6 +2619,13 @@ export default {
        "tipo": "herramienta",
        "etiqueta": "manual-estudio/",
        "archivo": "tools/manual-estudio/",
+       "familia": "herramienta"
+      },
+      {
+       "id": "h:repair-demografia",
+       "tipo": "herramienta",
+       "etiqueta": "repair-demografia.mjs",
+       "archivo": "tools/repair-demografia.mjs",
        "familia": "herramienta"
       },
       {
@@ -3941,6 +3955,12 @@ export default {
   },
   {
    "de": "w:checks",
+   "a": "h:build-cabina-analisis",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
    "a": "h:build-en",
    "tipo": "ejecuta",
    "detalle": []
@@ -4043,6 +4063,12 @@ export default {
   },
   {
    "de": "w:checks",
+   "a": "h:repair-demografia",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
    "a": "h:rutas",
    "tipo": "ejecuta",
    "detalle": []
@@ -4092,6 +4118,12 @@ export default {
   {
    "de": "w:incidencias-semanales",
    "a": "h:update-incidencias",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:rutas-semanal",
+   "a": "h:build-cabina-analisis",
    "tipo": "ejecuta",
    "detalle": []
   },
