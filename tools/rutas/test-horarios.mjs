@@ -54,3 +54,10 @@ test('las horas posteriores a 24 conservan el día de servicio',()=>{
   const h=buildTimetable(services(),feeds({'stop_times.txt':text}));
   assert.equal(h.trips.v[0][0],1410);assert.deepEqual(h.patterns[h.trips.v[0][1]],[100]);
 });
+test('un viaje con horas imposibles se descarta y se cuenta, sin detener la actualización',()=>{
+  const h=buildTimetable(services(),feeds({
+    'trips.txt':'route_id,service_id,trip_id,trip_short_name\nr,s,t,02075\nr,s,mal,15045\n',
+    'stop_times.txt':'trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\nt,08:00:00,08:00:00,O,1,0,1\nt,09:00:00,09:00:00,D,3,1,0\nmal,08:00:00,08:00:00,O,1,0,1\nmal,07:50:00,07:50:00,D,2,1,0\n'}));
+  assert.equal(h.trips.v.length,1);assert.equal(h.trips.v[0][3],'02075');
+  assert.equal(h.meta.coverage[source].incoherent,1);assert.deepEqual(h.meta.coverage[source].incoherent_trips,['mal']);
+});

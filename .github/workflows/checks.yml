@@ -68,7 +68,7 @@ jobs:
         run: node --test tools/incidencias.test.mjs
       - name: Buscador ferroviario, horarios y actualización segura
         if: ${{ !cancelled() }}
-        run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-cabina.mjs
+        run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs
       - name: Motor de Color Studio (color, proporciones, calcetines, importación)
         if: ${{ !cancelled() }}
         run: node --test tools/test-color.mjs
