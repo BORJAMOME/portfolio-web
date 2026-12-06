@@ -3,8 +3,9 @@
      lunes tools/build-rutas.mjs con todos los trenes de viajeros con horario público (Renfe AV/LD/MD y Cercanías de
      ancho ibérico y métrico, OUIGO e iryo). Es el mismo universo y el mismo día de referencia que Cabina.
    - Rutas y tramos (forVariant, forEdge): capas/horarios.json + capas/servicios.json, los trenes con recorrido
-     sobre la red IGN (Renfe AV/LD/MD, Cercanías de ancho métrico y OUIGO). iryo y las Cercanías de ancho ibérico
-     no tienen ese recorrido, así que no salen en el horario de una ruta ni en los trenes de un tramo. */
+     sobre la red IGN (Renfe AV/LD/MD y Cercanías de ancho métrico). OUIGO (su horario oficial no trae el recorrido),
+     iryo y las Cercanías de ancho ibérico no lo tienen, así que no salen en el horario de una ruta ni en forEdge.
+     Las fichas de tramo no usan forEdge: dan la cifra de trafico-tramos.json (AtlasCapas.trafficFor), la del grosor del mapa. */
 (function(root){
   'use strict';
   const nf=new Intl.NumberFormat('es-ES');
