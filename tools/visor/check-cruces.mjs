@@ -57,7 +57,7 @@ try{
       if(await page.locator('#tools').isHidden())await page.locator('#rail [data-cat="demografia"]').click();
       else if(await page.locator('#tools').getAttribute('data-cat')!=='demografia')await page.locator('#rail [data-cat="demografia"]').click();
       await page.locator('#cross-day').selectOption('saturday');
-      const csv=await page.evaluate(()=>AtlasCross.exportCSV());assert.ok(csv.includes('2026-12-05'));assert.equal(csv.trim().split('\r\n').length,2,'CSV de la selección');
+      const csv=await page.evaluate(()=>AtlasCross.exportCSV());const saturday=JSON.parse(fs.readFileSync(new URL('../../visor-ferroviario/capas/cruces-oferta.json',import.meta.url),'utf8')).meta.reference.sabado;assert.ok(csv.includes(saturday),'El CSV lleva el sábado de referencia de cruces-oferta.json ('+saturday+')');assert.equal(csv.trim().split('\r\n').length,2,'CSV de la selección');
       const download=page.waitForEvent('download');await page.locator('#cross-csv').click();const file=await download;await file.saveAs(path.join(out,'seleccion-madrid.csv'));
       await page.locator('#cross-clear').click();assert.equal(await page.evaluate(()=>AtlasCross.selection().length),0);
       await page.locator('#cross-province').selectOption('07');
