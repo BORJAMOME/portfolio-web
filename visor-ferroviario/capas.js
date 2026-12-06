@@ -671,6 +671,15 @@
     box.append(ul);container.append(box);
   }
   const trafficOn=fid=>traffic?.byFid.get(fid)||null;
+  /* Trenes de un tramo para las fichas: la MISMA cifra que el grosor «por trenes al día» (trafico-tramos.json), para que
+     mapa y ficha no den dos números distintos en el mismo punto. Carga el archivo si aún no está. */
+  async function trafficFor(fid){
+    const t=await loadTraffic(),row=t.byFid.get(fid);if(!row)return null;
+    const by=t.columnas.slice(2).map((name,i)=>[name,row.families[i]]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
+    const day=t.referencia?.laborable?new Date(t.referencia.laborable+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}):'día laborable tipo';
+    return {trains:row.total,by,label:day,
+      scope:'trenes de viajeros con horario público (Renfe, Cercanías, iryo y OUIGO), los dos sentidos, '+day+'; cada relación se asigna a un recorrido representativo, así que es una estimación por tramo'};
+  }
   function servicesOnEdge(fid){
     const s=services();if(!s)return [];
     const out=new Set();
@@ -751,7 +760,7 @@
   async function loadServices(){return load('services');}
   const filteredFeatures=()=>{const ids=new Set(lastVias?.ids||[]);return [...dataset.rail.features,...extraFeatures()].filter(f=>ids.has(f.properties.id));};
   root.AtlasCapas={init,scene3d,hasStation,loadServices,legend,legendItems,transitLegend,getState,getCanonical,restore,result,selection,clearSelection,bandsReady:()=>!S.tren.on||!bandEdges.size||!bandsUpdating,
-    setState:(next,o)=>setState(next,o),setWidth,trafficOn,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
+    setState:(next,o)=>setState(next,o),setWidth,trafficOn,trafficFor,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
     filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);

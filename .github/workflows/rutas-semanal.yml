@@ -133,7 +133,7 @@ jobs:
           node --test tools/visor/test-cruces.mjs
           node tools/check-links.mjs
           node tools/rutas/test-heatmap.mjs
-          node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-cabina.mjs
+          node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs
           node tools/version-assets.mjs --check
           node tools/visor/trafico-tramos.mjs --check
           node tools/visor/anotar-taxonomia.mjs --check
