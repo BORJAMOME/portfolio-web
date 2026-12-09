@@ -192,7 +192,11 @@ Con `--hoy=2026-11-21` es reproducible. El lector de GTFS (`tools/rutas/gtfs.mjs
 
 `.github/workflows/rutas-semanal.yml`, los lunes a las 04:23 UTC y a mano con «Run workflow».
 - **Pasos:** `build-rutas --download` → `build-cnmc --download` → `build-cabina` → `tools/rutas/sanity.mjs` → `build-cabina --check`, `check-links` y `version-assets --check` → commit en `main` como github-actions[bot], solo si cambian `rutas.json`, `oferta.json`, `cnmc.json`, `cabina.json` o `cabina.html`.
-- **Control de cordura** (`tools/rutas/sanity.mjs`, frente a `HEAD`): no publica si una fuente pierde más del 40 % de los trenes de un laborable o más del 30 % de las rutas, si Cabina pierde más del 40 % de los trenes, si la CNMC no trae 5 corredores o si su último trimestre retrocede. El resumen (tabla por fuente con «horarios hasta») sale en la página de la ejecución.
+- **Control de cordura** (`tools/rutas/sanity.mjs`, frente a `HEAD`): no publica si una fuente pierde más del 40 % de los trenes de un laborable o más del 30 % de las rutas, si Cabina pierde más del 40 % de los trenes, si la CNMC no trae 5 corredores o si su último trimestre retrocede.
+  - **Por núcleo de Cercanías** (09-12-2026): no publica si un núcleo con al menos 50 trenes a la semana pierde más del 40 % de ellos, o si se queda sin ningún tren un día que antes tenía al menos 20.
+  - **Por qué:** el GTFS del 25-11 no traía trenes de Rodalies de lunes a viernes del 30-11 al 04-12, y el control por fuente no lo frenaba (Cercanías solo bajaba un 18 %).
+  - **Festivos:** no se compara cada día con el mismo día anterior, así que un festivo entre semana no lo hace saltar.
+  - **Comprobado** con los datos actuales (pasa), con esa caída de Rodalies simulada (falla) y con un festivo en martes simulado (pasa). El resumen (tabla por fuente con «horarios hasta») sale en la página de la ejecución.
 - **Si falla algo,** el job queda en rojo, no se sube nada y GitHub avisa por correo. Los datos publicados siguen siendo los de la semana anterior.
 - **Reactivación:** el último paso reactiva el propio workflow, como `supabase-keepalive.yml`, para que GitHub no lo apague tras 60 días sin actividad.
 - **Memoria:** 6 GB para Node (en local, build-rutas y build-cabina pasan con 3 GB).

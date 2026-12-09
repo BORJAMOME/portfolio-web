@@ -4,6 +4,10 @@
    corrupto, o una descarga a medias, no debe dejar la tabla sin trenes.
    Reglas: por fuente, trenes del laborable ≥ 60 % de los anteriores y rutas ≥ 70 %; Cabina, trenes ≥ 60 %;
    CNMC, mismos 5 corredores y un último trimestre igual o posterior.
+   Cercanías, además, por núcleo (con ≥ 50 trenes a la semana antes): trenes de la semana ≥ 60 % de los anteriores y
+   ningún día sin trenes si antes ese día tenía ≥ 20. Una caída de un núcleo se diluye en el total de la fuente: el GTFS
+   del 25-11-2026 no traía trenes de Rodalies de lunes a viernes del 30-11 al 04-12 y Cercanías solo bajaba un 18 %.
+   No se compara cada día con el mismo día anterior: un festivo entre semana baja el servicio sin que sea un error.
      node tools/rutas/sanity.mjs           compara con HEAD
    Escribe un resumen en $GITHUB_STEP_SUMMARY si existe. */
 import fs from 'node:fs';
@@ -25,6 +29,21 @@ for (const [k, t] of Object.entries(R.totales)) {
   if (o && o.lab > 0 && t.lab < .6 * o.lab) problems.push(`${k}: ${t.lab} trenes frente a ${o.lab} (caída de más del 40 %)`);
   if (o && o.filas > 0 && t.filas < .7 * o.filas) problems.push(`${k}: ${t.filas} rutas frente a ${o.filas} (caída de más del 30 %)`);
 }
+// Cercanías por núcleo: semana completa y días sin ningún tren.
+const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const porNucleo = X => { const m = new Map(); for (const r of X?.rutas || []) { if (r.src !== 'cercanias' || !r.nuc) continue;
+  const d = m.get(r.nuc) || [0, 0, 0, 0, 0, 0, 0]; (r.dias || []).forEach((n, i) => d[i] += n); m.set(r.nuc, d); } return m; };
+const nucAhora = porNucleo(R), nucAntes = porNucleo(R0), nucLineas = [];
+for (const [nuc, d0] of nucAntes) {
+  const sem0 = d0.reduce((a, b) => a + b, 0); if (sem0 < 50) continue;
+  const d = nucAhora.get(nuc) || [0, 0, 0, 0, 0, 0, 0], sem = d.reduce((a, b) => a + b, 0);
+  const vacios = DIAS.filter((_, i) => d0[i] >= 20 && d[i] === 0);
+  if (sem < .6 * sem0) problems.push(`Cercanías ${nuc}: ${sem} trenes en la semana frente a ${sem0} (caída de más del 40 %)`);
+  if (vacios.length) problems.push(`Cercanías ${nuc}: ningún tren el ${vacios.join(', ')} (antes, ${vacios.map(v => d0[DIAS.indexOf(v)]).join(', ')})`);
+  if (sem < .6 * sem0 || vacios.length) nucLineas.push(`| ${nuc} | ${d.join(' · ')} | ${d0.join(' · ')} |`);
+}
+if (nucLineas.length) lines.push('', 'Núcleos de Cercanías con problemas (trenes de lunes a domingo):', '', '| Núcleo | Ahora | Antes |', '|---|---|---|', ...nucLineas);
+
 const C = now('cabina.json'), C0 = before('cabina.json');
 if (C0?.oferta && C.oferta.trenes.lab < .6 * C0.oferta.trenes.lab) problems.push(`Cabina: ${C.oferta.trenes.lab} trenes frente a ${C0.oferta.trenes.lab}`);
 const N = now('cnmc.json'), N0 = before('cnmc.json');
