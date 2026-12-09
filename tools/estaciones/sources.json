@@ -1,8 +1,8 @@
 {
   "updated": "2026-12-05",
-  "stations": 1668,
-  "photos": 1247,
-  "destinations": 59549,
+  "stations": 1674,
+  "photos": 1250,
+  "destinations": 59361,
   "inputs": [
     {
       "id": "fgc",
@@ -15,8 +15,8 @@
       "id": "euskotren",
       "file": "euskotren.zip",
       "source": "https://opendata.euskadi.eus/transport/moveuskadi/euskotren/gtfs_euskotren.zip",
-      "bytes": 1872522,
-      "sha256": "80b9709c4824986d33adf37b0e6323ab3c15cd7930da3f7186e439e32aa56426"
+      "bytes": 1607775,
+      "sha256": "82ed68ab0b491e3ad38425e5d110997cb594571637cc828092f10f5c03eafd64"
     },
     {
       "id": "mallorca",
@@ -36,44 +36,44 @@
       "id": "renfe",
       "file": "renfe-estaciones.csv",
       "source": "https://ssl.renfe.com/ftransit/Fichero_estaciones/estaciones.csv",
-      "bytes": 142462,
-      "sha256": "7f8d005312eeb807527c805f5475b9c041b3de626073fd8881fb8db3a633c61e"
+      "bytes": 142236,
+      "sha256": "d5821cf7ef4157e664ee0d9bfb46cfccadd87a227cfa96d6d487aae8d6b6615d"
     },
     {
       "id": "provinces",
       "file": "provinces.json",
       "source": "https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_03M_2024_4326_LEVL_3.geojson",
-      "bytes": 316960,
-      "sha256": "0dc152f691aa5d3a6b46b2e322d81757c9d063b04dfe0bfa69fc8d9bfefe6212"
+      "bytes": 334377,
+      "sha256": "c0d9bd913aaa6cd3e08c6dfded18dee22e1be916af336e962917a4e78a03409e"
     },
     {
       "id": "wikidata",
       "file": "wikidata.json",
       "source": "stations.sparql",
       "bytes": 3223922,
-      "sha256": "e5c4514bd6267a255401e04d4a8f2965f4ce5dcfeebcc16c6632a23fff650894"
+      "sha256": "c4237e1b0cf19f8106bfadda26f4835fa2c3123e5dbbca8d4fb60893b50dc15e"
     },
     {
       "id": "transport",
       "file": "transport.json",
       "source": "transport.sparql",
       "bytes": 573780,
-      "sha256": "65cb7488dae5a5a4d39769928e2ae06bf26a790a479441fbb125b2353f48d38b"
+      "sha256": "7bceabf23b593ebaf586f16782201ceee64bb04c83897bdceedb6cb00f12dca6"
     },
     {
       "file": "visor-ferroviario/capas/rutas.json",
-      "bytes": 823234,
-      "sha256": "5eb965c24ce225273d94dcc6a99f5e322ee60a8969e4f6b403ad50caa82e91da"
+      "bytes": 803838,
+      "sha256": "190256097b0be3b4614b855477a7b0dfa154de84cd0b6eb4e4179eee679de436"
     },
     {
       "file": "visor-ferroviario/capas/rutas-actividad.json",
-      "bytes": 16182153,
-      "sha256": "2de583fd0707b316b200f93451c9072ccefb67607a318200511e3805839d3150"
+      "bytes": 16093380,
+      "sha256": "e2cd378fc45c1248593184550f029e1fb2ea1648ef4baf67ebff8cd98279b713"
     },
     {
       "file": "visor-ferroviario/capas/oferta.json",
-      "bytes": 335850,
-      "sha256": "f139d63ca2bf99e72b2805335fb3c42a9ca6ecb9da235dda9dc6c9ae1a7fe91b"
+      "bytes": 357137,
+      "sha256": "f6dffba5283e122a42bf9185a8644a62c057814071b187e8028e7b82a800ab82"
     },
     {
       "file": "visor-ferroviario/capas/urbano.json",
@@ -87,8 +87,8 @@
     },
     {
       "file": ".cache/estaciones/commons.json",
-      "bytes": 575620,
-      "sha256": "430bf7751f529de9431a454a900998a565a178e87648796b622fd4467b4f4d5c"
+      "bytes": 577178,
+      "sha256": "86804086e7e46020999bbae2eb0b1b93c3f1d7874cd201dc3482df911913b74b"
     }
   ]
 }

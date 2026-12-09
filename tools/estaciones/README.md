@@ -21,8 +21,8 @@ paradas estatales activas en el día laborable de los indicadores del inicio.
 El inventario de Adif (1.445) y el de Adif AV (46) a 1/1/2026 tienen otro ámbito,
 fecha y criterio; sumarlos no produce el total nacional solicitado.
 
-La edición inicial cruza la semana estatal 30/11–6/12/2026 con los calendarios
-autonómicos 5–19/12/2026. Las líneas sin GTFS se incorporan a partir de sus
+La edición actual cruza la semana estatal 7/12–13/12/2026 (GTFS del 6/12) con los
+calendarios autonómicos 5–19/12/2026. Las líneas sin GTFS se incorporan a partir de sus
 paradas públicas y horarios comerciales; no se inventan frecuencias. Los horarios
 estacionales y las incidencias deben comprobarse antes de viajar.
 
