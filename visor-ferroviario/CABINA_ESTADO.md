@@ -193,3 +193,15 @@ La auditoría se hizo sobre la Cabina anterior a la ola 3 (#165). Al fusionar `m
 Se descarta porque la ola 3 ya lo resuelve de otra forma: la tabla de calor de cobertura (curva interactiva con umbrales elegibles), el ranking de velocidad desde Madrid (selector origen–destino con ranking), los KPIs de calidad (KPIs rediseñados) y el rótulo de mercancías (capítulo de uso rehecho).
 
 **Rehecho sobre `main` (6-12-2026):** la PR #166 se quedó 75 commits atrás; se portó su código y se regeneraron todos los datos con los generadores y la instantánea de GTFS del 6-12-2026 (semana del 7-12), incluido `servicios.json` (paso Python de `rutas-semanal.yml`), porque `test-cabina` exige la misma huella en servicios, rutas, oferta y Cabina. Adaptaciones a `main`: `build-cabina-analisis` casa la velocidad de `cabina.json` por identificador de capital (ahora hay una fila por sentido y la distancia es estimada sobre la red; la columna se rotula «por la red, estimada»); notas del método calculadas con los datos (sin cifras fijas de la semana antigua); cabecera y colores de `cabina-analisis` con el sistema de diseño y el tema oscuro de `main`. `oferta.capitales` conserva su forma; `capitales_trenes` es un campo nuevo.
+
+## Lo esencial: resumen ejecutivo (09-12-2026)
+
+Bloque `#esencial` justo después de los KPIs (`cabina.js` · `renderHallazgos`): cinco hallazgos, cada uno con la conclusión y su cifra, qué implica y el enlace al gráfico que lo respalda (Cabina o Análisis). Ninguna cifra está escrita a mano: salen de `cabina.json` y `analisis.json` cada semana.
+
+1. Cobertura: población con estación de ≥ 10 trenes a ≤ 5 km y municipios grandes sin ella a 10 km → `#c-huecos`.
+2. Concentración: peso de Cercanías en los trenes y % de estaciones con la mitad de las paradas → `#c-pareto`.
+3. Velocidad por tipo de vía: medianas de alta velocidad y convencional, con p90 y p10 para mostrar que apenas se cruzan → `cabina-analisis.html#velocidad`.
+4. Espera en punta: mediana de las líneas y extremos entre núcleos con tres líneas o más (con menos, la cifra es la de una sola línea) → `#c-q-espera`.
+5. Electrificación: % de la red sin catenaria frente a % de los trenes·km de media y larga distancia sin ella, y el de los regionales → `cabina-analisis.html#electrificacion`.
+
+Las implicaciones son descriptivas (oferta programada); donde dependen de un dato (rangos de velocidad que no se cruzan, alta velocidad y Avant sin diésel), se comprueban en el código y, si dejan de cumplirse, el texto cambia. Sin `analisis.json` se muestran solo los hallazgos 1 y 2.

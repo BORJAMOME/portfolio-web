@@ -369,3 +369,11 @@ table.compact tr.tot td{font-weight:700;border-top:1px solid var(--line-strong)}
 #c-incidencias .ci-summary td,#c-incidencias .ci-summary th{white-space:nowrap;overflow-wrap:normal}
 /* Dos enlaces de salida seguidos en el índice (Tabla de rutas, Análisis) */
 .cb-toc a.cb-toc-out+a.cb-toc-out{margin-left:0}
+/* Lo esencial: cinco hallazgos (conclusión con su cifra, qué implica y enlace al gráfico que lo respalda) */
+.cb-find{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:hall}
+.cb-find li{counter-increment:hall;display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.cb-find li::before{content:counter(hall);grid-row:1/span 3;width:28px;height:28px;border-radius:50%;background:var(--navy);color:var(--card);font:600 var(--fs-s)/28px var(--font-brand);text-align:center}
+.cb-find h3{margin:0;font:600 var(--text-ui)/1.45 var(--font-brand);color:var(--ink)}
+.cb-find p{margin:0;font-size:var(--fs-s);color:var(--muted);line-height:1.5}
+.cb-find .cb-link{margin-top:2px;font-size:var(--fs-s);justify-self:start}
+

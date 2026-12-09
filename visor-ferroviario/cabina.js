@@ -716,6 +716,32 @@
     c.append(ul);
   }
 
+  /* ════════ Lo esencial: cinco hallazgos ════════
+     Cada uno: conclusión con su cifra (calculada con los datos de la semana), qué implica y el gráfico que la respalda.
+     Los que dependen de capas/analisis.json se omiten si ese archivo no carga. Descriptivo: oferta programada, no causas. */
+  function renderHallazgos(J,A){
+    const C=J.cobertura,O=J.oferta,R=J.red,f1=v=>pf.format(Math.round(v*10)/10),items=[];
+    const fam=n=>O.familias.find(f=>f.nombre===n)?.lab||0,km=(l,id)=>l.find(x=>x.id===id)?.km||0;
+    items.push({t:`El ${fmt(C.kpi.n10_5)} % de la población tiene a 5 km o menos una estación con 10 trenes al día; ${fmt(C.huecos.length)} municipios de más de 20.000 habitantes (${f1(C.huecos_pob/1e6)} millones de personas) no la tienen ni a 10 km.`,
+      i:'El hueco está localizado: son municipios concretos, con nombre, que se pueden priorizar uno a uno.',href:'#c-huecos',l:'Ver los municipios'});
+    items.push({t:`${fmt(10*fam('Cercanías')/O.trenes.lab)} de cada 10 trenes de un laborable son de Cercanías, y el ${f1(O.pareto.p50)} % de las estaciones (${fmt(O.pareto.n50)} de ${fmt(O.estaciones_con_tren)}) concentra la mitad de las paradas.`,
+      i:'La oferta se juega en pocos nodos urbanos: lo que pase en ellos afecta a la mitad de las paradas del país.',href:'#c-pareto',l:'Ver la concentración'});
+    if(A){
+      const T=Object.fromEntries(A.velocidad.tipos.map(t=>[t.tipo,t]));
+      if(T['Alta velocidad']&&T.Convencional)items.push({t:`La ruta típica va a ${fmt(T['Alta velocidad'].mediana)} km/h por vía de alta velocidad y a ${fmt(T.Convencional.mediana)} por vía convencional: ${f1(T['Alta velocidad'].mediana/T.Convencional.mediana)} veces más deprisa.`,
+        i:T.Convencional.p90<T['Alta velocidad'].p10?`Apenas se cruzan: el 90 % de las rutas convencionales va a ${fmt(T.Convencional.p90)} km/h o menos, y el 90 % de las de alta velocidad, a ${fmt(T['Alta velocidad'].p10)} o más.`:'Hay rutas convencionales tan rápidas como muchas de alta velocidad: el tipo de vía no lo explica todo.',href:'cabina-analisis.html#velocidad',l:'Simular la velocidad por tipo de vía'});
+      const L=A.espera.lineas,by=new Map();for(const l of L)if(Number.isFinite(l.punta.espera))(by.get(l.nuc)||by.set(l.nuc,[]).get(l.nuc)).push(l.punta.espera);
+      const nucs=[...by].filter(([,v])=>v.length>=3).map(([n,v])=>({n,v:median(v)})).sort((a,b)=>a.v-b.v);
+      if(nucs.length>=2){const lo=nucs[0],hi=nucs.at(-1);items.push({t:`En una línea típica de Cercanías se esperan ${f1(median(L.map(l=>l.punta.espera)))} minutos en hora punta, pero va de ${f1(lo.v)} en ${lo.n} a ${f1(hi.v)} en ${hi.n} (núcleos con tres líneas o más).`,
+        i:'La calidad del servicio depende mucho del núcleo: la frecuencia en punta no es homogénea entre ciudades.',href:'#c-q-espera',l:'Ver la espera por núcleo'});}
+      const ET=A.electrificacion.total,reg=A.electrificacion.familias.find(f=>f.fam==='Regional');
+      if(ET)items.push({t:`El ${fmt(100*km(R.electrificacion,'no')/R.km)} % de la red no tiene catenaria, pero por ella pasa solo el ${f1(ET.no)} % de los trenes·km de media y larga distancia${reg?`; en los regionales, el ${f1(reg.no)} %`:''}.`,
+        i:(()=>{const F=Object.fromEntries(A.electrificacion.familias.map(f=>[f.fam,f.no]));return F['Alta velocidad']<1&&F.Avant<1?'Lo que circula sin catenaria es sobre todo regional e Intercity: la alta velocidad y Avant ya van electrificados casi por completo.':'Ver por servicio qué parte circula sin catenaria.';})(),href:'cabina-analisis.html#electrificacion',l:'Ver qué rutas circulan sin catenaria'});
+    }
+    const ol=$('#hallazgos');if(!ol)return;
+    ol.replaceChildren(...items.map(x=>{const li=el('li');li.append(el('h3',null,x.t),el('p',null,x.i),link(x.href,x.l));return li;}));
+  }
+
   async function start(){
     tocSpy();let J;
     const analisis=fetch('capas/analisis.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -724,6 +750,7 @@
     // Cada bloque falla por separado: un error no deja la página en blanco.
     const A=await analisis;
     if(A){try{renderCalidad(A);}catch(e){console.error('calidad',e);}}else for(const id of ['c-q-espera','c-q-horas']){const x=$('#'+id);if(x)x.hidden=true;}
+    try{renderHallazgos(J,A);}catch(e){console.error('hallazgos',e);const x=$('#esencial');if(x)x.hidden=true;}
     for(const [name,fn] of [['indicadores',renderKpis],['cobertura',renderCobertura],['servicio',renderServicio],['uso',renderUso],['alta velocidad · viajeros',renderViajerosAV],['competencia',renderCompetencia],['red',J=>renderRed(J,A)],['seguridad',renderSeguridad],['método',renderMetodo],['anexo',renderAnexo]]){
       try{fn(J);}catch(e){console.error(name,e);const a=$('#alert');a.hidden=false;a.textContent='No se ha podido pintar el bloque «'+name+'». El resto de la página sigue disponible.';}
     }
