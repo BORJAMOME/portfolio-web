@@ -27,28 +27,20 @@
     if (metric.id === 'cuota') return { value: decimal.format(metric.value), unit: '% de viajeros', missing: false };
     return { value: number.format(metric.value), unit: metric.unit || '', missing: false };
   }
-  function destination(metric, options) {
-    var destinations = {
-      atlas: [options.viewerUrl, 'Consultar en el visor'],
-      rutas: [options.routesUrl, 'Consultar la oferta'],
-      'cabina-servicio': [options.cabinaUrl + '#servicio', 'Ver oferta en Cabina'],
-      'cabina-uso': [options.cabinaUrl + '#c-demanda', 'Ver viajeros en Cabina'],
-      'cabina-competencia': [options.cabinaUrl + '#c-cuota-t', 'Ver cuota en Cabina']
-    };
-    return destinations[metric.destination] || [options.cabinaUrl, 'Consultar en Cabina'];
-  }
-  function metricHTML(metric, options) {
-    var formatted = formatMetric(metric), link = destination(metric, options);
+  // Tarjeta compacta: etiqueta y cifra con su unidad en una línea. El contexto (categoría,
+  // periodo, alcance) va en la ficha de la «i», que se abre al pasar el ratón o con el foco.
+  function metricHTML(metric) {
+    var formatted = formatMetric(metric), tipId = 'ferro-metric-info-' + String(metric.id).replace(/[^\w-]/g, '');
     var percent = /^%(?:\s|$)/.test(formatted.unit), unit = percent ? formatted.unit.slice(1).trim() : formatted.unit;
+    var info = [metric.category, metric.referenceShort || metric.reference, metric.contextShort, metric.scopeShort || metric.universe].filter(Boolean);
     return '<article class="ferro-home__metric" data-metric="' + esc(metric.id) + '">' +
-      '<div class="ferro-home__metric-heading"><p class="ferro-home__category">' + esc(metric.category) + '</p>' +
-      '<h3 class="ferro-home__label">' + esc(metric.label) + '</h3></div>' +
-      '<p class="ferro-home__number"><span class="ferro-home__amount"><span class="ferro-home__value">' + formatted.value + '</span>' + (percent ? ' <span class="ferro-home__percent">%</span>' : '') + '</span> <span class="ferro-home__unit">' + esc(unit) + '</span></p>' +
+      '<h3 class="ferro-home__label">' + esc(metric.label) + '</h3>' +
+      '<p class="ferro-home__number"><span class="ferro-home__value">' + formatted.value + '</span>' +
+      '<span class="ferro-home__unit">' + (percent ? '% ' : '') + esc(unit) + '</span></p>' +
       (formatted.missing ? '<p class="ferro-home__reference">Sin dato para este periodo</p>' : '') +
-      '<div class="ferro-home__context"><p class="ferro-home__reference">' + esc(metric.referenceShort || metric.reference) + '</p>' +
-      (metric.contextShort ? '<p class="ferro-home__scope">' + esc(metric.contextShort) + '</p>' : '') +
-      '<p class="ferro-home__scope">' + esc(metric.scopeShort || metric.universe) + '</p></div>' +
-      '<a class="ferro-home__metric-link" href="' + esc(link[0]) + '" target="_blank" rel="noopener" aria-label="' + esc(link[1] + ': ' + metric.label + ' (otra pestaña)') + '">' + esc(link[1]) + '</a></article>';
+      (info.length ? '<div class="ferro-home__info"><button class="ferro-home__info-button" type="button" aria-label="' + esc('Información: ' + metric.label) + '" aria-describedby="' + tipId + '">i</button>' +
+        '<div class="ferro-home__info-panel" role="tooltip" id="' + tipId + '">' + info.map(function (line, i) { return '<p' + (i ? '' : ' class="ferro-home__category"') + '>' + esc(line) + '</p>'; }).join('') + '</div></div>' : '') +
+      '</article>';
   }
   function statusHTML(message, retry) {
     return '<div class="ferro-home__status" role="status"><p>' + esc(message) + '</p>' +
@@ -57,7 +49,7 @@
   function renderMetrics(summary, options) {
     if (!summary || summary.version !== 1 || !Array.isArray(summary.metrics)) throw new Error('Resumen no compatible');
     if (!summary.metrics.length) return statusHTML('No hay indicadores disponibles en este resumen.', false);
-    return '<div class="ferro-home__grid">' + summary.metrics.map(function (metric) { return metricHTML(metric, options); }).join('') + '</div>';
+    return '<div class="ferro-home__grid">' + summary.metrics.map(function (metric) { return metricHTML(metric); }).join('') + '</div>';
   }
 
   // Configuraciones documentadas, no inventario de unidades asignadas a cada ruta.
@@ -168,12 +160,11 @@
   }
   function renderTrains(options) {
     return '<section class="ferro-home__fleet" aria-labelledby="ferro-fleet-title"><div class="ferro-home__section-head">' +
-      '<p class="ferro-home__tag">Fichas técnicas · Renfe</p><h2 id="ferro-fleet-title">Seis servicios, muchas formas de viajar.</h2>' +
+      '<h2 class="ferro-home__tag" id="ferro-fleet-title">Fichas técnicas · Renfe</h2>' +
       '<p>Coches, plazas y prestaciones para entender qué hay detrás de cada servicio.</p></div>' +
       '<div class="ferro-home__fleet-context"><p>AVE, Avlo, Avant, Intercity, Regional y Cercanías son servicios que pueden utilizar distintas series. Cada ficha toma una <strong>configuración de referencia</strong>; las cifras corresponden a esa serie, no a toda la marca.</p>' +
-      '<p>Las imágenes muestran las nuevas libreas oficiales y no identifican necesariamente la serie de la ficha. Renfe las incorporará progresivamente. <a href="https://trenes.renfe.com/" target="_blank" rel="noopener" aria-label="Conocer la nueva imagen de Renfe (otra pestaña)">Conocer la nueva imagen de Renfe <span aria-hidden="true">↗</span></a></p></div>' +
-      '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div>' +
-      '<p class="ferro-home__fleet-footnote">Fuentes consultadas el <time datetime="2026-12-05">5 de diciembre de 2026</time>. PMR: personas con movilidad reducida. Las velocidades máximas no equivalen a la velocidad media de viaje. Los cálculos de «Mirada de analista» son elaboración propia a partir de las cifras citadas.</p></section>';
+      '</div>' +
+      '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div></section>';
   }
   function mount(container, options) {
     if (container.__ferroHome) return container.__ferroHome;
@@ -193,10 +184,9 @@
       '</div></div>' +
       // Hueco del teleindicador (teleindicador/panel.js): columna derecha del hook, solo en el área privada.
       (withBoard ? '<div class="ferro-home__board" data-home-board></div>' : '') + '</section>' +
-      '<section class="ferro-home__metrics" aria-labelledby="ferro-metrics-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Indicadores</p><h2 id="ferro-metrics-title">La escala de los datos</h2>' +
-      '<p>Inventario, oferta programada y resultados del sector. Cada cifra conserva su ámbito y periodo.</p></div>' +
+      '<section class="ferro-home__metrics" aria-labelledby="ferro-metrics-title"><div class="ferro-home__section-head"><h2 class="ferro-home__tag" id="ferro-metrics-title">Indicadores</h2></div>' +
       '<div data-home-metrics aria-busy="true">' + statusHTML('Cargando indicadores…', false) + '</div></section>' + renderTrains(opts) +
-      '<section class="ferro-home__stations" aria-labelledby="ferro-stations-title"><div class="ferro-home__section-head"><p class="ferro-home__tag">Estaciones de España</p><h2 id="ferro-stations-title">La red, estación a estación.</h2><p>Busca un lugar, descubre su ficha y explora todos sus destinos directos.</p></div><div data-home-stations aria-busy="true">' + statusHTML('Preparando el catálogo de estaciones…', false) + '</div></section>' +
+      '<section class="ferro-home__stations" aria-labelledby="ferro-stations-title"><div class="ferro-home__section-head"><h2 class="ferro-home__tag" id="ferro-stations-title">Estaciones de España</h2><p>Busca un lugar, descubre su ficha y explora todos sus destinos directos.</p></div><div data-home-stations aria-busy="true">' + statusHTML('Preparando el catálogo de estaciones…', false) + '</div></section>' +
       '<section class="ferro-home__analysis" aria-labelledby="ferro-analysis-title"><div class="ferro-home__section-head"><h2 id="ferro-analysis-title">Movilidad</h2><p>Uso, infraestructura, conexiones, puntualidad y hábitos de viaje en las ciudades.</p></div><div data-home-analysis aria-busy="true">' + statusHTML('Preparando los indicadores de movilidad…', false) + '</div></section></div>';
     var stationSlot = container.querySelector('[data-home-stations]');
     function loadStations() {
@@ -245,6 +235,14 @@
       analysisObserver.observe(analysisSlot);
     } else loadAnalysis();
     var slot = container.querySelector('[data-home-metrics]');
+    // Escape cierra la ficha de la «i» sin mover el foco (WCAG 1.4.13); vuelve a abrirse al salir y entrar.
+    slot.addEventListener('keydown', function (event) {
+      var info = event.key === 'Escape' && event.target.closest && event.target.closest('.ferro-home__info');
+      if (info) info.classList.add('is-dismissed');
+    });
+    function reopen(event) { var info = event.target.closest && event.target.closest('.ferro-home__info'); if (info) info.classList.remove('is-dismissed'); }
+    slot.addEventListener('focusout', reopen);
+    slot.addEventListener('mouseout', reopen);
     function present(summary) {
       if (!alive) return;
       slot.innerHTML = renderMetrics(summary, opts);

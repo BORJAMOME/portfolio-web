@@ -15,21 +15,18 @@ test('Un cero real se conserva; ausentes, strings y números no finitos no se in
   assert.deepEqual(home.formatMetric({id:'viajeros',value:661639600}),{value:'661,6',unit:'millones de viajes',missing:false});
   assert.equal(home.formatMetric({id:'cuota',value:62.3}).value,'62,3');
 });
-test('El resumen usa etiquetas escapadas, enlaces conocidos y conserva los ceros', () => {
+test('El resumen usa etiquetas escapadas, no enlaza fuera y conserva los ceros', () => {
   const output = home.renderMetrics({version:1,metrics:[{id:'red',value:0,unit:'km',label:'<script>error</script>',destination:'javascript:alert(1)'}]},options);
   assert.ok(output.includes('&lt;script&gt;'));
-  assert.ok(!output.includes('href="javascript:'));
+  assert.ok(!output.includes('href='));
   assert.ok(output.includes('>0</span>'));
   assert.throws(() => home.renderMetrics({version:99,metrics:[]},options));
 });
-test('Cada destino de profundización lleva a un archivo y ancla que existen', () => {
+test('Cada indicador lleva su contexto en la ficha de la «i»', () => {
   const data = JSON.parse(readFileSync(resolve(root,'visor-ferroviario/capas/inicio-resumen.json')));
   const html = home.renderMetrics(data, options);
-  for (const match of html.matchAll(/href="([^"]+)"/g)) {
-    const [path,hash] = match[1].split('#');
-    const source = readFileSync(resolve(root,path),'utf8');
-    if (hash) assert.ok(source.includes('id="' + hash + '"'), 'Ancla inexistente: ' + match[1]);
-  }
+  assert.equal((html.match(/role="tooltip"/g) || []).length, data.metrics.length);
+  for (const m of data.metrics) assert.ok(html.includes(m.referenceShort || m.reference));
 });
 test('La imagen publicada es exactamente la imagen original del manual', {skip:!process.env.INICIO_MANUAL}, () => {
   const local = resolve(process.env.INICIO_MANUAL);
