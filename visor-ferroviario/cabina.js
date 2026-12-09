@@ -524,7 +524,7 @@
     responsive(c,dots(P,PRICE,{tip:(r,k,name,cls)=>{const cheap=Math.min(...PRICE.map(q=>r[q[0]]).filter(v=>v!=null));
       return [corr(r.trayecto),[cls,name,eur(r[k])],r[k]===cheap?'La opción más barata':'× '+pf.format(Math.round(r[k]/cheap*100)/100)+' la más barata','Media del corredor: '+eur(r.Total)];}}),
       'Precio medio por viaje y operador en 2025. '+P.map(r=>r.trayecto+': AVE '+eur(r['Renfe-AVE'])).join('; '));
-    c.append(note('Sin IVA, media de todas las tarifas vendidas. En 2025 no hubo Avlo en Madrid–Barcelona. Los meses de 2026 no se comparan: la CNMC cambió el método de cálculo en el primer trimestre.'),
+    c.append(note('Precio medio por viaje que publica la CNMC (ds_24410); su ficha no indica si incluye IVA ni cómo se promedian las tarifas. En 2025 no hubo Avlo en Madrid–Barcelona. Los meses de 2026 no se comparan: la CNMC cambió el método de cálculo en el primer trimestre.'),
       dataTable([{label:'Trayecto',key:'t',nw:1},...PRICE.map(([k,,n])=>({label:n,key:k,n:1})),{label:'Media',key:'Total',n:1}],P.map(r=>({t:r.trayecto,...Object.fromEntries([...PRICE.map(([k])=>[k,eur(r[k])]),['Total',eur(r.Total)]])})),'Precio medio por viaje, 2025'));
   }
   /* Ocupación: resumen por operador (cinco corredores) y detalle por corredor, con cuota y viajeros en el tooltip. */
@@ -585,8 +585,11 @@
   const GAUGE={'1668':'Ibérico · 1.668 mm','1435':'Estándar · 1.435 mm','1000':'Métrico · 1.000 mm','mixed':'Mixto','unknown':'Sin determinar'};
   const GAUGE_CLS={'1668':'g-iberico','1435':'g-std','1000':'g-met','mixed':'g-mix','unknown':'g-unknown'};
   const ORIGIN={ign:'IGN: ancho nominal del tramo',fix_adif:'Adif: tramos en servicio',linea:'Adif: ancho de la línea',fix_ign:'IGN: ancho mixto',fix_net:'Inferido: red de ancho métrico',fix_topo:'Inferido por la red (tramos vecinos)',none:'Sin determinar'};
-  function renderRed(J){
+  function renderRed(J,A){
     const R=J.red;
+    // Titular con el cruce red ↔ servicio (capas/analisis.json): qué parte del servicio de media y larga distancia circula sin catenaria.
+    const ET=A?.electrificacion?.total,tit=$('#red-t'),km=(l,id)=>l.find(x=>x.id===id)?.km||0;
+    if(ET&&tit)tit.textContent=`El ${fmt(100*km(R.electrificacion,'no')/R.km)} % de la red sigue sin electrificar, pero por ella pasa solo el ${pf.format(ET.no)} % de los trenes·km de media y larga distancia; el ${fmt(100*km(R.prestaciones,'hs')/R.km)} % es de alta velocidad`;
     let c=card('c-ancho','Km por ancho de vía','Base IGN con atributos: '+fmt(R.km)+' km · todos los estados del inventario');
     const bar=el('div','bar100');bar.setAttribute('aria-hidden','true');
     for(const a of R.ancho){if(!a.km)continue;const s=el('span',GAUGE_CLS[a.id]||'c-ctx');s.style.width=(100*a.km/R.km)+'%';hover(s,()=>[GAUGE[a.id]||a.id,fmt(a.km)+' km · '+pct(a.km,R.km)]);bar.append(s);}
@@ -690,12 +693,38 @@
     document.querySelectorAll('.cb-section').forEach(s=>io.observe(s));
   }
 
+  /* ════════ Calidad del servicio (capas/analisis.json, tools/build-cabina-analisis.mjs) ════════
+     Dos lecturas del análisis de la oferta y los enlaces al resto (en la segunda tarjeta); el detalle está en cabina-analisis.html.
+     Sin ese archivo, estas tarjetas se ocultan y el resto de la Cabina se pinta igual. */
+  const median=a=>{const s=a.filter(Number.isFinite).sort((x,y)=>x-y);if(!s.length)return null;const m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+  function renderCalidad(A){
+    const H=A.horas.familias,more=(href,text)=>link('cabina-analisis.html'+href,text),hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+    // Espera en punta por núcleo: mediana de sus líneas.
+    const nucs=[...new Set(A.espera.lineas.map(l=>l.nuc))].map(n=>{const ls=A.espera.lineas.filter(l=>l.nuc===n&&l.punta.espera!==null);return {n,v:median(ls.map(l=>l.punta.espera)),k:ls.length};}).filter(x=>x.v!==null).sort((a,b)=>a.v-b.v);
+    const E=median(A.espera.lineas.map(l=>l.punta.espera));
+    let c=card('c-q-espera','Espera en hora punta: '+pf.format(Math.round(E*10)/10)+' min en una línea típica de Cercanías','Minutos de media en la estación principal de cada línea (7:00–9:30) · mediana de las líneas de cada núcleo');
+    c.append(hbars(nucs.map((x,i)=>({label:x.n,values:[Math.round(x.v*10)/10],hi:i===0,extra:x.k+(x.k===1?' línea':' líneas')})),{format:v=>pf.format(v)+' min'}),
+      note('Espera media de quien llega sin mirar el horario: con un tren cada 10 minutos, 5. En los núcleos con pocas líneas, la cifra es la de una sola.'),more('#espera','Ver por línea, en punta y en valle'));
+    c=card('c-q-horas','Horas al día con trenes','Primera a última salida del miércoles de una ruta típica de cada servicio (mediana)');
+    c.append(hbars(H.filter(f=>f.rutas).map(f=>({label:f.fam,values:[f.horas],extra:hm(f.pri)+'–'+hm(f.ult),hi:f.fam==='Cercanías'})),{format:v=>pf.format(v)+' h',max:24}),
+      note('Mide cuánto dura el día de servicio, no cuántos trenes hay.'),more('#horas','Ver la ventana de cada servicio'));
+    c.append(el('p','cb-sub2','Más lecturas en el análisis de la oferta'));
+    const ul=el('ul','plain');
+    for(const [href,t,d] of [['#capitales','Simulador de capitales','qué capitales tienen trenes frecuentes y rápidos con Madrid'],['#velocidad','Velocidad por tipo de vía','qué rutas llegarían a una velocidad objetivo'],
+      ['#rodeo','Rodeos','las rutas más y menos directas frente a la línea recta'],['#paradas','Coste de cada parada','minutos que añade cada parada intermedia'],['#finde','Fin de semana','qué servicio se pierde el sábado y el domingo'],['#mapa','Trenes por tramo','el mapa de la carga de la red']]){
+      const li=el('li');const a=el('a',null,t);a.href='cabina-analisis.html'+href;li.append(a,': '+d+'.');ul.append(li);}
+    c.append(ul);
+  }
+
   async function start(){
     tocSpy();let J;
+    const analisis=fetch('capas/analisis.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
     try{const r=await fetch('capas/cabina.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);J=await r.json();}
     catch{const a=$('#alert');a.hidden=false;a.textContent='No se han podido cargar los gráficos. Los titulares de cada capítulo siguen siendo válidos; recarga la página.';return;}
     // Cada bloque falla por separado: un error no deja la página en blanco.
-    for(const [name,fn] of [['indicadores',renderKpis],['cobertura',renderCobertura],['servicio',renderServicio],['uso',renderUso],['alta velocidad · viajeros',renderViajerosAV],['competencia',renderCompetencia],['red',renderRed],['seguridad',renderSeguridad],['método',renderMetodo],['anexo',renderAnexo]]){
+    const A=await analisis;
+    if(A){try{renderCalidad(A);}catch(e){console.error('calidad',e);}}else for(const id of ['c-q-espera','c-q-horas']){const x=$('#'+id);if(x)x.hidden=true;}
+    for(const [name,fn] of [['indicadores',renderKpis],['cobertura',renderCobertura],['servicio',renderServicio],['uso',renderUso],['alta velocidad · viajeros',renderViajerosAV],['competencia',renderCompetencia],['red',J=>renderRed(J,A)],['seguridad',renderSeguridad],['método',renderMetodo],['anexo',renderAnexo]]){
       try{fn(J);}catch(e){console.error(name,e);const a=$('#alert');a.hidden=false;a.textContent='No se ha podido pintar el bloque «'+name+'». El resto de la página sigue disponible.';}
     }
     document.querySelectorAll('.cb-card .svgchart').forEach(svg=>{

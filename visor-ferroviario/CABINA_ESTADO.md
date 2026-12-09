@@ -153,3 +153,43 @@ Cuadro de mando con una pregunta rectora: *¿qué servicio de tren recibe cada t
 - **Repo (opcional):** `main` no exige checks obligatorios, así que `gh pr merge --auto` fusiona sin esperar a la CI. Marcar «Comprobaciones» como obligatoria en la protección de `main` si se quiere que espere.
 
 **Riesgo:** `tools/build-cabina.mjs` tarda unos 60 s por el cálculo de km (Dijkstra por pareja). Si crece, conviene guardar en caché los grafos por variante.
+
+## Análisis de la oferta (22-11-2026; rehecho sobre `main` el 6-12-2026, sustituye a la PR #166)
+
+Página `cabina-analisis.html` (+ `.css`, `.js`), enlazada desde Cabina y desde la tabla de rutas. Diez lecturas, todas de **oferta** (trenes programados); la de competencia se quitó el 22-11-2026 porque repetía el capítulo de Cabina:
+
+1. **Simulador de capitales:** listón de trenes directos al día con Madrid y de velocidad en línea recta → cuatro grupos (barras con número de capitales y población).
+2. **Simulador de velocidad:** velocidad objetivo → qué rutas llegan por tipo de vía (dispersión km × duración y % por tipo).
+3. **Rodeos:** las 12 rutas con más y con menos exceso sobre la recta (≥ 50 km en recta; por defecto, ≥ 3 trenes al día).
+4. **Coste de una parada:** pendiente minutos ÷ paradas dentro de cada relación; mediana por servicio y ejemplo con selector.
+5. **Espera media en Cercanías:** Σh² ÷ (2Σh) en la estación con más trenes de cada línea y en el sentido con más salidas (punta y valle).
+6. **Fin de semana:** sábado y domingo en % del miércoles, por servicio y por núcleo.
+7. **Horas de servicio:** primera y última salida de una ruta típica de cada servicio.
+8. **Trenes por tramo:** mapa SVG propio (zoom, arrastre y clic; vistas «Todos», «Media y larga distancia» y «Cercanías»), carga diferida de `capas/analisis-mapa.json`. Una sola red (ejes IGN): Cercanías se casa con el eje por el que circula (punto cada 25 m → eje IGN más cercano a ≤ 35 m, en paralelo y sin ancho estándar; la línea cuenta si recorre ≥ 40 % del eje o 150 m). Casa el 99 % de su longitud; 11,6 km de vía «hs» reciben Cercanías (ancho ibérico compartido). Las rutas con trazado incompleto suman en sus tramos conocidos.
+9. **Electrificación:** % de trenes·km bajo catenaria por servicio.
+10. **Densidad de red:** m/km² y km por 100.000 habitantes por comunidad.
+
+**Cómo se genera:** `node tools/build-cabina-analisis.mjs` (sin red) → `capas/analisis.json` (≈ 150 KB) y `capas/analisis-mapa.json` (≈ 1,1 MB). `--check` en la CI y en la tarea semanal, que lo regenera después de `build-cabina`.
+
+**Correcciones de datos hechas para esta página:**
+- `build-rutas`: en Cercanías, `dur`/`durMin`/`par` solo con los trenes de extremo a extremo (la C5 salía con 3 min de tren más rápido; ahora 59). Nuevos datos aditivos: `oferta.capitales_trenes` y, en `rutas-actividad.json`, `tiempos`, `esperas` y `traces.carga`.
+- `demografia.json`: 13 territorios con anillos mal anidados; en Cataluña, 195 estaciones y unos 2.150 km de vía caían fuera de la comunidad (recalculado el 6-12-2026 sobre el `demografia.json` de `main`). Reparado con `tools/repair-demografia.mjs` (`--check` en la CI).
+- Cada relación cuenta una vez (no por sentido); el rodeo negativo (≤ −2 %, imprecisión) cuenta como 0; en el mapa, Cercanías suma ida y vuelta.
+
+**Comprobado (6-12-2026):** las mismas pruebas que la CI de la PR y `build-inicio-resumen --check`, `build-cabina-analisis --check`, `repair-demografia --check`, `build-cabina --check`, `check-links`, `version-assets --check`, `build-mapa --check`, `build-en --check`, `test-heatmap`, `check-heatmap`, `check-incidencias` y `check-a11y` (cabina, cabina-rutas y cabina-analisis) sin infracciones; escritorio y móvil sin scroll horizontal.
+
+**Límites:** sin viajeros por ruta ni estación; en estaciones y túneles paralelos (Chamartín – Nuevos Ministerios) un eje puede recoger todas las líneas que entran; las filas sin trazado no se dibujan (semana del 7-12-2026: 8 filas, 87 trenes del miércoles; `analisis.json` · `mapa`); las caídas de fin de semana de Cercanías se leen por núcleo porque algunas líneas cambian de nombre el fin de semana.
+
+## Auditoría de Cabina (22-11-2026), integrada sobre la ola 3 (25-11-2026)
+
+La auditoría se hizo sobre la Cabina anterior a la ola 3 (#165). Al fusionar `main`, la base es la Cabina de la ola 3 y solo se conserva lo que esta no cubre:
+
+- **Calidad en el capítulo 2** (`cabina.js` · `renderCalidad`, lee `capas/analisis.json`): espera en hora punta por núcleo de Cercanías y horas al día con trenes por servicio, con enlaces a cada lectura de `cabina-analisis.html`. Sin ese archivo, las dos tarjetas se ocultan.
+- **Titular de Red** calculado en la página con `analisis.json` · `electrificacion.total` (semana del 7-12-2026: 34 % de la red sin catenaria → 8,1 % de los trenes·km de media y larga distancia); el de `build-cabina` queda como respaldo.
+- **Precio (CNMC ds_24410):** se quita «sin IVA, media de todas las tarifas vendidas»: la ficha del catálogo (consultada el 22-11-2026) no lo dice y la nota metodológica no está publicada en el catálogo. Pendiente de confirmar con la CNMC.
+- **Incidencias:** titular con conclusión, avisos activos por tipo y por núcleo, y el histórico mensual y el listado plegados. Detalle en `INCIDENCIAS.md`.
+- **Enlaces al análisis** en las migas y en el índice de Cabina y en la Tabla de rutas.
+
+Se descarta porque la ola 3 ya lo resuelve de otra forma: la tabla de calor de cobertura (curva interactiva con umbrales elegibles), el ranking de velocidad desde Madrid (selector origen–destino con ranking), los KPIs de calidad (KPIs rediseñados) y el rótulo de mercancías (capítulo de uso rehecho).
+
+**Rehecho sobre `main` (6-12-2026):** la PR #166 se quedó 75 commits atrás; se portó su código y se regeneraron todos los datos con los generadores y la instantánea de GTFS del 6-12-2026 (semana del 7-12), incluido `servicios.json` (paso Python de `rutas-semanal.yml`), porque `test-cabina` exige la misma huella en servicios, rutas, oferta y Cabina. Adaptaciones a `main`: `build-cabina-analisis` casa la velocidad de `cabina.json` por identificador de capital (ahora hay una fila por sentido y la distancia es estimada sobre la red; la columna se rotula «por la red, estimada»); notas del método calculadas con los datos (sin cifras fijas de la semana antigua); cabecera y colores de `cabina-analisis` con el sistema de diseño y el tema oscuro de `main`. `oferta.capitales` conserva su forma; `capitales_trenes` es un campo nuevo.

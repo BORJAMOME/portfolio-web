@@ -1,4 +1,5 @@
 import datetime as dt
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -86,7 +87,17 @@ class PublishedCatalogue(unittest.TestCase):
                 if mask and a != b and a in self.by_id and b in self.by_id:
                     expected.add((a,b))
         actual = {(s['id'],self.stations[i]['id']) for s in self.stations for i in s['destinations']}
-        self.assertTrue(expected <= actual)
+        # El catálogo es una edición fechada (sources.json); rutas-actividad.json se regenera cada semana. Con la misma
+        # instantánea deben estar todos los pares. Con otra semana, los cambios reales de horarios (festivos, trenes nuevos)
+        # dejan algunos fuera hasta reconstruir el catálogo; un fallo del generador perdería muchos más que el 1 %.
+        manifest = json.loads((ROOT / 'tools/estaciones/sources.json').read_text(encoding='utf-8'))
+        built = next(i['sha256'] for i in manifest['inputs'] if i['file'] == 'visor-ferroviario/capas/rutas-actividad.json')
+        current = hashlib.sha256((ROOT / 'visor-ferroviario/capas/rutas-actividad.json').read_bytes()).hexdigest()
+        missing = expected - actual
+        if built == current:
+            self.assertFalse(missing, sorted(missing)[:10])
+        else:
+            self.assertLessEqual(len(missing), len(expected) // 100, f'{len(missing)} de {len(expected)} pares directos fuera del catálogo: {sorted(missing)[:10]}')
         self.assertGreater(len(expected), 50000)
 
 
