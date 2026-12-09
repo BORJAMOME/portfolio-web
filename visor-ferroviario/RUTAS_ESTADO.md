@@ -257,3 +257,31 @@ Vienen de la auditoría del 21-11 (PR #163, cerrada). No incluyen cortes ni inci
 - **Provincias.** Las estaciones que no están en el catálogo de Renfe toman la provincia del municipio del INE (`demografia.json`), y la comunidad sale de la provincia.
   - Cambian 18 estaciones: Orduña y otras cinco de Álava a Bizkaia; el Maresme y Osona de Girona a Barcelona; Cunit, a Tarragona; Vegadeo, de Galicia a Asturias.
   - Torelló deja de estar sin provincia.
+
+## Cancelaciones y retrasos en tiempo real (09-12-2026)
+
+Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.json` y no duplica nada. No confundir con `capas/incidencias.json`, que guarda los avisos de Cercanías de Cabina (`INCIDENCIAS.md`).
+
+- **Archivo propio:** `.github/workflows/retrasos-rt.yml` ejecuta `tools/rutas/retrasos.mjs` cada 5 minutos.
+  - Captura `trip_updates` de AV/LD/MD y de Cercanías.
+  - Una vez al día, a partir de las 03:30, crea el programa del día con el GTFS de ESE día.
+  - El estado vive en la caché de Actions. Los GTFS se borran al crear el programa, para no subir 130 MB a la caché cada 5 minutos.
+  - Hace como mucho un commit al día: `capas/retrasos/AAAA-MM.json` (un vector por ruta y día) y `capas/retrasos.json` (agregados de 1, 7, 30 y 365 días).
+  - No usa ningún modelo de IA.
+- **Misma fila que la tabla:** `build-rutas` exporta `trenesRenfe` (sin CHARTER, sin autobuses de sustitución, sin las copias de Cercanías de trenes del GTFS nacional) y `claveRuta`, y la tabla las usa igual. Lo genera byte a byte igual que antes. El programa del 09-12 tiene 5.647 trenes y todos caen en una fila de `rutas.json`.
+- **Cortes:** se aplican con la regla de `tools/visor/anotar-taxonomia.mjs` (`cruza`, ahora exportada) y en las fechas de cada corte.
+  - Con `aplicar: true`, el tren no cuenta como programado (`sup`).
+  - Con `aplicar: false`, sigue contando y se anota en `doc`. Hoy, Madrid–Andalucía: 99 trenes el 09-12.
+- **Definiciones:** las de la validación del 21-11 (ver «Incidencias en tiempo real»).
+  - **Visto:** al menos 2 capturas en circulación.
+  - **Cancelado:** al menos 2 capturas CANCELED y ninguna en circulación después de salir.
+  - **Contradictorio:** cancelado y en circulación a la vez; cuenta como visto.
+  - **Retraso:** el último que informa el feed.
+  - **«Sin dato»:** no es una cancelación.
+  - **Día válido:** al menos el 90 % de las capturas entre las 04:00 y las 24:00, y ningún hueco de más de 30 minutos.
+- **Página:** bloque «Cancelaciones y retrasos en tiempo real» en el detalle de cada ruta, en la comparación y en el CSV. No se añaden columnas a la tabla, para no cambiar su diseño. iryo y OUIGO salen como «sin tiempo real».
+- **Pruebas:** `node --test tools/rutas/retrasos.test.mjs` (reglas, validez del día, agregados y cortes), incluida en `checks.yml`.
+- **Pendiente:**
+  - La tarea empieza al fusionar en `main`, y el primer día aparece a la mañana siguiente.
+  - Los trenes de 00:00 a 03:30 no se siguen.
+  - Las cifras de cancelados y retrasos no se pueden contrastar con una fuente oficial: Renfe no publica la puntualidad en datos abiertos.

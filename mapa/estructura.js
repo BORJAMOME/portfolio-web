@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "d499f43",
+ "huella": "ac5f03f",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 44,
   "funciones": 6,
-  "herramientas": 51,
-  "relaciones": 220,
+  "herramientas": 52,
+  "relaciones": 223,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2693,6 +2693,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "w:retrasos-rt",
+       "tipo": "workflow",
+       "etiqueta": "retrasos-rt.yml",
+       "archivo": ".github/workflows/retrasos-rt.yml",
+       "familia": "herramienta"
+      },
+      {
        "id": "w:rutas-semanal",
        "tipo": "workflow",
        "etiqueta": "rutas-semanal.yml",
@@ -4118,6 +4125,24 @@ export default {
   {
    "de": "w:incidencias-semanales",
    "a": "h:update-incidencias",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:retrasos-rt",
+   "a": "h:build-rutas",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:retrasos-rt",
+   "a": "h:rutas",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:retrasos-rt",
+   "a": "h:visor",
    "tipo": "ejecuta",
    "detalle": []
   },
