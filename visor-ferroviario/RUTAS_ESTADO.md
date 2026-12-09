@@ -234,3 +234,22 @@ Con `--hoy=2026-11-21` es reproducible. El lector de GTFS (`tools/rutas/gtfs.mjs
 - **Pendiente, no es un error de cruce:** dentro del propio GTFS nacional hay 158 pares de trenes con números distintos que comparten paradas y horas (p. ej. 00190 y 37090): parecen trenes acoplados o que cambian de producto. Contar trenes o servicios comerciales es una decisión de definición; hoy se cuentan como servicios.
 - **Una sola cifra de trenes por tramo.** Las fichas de tramo y de corredor TEN-T usaban `forEdge` (sin OUIGO, iryo ni Cercanías de ancho ibérico) y el grosor del mapa usaba `trafico-tramos.json`: dos cifras distintas en el mismo punto. Ahora las fichas usan `AtlasCapas.trafficFor`, la cifra del grosor, con su alcance escrito (estimación por recorrido representativo). Con los mismos trenes, el recorrido representativo difiere del de cada variante en el 20 % de los km (mediana de la diferencia, 11 %): por eso se etiqueta como estimación.
 - **Horas imposibles en la fuente.** El GTFS nacional del 06-12-2026 trae el 15045 (enero de 2027) saliendo de 73100 a las 19:59 tras llegar a las 18:57. `horarios.mjs` abortaba toda la actualización; ahora descarta ese viaje y lo cuenta en `coverage.<fuente>.incoherent`.
+
+## Correcciones de la auditoría: km, provincias y OUIGO (09-12-2026)
+
+Vienen de la auditoría del 21-11 (PR #163, cerrada). No incluyen cortes ni incidencias, que `main` resuelve con `capas/cortes.json` y `capas/incidencias.json`. Solo cambia `tools/build-rutas.mjs`; los datos los regenera la tarea semanal. Para comprobarlo, las dos versiones del script se ejecutaron sobre la misma descarga del 09-12, con `--hoy=2026-11-30`, es decir, la semana del 14-12.
+
+- **OUIGO.**
+  - `OUIGO_ERRATAS` corrige las erratas del PDF y de su lectura en `horarios.json`, cuyo generador no está en este repositorio. El script falla si una errata no encuentra su registro.
+  - Se unen los trenes que el PDF parte en dos, por ejemplo Madrid 19:05 → Córdoba + Córdoba 20:53 → Málaga.
+  - Frente a una reconstrucción independiente del PDF, la semana del 14-12 pasa de 24 de 34 filas y 270 de 282 trenes-día a 30 de 30 y 282 de 282.
+- **Km.**
+  - `bridge` une por la red IGN los trozos de la variante. `main` ya había cerrado la mayor parte de los huecos en `servicios.json`, así que ahora solo suma de 1 a 3 km en 56 rutas.
+  - Hay controles nuevos, con el motivo en `via.motivo`: km por debajo de 1,02 × la recta, ida y vuelta que comparten al menos el 90 % de la vía y difieren más de un 5 %, velocidad imposible y trazado a más de 2 km de un extremo.
+  - Con esos controles, 22 rutas pasan a «sin km», en vez de dar una cifra imposible. Ejemplos:
+    - Lugo–Ourense: 80 km con 79 en línea recta, cuando el tren va por Monforte.
+    - Córdoba–Villarrubia: 12 km, igual que la recta.
+    - Lleida–Barcelona França: 148 en un sentido y 161 en el otro.
+- **Provincias.** Las estaciones que no están en el catálogo de Renfe toman la provincia del municipio del INE (`demografia.json`), y la comunidad sale de la provincia.
+  - Cambian 18 estaciones: Orduña y otras cinco de Álava a Bizkaia; el Maresme y Osona de Girona a Barcelona; Cunit, a Tarragona; Vegadeo, de Galicia a Asturias.
+  - Torelló deja de estar sin provincia.
