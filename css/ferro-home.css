@@ -221,7 +221,7 @@
   margin-block-end: clamp(1.25rem, 2.5vw, 2rem);
 }
 .ferro-home__section-head { flex-direction: column; align-items: start; }
-:is(.ferro-home__section-head, .ferro-home__map-head) p.ferro-home__tag { margin-block-end: .5rem; color: var(--accent-ink); font-size: var(--text-caption); }
+:is(.ferro-home__section-head, .ferro-home__map-head) .ferro-home__tag { margin-block-end: .5rem; color: var(--accent-ink); font-size: var(--text-caption); }
 .ferro-home__section-head h2,
 .ferro-home__map-head h2 {
   color: var(--fh-ink);
@@ -460,7 +460,7 @@
 .ferro-home__art{border-radius:var(--radius-card);margin:0;border:1px solid var(--line);min-block-size:360px}
 .ferro-home__art figcaption{background:var(--surface-card);padding:var(--spacing-12) var(--spacing-16)}
 .ferro-home__eyebrow,.ferro-home__tag,.ferro-home__intro .ferro-home__eyebrow{padding:0;background:transparent;font-size:var(--text-eyebrow);color:var(--text-secondary-color);letter-spacing:.04em;text-transform:uppercase}
-.ferro-home__section-head p.ferro-home__tag,.ferro-home__map-head p.ferro-home__tag{color:var(--text-secondary-color);font-size:var(--text-eyebrow)}
+.ferro-home__section-head .ferro-home__tag,.ferro-home__map-head .ferro-home__tag{color:var(--text-secondary-color);font-size:var(--text-eyebrow)}
 .ferro-home__number{color:var(--fh-ink)}
 .ferro-home__metric{background:var(--surface-card);border:1px solid var(--line)}
 .ferro-home__button{font-weight:400;border-color:transparent;background:var(--action-secondary-bg);color:var(--action-secondary-text)}
@@ -691,7 +691,8 @@
 }
 .ferro-home__fleet-context {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: 95ch;
   gap: var(--spacing-24);
   margin-block-end: var(--spacing-32);
   color: var(--fh-muted);
@@ -1072,3 +1073,29 @@
   .fa-bar--es .fa-bar__rect { fill: Highlight; }
   .fa-bar__label, .fa-bar__value, .fa-bar__rank { fill: CanvasText; }
 }
+
+/* Indicadores en una fila: etiqueta arriba, cifra y unidad en la misma línea y el contexto
+   en la ficha de la «i» (esquina superior derecha; se abre al pasar el ratón o con el foco). */
+.ferro-home__section-head h2.ferro-home__tag{margin:0;font:var(--weight-medium,500) var(--text-eyebrow)/1.4 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary-color)}
+.ferro-home__metrics .ferro-home__grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr));gap:var(--spacing-12)}
+@container ferro-home (min-width:53.01rem){
+  .ferro-home__metrics .ferro-home__grid:has(> :nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+  .ferro-home__metrics .ferro-home__grid:has(> :nth-child(5):last-child) > article:nth-child(n){grid-column:auto}
+}
+.ferro-home__metrics .ferro-home__grid > article:nth-child(odd):last-child{grid-column:auto}
+.ferro-home__metrics .ferro-home__metric{position:relative;justify-content:space-between;gap:var(--spacing-12);padding:var(--spacing-16)}
+.ferro-home__metrics .ferro-home__label{min-block-size:0;margin:0;padding-inline-end:1.75rem;font-size:var(--text-caption);line-height:1.4;color:var(--text-secondary-color)}
+.ferro-home__metrics .ferro-home__number{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:0 var(--spacing-8);margin:0}
+.ferro-home__metrics .ferro-home__value{font-size:clamp(1.5rem,2.6cqi,2.125rem)}
+.ferro-home__metrics .ferro-home__unit{font-size:var(--text-caption);line-height:1.3;color:var(--text-secondary-color)}
+.ferro-home__info{position:absolute;inset-block-start:var(--spacing-8);inset-inline-end:var(--spacing-8)}
+.ferro-home__info-button{display:grid;place-items:center;inline-size:1.5rem;block-size:1.5rem;padding:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--text-secondary-color);font:600 .75rem/1 var(--serif,Georgia,serif);font-style:italic;cursor:help}
+.ferro-home__info-button::before{content:"";position:absolute;inset:-.625rem}
+.ferro-home__info-button:hover,.ferro-home__info:focus-within .ferro-home__info-button{border-color:currentColor;color:var(--text-heading-color)}
+.ferro-home__info-panel{position:absolute;z-index:5;inset-block-start:calc(100% + var(--spacing-8));inset-inline-end:0;display:none;inline-size:max-content;max-inline-size:min(18rem,80vw);padding:var(--spacing-12) var(--spacing-16);border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface-card);box-shadow:0 8px 24px rgb(0 0 0 / .12);color:var(--fh-copy);font-size:var(--text-caption);line-height:1.5;text-align:start}
+.ferro-home__info-panel p{margin:0}
+.ferro-home__info-panel p + p{margin-block-start:var(--spacing-4,.25rem)}
+.ferro-home__info-panel .ferro-home__category{margin-block-end:var(--spacing-8);font-weight:500;color:var(--text-heading-color)}
+.ferro-home__info:hover .ferro-home__info-panel,.ferro-home__info:focus-within .ferro-home__info-panel{display:block}
+.ferro-home__info.is-dismissed .ferro-home__info-panel{display:none}
+@media (forced-colors:active){.ferro-home__info-panel{border-color:CanvasText}}
