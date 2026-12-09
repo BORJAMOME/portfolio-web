@@ -1,5 +1,7 @@
 # Incidencias de Cabina
 
+Las cancelaciones y retrasos por tren y ruta (tiempo real de Renfe, tabla de rutas) son otra cosa: `capas/retrasos.json`, `tools/rutas/retrasos.mjs` y `RUTAS_ESTADO.md`.
+
 Fuente inicial: [Renfe Data, incidencias y avisos de Cercanías](https://data.renfe.com/es/dataset/incidencias-avisos), recurso `https://gtfsrt.renfe.com/alerts.json`. Incluye avisos de circulación, obras y accesibilidad. No es un recuento exhaustivo de incidencias ferroviarias en España. No incorpora todavía Adif ni retrasos individuales AV/LD/MD.
 
 ## Actualización

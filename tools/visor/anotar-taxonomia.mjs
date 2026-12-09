@@ -33,8 +33,8 @@ export const marcaDeVariante = v => v.source === 'renfe-commuter' ? 'cercanias' 
 /* Cortes de vía (capas/cortes.json): una relación queda «suspendida» si pasa por las dos estaciones de un corte activo
    y el corte está confirmado (`aplicar: true`). Sin confirmar, el corte se documenta pero no cambia la vigencia. */
 const norm = T.normalize;
-const activos = (cortes, cutoff) => (cortes?.cortes || []).filter(c => c.aplicar && c.desde <= cutoff && (!c.hasta || c.hasta >= cutoff));
-const cruza = (names, corte) => corte.entre.every(lado => lado.some(n => names.some(s => norm(s).startsWith(norm(n)))));
+export const activos = (cortes, cutoff) => (cortes?.cortes || []).filter(c => c.aplicar && c.desde <= cutoff && (!c.hasta || c.hasta >= cutoff));
+export const cruza = (names, corte) => corte.entre.every(lado => lado.some(n => names.some(s => norm(s).startsWith(norm(n)))));
 
 /* Ejes de una relación (FILTROS_ARQUITECTURA.md 3.3): ejes de lectura por los que pasa al menos UMBRAL_EJE de sus km.
    Multivalor: una relación puede tener varios. Sin ninguno por encima del umbral, el de más km. */
