@@ -23,10 +23,10 @@ const results=[];
 async function step(name,fn){if(process.env.INICIO_ONLY&&!new RegExp(process.env.INICIO_ONLY).test(name))return;try{await fn();results.push({name,ok:true});console.log('OK · '+name);}catch(error){results.push({name,ok:false,error:error.message});console.log('FALLO · '+name+' · '+error.message.slice(0,600));}}
 const modes=manual?['local','privado']:['privado'];
 const pageUrl=mode=>preview.base+(mode==='local'?'/index.html':'/portfolio/area-privada.html#/estudio');
-async function open(mode,{width=1440,height=1000,theme='light',summary,failSummary=false,realMap=false}={}){
+async function open(mode,{width=1440,height=1000,theme='light',summary,failSummary=false}={}){
   const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'});
   await context.route(/fonts\.(googleapis|gstatic)|googletagmanager|google-analytics/,r=>r.abort());
-  if(!realMap) await context.route(/\/(?:mapa|visor-ferroviario)\/index.html(?:\?.*)?$/,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="es"><title>Visor de prueba</title><div id="map" data-ready-ms="1">Mapa simulado para las pruebas de portada</div></html>'}));
+  await context.route(/\/(?:mapa|visor-ferroviario)\/index.html(?:\?.*)?$/,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="es"><title>Visor de prueba</title><div id="map" data-ready-ms="1">Mapa simulado para las pruebas de portada</div></html>'}));
   if(summary || failSummary){
     await context.route(/\/inicio-resumen\.(js|json)(?:\?.*)?$/,r=>failSummary?r.fulfill({status:503,body:'Error de prueba'}):r.fulfill({contentType:r.request().url().includes('.json')?'application/json':'text/javascript',body:r.request().url().includes('.json')?JSON.stringify(summary):'window.FerroHomeSummary='+JSON.stringify(summary)+';'}));
   }
@@ -51,9 +51,11 @@ try{
     const {page,context,errors}=await open(mode,{width,height,theme});
     try{
       assert.deepEqual(await page.locator('.ferro-home__value').allTextContents(),expected);
-      assert.equal(await page.locator('.ferro-home iframe').count(),1);
+      assert.equal(await page.locator('.ferro-home iframe').count(),0,'La portada no debe incrustar el visor');
+      assert.deepEqual(await page.locator('.ferro-home__hero-actions a').evaluateAll(as=>as.map(a=>[new URL(a.href).pathname.split('/').slice(-2).join('/'),a.target,a.rel])),
+        [['visor-ferroviario/index.html','_blank','noopener'],['visor-ferroviario/cabina.html','_blank','noopener'],['visor-ferroviario/cabina-rutas.html','_blank','noopener']]);
       assert.equal(await page.locator('.ferro-home').getByText(/Ruta de lectura|Para estudiar/).count(),0);
-      assert.ok(await page.locator('.ferro-home__art img').evaluate(img=>img.complete&&img.naturalWidth===1600));
+      if(await page.locator('.ferro-home__backdrop').count()) assert.ok(await page.locator('.ferro-home__backdrop').evaluate(img=>img.decode().then(()=>img.naturalWidth>0)),'La imagen de cabecera no carga');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Desbordamiento horizontal');
       const overlap=await page.locator('.brand').evaluate(e=>{const bar=e.closest('.appbar-in'),a=e.getBoundingClientRect(),b=bar.querySelector('.appbar-r').getBoundingClientRect();return a.right>b.left+1&&a.bottom>b.top+1&&b.bottom>a.top+1;});
       assert.equal(overlap,false,'La marca y las acciones se solapan');
@@ -72,16 +74,15 @@ try{
     const {page,context}=await open(mode,{width:1280,height:800});
     try{
       const homeHash=await page.evaluate(()=>location.hash);
-      await page.getByRole('button',{name:'Explorar el visor',exact:true}).click();
-      assert.equal(await page.evaluate(()=>location.hash),homeHash);
-      assert.ok(await page.locator('#ferro-map-title').evaluate(e=>e.getRootNode().activeElement===e));
-      assert.ok(await page.locator('#ferro-map-title').evaluate(e=>e.getBoundingClientRect().top>=e.getRootNode().querySelector('.appbar').getBoundingClientRect().bottom),'El foco del mapa queda detrás de la navegación');
-      const full=page.getByRole('link',{name:'Abrir el visor a pantalla completa (otra pestaña)',exact:true});
-      const href=await full.getAttribute('href');assert.ok(href.endsWith('index.html'));
-      const newPageP=context.waitForEvent('page');await full.click();const newPage=await newPageP;await newPage.waitForLoadState();assert.ok(newPage.url().endsWith(href));await newPage.close();
-      await page.getByRole('button',{name:'Qué mide cada cifra',exact:true}).click();
-      assert.equal(await page.locator('.ferro-home__methodology').getAttribute('open'),'');
-      assert.equal(await page.locator('.ferro-home__method').count(),data.metrics.length);
+      const visor=page.getByRole('link',{name:'Explorar el visor (otra pestaña)',exact:true});
+      const href=await visor.getAttribute('href');assert.ok(href.endsWith('visor-ferroviario/index.html'));
+      const newPageP=context.waitForEvent('page');await visor.click();const newPage=await newPageP;await newPage.waitForLoadState();assert.ok(newPage.url().endsWith(href));await newPage.close();
+      assert.equal(await page.evaluate(()=>location.hash),homeHash,'Abrir el visor cambia la ruta del manual');
+      const infos=page.locator('.ferro-home__info-button');
+      assert.ok(await infos.count()>0,'Ninguna cifra explica qué mide');
+      await infos.first().focus();
+      const tip=page.locator('#'+await infos.first().getAttribute('aria-describedby'));
+      await tip.waitFor({state:'visible'});assert.ok((await tip.innerText()).trim());
       await page.getByRole('link',{name:'Capítulos',exact:true}).click();
       await page.locator('#tq').waitFor();await page.locator('#tq').fill('');
       await page.locator('#tcards .card').first().click();await page.locator('#detail').waitFor({state:'visible'});
@@ -93,7 +94,7 @@ try{
       await page.getByRole('link',{name:'Inicio',exact:true}).click();await page.locator('.ferro-home__value').first().waitFor();
       await page.evaluate(()=>{document.documentElement.style.zoom='2';});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Desbordamiento con ampliación CSS 200 %');
-      await page.getByRole('button',{name:'Explorar el visor',exact:true}).press('Tab');
+      await page.getByRole('link',{name:'Explorar el visor (otra pestaña)',exact:true}).press('Tab');
       assert.ok(await page.locator('.ferro-home').evaluate(e=>{const a=e.getRootNode().activeElement;return getComputedStyle(a).outlineStyle!=='none';}));
       if(out) await page.screenshot({path:resolve(out,mode+'-zoom-200.png'),fullPage:false});
     }finally{await context.close();}
@@ -109,18 +110,6 @@ try{
     try{await page.getByRole('button',{name:'Reintentar',exact:true}).waitFor();await context.unroute(/\/inicio-resumen\.(js|json)(?:\?.*)?$/);await page.getByRole('button',{name:'Reintentar',exact:true}).click();await page.locator('.ferro-home__value').first().waitFor();assert.deepEqual(await page.locator('.ferro-home__value').allTextContents(),expected);}finally{await context.close();}
   });
  }
- await step('Visor sin WebGL: espera, reintento y carga tardía',async()=>{
-   const {page,context}=await open('privado',{height:400});
-   try{
-     await context.unroute(/\/(?:mapa|visor-ferroviario)\/index.html(?:\?.*)?$/);
-     let calls=0;
-     await context.route('**/visor-ferroviario/index.html',r=>r.fulfill({contentType:'text/html',body:'<html lang="es"><title>Prueba de fallo</title><div id="map"'+(++calls>1?' data-ready-ms="8"':'')+'></div><p id="loading">WebGL no disponible</p></html>'}));
-     await page.clock.install();await page.getByRole('button',{name:'Explorar el visor',exact:true}).click();await page.locator('iframe').evaluate(f=>f.contentDocument?.readyState==='complete');
-     await page.clock.fastForward(21000);await page.getByRole('button',{name:'Reintentar visor',exact:true}).waitFor();await page.getByRole('button',{name:'Reintentar visor',exact:true}).click();
-     await page.clock.fastForward(1000);await page.getByText('Visor preparado. Las capas muestran sus propias fuentes y fechas.',{exact:true}).waitFor();
-     assert.equal(await page.locator('.ferro-home iframe').count(),1);
-   }finally{await context.close();}
- });
  if(manual) await step('Apertura file:// del manual local sin descargar JSON',async()=>{
    const context=await browser.newContext();const page=await context.newPage();const json=[];page.on('request',r=>{if(r.url().includes('inicio-resumen.json'))json.push(r.url());});
    try{await page.goto(pathToFileURL(resolve(manual,'index.html')).href);await page.locator('.ferro-home__value').first().waitFor();assert.deepEqual(await page.locator('.ferro-home__value').allTextContents(),expected);assert.deepEqual(json,[]);}finally{await context.close();}
@@ -130,17 +119,12 @@ try{
    const context=await browser.newContext(),page=await context.newPage();
    try{await page.goto(other.base+'/portfolio/area-privada.html#/estudio');await page.locator('.cover-hero').waitFor();assert.equal(await page.locator('.ferro-home').count(),0);assert.equal(await page.locator('.me-host[data-ferro-home]').count(),0);assert.equal(await page.locator('.me-host').evaluate(e=>e.shadowRoot.querySelectorAll('link[href*="ferro-home"]').length),0);}finally{await context.close();await new Promise(r=>other.server.close(r));}
  });
- for(const mode of modes) await step(mode+' · visor real conservado y resumen independiente',async()=>{
-   const {page,context,requests}=await open(mode,{realMap:true,height:500});
+ for(const mode of modes) await step(mode+' · resumen independiente y sin visor ni archivos pesados',async()=>{
+   const {page,context,requests}=await open(mode,{height:500});
    try{
-     assert.deepEqual(requests.filter(r=>r.main&&/rutas-actividad|\.geojson|gtfs|capas\/cabina\.json/.test(r.url)),[],'La portada descarga un archivo pesado');
-     await page.getByRole('button',{name:'Explorar el visor',exact:true}).click();
-     await page.frameLocator('.ferro-home__frame').locator('#map[data-ready-ms]').waitFor({timeout:60000});
-     assert.equal(await page.locator('.ferro-home iframe').count(),1);
      assert.deepEqual(await page.locator('.ferro-home__value').allTextContents(),expected);
-     const mapDocuments=requests.filter(r=>/\/(mapa|visor-ferroviario)\/index.html$/.test(r.url));
-     assert.equal(mapDocuments.length,1,'Se ha creado una segunda instancia del visor');
-     if(out) await page.screenshot({path:resolve(out,mode+'-visor-real.png'),fullPage:false});
+     assert.deepEqual(requests.filter(r=>r.main&&/rutas-actividad|\.geojson|gtfs|capas\/cabina\.json/.test(r.url)),[],'La portada descarga un archivo pesado');
+     assert.deepEqual(requests.filter(r=>/\/(mapa|visor-ferroviario)\/index.html(?:\?.*)?$/.test(r.url)),[],'La portada carga el visor sin abrirlo');
    }finally{await context.close();}
  });
 }finally{
