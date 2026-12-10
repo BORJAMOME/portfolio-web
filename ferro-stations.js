@@ -128,7 +128,7 @@
     function renderList() {
       list.innerHTML = filtered.slice(state.page * pageSize, (state.page + 1) * pageSize).map(function (item) {
         var s = item.station, active = state.selected === item.index;
-        return '<li><button type="button" class="station-result' + (active ? ' is-selected' : '') + '" data-station-select="' + item.index + '" aria-pressed="' + active + '"><span class="station-result__name">' + esc(s.name) + '</span><span class="station-result__place">' + esc([s.municipality, s.province].filter(Boolean).join(' · ') || s.community) + '</span><span class="station-result__reach">' + number.format(s.destinations.length) + ' destinos directos</span><span class="station-result__arrow" aria-hidden="true">↗</span></button></li>';
+        return '<li><button type="button" class="station-result' + (active ? ' is-selected' : '') + '" data-station-select="' + item.index + '" aria-pressed="' + active + '"><span class="station-result__name">' + esc(s.name) + '</span><span class="station-result__place">' + esc([s.municipality, s.province].filter(Boolean).join(' · ') || s.community) + '</span><span class="station-result__reach"><strong>' + number.format(s.destinations.length) + '</strong> destinos</span><span class="station-result__arrow" aria-hidden="true">↗</span></button></li>';
       }).join('');
       var pages = Math.ceil(filtered.length / pageSize);
       container.querySelector('[data-station-count]').textContent = number.format(filtered.length) + (filtered.length === 1 ? ' estación encontrada' : ' estaciones encontradas');
