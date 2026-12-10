@@ -159,3 +159,34 @@ def cities(cache):
                              'bases': [modes.get('Total'), vehicle.get('Total'), time.get('Total')]})
             groups[sex + '|' + age] = rows
     return {'year': 2021, 'count': len(names), 'sexes': sorted(sexes), 'ages': sorted(ages), 'groups': groups}
+
+
+# Corredores CNMC → aeropuertos del otro extremo (desde Madrid-Barajas, LEMD).
+AIR_CORRIDORS = [('Madrid-Barcelona', 'Madrid–Barcelona', ['LEBL']), ('Madrid-Valencia', 'Madrid–Valencia', ['LEVC']),
+                 ('Madrid-Alicante', 'Madrid–Alicante', ['LEAL']), ('Madrid-Sevilla', 'Madrid–Sevilla', ['LEZL']),
+                 ('Madrid-Málaga/Granada', 'Madrid–Málaga/Granada', ['LEMG', 'LEGR'])]
+
+
+def corridors(cache, cnmc_path):
+    """Viajeros de AV (CNMC, millones) y de avión (Eurostat avia_par_es, millones) por corredor y año común.
+    Sin el fichero o sin la serie por corredor devuelve None: la tarjeta sigue con la vista nacional."""
+    air_file, cnmc_file = cache / 'euro-air-pairs.json', Path(cnmc_path)
+    if not air_file.exists() or not cnmc_file.exists():
+        return None
+    air, cnmc = load(air_file), load(cnmc_file)
+    rail = cnmc.get('anual_corredor')
+    if not rail:
+        return None
+    years = sorted(air['dimension']['time']['category']['index'])
+    rows = []
+    for key, name, airports in AIR_CORRIDORS:
+        points = []
+        for year in years:
+            values = [jsonstat(air, {'airp_pr': 'ES_LEMD_ES_' + code, 'time': year}) for code in airports]
+            plane = None if any(v is None for v in values) else round(sum(values) / 1e6, 3)
+            train = rail.get(key, {}).get(year)
+            if plane is not None or train is not None:
+                points.append([year, train, plane])
+        rows.append({'key': key, 'name': name, 'airports': ['LEMD'] + airports, 'points': points})
+    common = [y for y in years if all(any(p[0] == y and p[1] is not None and p[2] is not None for p in r['points']) for r in rows)]
+    return {'rows': rows, 'years': common, 'cnmcQuarter': cnmc.get('ultimo_trimestre')}

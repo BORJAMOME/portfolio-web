@@ -43,8 +43,10 @@ try{
     await control(panel,'mode:services').selectOption('monthly');await control(panel,'range:services').selectOption('5');
     await control(panel,'airSeries').selectOption('air_domestic');assert.ok((await card(panel,'air').innerText()).includes('Avión interior total'));
     await control(panel,'countryYear').selectOption('2024');assert.ok((await card(panel,'inhabitant').innerText()).includes('España'));
-    await control(panel,'day').selectOption(data.offer.dates[5]);
-    assert.equal(await panel.locator('[data-fa-offer="madrid"] tbody tr').count(),49);
+    await control(panel,'offerPeriod').selectOption(data.offer.dates[5]);
+    assert.equal(await panel.locator('[data-fa-offer="madrid"] tbody tr').count(),data.offer.days[data.offer.dates[5]].connections.filter(c=>c.from==='Madrid'||c.to==='Madrid').length);
+    await control(panel,'offerPeriod').selectOption('month');assert.match(await card(panel,'stations').innerText(),/Trenes \/ mes/);
+    if(data.corridors){await control(panel,'airView').selectOption('corridor');assert.match(await card(panel,'air').innerText(),/Cuota del tren por corredor/);assert.equal(await panel.locator('[data-fa-air-extra] tbody tr').count(),data.corridors.rows.length+1);await control(panel,'airView').selectOption('national');}
     await control(panel,'offerQuery').fill('cordoba');assert.ok(await panel.locator('[data-fa-offer="madrid"] tbody tr').count()===1);assert.match(await panel.locator('[data-fa-offer="madrid"]').innerText(),/Córdoba/);
     await control(panel,'offerQuery').fill('zzznocapital');assert.match(await panel.locator('[data-fa-offer="madrid"]').innerText(),/No hay datos/);await control(panel,'offerQuery').fill('');
     await control(panel,'monthlyScope').selectOption('nucleus');assert.equal(await panel.locator('[data-fa-monthly] tbody tr').count(),13);

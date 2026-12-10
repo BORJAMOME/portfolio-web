@@ -79,6 +79,12 @@ function build() {
   // Cuota trimestral de Renfe (cinco corredores) y viajeros por año.
   const serie = quarters.map(t => { const r = v.filter(x => x.trimestre === t), tot = sum(r, 'viajeros'); return {t, viajeros: r2(tot), renfe: tot ? r1(100 * sum(r.filter(x => x.empresa === 'Renfe Viajeros'), 'viajeros') / tot) : null}; });
   const anual = {}; for (const x of v) { const a = x.trimestre.slice(0, 4); anual[a] = (anual[a] || 0) + (num(x.viajeros) || 0); }
+  // Viajeros por corredor y año (solo años completos: 4 trimestres), para compararlos con el avión del mismo eje.
+  const anualCorredor = Object.fromEntries(corredores.map(c => {
+    const out = {}; const n = {};
+    for (const x of v.filter(x => x.corredor === c)) { const a = x.trimestre.slice(0, 4); out[a] = (out[a] || 0) + (num(x.viajeros) || 0); (n[a] ||= new Set()).add(x.trimestre); }
+    return [c, Object.fromEntries(Object.entries(out).filter(([a]) => n[a].size === 4).map(([a, x]) => [a, r2(x)]))];
+  }));
   // Precio medio 2025 por trayecto y producto (media de los 12 meses).
   const meses = [...new Set(p.map(x => x.mes))].sort();
   const trayectos = [...new Set(p.map(x => x.trayecto))].sort((a, b) => a.localeCompare(b, 'es'));
@@ -111,7 +117,7 @@ function build() {
       'Precio: media de 2025 (año completo). La CNMC cambió el método de cálculo en el 1T 2026; los meses de 2026 no son comparables con los anteriores.',
       'Solo los cinco corredores de alta velocidad que publica la CNMC; el resto de rutas no tiene estos datos.'
     ],
-    corredores: porCorredor, ocupacion_5: ocup5, serie, anual: Object.fromEntries(Object.entries(anual).map(([a, x]) => [a, r2(x)])),
+    corredores: porCorredor, ocupacion_5: ocup5, serie, anual: Object.fromEntries(Object.entries(anual).map(([a, x]) => [a, r2(x)])), anual_corredor: anualCorredor,
     precio_2025: precio2025, precio_ultimo: precioUlt, productos,
     corredor_regex: Object.fromEntries(Object.entries(corredorDe).map(([k, re]) => [k, re.source])),
     trayecto_de: {'Madrid-Barcelona': 'Madrid-Barcelona', 'Madrid-Valencia': 'Madrid-Valencia', 'Madrid-Alicante': 'Madrid-Alicante', 'Madrid-Sevilla': 'Madrid-Sevilla', 'Madrid-Málaga/Granada': 'Madrid-Málaga'}

@@ -24,6 +24,9 @@ SOURCES = {
     'euro-highspeed-all': EUROSTAT + 'rail_if_line_sp?lang=EN&freq=A&unit=KM&tra_infr=RL_DHSPD&sinceTimePeriod=1990',
     'euro-modal': EUROSTAT + 'tran_hv_psmod?lang=EN&freq=A&unit=PC&vehicle=TRN&geo=ES&geo=EU27_2020&sinceTimePeriod=2000',
     'euro-population': EUROSTAT + 'demo_pjan?lang=EN&freq=A&age=TOTAL&sex=T&unit=NR&sinceTimePeriod=2000',
+    # Pasajeros de avión entre Madrid-Barajas y los aeropuertos de los cinco corredores de AV de la CNMC (ruta, ambos sentidos).
+    'euro-air-pairs': EUROSTAT + 'avia_par_es?lang=EN&freq=A&unit=PAS&tra_meas=PAS_CRD&sinceTimePeriod=2015'
+        + ''.join('&airp_pr=ES_LEMD_ES_' + code for code in ['LEBL', 'LEVC', 'LEAL', 'LEZL', 'LEMG', 'LEGR']),
     'ece-modes': 'https://www.ine.es/jaxi/files/tpx/es/csv_bdsc/55377.csv',
     'ece-time': 'https://www.ine.es/jaxi/files/tpx/es/csv_bdsc/55379.csv',
     'ece-vehicle': 'https://www.ine.es/jaxi/files/tpx/es/csv_bdsc/55378.csv',
