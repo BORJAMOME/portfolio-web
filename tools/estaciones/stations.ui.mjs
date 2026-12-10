@@ -99,7 +99,9 @@ try {
           assert.equal(await card.locator('[data-station-photo]').count(),0);
           await card.locator('details.station-sheet__technical summary').click();
           assert.ok(await card.locator('.station-sheet__map-link').isVisible());
-          assert.equal(await card.locator('a').evaluateAll(nodes=>nodes.every(a=>a.protocol==='https:'&&a.rel.includes('noopener'))),true);
+          assert.equal(await card.locator('a:not(.station-sheet__viewer)').evaluateAll(nodes=>nodes.every(a=>a.protocol==='https:'&&a.rel.includes('noopener'))),true);
+          // Enlace interno al visor con la estación preseleccionada («r»: e:código~nombre~lon~lat).
+          assert.equal(await card.locator('.station-sheet__viewer').evaluate(a=>a.origin===location.origin&&a.pathname.endsWith('/visor-ferroviario/index.html')&&JSON.parse(decodeURIComponent(a.hash.slice(1))).r.startsWith('e:')&&a.rel.includes('noopener')),true);
           const overflow=await card.evaluate(e=>[e,...e.querySelectorAll('input,select,p,dl,summary,button')].filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>n.className||n.tagName));
           assert.deepEqual(overflow,[],'Desbordamiento del catálogo');
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
