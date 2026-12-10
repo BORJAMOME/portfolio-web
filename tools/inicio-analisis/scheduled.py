@@ -58,6 +58,35 @@ def services(archive, dates):
     return result
 
 
+def reference_week(cache, today, weeks=6):
+    """Primera semana completa (lunes a domingo), desde la de «today», que cubren TODOS los GTFS.
+
+    Un GTFS recién publicado puede empezar a mitad de semana y dejar días con unos pocos servicios sueltos
+    (el de Renfe del 10-12-2026 daba 8 Intercity el miércoles 9 frente a ~150 el resto). Un día cuenta como
+    cubierto si tiene al menos la mitad de los viajes de la mediana de los días con servicio del periodo."""
+    monday = today - dt.timedelta(days=today.weekday())
+    span = [(monday + dt.timedelta(days=n)).isoformat() for n in range(7 * weeks)]
+    covered = set(span)
+    for source in ('renfe', 'cercanias', 'iryo'):
+        archive = zipfile.ZipFile(cache / (source + '-gtfs.zip'))
+        active = services(archive, span)
+        per_day = defaultdict(int)
+        for trip in table(archive, 'trips'):
+            for day in active.get(trip['service_id'], ()):
+                per_day[day] += 1
+        archive.close()
+        counts = sorted(v for v in per_day.values() if v)
+        if not counts:
+            raise SystemExit(f'El GTFS de {source} no tiene servicios entre {span[0]} y {span[-1]}')
+        floor = counts[len(counts) // 2] / 2
+        covered &= {day for day in span if per_day[day] >= floor}
+    for w in range(weeks):
+        days = span[7 * w:7 * w + 7]
+        if all(day in covered for day in days):
+            return days
+    raise SystemExit('No hay ninguna semana completa cubierta por todos los GTFS')
+
+
 def connections(calls, capital_of):
     """Un tren cuenta una vez por par ordenado, aunque pare dos veces en una capital."""
     pairs = {}
