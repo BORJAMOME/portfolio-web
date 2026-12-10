@@ -55,7 +55,7 @@
       '<p class="ferro-home__category">Por tipo de servicio · últimos 12 meses</p><ul class="ferro-home__splash-list">' + share.map(function (r) { return '<li><span>' + esc(r[0]) + '</span><strong>' + decimal.format(r[1]) + ' M · ' + decimal.format(r[1] / all * 100) + ' %</strong></li>'; }).join('') + '</ul>';
   }
   // Ficha ampliada de la cuota: trimestres equivalentes de la CNMC y, aparte, cada corredor. No mezcla denominadores.
-  function shareSplash(detail) {
+  function shareSplash(detail, pax) {
     var q = detail.quarters.filter(function (r) { return validValue(r[2]); });
     if (q.length < 5) return '';
     var at = function (i) { return q[q.length - 1 - i]; }, p = function (v) { return decimal.format(v) + ' %'; };
@@ -64,15 +64,36 @@
       compareRow('Viajeros AV', at(0)[1], at(0)[0], yearAgo && yearAgo[1], yearAgo ? yearAgo[0] : 'sin dato', function (v) { return decimal.format(v) + ' M'; })];
     return '<p class="ferro-home__category">Cuota de Renfe · variación en puntos</p>' + splashTable(['Periodo', 'Actual', 'Anterior', 'Var.', 'Var. %'], rows) +
       '<p class="ferro-home__category">Por corredor · últimos 4 trimestres</p>' + splashTable(['Corredor', 'Viaj. (M)', 'Renfe', 'iryo', 'OUIGO'], detail.corridors.map(function (c) { return '<tr><th scope="row">' + esc(c[0]) + '</th><td>' + decimal.format(c[1]) + '</td>' + c.slice(2).map(function (v) { return '<td>' + (validValue(v) ? decimal.format(v) + ' %' : '—') + '</td>'; }).join('') + '</tr>'; })) +
-      '<p class="ferro-home__splash-note">Cuota relativa: sobre los viajeros de alta velocidad de estos corredores, no sobre todo el tren. El peso de la alta velocidad en el conjunto del ferrocarril (INE) está en «Análisis de viajeros».</p>';
+      trainContext(pax) +
+      '<p class="ferro-home__splash-note">Cuota relativa: sobre los viajeros de alta velocidad de estos corredores (CNMC), no sobre todo el tren. El contexto del INE usa otra fuente y otra cobertura: se lee al lado, no se multiplica por la cuota.</p>';
+  }
+  // Contexto para la cuota: qué peso tiene la alta velocidad en el tren (INE, últimos 12 meses completos).
+  function trainContext(pax) {
+    if (!pax || !pax.months || !pax.series) return '';
+    var months = pax.months.filter(function (r) { return r.slice(1).every(validValue); }).slice(-12);
+    if (months.length < 12) return '';
+    var idx = function (name) { return pax.series.indexOf(name) + 1; }, sum = function (i) { return months.reduce(function (a, r) { return a + r[i]; }, 0) / 1000; };
+    var av = sum(idx('Alta velocidad')), ld = sum(idx('Resto de larga distancia')), md = sum(idx('Media distancia')), ce = sum(idx('Cercanías')), total = av + ld + md + ce;
+    if (!(total > 0) || idx('Alta velocidad') < 1) return '';
+    var pct = function (v, d) { return decimal.format(v / d * 100) + ' %'; }, m = function (v) { return decimal.format(v) + ' M'; };
+    var period = monthLabel(months[0][0]) + '–' + monthLabel(months[11][0]);
+    var row = function (label, v, a, b) { return '<tr><th scope="row">' + esc(label) + '</th><td>' + m(v) + '</td><td>' + a + '</td><td>' + b + '</td></tr>'; };
+    return '<p class="ferro-home__category">El tren en España · ' + esc(period) + ' (INE)</p>' +
+      splashTable(['Servicio', 'Viajeros', '% del total', '% de larga dist.'], [
+        row('Alta velocidad', av, pct(av, total), pct(av, av + ld)),
+        row('Resto de larga distancia', ld, pct(ld, total), pct(ld, av + ld)),
+        row('Media distancia', md, pct(md, total), '—'),
+        row('Cercanías', ce, pct(ce, total), '—'),
+        '<tr><th scope="row">Total</th><td>' + m(total) + '</td><td>100 %</td><td>—</td></tr>']) +
+      '<p class="ferro-home__splash-note">iryo y OUIGO compiten en alta velocidad: ' + pct(av, total) + ' de los viajes en tren, pero ' + pct(av, av + ld) + ' de los de larga distancia. Por eso la cuota de Renfe se mide sobre ese segmento y no sobre el total.</p>';
   }
   // Tarjeta compacta: etiqueta y cifra con su unidad en una línea. El contexto (categoría,
   // periodo, alcance) va en la ficha de la «i», que se abre al pasar el ratón o con el foco.
-  function metricHTML(metric) {
+  function metricHTML(metric, all) {
     var formatted = formatMetric(metric), tipId = 'ferro-metric-info-' + String(metric.id).replace(/[^\w-]/g, '');
     var percent = /^%(?:\s|$)/.test(formatted.unit), unit = percent ? formatted.unit.slice(1).trim() : formatted.unit;
     var info = [metric.category, metric.referenceShort || metric.reference, metric.contextShort, metric.scopeShort || metric.universe].filter(Boolean);
-    var splash = metric.detail ? (metric.id === 'viajeros' ? passengersSplash(metric.detail) : metric.id === 'cuota' ? shareSplash(metric.detail) : '') : '';
+    var splash = metric.detail ? (metric.id === 'viajeros' ? passengersSplash(metric.detail) : metric.id === 'cuota' ? shareSplash(metric.detail, ((all || []).find(function (x) { return x.id === 'viajeros'; }) || {}).detail) : '') : '';
     var jump = metric.id === 'od' ? '<p><a class="ferro-home__splash-link" href="#fa-oferta" data-home-jump="fa-oferta">Explorar la matriz origen–destino ↓</a></p>' : metric.id === 'viajeros' ? '<p><a class="ferro-home__splash-link" href="#fa-title-viajeros" data-home-jump="fa-title-viajeros">Abrir el análisis de viajeros ↓</a></p>' : '';
     return '<article class="ferro-home__metric" data-metric="' + esc(metric.id) + '">' +
       '<h3 class="ferro-home__label">' + esc(metric.label) + '</h3>' +
@@ -90,7 +111,7 @@
   function renderMetrics(summary, options) {
     if (!summary || summary.version !== 1 || !Array.isArray(summary.metrics)) throw new Error('Resumen no compatible');
     if (!summary.metrics.length) return statusHTML('No hay indicadores disponibles en este resumen.', false);
-    return '<div class="ferro-home__grid">' + summary.metrics.map(function (metric) { return metricHTML(metric); }).join('') + '</div>';
+    return '<div class="ferro-home__grid">' + summary.metrics.map(function (metric) { return metricHTML(metric, summary.metrics); }).join('') + '</div>';
   }
 
   // Configuraciones documentadas, no inventario de unidades asignadas a cada ruta.
@@ -100,7 +121,7 @@
   var trains = [
     {
       id: 'ave', name: 'AVE', family: 'Alta velocidad', model: 'S-103 · Siemens Velaro',
-      about: {includes: 'AVE y AVE Euromed (corredor mediterráneo).', differs: 'Alta velocidad de Renfe entre grandes ciudades por líneas de ancho estándar, con más servicios a bordo que Avlo.', scope: 'Corredores de alta velocidad desde Madrid y el corredor mediterráneo; compite con OUIGO (desde 2021) e iryo (desde 2022) en los corredores abiertos a la competencia.'},
+      about: {includes: 'AVE y los antiguos Euromed (corredor mediterráneo), que la nueva organización de Renfe integra en AVE.', differs: 'Para Renfe, es su alta velocidad con más servicios a bordo y más confort; Avlo y Avant comparten la red y el color de familia.', scope: 'Corredores de alta velocidad desde Madrid y el corredor mediterráneo; compite con OUIGO (desde 2021) e iryo (desde 2022) en los corredores abiertos a la competencia.'},
       description: 'Larga distancia de alta velocidad. La tracción se reparte bajo los coches para aprovechar el espacio interior.',
       coaches: '8', coachUnit: 'coches', seats: '404', seatUnit: 'plazas sentadas', speed: '350', speedUnit: 'km/h de diseño',
       composition: '8 coches con tracción distribuida; sin cabezas motrices independientes. Uno de los coches es cafetería.',
@@ -114,7 +135,7 @@
     },
     {
       id: 'avlo', name: 'Avlo', family: 'Alta velocidad', model: 'S-106 · Talgo Avril',
-      about: {includes: 'Avlo.', differs: 'Alta velocidad de Renfe con tarifas más bajas, clase única y menos servicios incluidos en el billete.', scope: 'Algunos corredores de alta velocidad con competencia; mismo tipo de línea que AVE.'},
+      about: {includes: 'Avlo.', differs: 'La alta velocidad de Renfe a precio más asequible, con lo esencial: tarifa básica y clase única; cambios y extras se pagan aparte.', scope: 'Algunos corredores de alta velocidad con competencia; mismo tipo de línea que AVE.'},
       description: 'Alta velocidad de precio reducido. La configuración de alta capacidad reúne todas las plazas en una sola clase.',
       coaches: '12', coachUnit: 'coches + 2 motrices', seats: '581', seatUnit: 'plazas sentadas', speed: '330', speedUnit: 'km/h máx. técnica',
       composition: '12 coches de viajeros entre dos cabezas motrices. Las motrices no se cuentan como coches de viajeros.',
@@ -128,7 +149,7 @@
     },
     {
       id: 'avant', name: 'Avant', family: 'Alta velocidad', model: 'S-104 · Alstom–CAF',
-      about: {includes: 'Avant y Avant Exprés.', differs: 'Media distancia que circula por líneas de alta velocidad: trayectos cortos y frecuentes, con abonos para quien viaja a diario.', scope: 'Relaciones regionales sobre la red de alta velocidad (por ejemplo, Madrid–Toledo o Barcelona–Lleida). Servicio de obligación de servicio público (OSP).'},
+      about: {includes: 'Avant.', differs: 'Alta velocidad para trayectos cortos entre ciudades cercanas: frecuentes y con abonos para quien viaja a diario.', scope: 'Relaciones regionales sobre la red de alta velocidad (por ejemplo, Madrid–Toledo o Barcelona–Lleida). Servicio de obligación de servicio público (OSP).'},
       description: 'Alta velocidad para trayectos de media distancia. Un tren compacto pensado para conectar ciudades cercanas.',
       coaches: '4', coachUnit: 'coches', seats: '237', seatUnit: 'plazas, incluida 1 PMR', speed: '250', speedUnit: 'km/h comerciales máx.',
       composition: '4 coches autopropulsados. La ficha técnica admite hasta tres unidades acopladas.',
@@ -142,7 +163,7 @@
     },
     {
       id: 'intercity', name: 'Intercity', family: 'Larga y media distancia', model: 'S-130 · Talgo–Bombardier',
-      about: {includes: 'Intercity, que integra los antiguos Alvia en la nueva organización de Renfe.', differs: 'Larga distancia que combina red convencional y de alta velocidad; el cambio de ancho lleva el tren a ciudades sin línea de alta velocidad.', scope: 'Relaciones de larga distancia de ámbito estatal con menos paradas que un regional.'},
+      about: {includes: 'Intercity y Alvia: en la nueva organización de Renfe (desde el 13 de noviembre de 2026) Alvia se integra en Intercity; los billetes con el nuevo nombre son para viajar desde el 25 de enero de 2027.', differs: 'Viajes entre ciudades con recorridos más directos y menos paradas que un regional. Muchos combinan red convencional y de alta velocidad.', scope: 'Largas distancias entre ciudades, de ámbito estatal.'},
       description: 'Conexiones entre ciudades con pocas paradas. El cambio de ancho permite enlazar la alta velocidad con la red convencional.',
       coaches: '11', coachUnit: 'coches + 2 motrices', seats: '299', seatUnit: 'plazas sentadas', speed: '250', speedUnit: 'km/h máx. en ancho UIC',
       composition: '11 coches Talgo: 3 Preferente, 1 cafetería y 7 Turista, entre dos cabezas motrices.',
@@ -156,7 +177,7 @@
     },
     {
       id: 'regional', name: 'Regional', family: 'Larga y media distancia', model: 'S-449 · CAF',
-      about: {includes: 'Regional, Regional Exprés y Media Distancia por red convencional, y los regionales de Rodalies de Catalunya (R11–R16).', differs: 'Más paradas y velocidades más bajas: conecta capitales con localidades intermedias.', scope: 'Ámbito autonómico o entre comunidades vecinas. Servicio OSP, financiado por el Estado o por las comunidades.'},
+      about: {includes: 'Media Distancia, Regional, Regional Exprés y Proximidad, que la nueva organización de Renfe agrupa bajo «Regional», y los regionales de Rodalies de Catalunya (R11–R16).', differs: 'Red más capilar y más paradas: conecta ciudades con las localidades intermedias.', scope: 'Ámbito autonómico o entre comunidades vecinas. Servicio OSP, financiado por el Estado o por las comunidades.'},
       description: 'Más paradas para conectar ciudades y localidades. Este ejemplo eléctrico de media distancia incorpora un coche central de piso bajo.',
       coaches: '5', coachUnit: 'coches', seats: '260', seatUnit: 'asientos + 1 plaza PMR', speed: '160', speedUnit: 'km/h máx. en ancho ibérico',
       composition: '5 coches articulados: A1–A4–A3–A5–A2. A3 es el coche central accesible.',
@@ -170,7 +191,7 @@
     },
     {
       id: 'cercanias', name: 'Cercanías', family: 'Movilidad metropolitana', model: 'S-465 · Civia de 5 coches',
-      about: {includes: 'Cercanías y Rodalies, por núcleos metropolitanos con líneas numeradas (C1, R2…).', differs: 'Alta frecuencia, paradas cercanas entre sí y mucha capacidad de pie.', scope: 'Movilidad cotidiana dentro de cada área metropolitana. Servicio OSP.'},
+      about: {includes: 'Cercanías y Rodalies, por núcleos metropolitanos con líneas numeradas (C1, R2…).', differs: 'Une cada gran ciudad con su área metropolitana: alta frecuencia y estaciones cerca de casa, del trabajo y del centro.', scope: 'Movilidad cotidiana dentro de cada área metropolitana. Servicio OSP.'},
       description: 'Movilidad cotidiana con paradas frecuentes. Combina asientos y espacios para viajar de pie en recorridos metropolitanos.',
       coaches: '5', coachUnit: 'coches', seats: '997', seatUnit: 'plazas totales de referencia', speed: '120', speedUnit: 'km/h máx.',
       composition: 'Civia de 5 coches. La familia también dispone de composiciones de distinta longitud.',
@@ -212,7 +233,7 @@
       '<h2 class="ferro-home__tag" id="ferro-fleet-title">Fichas técnicas · Renfe</h2>' +
       '<p>Coches, plazas y prestaciones para entender qué hay detrás de cada servicio.</p></div>' +
       '<div class="ferro-home__fleet-context"><p>AVE, Avlo, Avant, Intercity, Regional y Cercanías son <strong>categorías comerciales</strong> de Renfe que pueden utilizar distintas series. Cada ficha toma una configuración de referencia; coches, plazas y velocidad corresponden a esa serie, no a toda la marca. Rutas y trenes sí cuentan toda la categoría.</p>' +
-      '<p class="ferro-home__fleet-note">Velocidad: la de diseño o técnica del tren; la comercial es la autorizada en servicio y la media (distancia ÷ tiempo de viaje) es menor. Las categorías estadísticas del INE (alta velocidad, resto de larga distancia, media distancia, cercanías) no coinciden con estas: el INE no separa Avlo ni Avant. Ruta: relación origen–final de un producto en la tabla de rutas. Fuentes: <a href="https://trenes.renfe.com/" target="_blank" rel="noopener">Renfe · servicios</a> y horarios GTFS de Renfe.</p>' +
+      '<p class="ferro-home__fleet-note">Velocidad: la de diseño o técnica del tren; la comercial es la autorizada en servicio y la media (distancia ÷ tiempo de viaje) es menor. Las categorías estadísticas del INE (alta velocidad, resto de larga distancia, media distancia, cercanías) no son estas categorías comerciales y no se pueden emparejar una a una. Ruta: relación origen–final de un producto en la tabla de rutas. Categorías según la nueva organización de servicios de Renfe (<a href="https://trenes.renfe.com/" target="_blank" rel="noopener">trenes.renfe.com</a>, consultada el 10 de diciembre de 2026); rutas y trenes, de los horarios GTFS de Renfe.</p>' +
       '</div>' +
       '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div></section>';
   }
