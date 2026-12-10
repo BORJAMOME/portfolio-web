@@ -31,7 +31,7 @@ try{
    const context=await contextFor(width,theme),page=await context.newPage(),errors=[],failed=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().startsWith(preview.base)&&r.status()>=400)failed.push(r.status()+' '+r.url());});
    try{
-    const panel=await open(page,mode);assert.equal(await panel.locator('.fa-card').count(),19);assert.equal(await panel.locator('[data-fa-chart]').count(),5);
+    const panel=await open(page,mode);assert.equal(await panel.locator('.fa-card').count(),21);assert.equal(await panel.locator('[data-fa-chart]').count(),5);
     assert.equal(await panel.evaluate(e=>e.closest('.ferro-home__analysis').previousElementSibling.classList.contains('ferro-home__stations')),true);
     for(const id of ['highspeed','passengers','services','air','punctuality']){
      const chart=panel.locator('[data-fa-chart="'+id+'"]');await chart.focus();await chart.press('Home');const first=await chart.locator('[data-fa-readout]').textContent();await chart.press('ArrowRight');assert.notEqual(await chart.locator('[data-fa-readout]').textContent(),first);await chart.press('End');assert.ok(await chart.locator('[data-fa-readout]').textContent());assert.equal(await chart.evaluate(e=>e.getRootNode().activeElement===e),true);assert.notEqual(await chart.evaluate(e=>getComputedStyle(e).outlineStyle),'none');
