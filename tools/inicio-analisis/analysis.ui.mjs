@@ -31,7 +31,7 @@ try{
    const context=await contextFor(width,theme),page=await context.newPage(),errors=[],failed=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().startsWith(preview.base)&&r.status()>=400)failed.push(r.status()+' '+r.url());});
    try{
-    const panel=await open(page,mode);assert.equal(await panel.locator('.fa-card').count(),14);assert.equal(await panel.locator('[data-fa-chart]').count(),5);
+    const panel=await open(page,mode);assert.equal(await panel.locator('.fa-card').count(),19);assert.equal(await panel.locator('[data-fa-chart]').count(),5);
     assert.equal(await panel.evaluate(e=>e.closest('.ferro-home__analysis').previousElementSibling.classList.contains('ferro-home__stations')),true);
     for(const id of ['highspeed','passengers','services','air','punctuality']){
      const chart=panel.locator('[data-fa-chart="'+id+'"]');await chart.focus();await chart.press('Home');const first=await chart.locator('[data-fa-readout]').textContent();await chart.press('ArrowRight');assert.notEqual(await chart.locator('[data-fa-readout]').textContent(),first);await chart.press('End');assert.ok(await chart.locator('[data-fa-readout]').textContent());assert.equal(await chart.evaluate(e=>e.getRootNode().activeElement===e),true);assert.notEqual(await chart.evaluate(e=>getComputedStyle(e).outlineStyle),'none');
@@ -51,7 +51,7 @@ try{
     await control(panel,'monthlyThreshold').selectOption('15');assert.match(await panel.locator('[data-fa-monthly]').innerText(),/15 min/);await control(panel,'monthlyScope').selectOption('service');assert.equal(await panel.locator('[data-fa-monthly] tbody tr').count(),4);
     await control(panel,'cityQuery').fill('alcobendas');for(const key of ['public','walking','long','car'])assert.equal(await panel.locator('[data-fa-city="'+key+'"] tbody tr').count(),1);
     await control(panel,'citySex').selectOption('Mujer');await control(panel,'cityAge').selectOption('De 30 a 49 años');assert.match(await panel.locator('[data-fa-city="car"]').innerText(),/Mujer/);await control(panel,'cityQuery').fill('');
-    const downloadPromise=page.waitForEvent('download');await panel.locator('[data-fa-export="highspeed"]').click();const download=await downloadPromise;const csv=readFileSync(await download.path(),'utf8');assert.ok(csv.includes('Periodo')&&csv.includes('Alta velocidad'));assert.ok(csv.includes('\r\n'));assert.equal(download.suggestedFilename(),'ferrocarril-highspeed.csv');
+    const downloadPromise=page.waitForEvent('download');await panel.locator('[data-fa-export="highspeed"]').click();const download=await downloadPromise;const csv=readFileSync(await download.path(),'utf8');assert.ok(csv.includes('Periodo')&&csv.includes('alta velocidad'));assert.ok(csv.includes('\r\n'));assert.equal(download.suggestedFilename(),'ferrocarril-highspeed.csv');
     if(mode==='privado'){
      await card(panel,'current').scrollIntoViewIfNeeded();await panel.locator('[data-fa-live] .fa-stats').waitFor();
      assert.deepEqual(await panel.locator('[data-fa-live] .fa-stats dd').allTextContents(),['7','3','7,6 min']);
@@ -60,7 +60,7 @@ try{
      await control(panel,'liveFamily').selectOption('Cercanías');assert.equal(await panel.locator('[data-fa-live] .fa-stats dd').first().textContent(),'3');
     }else{assert.match(await panel.locator('[data-fa-live-status]').textContent(),/versión en línea/);}
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));
-    const overflow=await panel.evaluate(e=>[e,...e.querySelectorAll('p,dl,table,input,select,button')].filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>n.className||n.tagName));assert.deepEqual(overflow,[]);
+    const overflow=await panel.evaluate(e=>[e,...e.querySelectorAll('p,dl,table,input,select,button')].filter(n=>!n.closest('.fa-sr-only')&&n.scrollWidth>n.clientWidth+2).map(n=>n.className||n.tagName));assert.deepEqual(overflow,[]);
     assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);assert.deepEqual(await page.evaluate(()=>window.__analysisCsp||[]),[]);
     // El encabezado fijo no debe ocluir un control durante la medición de axe.
     await page.evaluate(()=>window.scrollTo(0,0));await page.addScriptTag({url:preview.base+'/__inicio_axe.js'});
@@ -85,7 +85,7 @@ try{
  });
  await check('Carga fallida del módulo de datos y recuperación',async()=>{
   const context=await contextFor(),page=await context.newPage();let fail=true;await context.route(/\/inicio-analisis\/datos\.js/,r=>fail?r.fulfill({status:503,body:'Error de prueba'}):r.continue());
-  try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),14);}finally{await context.close();}
+  try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),19);}finally{await context.close();}
  });
  if(manual)await check('Archivo local file://: gráficos, ciudades y oferta sin red',async()=>{
   const context=await contextFor(),page=await context.newPage();try{await page.goto(pathToFileURL(resolve(manual,'index.html')).href);await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();const panel=page.locator('.ferro-analysis');await panel.waitFor();assert.equal(await panel.locator('[data-fa-chart]').count(),5);assert.equal(await panel.locator('[data-fa-offer="madrid"] tbody tr').count(),49);assert.match(await panel.locator('[data-fa-live-status]').textContent(),/versión en línea/);}finally{await context.close();}

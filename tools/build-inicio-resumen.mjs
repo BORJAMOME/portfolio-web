@@ -68,6 +68,31 @@ export function annualPassengers(series) {
   return {start, end, value:Math.round(total * 1000)};
 }
 
+const PASSENGER_SERIES = [['cercanias','Cercanías'],['media','Media distancia'],['av','Alta velocidad'],['resto_ld','Resto de larga distancia']];
+export function passengerDetail(series, months) {
+  const keys = [...new Set(PASSENGER_SERIES.flatMap(([k]) => series[k].meses.map(m => m[0])))].sort().slice(-months);
+  const maps = PASSENGER_SERIES.map(([k]) => new Map(series[k].meses));
+  return {unit:'miles de viajeros', series:PASSENGER_SERIES.map(([, name]) => name),
+    months:keys.map(month => [month, ...maps.map(m => m.has(month) ? m.get(month) : null)])};
+}
+
+// Oferta de cada servicio de las fichas técnicas, desde la tabla de rutas (semana tipo). Ruta = relación origen–final
+// con su producto; tren = circulación programada en el laborable de referencia. Líneas solo donde Renfe las numera.
+const FLEET = {ave:r => r.op === 'Renfe' && ['AVE','AVE Euromed'].includes(r.marca), avlo:r => r.op === 'Renfe' && r.marca === 'Avlo',
+  avant:r => r.op === 'Renfe' && r.fam === 'Avant', intercity:r => r.op === 'Renfe' && r.fam === 'Intercity',
+  regional:r => r.op === 'Renfe' && r.fam === 'Regional', cercanias:r => r.op === 'Renfe' && r.fam === 'Cercanías'};
+export function fleetSummary(routes) {
+  const out = {reference:routes.referencia.laborable, week:routes.referencia.semana};
+  for (const [id, test] of Object.entries(FLEET)) {
+    const rows = routes.rutas.filter(test);
+    assert(rows.length, 'Sin rutas para ' + id);
+    out[id] = {routes:rows.length, trains:rows.reduce((a, r) => a + r.lab, 0), weekTrains:rows.reduce((a, r) => a + r.sem, 0),
+      lines:id === 'cercanias' ? new Set(rows.map(r => r.nuc + '|' + r.marca)).size : null,
+      nuclei:id === 'cercanias' ? new Set(rows.map(r => r.nuc)).size : null};
+  }
+  return out;
+}
+
 export function buildSummary() {
   const oferta = read('capas/oferta.json'), activity = read('capas/rutas-actividad.json');
   const routes = read('capas/rutas.json'), cab = read('capas/cabina.json');
@@ -95,7 +120,7 @@ export function buildSummary() {
   const corridors = cnmc.corredores.map(c => c.corredor);
   const shortQuarter = quarter.t.slice(-1) + 'T ' + quarter.t.slice(0, 4);
   assert(cab.red.km > 0 && geo.retrieved && geo.source, 'Falta el inventario IGN fechado');
-  return {version:1, metrics:[
+  return {version:1, fleet:fleetSummary(routes), metrics:[
     {...trains, id:'od', label:'Conexiones directas', value:counts.pairs, unit:'pares origen–destino',
       contextShort:'Sin transbordos · cada sentido cuenta por separado',
       definition:'Pares de estaciones distintas entre las que un mismo tren permite subir en origen y bajar en destino. Cada sentido cuenta una vez, aunque lo ofrezcan varios trenes u operadores.'},
@@ -117,7 +142,10 @@ export function buildSummary() {
       updated:market.descargado, source:market.fuentes.ine.label, sourceUrls:[market.fuentes.ine.url],
       scopeShort:'España · transporte interurbano', coverage:'Agregado nacional de las cuatro series del INE, expresadas en miles en origen. El metro urbano queda fuera.',
       contextShort:'12 meses completos · sector ferroviario',
-      destination:'cabina-uso'},
+      destination:'cabina-uso',
+      // Ficha ampliada: 36 meses por categoría (miles de viajeros, INE). El INE publica datos mensuales:
+      // no hay series semanales ni diarias oficiales, y la ficha lo dice en lugar de estimarlas.
+      detail:passengerDetail(market.viajeros.series, 37)},
     {id:'cuota', category:'Resultados sectoriales', label:'Cuota de Renfe en alta velocidad', value:quarter.renfe, unit:'%',
       definition:'Porcentaje de los viajeros de los corredores analizados que transportó Renfe Viajeros. Se suman primero los viajeros y se divide la cifra de Renfe por el total de operadores.',
       universe:'Larga distancia de alta velocidad en los ' + corridors.length + ' corredores que desglosa la CNMC.',
@@ -126,7 +154,11 @@ export function buildSummary() {
       scopeShort:corridors.length + ' corredores · Renfe, iryo y OUIGO',
       contextShort:'Cuota sobre los viajeros de los corredores CNMC',
       coverage:'Incluye trayectos intermedios en ' + corridors.join(', ') + '. La cifra derivada de CNMC Data se distribuye bajo CC BY-SA 4.0.',
-      destination:'cabina-competencia'}
+      destination:'cabina-competencia',
+      // Cuota trimestral (CNMC, viajeros en millones) y cuota de cada operador por corredor en los últimos 4 trimestres.
+      detail:{quarters:cnmc.serie.map(q => [q.t, q.viajeros, q.renfe]),
+        corridors:cnmc.corredores.map(c => [c.corredor, c.ult4.viajeros, ...['Renfe','iryo','OUIGO'].map(o => c.ult4.operadores[o]?.cuota ?? null)]),
+        notes:cnmc.notas}}
   ]};
 }
 

@@ -15,7 +15,9 @@ const manual=arg('manual'),out=arg('out');
 if(out) mkdirSync(out,{recursive:true});
 const preview=await createPreview({manual,axePath});
 const data=JSON.parse(readFileSync(resolve(root,'visor-ferroviario/capas/inicio-resumen.json')));
-const expected=['51.639','19.690','1.440','661,6','62,3'];
+// Los valores esperados salen del propio resumen (se regenera cada semana) con el mismo formato que ferro-home.js.
+const fmtInt=new Intl.NumberFormat('es-ES',{useGrouping:'always',maximumFractionDigits:0}),fmtDec=new Intl.NumberFormat('es-ES',{useGrouping:'always',minimumFractionDigits:1,maximumFractionDigits:1});
+const expected=data.metrics.map(m=>m.id==='viajeros'?fmtDec.format(m.value/1e6):m.id==='cuota'?fmtDec.format(m.value):fmtInt.format(m.value));
 const browser=await chromium.launch({executablePath:process.env.INICIO_BROWSER || undefined,headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const results=[];
 async function step(name,fn){if(process.env.INICIO_ONLY&&!new RegExp(process.env.INICIO_ONLY).test(name))return;try{await fn();results.push({name,ok:true});console.log('OK · '+name);}catch(error){results.push({name,ok:false,error:error.message});console.log('FALLO · '+name+' · '+error.message.slice(0,600));}}
