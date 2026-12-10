@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from download import SOURCES, filename
 from statistics import eurostat, europe, ine, cities, corridors, load
-from scheduled import build as schedules, update_archive
+from scheduled import build as schedules, update_archive, reference_week
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.cache/inicio-analisis'
@@ -22,8 +22,7 @@ def main():
         nuclei = [row for row in commuter if row['scope'] == 'nucleus']
         assert sum(row['trains'] for row in nuclei) == total['trains'], 'No sumar dos veces el total de Cercanías'
         assert [sum(row['onTime'][i] for row in nuclei) for i in range(4)] == total['onTime'], 'Umbrales por núcleo incompatibles'
-    monday = TODAY + dt.timedelta(days=(-TODAY.weekday()) % 7)
-    dates = [(monday + dt.timedelta(days=n)).isoformat() for n in range(7)]
+    dates = reference_week(CACHE, TODAY)
     offer, live = schedules(ROOT, CACHE, dates)
     # Archivo semanal (inicio-analisis/oferta-semanas.json): permite medias mensuales y anuales con semanas reales.
     weeks = update_archive(ROOT / 'inicio-analisis' / 'oferta-semanas.json', offer)

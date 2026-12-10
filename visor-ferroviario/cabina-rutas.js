@@ -141,7 +141,8 @@
     for(const [o,ms] of byOrigin){if(byOrigin.size>1||r.fam==='Cercanías')left.append(el('p','rt-from','Desde '+(ST[o]?.n||'—')+' · '+ms.length+(ms.length===1?' tren':' trenes')));
       const ul=el('ul','rt-times');for(const m of ms)ul.append(el('li',null,hm(m)));left.append(ul);}
     left.append(el('h3',null,'Trenes por día, semana de referencia'));
-    const wk=el('div','rt-week');['L','M','X','J','V','S','D'].forEach((d,i)=>{const c=el('div');c.append(el('b',null,d),el('span',null,fmt(r.dias[i])));wk.append(c);});left.append(wk);
+    const cut=new Set(r.partido||[]),wk=el('div','rt-week');['L','M','X','J','V','S','D'].forEach((d,i)=>{const c=el('div',cut.has(i)?'is-cut':null);c.append(el('b',null,d),el('span',null,fmt(r.dias[i])+(cut.has(i)?'*':'')));wk.append(c);});left.append(wk);
+    if(cut.size)left.append(el('p','rt-note','* Línea partida en tramos ese día (obras): cada viaje recorre solo un trozo, así que hay más viajes pero no más trenes de punta a punta.'));
     const right=el('div'),dl=el('dl','rt-dl'),row=(k,v)=>{if(v===null||v===undefined||v==='')return;dl.append(el('dt',null,k));const dd=el('dd');v instanceof Node?dd.append(v):dd.textContent=v;dl.append(dd);};
     row('Servicio',r.fam+' · '+r.marca+(r.nuc?' · núcleo de '+r.nuc:''));
     row('Operador',r.op+' · empresa '+(r.emp.startsWith('Pública')?'pública':'privada'));

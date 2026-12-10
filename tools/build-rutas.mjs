@@ -180,9 +180,15 @@ function build(today){
   // Cobertura de cada fuente y semana de referencia común.
   const iso=d=>new Date(d).toISOString().slice(0,10),U=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10));
   for(const k of ['renfe','cercanias','ouigo','iryo']){const d=new Set();for(const t of all)if(t.src===k)for(const x of t.days)d.add(x);const s=[...d].sort();sources[k].from=s[0];sources[k].to=s.at(-1);}
+  // Un GTFS recién publicado puede empezar a mitad de semana con unos pocos servicios sueltos antes de esa fecha
+  // (el de Renfe del 10-12-2026 daba 8 Intercity el miércoles 9 frente a ~150 el resto): un día con menos de la mitad
+  // de los viajes de la mediana de su fuente no cuenta como cubierto.
+  const thin=new Set();for(const k of Object.keys(sources)){const n=new Map();for(const t of all)if(t.src===k)for(const x of t.days)n.set(x,(n.get(x)||0)+1);
+    const v=[...n.values()].sort((a,b)=>a-b);if(!v.length)continue;const floor=v[v.length>>1]/2;for(const [d,c] of n)if(c<floor)thin.add(d);}
   const t0=U(today);let mon=t0-((new Date(t0).getUTCDay()+6)%7)*864e5,week=null;
   for(let w=0;w<60&&!week;w++,mon+=7*864e5){const sun=iso(mon+6*864e5),m=iso(mon);
-    if(Object.values(sources).filter(s=>s.from).every(s=>s.from<=m&&s.to>=sun))week=m;}
+    const days=[...Array(7)].map((_,i)=>iso(mon+i*864e5));
+    if(Object.values(sources).filter(s=>s.from).every(s=>s.from<=m&&s.to>=sun)&&days.every(d=>!thin.has(d)))week=m;}
   if(!week)throw new Error('No hay ninguna semana completa cubierta por todas las fuentes');
   const W=[...Array(7)].map((_,i)=>iso(U(week)+i*864e5)),WD=W[2];   // miércoles = día laborable de referencia
   // Lo excluido, contado también el día laborable de referencia, para poder reconciliar con el GTFS.
@@ -240,6 +246,9 @@ function build(today){
       o:o?stIdx.get(o):null,d:d?stIdx.get(d):null,linea:r.long?r.long.replace(/\s+-\s*/g,' – '):null,
       lab:wd.length,sab:per[5].length,dom:per[6].length,sem:week7,mes:Math.round(week7*4.35),anio:week7*52,
       dias:per.map(x=>x.length),
+      // Días con la línea partida en tramos (obras): más viajes, pero cada uno recorre un trozo. No son más trenes.
+      ...(()=>{if(r.familia!=='Cercanías'||!base.length)return{};const st=a=>a.reduce((s,t)=>s+t.stops.length,0)/a.length,ref=st(base),n=base.length;
+        const alt=per.map((x,i)=>x.length>n*1.3&&st(x)<ref*0.75?i:-1).filter(i=>i>=0);return alt.length?{partido:alt}:{};})(),
       pri:base.length?Math.min(...base.map(t=>t.dep)):null,ult:base.length?Math.max(...base.map(t=>t.dep)):null,
       dur:median(full.map(t=>t.arr-t.dep)),durMin:full.length?Math.min(...full.map(t=>t.arr-t.dep)):null,
       par:median(full.map(t=>t.stops.length)),

@@ -88,6 +88,8 @@
 .rt-week div{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:4px 0}
 .rt-week b{display:block;font-size:var(--text-caption);color:var(--muted);font-weight:600}
 .rt-week span{font-variant-numeric:tabular-nums;font-size:var(--fs-s)}
+.rt-week div.is-cut{border-style:dashed}
+.rt-note{margin:0 0 10px;font-size:var(--text-caption);color:var(--muted)}
 .rt-dl{margin:0;font-size:var(--fs-s)}.rt-dl dt{font-size:var(--fs-xs);color:var(--muted);margin-top:8px}.rt-dl dd{margin:0}
 .rt-stops{font-size:var(--fs-xs);color:var(--ink);line-height:1.6}
 @media(max-width:760px){.rt-dgrid{grid-template-columns:1fr}}

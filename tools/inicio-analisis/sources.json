@@ -105,6 +105,12 @@
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1098?nult=400",
       "file": "ine-TV1098.json",
       "sha256": "54ab1dee44a00d9983dba17f3007a90354058d22d5a8994aedf7d81518c91c36"
+    },
+    {
+      "id": "euro-air-pairs",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/avia_par_es?lang=EN&freq=A&unit=PAS&tra_meas=PAS_CRD&sinceTimePeriod=2015&airp_pr=ES_LEMD_ES_LEBL&airp_pr=ES_LEMD_ES_LEVC&airp_pr=ES_LEMD_ES_LEAL&airp_pr=ES_LEMD_ES_LEZL&airp_pr=ES_LEMD_ES_LEMG&airp_pr=ES_LEMD_ES_LEGR",
+      "file": "euro-air-pairs.json",
+      "sha256": "18bb50bf37d171e796e995522a235e7e9e409e74a270f620ddecb19508ceb987"
     }
   ],
   "reports": {
