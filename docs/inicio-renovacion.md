@@ -98,3 +98,43 @@ Los primeros recorridos del banco detectaron aserciones que esperaban demasiado 
 La entrega comprende los dos checkouts y el inicio privado de borjamora.es. El inicio privado renovado se ha comprobado en el banco local del motor contrastado con producción. La renovación no necesita publicar de nuevo el contenido privado. La evidencia de publicación se registra en la validación local del manual.
 
 Computer Use detuvo la comprobación adicional del **zoom nativo de Chrome** al no poder verificar con confianza su URL en Windows. No se completó esa comprobación; la ampliación CSS al 200 % y el reflujo a 320 píxeles sí se verificaron. Axe y los recorridos de teclado aportan evidencia sobre los componentes modificados, junto a la inspección visual; no equivalen a una certificación exhaustiva de WCAG del atlas preexistente.
+
+## Fase 2 · mejoras analíticas y visuales (10/12/2026)
+
+Esta fase sustituye lo anterior donde no coincida. En concreto: la portada ya no incrusta el visor ni tiene el botón «Explorar el visor» (se quitaron el 9/12), y las cifras de la tabla de arriba son las del 2/12. El resumen se regenera cada semana. La edición del 10/12 da 51.409 pares y 1.441 estaciones, y mantiene 19.690 km, 661,6 M de viajes y 62,3 % de cuota.
+
+### Terminado y cómo se comprobó
+
+| PR | Merge | Contenido |
+| --- | --- | --- |
+| #225 | `44ddca1` | Análisis del Inicio rehecho (`ferro-analysis.js`, 19 tarjetas): comparación con la UE (Eurostat `rail_if_line_sp` y `tran_hv_psmod`), oferta, puntualidad con mapa de calor por día, histórico de retrasos y grandes ciudades. Tooltips con comparación, cajas de datos/CSV y gráfico de alta velocidad con bandas y etiquetas finales. Tablas del splash y flota en `ferro-home.js`. Enlace al visor y diagrama de ruta en Estaciones (`ferro-stations.js`, `restoreStation` en `visor-ferroviario/ruta.js`). Se quitó «Mirada de analista» en Estaciones. |
+| #226 | `df22ecf` | `tools/estaciones/stations.ui.mjs` valida aparte el enlace interno al visor (mismo origen, hash `r` con `e:`). |
+| #227 | `39cb0b0` | La cuota se sitúa en contexto con la tabla «El tren en España» (INE): la AV es el 6,1 % de los viajes en tren y el 83 % de la larga distancia. Las fichas Renfe siguen la reorganización oficial (AVE, Avlo, Avant, Intercity, Regional y Cercanías; billetes con los nombres nuevos para viajar desde el 25/1/2027; fuente trenes.renfe.com, consultada el 10/12/2026). Estaciones queda compacta: de 2.098 a 1.715 px en escritorio y de 3.598 a 3.257 px en móvil. |
+
+Comprobado:
+- Pruebas: `stations.ui` 10/10, `trenes.ui` 9/9, `analysis.ui` 11/11; `inicio.test` y `test-inicio-resumen` en verde; `version-assets --check`, `check-links` (36 páginas), `mapa --check` y `build-en --check` correctos.
+- CI: los cuatro trabajos de #227 en verde.
+- Despliegue: Pages compiló `39cb0b0` y la web sirve `ferro-home.js?v=dc700df4e9` y `ferro-stations.js?v=688a2b915a`, con el contenido nuevo.
+- Interfaz: se revisó con Playwright la lista de cambios pedida punto por punto. Se comprobaron la tipografía (títulos 22 px/600, fuentes en cursiva de 12 px), la paleta de barras, la media UE, los filtros situados entre el KPI y el gráfico, la matriz de 225 celdas, las tablas de puntualidad y ciudades, y que no hubiera errores JS.
+
+### Decisiones que hay que mantener
+
+- La cuota de Renfe se mide solo sobre alta velocidad, porque es donde compiten iryo y OUIGO, y siempre va acompañada de su peso en el total de viajes.
+- Las categorías de flota del INE no se emparejan con los productos comerciales de Renfe. La nota de la flota lo dice expresamente.
+- «Con demora» es una cifra derivada y se presenta así. Ninguna estimación se muestra como dato real.
+- El visor del sitio se versiona con `node tools/visor/versionar.mjs`, aparte de `version-assets`.
+- «Mirada de analista» se mantiene en las fichas Renfe; solo se pidió quitarla en Estaciones.
+
+### Limitaciones y bloqueos (dependen de las fuentes)
+
+- El INE no publica viajeros semanales ni diarios.
+- Los retrasos no se guardan por hora.
+- El histórico de retrasos aún no tiene días cerrados. El gráfico se llenará solo a medida que se acumulen capturas.
+- `tools/inicio/ui.mjs` falla en `main` desde el 9/12 porque espera el iframe y el botón «Explorar el visor», que ya no existen. No está en la CI.
+- No se auditaron una a una todas las cifras del análisis.
+
+### Siguiente tarea
+
+Actualizar `tools/inicio/ui.mjs` a la portada sin visor incrustado.
+Criterio de validación: `node tools/inicio/ui.mjs` pasa en local contra `main`, sin tocar las aserciones de las magnitudes.
+Después, cuando el histórico tenga al menos 7 días cerrados, revisar que la tarjeta de evolución los pinte y que su texto no prometa más de lo que hay.
