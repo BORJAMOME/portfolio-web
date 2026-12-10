@@ -835,10 +835,6 @@
 .ferro-home__train-specs > div { display: grid; grid-template-columns: 1fr 1.3fr; gap: var(--spacing-16); padding-block: var(--spacing-12); border-block-end: 1px solid var(--fh-rule); }
 .ferro-home__train-specs dt { color: var(--fh-muted); }
 .ferro-home__train-specs dd { margin: 0; }
-.ferro-home__train-insight { margin-block-start: var(--spacing-24); padding-block-start: var(--spacing-24); border-block-start: 1px solid var(--fh-rule); }
-.ferro-home__train-insight .ferro-home__category { margin-block: 0 var(--spacing-8); }
-.ferro-home__train-insight .ferro-home__train-finding { margin-block: 0 var(--spacing-8); color: var(--fh-ink); font-size: var(--text-ui); font-weight: 500; line-height: 1.4; }
-.ferro-home__train-insight > p:last-child { margin: 0; color: var(--fh-muted); font-size: var(--text-caption); line-height: 1.6; }
 .ferro-home__fleet-footnote { margin-block: var(--spacing-24) 0; max-inline-size: 95ch; color: var(--fh-muted); font-size: var(--text-caption); line-height: 1.6; }
 @container ferro-home (max-width: 53rem) {
   .ferro-home__trains { grid-template-columns: minmax(0, 1fr); }

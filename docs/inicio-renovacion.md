@@ -123,7 +123,7 @@ Comprobado:
 - Las categorías de flota del INE no se emparejan con los productos comerciales de Renfe. La nota de la flota lo dice expresamente.
 - «Con demora» es una cifra derivada y se presenta así. Ninguna estimación se muestra como dato real.
 - El visor del sitio se versiona con `node tools/visor/versionar.mjs`, aparte de `version-assets`.
-- «Mirada de analista» se mantiene en las fichas Renfe; solo se pidió quitarla en Estaciones.
+- «Mirada de analista» ya no está en ninguna parte del Inicio: se quitó en Estaciones (PR 225) y en las fichas Renfe (10/12/2026).
 
 ### Limitaciones y bloqueos (dependen de las fuentes)
 
