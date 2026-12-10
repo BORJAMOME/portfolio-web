@@ -130,11 +130,19 @@ Comprobado:
 - El INE no publica viajeros semanales ni diarios.
 - Los retrasos no se guardan por hora.
 - El histórico de retrasos aún no tiene días cerrados. El gráfico se llenará solo a medida que se acumulen capturas.
-- `tools/inicio/ui.mjs` falla en `main` desde el 9/12 porque espera el iframe y el botón «Explorar el visor», que ya no existen. No está en la CI.
 - No se auditaron una a una todas las cifras del análisis.
 
 ### Siguiente tarea
 
-Actualizar `tools/inicio/ui.mjs` a la portada sin visor incrustado.
-Criterio de validación: `node tools/inicio/ui.mjs` pasa en local contra `main`, sin tocar las aserciones de las magnitudes.
-Después, cuando el histórico tenga al menos 7 días cerrados, revisar que la tarjeta de evolución los pinte y que su texto no prometa más de lo que hay.
+Hecho el 10/12/2026: `tools/inicio/ui.mjs` ya está adaptado a la portada sin visor incrustado y pasa 15/15. Ahora comprueba:
+- que no hay iframe;
+- que los tres enlaces de la cabecera (visor, Cabina y Rutas) abren en otra pestaña con `noopener`;
+- que abrir el visor no cambia la ruta del manual;
+- que cada cifra explica en su botón «i» qué mide;
+- que la portada no carga el visor ni archivos pesados.
+
+Se quitó la prueba del reintento del visor sin WebGL, porque ese visor ya no está en la portada. También se corrigió `preview.mjs`: cambiar el título de una instancia modificaba los datos de ejemplo compartidos y rompía la prueba siguiente.
+
+La prueba sigue fuera de la CI y se ejecuta a mano con `node tools/inicio/ui.mjs`.
+
+Pendiente: cuando el histórico de retrasos tenga al menos 7 días cerrados, revisar que la tarjeta de evolución los pinte y que su texto no prometa más de lo que hay.
