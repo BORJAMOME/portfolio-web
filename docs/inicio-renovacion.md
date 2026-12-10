@@ -143,6 +143,6 @@ Hecho el 10/12/2026: `tools/inicio/ui.mjs` ya está adaptado a la portada sin vi
 
 Se quitó la prueba del reintento del visor sin WebGL, porque ese visor ya no está en la portada. También se corrigió `preview.mjs`: cambiar el título de una instancia modificaba los datos de ejemplo compartidos y rompía la prueba siguiente.
 
-La prueba sigue fuera de la CI y se ejecuta a mano con `node tools/inicio/ui.mjs`.
+Desde el 10/12/2026 la prueba se ejecuta en la CI, en el trabajo «Accesibilidad (WCAG 2.2 AA) y errores JS».
 
 Pendiente: cuando el histórico de retrasos tenga al menos 7 días cerrados, revisar que la tarjeta de evolución los pinte y que su texto no prometa más de lo que hay.
