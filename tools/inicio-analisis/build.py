@@ -5,8 +5,8 @@ import json
 import sys
 from pathlib import Path
 from download import SOURCES, filename
-from statistics import eurostat, europe, ine, cities, load
-from scheduled import build as schedules
+from statistics import eurostat, europe, ine, cities, corridors, load
+from scheduled import build as schedules, update_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.cache/inicio-analisis'
@@ -25,8 +25,10 @@ def main():
     monday = TODAY + dt.timedelta(days=(-TODAY.weekday()) % 7)
     dates = [(monday + dt.timedelta(days=n)).isoformat() for n in range(7)]
     offer, live = schedules(ROOT, CACHE, dates)
+    # Archivo semanal (inicio-analisis/oferta-semanas.json): permite medias mensuales y anuales con semanas reales.
+    weeks = update_archive(ROOT / 'inicio-analisis' / 'oferta-semanas.json', offer)
     result = {'version': 1, 'updated': TODAY.isoformat(), 'eurostat': eurostat(CACHE), 'europe': europe(CACHE), 'ine': ine(CACHE),
-              'cities': cities(CACHE), 'offer': offer, 'monthly': monthly, 'live': live}
+              'cities': cities(CACHE), 'corridors': corridors(CACHE, ROOT / 'visor-ferroviario/capas/cnmc.json'), 'offer': offer, 'offerWeeks': weeks, 'monthly': monthly, 'live': live}
     output = ROOT / 'inicio-analisis'
     output.mkdir(exist_ok=True)
     text = json.dumps(result, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c').replace('>', '\\u003e')

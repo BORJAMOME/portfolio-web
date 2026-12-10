@@ -66,9 +66,9 @@ try {
               await summary.focus();
               await summary.press('Enter');
               assert.equal(await card.locator('details').evaluate(e => e.open), true);
-              assert.ok(await card.locator('table').isVisible());
-              assert.ok(await card.locator('table caption').isVisible());
-              assert.ok(await card.locator('table tbody th[scope="row"]').count() >= 2);
+              assert.ok(await card.locator('table:not(.ferro-home__fares)').isVisible());
+              assert.ok(await card.locator('table:not(.ferro-home__fares) caption').isVisible());
+              assert.ok(await card.locator('table:not(.ferro-home__fares) tbody th[scope="row"]').count() >= 2);
               assert.equal(await summary.evaluate(e => e.getRootNode().activeElement === e), true);
               assert.notEqual(await summary.evaluate(e => getComputedStyle(e).outlineStyle), 'none');
               const overflow = await card.evaluate(e => [e, ...e.querySelectorAll('p,dl,table,summary')].filter(n => n.scrollWidth > n.clientWidth + 2).map(n => n.className || n.tagName));
@@ -78,7 +78,9 @@ try {
             }
             // Todas abiertas: verifica la lectura de la tabla y los enlaces en la anchura real.
             await fleet.locator('details').evaluateAll(nodes => nodes.forEach(e => { e.open = true; }));
-            assert.equal(await fleet.locator('table:visible').count(), 6);
+            assert.equal(await fleet.locator('table:not(.ferro-home__fares):visible').count(), 6);
+            // Qué incluye cada tipo de plaza: solo en las fichas de alta velocidad (AVE, Avlo y Avant).
+            assert.equal(await fleet.locator('table.ferro-home__fares:visible').count(), 3);
             const badLinks = await fleet.locator('a').evaluateAll(nodes => nodes.filter(a => a.protocol !== 'https:' || !a.rel.includes('noopener')).map(a => a.href));
             assert.deepEqual(badLinks, []);
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'Desbordamiento de página');
