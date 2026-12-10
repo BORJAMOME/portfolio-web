@@ -894,7 +894,19 @@
     syncBar();
   }
   function state(){if(!(sel.origin&&sel.destination&&routeOn))return undefined;return sel.origin.key+'>'+sel.destination.key+(shown?.timed?'@'+sel.date+'T'+hmInput(sel.time):'');}
+  // Enlace desde el catálogo de estaciones del inicio: «e:código~nombre~lon~lat». Se busca por código; si no casa,
+  // por la estación con servicio más cercana a menos de 400 m y, por último, por el nombre exacto.
+  async function restoreStation(value){
+    const [code,name,lon,lat]=value.slice(2).split('~'),c=[Number(lon),Number(lat)];
+    try{await ensureGraph();}catch{}
+    const ok=Number.isFinite(c[0])&&Number.isFinite(c[1]),near=ok?index.filter(e=>metres(e.coords,c)<400).sort((a,b)=>(b.served-a.served)||metres(a.coords,c)-metres(b.coords,c))[0]:null;
+    const entry=(code&&index.find(e=>String(e.code)===code))||near||index.find(e=>e.nname===norm(name||''));
+    if(!entry){if(ok)map.flyTo({center:c,zoom:12,duration:0});return;}
+    sel.origin=entry;sel.destination=null;fields.origin.value=entry.name;syncBar();
+    await focusStation(entry);
+  }
   async function restore(value){
+    if(typeof value==='string'&&value.startsWith('e:'))return restoreStation(value);
     if(typeof value!=='string'||!value.includes('>'))return;
     const revision=runRevision;
     try{await ensureGraph();}catch{return;}

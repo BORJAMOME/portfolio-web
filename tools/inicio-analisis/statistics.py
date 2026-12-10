@@ -67,6 +67,30 @@ def eurostat(cache):
             'updated': {'passengers': passengers['updated'], 'population': population['updated'], 'highspeed': network['updated']}}
 
 
+EU27 = ['BE', 'BG', 'CZ', 'DK', 'DE', 'EE', 'IE', 'EL', 'ES', 'FR', 'HR', 'IT', 'CY', 'LV', 'LT', 'LU', 'HU', 'MT', 'NL', 'AT', 'PL', 'PT', 'RO', 'SI', 'SK', 'FI', 'SE']
+
+
+def europe(cache):
+    """Comparaciones homogéneas con Europa. Alta velocidad: solo líneas dedicadas (RL_DHSPD); media simple de los
+    Estados de la UE-27 con más de 0 km y dato ese año (España incluida). Reparto modal: % del tren en los
+    pasajeros-km terrestres (tran_hv_psmod), España frente al agregado UE-27 que publica Eurostat."""
+    network = load(cache / 'euro-highspeed-all.json')
+    modal = load(cache / 'euro-modal.json')
+    highspeed = []
+    for year in sorted(network['dimension']['time']['category']['index']):
+        values = [(code, jsonstat(network, {'geo': code, 'time': year})) for code in EU27]
+        positive = [v for _, v in values if v is not None and v > 0]
+        spain = dict(values).get('ES')
+        if not positive:
+            continue
+        highspeed.append([year, None if spain is None else round(spain, 3), round(sum(positive) / len(positive), 3), len(positive)])
+    years = sorted(modal['dimension']['time']['category']['index'])
+    share = [[year, jsonstat(modal, {'geo': 'ES', 'time': year}), jsonstat(modal, {'geo': 'EU27_2020', 'time': year})] for year in years]
+    share = [row for row in share if row[1] is not None or row[2] is not None]
+    return {'highspeedDedicated': highspeed, 'modalShare': share,
+            'updated': {'highspeed': network['updated'], 'modal': modal['updated']}}
+
+
 def ine(cache):
     result = {}
     names = {'TV1102': 'total', 'TV1316': 'av', 'TV1311': 'rest_ld', 'TV1100': 'md', 'TV1099': 'ld', 'TV1324': 'air_peninsula', 'TV1098': 'air_domestic'}

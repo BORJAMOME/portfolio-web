@@ -978,6 +978,8 @@ window.APEstudio = (function () {
         analysisModuleUrl: assetUrl('ferro-analysis-js', './ferro-analysis.js'),
         analysisDataUrl: assetUrl('ferro-analysis-data', './inicio-analisis/datos.js'),
         analysisRequest: function (path) { return ctx.api(path); },
+        routesDataUrl: 'visor-ferroviario/capas/rutas.json',
+        delaysUrl: 'visor-ferroviario/capas/retrasos.json',
         viewerUrl: 'visor-ferroviario/index.html',
         routesUrl: 'visor-ferroviario/cabina-rutas.html',
         cabinaUrl: 'visor-ferroviario/cabina.html',

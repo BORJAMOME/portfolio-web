@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 from download import SOURCES, filename
-from statistics import eurostat, ine, cities, load
+from statistics import eurostat, europe, ine, cities, load
 from scheduled import build as schedules
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,7 +25,7 @@ def main():
     monday = TODAY + dt.timedelta(days=(-TODAY.weekday()) % 7)
     dates = [(monday + dt.timedelta(days=n)).isoformat() for n in range(7)]
     offer, live = schedules(ROOT, CACHE, dates)
-    result = {'version': 1, 'updated': TODAY.isoformat(), 'eurostat': eurostat(CACHE), 'ine': ine(CACHE),
+    result = {'version': 1, 'updated': TODAY.isoformat(), 'eurostat': eurostat(CACHE), 'europe': europe(CACHE), 'ine': ine(CACHE),
               'cities': cities(CACHE), 'offer': offer, 'monthly': monthly, 'live': live}
     output = ROOT / 'inicio-analisis'
     output.mkdir(exist_ok=True)

@@ -20,6 +20,9 @@ EUROSTAT = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/
 SOURCES = {
     'euro-passengers': EUROSTAT + 'rail_pa_total?lang=EN&freq=A&unit=THS_PAS&sinceTimePeriod=2000',
     'euro-highspeed': EUROSTAT + 'rail_if_line_sp?lang=EN&freq=A&geo=ES&unit=KM&sinceTimePeriod=1990',
+    # Todos los países: comparación europea solo con líneas dedicadas (las «adaptadas» no se definen igual en cada país).
+    'euro-highspeed-all': EUROSTAT + 'rail_if_line_sp?lang=EN&freq=A&unit=KM&tra_infr=RL_DHSPD&sinceTimePeriod=1990',
+    'euro-modal': EUROSTAT + 'tran_hv_psmod?lang=EN&freq=A&unit=PC&vehicle=TRN&geo=ES&geo=EU27_2020&sinceTimePeriod=2000',
     'euro-population': EUROSTAT + 'demo_pjan?lang=EN&freq=A&age=TOTAL&sex=T&unit=NR&sinceTimePeriod=2000',
     'ece-modes': 'https://www.ine.es/jaxi/files/tpx/es/csv_bdsc/55377.csv',
     'ece-time': 'https://www.ine.es/jaxi/files/tpx/es/csv_bdsc/55379.csv',

@@ -27,19 +27,60 @@
     if (metric.id === 'cuota') return { value: decimal.format(metric.value), unit: '% de viajeros', missing: false };
     return { value: number.format(metric.value), unit: metric.unit || '', missing: false };
   }
+  var signed = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1, signDisplay: 'exceptZero', useGrouping: 'always' });
+  var MONTH_NAMES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  function monthLabel(key) { return MONTH_NAMES[Number(key.slice(5)) - 1] + ' ' + key.slice(0, 4); }
+  function addMonths(key, n) { var d = new Date(key + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); }
+  function pctChange(a, b) { return validValue(a) && validValue(b) && b ? (a - b) / Math.abs(b) * 100 : null; }
+  function compareRow(label, now, nowLabel, before, beforeLabel, fmtValue) {
+    var ok = validValue(now) && validValue(before);
+    return '<tr><th scope="row">' + esc(label) + '<small>' + esc(nowLabel) + '</small></th><td>' + (validValue(now) ? esc(fmtValue(now)) : '—') + '</td><td>' + (validValue(before) ? esc(fmtValue(before)) : '—') + '<small>' + esc(beforeLabel) + '</small></td>' +
+      '<td>' + (ok ? esc(signed.format(now - before)) : '—') + '</td><td>' + (ok ? esc(signed.format(pctChange(now, before))) + ' %' : '—') + '</td></tr>';
+  }
+  function splashTable(head, rows) { return '<table class="ferro-home__splash-table"><thead><tr>' + head.map(function (h, i) { return '<th scope="col"' + (i ? '' : ' class="is-label"') + '>' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>'; }
+  // Ficha ampliada de «Viajeros»: periodos equivalentes y completos. Solo hay serie mensual del INE.
+  function passengersSplash(detail) {
+    var months = detail.months.filter(function (r) { return r.slice(1).every(validValue); });
+    if (months.length < 25) return '';
+    var total = new Map(months.map(function (r) { return [r[0], r.slice(1).reduce(function (a, v) { return a + v; }, 0) / 1000]; }));
+    var last = months[months.length - 1][0], sum12 = function (end) { var t = 0; for (var i = 0; i < 12; i++) { var v = total.get(addMonths(end, -i)); if (!validValue(v)) return null; t += v; } return t; };
+    var m = function (v) { return decimal.format(v) + ' M'; };
+    var rows = [compareRow('Anual', sum12(last), monthLabel(addMonths(last, -11)) + '–' + monthLabel(last), sum12(addMonths(last, -12)), '12 meses anteriores', m),
+      compareRow('Mensual', total.get(last), monthLabel(last), total.get(addMonths(last, -1)), monthLabel(addMonths(last, -1)), m),
+      compareRow('Mismo mes', total.get(last), monthLabel(last), total.get(addMonths(last, -12)), monthLabel(addMonths(last, -12)), m)];
+    var share = detail.series.map(function (name, i) { var v = 0; for (var k = 0; k < 12; k++) v += months[months.length - 1 - k][i + 1]; return [name, v / 1000]; }), all = share.reduce(function (a, r) { return a + r[1]; }, 0);
+    return '<p class="ferro-home__category">Comparación de periodos · millones de viajes</p>' +
+      splashTable(['Periodo', 'Viajeros', 'Anterior', 'Var.', 'Var. %'], rows) +
+      '<p class="ferro-home__splash-note">Semanal y diario: el INE no los publica; su serie es mensual. No se estiman.</p>' +
+      '<p class="ferro-home__category">Por tipo de servicio · últimos 12 meses</p><ul class="ferro-home__splash-list">' + share.map(function (r) { return '<li><span>' + esc(r[0]) + '</span><strong>' + decimal.format(r[1]) + ' M · ' + decimal.format(r[1] / all * 100) + ' %</strong></li>'; }).join('') + '</ul>';
+  }
+  // Ficha ampliada de la cuota: trimestres equivalentes de la CNMC y, aparte, cada corredor. No mezcla denominadores.
+  function shareSplash(detail) {
+    var q = detail.quarters.filter(function (r) { return validValue(r[2]); });
+    if (q.length < 5) return '';
+    var at = function (i) { return q[q.length - 1 - i]; }, p = function (v) { return decimal.format(v) + ' %'; };
+    var yearAgo = q.find(function (r) { return r[0] === (Number(at(0)[0].slice(0, 4)) - 1) + at(0)[0].slice(4); });
+    var rows = [compareRow('Trimestral', at(0)[2], at(0)[0], at(1)[2], at(1)[0], p), compareRow('Interanual', at(0)[2], at(0)[0], yearAgo && yearAgo[2], yearAgo ? yearAgo[0] : 'sin dato', p),
+      compareRow('Viajeros AV', at(0)[1], at(0)[0], yearAgo && yearAgo[1], yearAgo ? yearAgo[0] : 'sin dato', function (v) { return decimal.format(v) + ' M'; })];
+    return '<p class="ferro-home__category">Cuota de Renfe · variación en puntos</p>' + splashTable(['Periodo', 'Actual', 'Anterior', 'Var.', 'Var. %'], rows) +
+      '<p class="ferro-home__category">Por corredor · últimos 4 trimestres</p>' + splashTable(['Corredor', 'Viaj. (M)', 'Renfe', 'iryo', 'OUIGO'], detail.corridors.map(function (c) { return '<tr><th scope="row">' + esc(c[0]) + '</th><td>' + decimal.format(c[1]) + '</td>' + c.slice(2).map(function (v) { return '<td>' + (validValue(v) ? decimal.format(v) + ' %' : '—') + '</td>'; }).join('') + '</tr>'; })) +
+      '<p class="ferro-home__splash-note">Cuota relativa: sobre los viajeros de alta velocidad de estos corredores, no sobre todo el tren. El peso de la alta velocidad en el conjunto del ferrocarril (INE) está en «Análisis de viajeros».</p>';
+  }
   // Tarjeta compacta: etiqueta y cifra con su unidad en una línea. El contexto (categoría,
   // periodo, alcance) va en la ficha de la «i», que se abre al pasar el ratón o con el foco.
   function metricHTML(metric) {
     var formatted = formatMetric(metric), tipId = 'ferro-metric-info-' + String(metric.id).replace(/[^\w-]/g, '');
     var percent = /^%(?:\s|$)/.test(formatted.unit), unit = percent ? formatted.unit.slice(1).trim() : formatted.unit;
     var info = [metric.category, metric.referenceShort || metric.reference, metric.contextShort, metric.scopeShort || metric.universe].filter(Boolean);
+    var splash = metric.detail ? (metric.id === 'viajeros' ? passengersSplash(metric.detail) : metric.id === 'cuota' ? shareSplash(metric.detail) : '') : '';
+    var jump = metric.id === 'od' ? '<p><a class="ferro-home__splash-link" href="#fa-oferta" data-home-jump="fa-oferta">Explorar la matriz origen–destino ↓</a></p>' : metric.id === 'viajeros' ? '<p><a class="ferro-home__splash-link" href="#fa-title-viajeros" data-home-jump="fa-title-viajeros">Abrir el análisis de viajeros ↓</a></p>' : '';
     return '<article class="ferro-home__metric" data-metric="' + esc(metric.id) + '">' +
       '<h3 class="ferro-home__label">' + esc(metric.label) + '</h3>' +
       '<p class="ferro-home__number"><span class="ferro-home__value">' + formatted.value + '</span>' +
       '<span class="ferro-home__unit">' + (percent ? '% ' : '') + esc(unit) + '</span></p>' +
       (formatted.missing ? '<p class="ferro-home__reference">Sin dato para este periodo</p>' : '') +
       (info.length ? '<div class="ferro-home__info"><button class="ferro-home__info-button" type="button" aria-label="' + esc('Información: ' + metric.label) + '" aria-describedby="' + tipId + '">i</button>' +
-        '<div class="ferro-home__info-panel" role="tooltip" id="' + tipId + '">' + info.map(function (line, i) { return '<p' + (i ? '' : ' class="ferro-home__category"') + '>' + esc(line) + '</p>'; }).join('') + '</div></div>' : '') +
+        '<div class="ferro-home__info-panel' + (splash ? ' ferro-home__info-panel--splash' : '') + '" role="tooltip" id="' + tipId + '">' + info.map(function (line, i) { return '<p' + (i ? '' : ' class="ferro-home__category"') + '>' + esc(line) + '</p>'; }).join('') + splash + jump + '</div></div>' : '') +
       '</article>';
   }
   function statusHTML(message, retry) {
@@ -59,6 +100,7 @@
   var trains = [
     {
       id: 'ave', name: 'AVE', family: 'Alta velocidad', model: 'S-103 · Siemens Velaro',
+      about: {includes: 'AVE y AVE Euromed (corredor mediterráneo).', differs: 'Alta velocidad de Renfe entre grandes ciudades por líneas de ancho estándar, con más servicios a bordo que Avlo.', scope: 'Corredores de alta velocidad desde Madrid y el corredor mediterráneo; compite con OUIGO (desde 2021) e iryo (desde 2022) en los corredores abiertos a la competencia.'},
       description: 'Larga distancia de alta velocidad. La tracción se reparte bajo los coches para aprovechar el espacio interior.',
       coaches: '8', coachUnit: 'coches', seats: '404', seatUnit: 'plazas sentadas', speed: '350', speedUnit: 'km/h de diseño',
       composition: '8 coches con tracción distribuida; sin cabezas motrices independientes. Uno de los coches es cafetería.',
@@ -72,6 +114,7 @@
     },
     {
       id: 'avlo', name: 'Avlo', family: 'Alta velocidad', model: 'S-106 · Talgo Avril',
+      about: {includes: 'Avlo.', differs: 'Alta velocidad de Renfe con tarifas más bajas, clase única y menos servicios incluidos en el billete.', scope: 'Algunos corredores de alta velocidad con competencia; mismo tipo de línea que AVE.'},
       description: 'Alta velocidad de precio reducido. La configuración de alta capacidad reúne todas las plazas en una sola clase.',
       coaches: '12', coachUnit: 'coches + 2 motrices', seats: '581', seatUnit: 'plazas sentadas', speed: '330', speedUnit: 'km/h máx. técnica',
       composition: '12 coches de viajeros entre dos cabezas motrices. Las motrices no se cuentan como coches de viajeros.',
@@ -85,6 +128,7 @@
     },
     {
       id: 'avant', name: 'Avant', family: 'Alta velocidad', model: 'S-104 · Alstom–CAF',
+      about: {includes: 'Avant y Avant Exprés.', differs: 'Media distancia que circula por líneas de alta velocidad: trayectos cortos y frecuentes, con abonos para quien viaja a diario.', scope: 'Relaciones regionales sobre la red de alta velocidad (por ejemplo, Madrid–Toledo o Barcelona–Lleida). Servicio de obligación de servicio público (OSP).'},
       description: 'Alta velocidad para trayectos de media distancia. Un tren compacto pensado para conectar ciudades cercanas.',
       coaches: '4', coachUnit: 'coches', seats: '237', seatUnit: 'plazas, incluida 1 PMR', speed: '250', speedUnit: 'km/h comerciales máx.',
       composition: '4 coches autopropulsados. La ficha técnica admite hasta tres unidades acopladas.',
@@ -98,6 +142,7 @@
     },
     {
       id: 'intercity', name: 'Intercity', family: 'Larga y media distancia', model: 'S-130 · Talgo–Bombardier',
+      about: {includes: 'Intercity, que integra los antiguos Alvia en la nueva organización de Renfe.', differs: 'Larga distancia que combina red convencional y de alta velocidad; el cambio de ancho lleva el tren a ciudades sin línea de alta velocidad.', scope: 'Relaciones de larga distancia de ámbito estatal con menos paradas que un regional.'},
       description: 'Conexiones entre ciudades con pocas paradas. El cambio de ancho permite enlazar la alta velocidad con la red convencional.',
       coaches: '11', coachUnit: 'coches + 2 motrices', seats: '299', seatUnit: 'plazas sentadas', speed: '250', speedUnit: 'km/h máx. en ancho UIC',
       composition: '11 coches Talgo: 3 Preferente, 1 cafetería y 7 Turista, entre dos cabezas motrices.',
@@ -111,6 +156,7 @@
     },
     {
       id: 'regional', name: 'Regional', family: 'Larga y media distancia', model: 'S-449 · CAF',
+      about: {includes: 'Regional, Regional Exprés y Media Distancia por red convencional, y los regionales de Rodalies de Catalunya (R11–R16).', differs: 'Más paradas y velocidades más bajas: conecta capitales con localidades intermedias.', scope: 'Ámbito autonómico o entre comunidades vecinas. Servicio OSP, financiado por el Estado o por las comunidades.'},
       description: 'Más paradas para conectar ciudades y localidades. Este ejemplo eléctrico de media distancia incorpora un coche central de piso bajo.',
       coaches: '5', coachUnit: 'coches', seats: '260', seatUnit: 'asientos + 1 plaza PMR', speed: '160', speedUnit: 'km/h máx. en ancho ibérico',
       composition: '5 coches articulados: A1–A4–A3–A5–A2. A3 es el coche central accesible.',
@@ -124,6 +170,7 @@
     },
     {
       id: 'cercanias', name: 'Cercanías', family: 'Movilidad metropolitana', model: 'S-465 · Civia de 5 coches',
+      about: {includes: 'Cercanías y Rodalies, por núcleos metropolitanos con líneas numeradas (C1, R2…).', differs: 'Alta frecuencia, paradas cercanas entre sí y mucha capacidad de pie.', scope: 'Movilidad cotidiana dentro de cada área metropolitana. Servicio OSP.'},
       description: 'Movilidad cotidiana con paradas frecuentes. Combina asientos y espacios para viajar de pie en recorridos metropolitanos.',
       coaches: '5', coachUnit: 'coches', seats: '997', seatUnit: 'plazas totales de referencia', speed: '120', speedUnit: 'km/h máx.',
       composition: 'Civia de 5 coches. La familia también dispone de composiciones de distinta longitud.',
@@ -148,6 +195,8 @@
       '<p class="ferro-home__train-model">Serie de referencia · ' + esc(train.model) + '</p>' +
       '<p class="ferro-home__train-description">' + esc(train.description) + '</p>' +
       '<dl class="ferro-home__train-metrics">' + metrics.map(function (metric) { return '<div><dt>' + esc(metric[1]) + '</dt><dd>' + esc(metric[0]) + '</dd></div>'; }).join('') + '</dl>' +
+      '<dl class="ferro-home__train-offer" data-fleet="' + train.id + '"><div><dt>rutas en la semana tipo</dt><dd>—</dd></div><div><dt>trenes en un laborable</dt><dd>—</dd></div>' + (train.id === 'cercanias' ? '<div><dt>líneas · núcleos</dt><dd>—</dd></div>' : '') + '</dl>' +
+      (train.about ? '<dl class="ferro-home__train-about"><div><dt>Incluye</dt><dd>' + esc(train.about.includes) + '</dd></div><div><dt>Qué la distingue</dt><dd>' + esc(train.about.differs) + '</dd></div><div><dt>Ámbito</dt><dd>' + esc(train.about.scope) + '</dd></div></dl>' : '') +
       '<details class="ferro-home__train-details"><summary>Plazas y ficha técnica<span aria-hidden="true">+</span></summary>' +
       '<div class="ferro-home__train-detail-body"><h4>Composición</h4><p>' + esc(train.composition) + '</p>' +
       '<h4>Clases y tipos de plaza</h4><p>' + esc(train.classes) + '</p>' +
@@ -162,15 +211,33 @@
     return '<section class="ferro-home__fleet" aria-labelledby="ferro-fleet-title"><div class="ferro-home__section-head">' +
       '<h2 class="ferro-home__tag" id="ferro-fleet-title">Fichas técnicas · Renfe</h2>' +
       '<p>Coches, plazas y prestaciones para entender qué hay detrás de cada servicio.</p></div>' +
-      '<div class="ferro-home__fleet-context"><p>AVE, Avlo, Avant, Intercity, Regional y Cercanías son servicios que pueden utilizar distintas series. Cada ficha toma una <strong>configuración de referencia</strong>; las cifras corresponden a esa serie, no a toda la marca.</p>' +
+      '<div class="ferro-home__fleet-context"><p>AVE, Avlo, Avant, Intercity, Regional y Cercanías son <strong>categorías comerciales</strong> de Renfe que pueden utilizar distintas series. Cada ficha toma una configuración de referencia; coches, plazas y velocidad corresponden a esa serie, no a toda la marca. Rutas y trenes sí cuentan toda la categoría.</p>' +
+      '<p class="ferro-home__fleet-note">Velocidad: la de diseño o técnica del tren; la comercial es la autorizada en servicio y la media (distancia ÷ tiempo de viaje) es menor. Las categorías estadísticas del INE (alta velocidad, resto de larga distancia, media distancia, cercanías) no coinciden con estas: el INE no separa Avlo ni Avant. Ruta: relación origen–final de un producto en la tabla de rutas. Fuentes: <a href="https://trenes.renfe.com/" target="_blank" rel="noopener">Renfe · servicios</a> y horarios GTFS de Renfe.</p>' +
       '</div>' +
       '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div></section>';
+  }
+  function fillFleet(container, fleet) {
+    if (!fleet) return;
+    container.querySelectorAll('[data-fleet]').forEach(function (dl) {
+      var f = fleet[dl.dataset.fleet], dd = dl.querySelectorAll('dd');
+      if (!f) return;
+      dd[0].textContent = number.format(f.routes);
+      dd[1].textContent = number.format(f.trains);
+      if (dd[2]) dd[2].textContent = number.format(f.lines) + ' · ' + number.format(f.nuclei);
+    });
   }
   function mount(container, options) {
     if (container.__ferroHome) return container.__ferroHome;
     var alive = true, abort = null, opts = options, board = null, stations = null, stationObserver = null, stationsLoading = false;
     var analysis = null, analysisObserver = null, analysisLoading = false;
     var withBoard = !!(opts.teleindicador && opts.teleindicador.url);
+    // Tabla de rutas compartida (≈ 0,8 MB): una sola descarga para estaciones, oferta e histórico de retrasos.
+    var routesPromise = null;
+    function routesData() {
+      if (!opts.routesDataUrl) return Promise.reject(new Error('Sin tabla de rutas'));
+      routesPromise = routesPromise || fetch(opts.routesDataUrl, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(function (e) { routesPromise = null; throw e; });
+      return routesPromise;
+    }
     container.innerHTML = '<div class="ferro-home">' +
       '<section class="ferro-home__hero' + (withBoard ? ' ferro-home__hero--board' : '') + '" aria-labelledby="ferro-home-title">' +
       (opts.heroImageUrl ? '<img class="ferro-home__backdrop" src="' + esc(opts.heroImageUrl) + '" alt="" aria-hidden="true" decoding="async" fetchpriority="high">' : '') +
@@ -199,7 +266,7 @@
         global.FerroStations ? Promise.resolve() : loadScript(opts.stationsModuleUrl || 'ferro-stations.js'),
         global.FerroStationsData ? Promise.resolve() : loadScript(opts.stationsDataUrl || 'estaciones/catalogo.js')
       ]).then(function () {
-        if (alive) stations = global.FerroStations.mount(stationSlot, global.FerroStationsData);
+        if (alive) stations = global.FerroStations.mount(stationSlot, global.FerroStationsData, {viewerUrl:opts.viewerUrl, routesData:opts.routesDataUrl ? routesData : null});
       }).catch(function () {
         if (!alive) return;
         stationSlot.setAttribute('aria-busy', 'false');
@@ -222,7 +289,7 @@
         global.FerroAnalysis ? Promise.resolve() : loadScript(opts.analysisModuleUrl || 'ferro-analysis.js'),
         global.FerroAnalysisData ? Promise.resolve() : loadScript(opts.analysisDataUrl || 'inicio-analisis/datos.js')
       ]).then(function () {
-        if (alive) analysis = global.FerroAnalysis.mount(analysisSlot, global.FerroAnalysisData, {request:opts.analysisRequest});
+        if (alive) analysis = global.FerroAnalysis.mount(analysisSlot, global.FerroAnalysisData, {request:opts.analysisRequest, routesData:opts.routesDataUrl ? routesData : null, delaysUrl:opts.delaysUrl});
       }).catch(function () {
         if (!alive) return;
         analysisSlot.setAttribute('aria-busy', 'false');
@@ -247,7 +314,16 @@
       if (!alive) return;
       slot.innerHTML = renderMetrics(summary, opts);
       slot.setAttribute('aria-busy', 'false');
+      fillFleet(container, summary.fleet);
     }
+    // Enlaces de las fichas a otras secciones: desplazan sin tocar la ruta del hash (#/…) del área privada.
+    container.addEventListener('click', function (event) {
+      var a = event.target.closest && event.target.closest('[data-home-jump]');
+      if (!a) return;
+      event.preventDefault();
+      var target = container.querySelector('#' + a.dataset.homeJump);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     function loadSummary() {
       if (abort) abort.abort();
       slot.setAttribute('aria-busy', 'true');
@@ -286,7 +362,7 @@
     return controller;
   }
 
-  var api = { mount: mount, formatMetric: formatMetric, renderMetrics: renderMetrics, renderTrains: renderTrains };
+  var api = { mount: mount, formatMetric: formatMetric, renderMetrics: renderMetrics, renderTrains: renderTrains, passengersSplash: passengersSplash, shareSplash: shareSplash };
   global.FerroHome = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
