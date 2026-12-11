@@ -73,7 +73,7 @@ async function open(viewport) {
 }
 const rows = (page) => page.$$eval('.xt tbody tr', (trs) => trs.length);
 const colVals = (page, k) => page.$$eval('.xt tbody tr', (trs, i) => trs.map((tr) => tr.children[i].textContent), k);
-const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon'].indexOf(k);
+const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon'].indexOf(k);
 async function filter(page, k, search, opts = {}) {
   await page.click(`th[data-k="${k}"] .xh-f`);
   await page.waitForSelector('.xf');
@@ -157,24 +157,31 @@ await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja
   const file = join(mkdtempSync(join(tmpdir(), 'xs-')), dl.suggestedFilename()); await dl.saveAs(file);
   if (process.env.KEEP_XLSX) copyFileSync(file, join(process.env.KEEP_XLSX, dl.suggestedFilename()));
   const x = readXlsx(readFileSync(file));
-  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud'], 'cabecera');
+  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'Comunidad autónoma', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud'], 'cabecera');
   eq(x.s1.length - 1, n, 'filas exportadas');
   const codesUI = await colVals(c.page, IDX('codigo'));
   eq(x.s1.slice(1).map((r) => r[0]), codesUI, 'mismo orden y códigos (con ceros)');
   const byCode = Object.fromEntries(DATA.rows.map((r) => [r[0], r]));
   x.s1.slice(1).forEach((r) => {
     const d = byCode[r[0]];
-    eq([r[1], r[3], r[10], r[11]], [d[C.estacion], d[C.provincia], d[C.lat], d[C.lon]], 'fila ' + r[0]);
-    ok(typeof r[10] === 'number', 'latitud numérica');
+    eq([r[1], r[3], r[4], r[11], r[12]], [d[C.estacion], d[C.provincia], d[C.ccaa] || undefined, d[C.lat], d[C.lon]], 'fila ' + r[0]);
+    ok(typeof r[11] === 'number', 'latitud numérica');
   });
-  ok(/<autoFilter ref="A1:L\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
+  ok(/<autoFilter ref="A1:M\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
   const fuente = Object.fromEntries(x.s2.map((r) => [r[0], r[1]]));
   ok(/Provincia: MADRID/.test(fuente['Filtros aplicados']) && /Cercanías: Sí/.test(fuente['Filtros aplicados']), 'filtros en la hoja Fuente: ' + fuente['Filtros aplicados']);
   eq(fuente['Filas exportadas'], n + ' de ' + DATA.rows.length);
   global.__xlsx = file;
 });
-await step('orden: Latitud de mayor a menor', async () => {
+await step('comunidad autónoma: filtro Galicia y vacía solo fuera de España', async () => {
   await c.page.click('#xsclear');
+  await filter(c.page, 'ccaa', 'galicia');
+  eq(await rows(c.page), count((r) => ['CORUÑA, A', 'LUGO', 'OURENSE', 'PONTEVEDRA'].includes(r[C.provincia])), 'Galicia = sus 4 provincias');
+  await c.page.click('.xs-chip button');
+  ok(DATA.rows.every((r) => (r[C.ccaa] === '') === (r[C.pais] !== 'ESPAÑA')), 'vacía si y solo si no es España');
+});
+await step('orden: Latitud de mayor a menor', async () => {
+  if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');
   await c.page.click('th[data-k="lat"] .xh-s'); await c.page.click('th[data-k="lat"] .xh-s');
   eq(await c.page.getAttribute('th[data-k="lat"]', 'aria-sort'), 'descending');
   const top = DATA.rows.slice().sort((a, b) => b[C.lat] - a[C.lat])[0];
