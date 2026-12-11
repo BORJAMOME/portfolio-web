@@ -292,3 +292,24 @@ Siguiente: no queda nada pendiente de las propuestas.
 ## Axe con los bloques plegados (11/12/2026)
 
 - `analysis.ui` revisa también la página tal como carga (cuatro tarjetas principales, el resto plegado): ocho casos nuevos, «Plegado · axe al cargar», en 1440, 768, 390 y 320 px, tema claro y oscuro. Cada uno comprueba que solo se ven 4 tarjetas, que los 4 bloques están plegados y ocultos, que no hay desbordamiento horizontal ni errores de JS, y pasa axe (WCAG 2.0/2.1/2.2 A y AA). Resultado: 8/8 sin violaciones.
+
+## Huecos en los datos (mes sin dato)
+
+Prueba: «Huecos en los datos…» en `tools/inicio-analisis/analysis.ui.mjs`. Sirve una copia de los datos modificada en memoria (la edición real no se toca) con tres huecos:
+- un mes vacío dentro de los últimos 12 del INE (total, AV, LD, resto LD, MD);
+- el último mes del avión sin dato;
+- el último mes de AVE/LD de Renfe sin medias de retraso.
+
+Qué fallaba antes:
+- Las ventanas de «12 meses» se sacaban de los últimos 12 puntos con dato. Con un mes vacío, la ventana cubría 13 meses de calendario y la variación salía falseada. Afectaba a la conclusión 1, los mensajes de servicios y del avión y el reparto de 12 meses.
+- La descomposición cambiaba en silencio a otro servicio si faltaba el elegido.
+
+Corrección:
+- `calWindow`, `shiftMonth` y `lastMonths` exigen meses de calendario consecutivos y completos. Si falta uno, la frase no se publica, y los servicios se alinean al mismo mes final.
+- La descomposición avisa «Faltan datos de <servicio>…», sin cascada, y deja la tabla con los demás servicios.
+
+Lo que no depende del hueco se mantiene (mensaje de viajeros, resumen).
+
+Comprobado:
+- analysis.ui 25/25, inicio/ui 15/15, data.test 8/8;
+- version-assets --check, check-links, build-en --check y mapa --check.
