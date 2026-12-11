@@ -285,3 +285,33 @@ Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.js
   - La tarea empieza al fusionar en `main`, y el primer día aparece a la mañana siguiente.
   - Los trenes de 00:00 a 03:30 no se siguen.
   - Las cifras de cancelados y retrasos no se pueden contrastar con una fuente oficial: Renfe no publica la puntualidad en datos abiertos.
+
+## Cancelaciones y retrasos: la captura pasa a Supabase (11-12-2026)
+
+**Problema.** Del 09-12 14:23 al 11-12, el programador de GitHub lanzó solo 3 veces la tarea de cada 5 minutos, una cada unas 15 horas. Ningún día podía llegar al mínimo de capturas, y el 10-12 se cerró con 2 y quedó como no válido, como debía. Además, el paso de publicar fallaba cuando aún no existía `capas/retrasos/`, porque `git add` de una ruta inexistente da error.
+
+**Arreglo (decisión de Borja: Supabase con pg_cron).**
+- **Captura:** la Edge Function `supabase/functions/retrasos-captura` se lanza con pg_cron cada 5 minutos, con el mismo patrón y el mismo secreto que calendario-sync e interview-intel.
+  - `public.rt_anotar()` suma, por viaje y día operativo (de 04:00 a 04:00): capturas en circulación, capturas canceladas y el último retraso de la última captura en circulación.
+  - Cada captura deja una fila en `rt_capturas`. No cuenta si falla, si el feed tiene más de 15 minutos, si repite cabecera (feed congelado) o si no trae ningún tren en circulación.
+  - Tablas de lectura pública: son datos de Renfe con CC BY 4.0. Escribe solo la función.
+  - Se borran a los 21 días: `rt_limpiar()`, los lunes.
+  - SQL: `supabase/retrasos.sql`; para deshacerlo, `retrasos-rollback.sql`.
+- **Programa y cierre:** `.github/workflows/retrasos-diario.yml`, cada hora.
+  - `retrasos.mjs programa` crea el programa de hoy con el GTFS de hoy. Los trip_id cambian cada día, así que no se puede rehacer después.
+  - `retrasos.mjs cierre` cruza los días terminados con la captura de Supabase, leída con la clave pública y paginada, y publica.
+  - Basta un pase entre las 03:30 y las 24:00 para tener programa. Si no hay ninguno, ese día no se publica.
+- **Definiciones con contadores por día:**
+  - **Visto:** al menos 2 capturas en circulación y la última después de la hora de salida.
+  - **Cancelado:** al menos 2 capturas canceladas y ninguna en circulación después de salir.
+  - **Contradictorio:** cancelado y en circulación a la vez; cuenta como visto.
+  - **Retraso:** el de la última captura en circulación.
+  - **Día válido:** al menos el 90 % de las capturas entre las 04:00 y las 24:00, y ningún hueco de más de 30 minutos.
+- **`retrasos-rt.yml`:** queda solo para los avisos de Cercanías (`tools/avisos/avisos.mjs`, otra función). **Los avisos tienen el mismo problema de frecuencia:** su diseño pide 288 capturas al día y GitHub lanza la tarea unas pocas veces. Habría que llevarlos también a pg_cron.
+
+**Comprobado:**
+- **Edge Function:** `deno test` (3/3) y `deno check`, y lectura del feed real (76 viajes en AV/LD/MD y 136 en Cercanías a las 23:28 del 11-12).
+- **Reglas:** `node --test tools/rutas/retrasos.test.mjs` (7/7).
+- **Punta a punta:** cierre con un Supabase simulado (programa real del 09-12 con 5.647 trenes; 3.765 viajes con dato, paginados): las cifras cuadran con las que se simularon.
+
+**No comprobado:** el despliegue en Supabase. Hay que ejecutar `supabase/retrasos.sql`, desplegar la función y programar el cron (`supabase/functions/retrasos-captura/README.md`).
