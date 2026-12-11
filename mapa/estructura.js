@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "ac5f03f",
+ "huella": "71344d7",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,7 +11,7 @@ export default {
   "pestanas": 10,
   "tablas": 44,
   "funciones": 6,
-  "herramientas": 52,
+  "herramientas": 54,
   "relaciones": 223,
   "sinExplicar": 0
  },
@@ -2367,6 +2367,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:estaciones-renfe",
+       "tipo": "herramienta",
+       "etiqueta": "estaciones-renfe/",
+       "archivo": "tools/estaciones-renfe/",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:mapa",
        "tipo": "herramienta",
        "etiqueta": "mapa/",
@@ -2428,6 +2435,13 @@ export default {
        "tipo": "herramienta",
        "etiqueta": "check-color.mjs",
        "archivo": "tools/check-color.mjs",
+       "familia": "herramienta"
+      },
+      {
+       "id": "h:check-estaciones",
+       "tipo": "herramienta",
+       "etiqueta": "check-estaciones.mjs",
+       "archivo": "tools/check-estaciones.mjs",
        "familia": "herramienta"
       },
       {

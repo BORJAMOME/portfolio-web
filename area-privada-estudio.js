@@ -16,7 +16,7 @@ window.APEstudio = (function () {
 
   var P = 'bm_me_', TTL = 5 * 60 * 1000;
   var ctx = null, cache = null, D = null;
-  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null;
+  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null, estTable = null, estP = null;
   var PROG = {};
   var temasState = { q: '' }, glosState = { q: '', f: '' }, indState = { q: '', f: '', m: 'fichas' };
   var tocObs = null, qk = null, qkSel = 0, qkRes = [], qkPrev = null, listening = false;
@@ -835,7 +835,7 @@ window.APEstudio = (function () {
     d.INDIC.forEach(function (x) { idx.push({ k: 'Indicador', n: x.n, d: x.q, h: R('indicadores/' + x.id), s: indText(x), txt: '' }); });
     d.ALLG.forEach(function (g) { idx.push({ k: 'Glosario', n: g.k, d: plain(g.d), h: gHref(g), s: d.GBY ? gText(g) : norm(g.k + ' ' + g.d), txt: '' }); });
     if (d.GBY) d.SIGLAS.forEach(function (r) { idx.push({ k: 'Sigla', n: r.s, d: r.d, h: R('glosario/' + (r.g && d.GBY[r.g] ? r.g : 'siglas')), s: norm(r.s + ' ' + r.d), txt: '' }); });
-    [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].forEach(function (v) { idx.push({ k: 'Sección', n: v[0], d: 'Ir a la sección', h: R(v[1]), s: norm(v[0]), txt: '' }); });
+    [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones']] : []).forEach(function (v) { idx.push({ k: 'Sección', n: v[0], d: 'Ir a la sección', h: R(v[1]), s: norm(v[0]), txt: '' }); });
     return idx;
   }
 
@@ -845,7 +845,8 @@ window.APEstudio = (function () {
     PROG = lsGet('prog', {});
     /* Inicio del manual de ferrocarriles: solo necesita la ficha meta (unos bytes), no los ~2,4 MB del manual.
        Se pinta con ella y el manual completo se descarga en segundo plano para el resto de vistas y la búsqueda. */
-    if (!fresh() && !((c.arg || '').split('/')[0])) {
+    var first = (c.arg || '').split('/')[0];
+    if (!fresh() && (!first || first === 'estaciones')) {   // «Estaciones» tampoco necesita el manual completo
       return ctx.api('/rest/v1/me_docs?select=data&kind=eq.meta&limit=1').then(function (rows) {
         var meta = rows && rows[0] && rows[0].data;
         if (!meta || typeof meta !== 'object' || !isRailManual(meta)) return full();
@@ -874,7 +875,7 @@ window.APEstudio = (function () {
     var title = esc(D.M.title || 'Manual de estudio');
     return '<a class="skip-link" href="#" data-skip>Saltar al contenido</a>' +
       '<header class="appbar"><div class="appbar-in"><a class="brand" href="' + R('') + '" aria-label="' + title + ', ir al inicio">' + title + '</a>' +
-      '<nav class="topnav" aria-label="Secciones del manual"><a class="tnb" href="' + R('') + '" data-v="home">Inicio</a><a class="tnb" href="' + R('temas') + '" data-v="temas">Capítulos</a><a class="tnb" href="' + R('indicadores') + '" data-v="indicadores">Indicadores</a><a class="tnb" href="' + R('glosario') + '" data-v="glosario">Glosario</a></nav>' +
+      '<nav class="topnav" aria-label="Secciones del manual"><a class="tnb" href="' + R('') + '" data-v="home">Inicio</a><a class="tnb" href="' + R('temas') + '" data-v="temas">Capítulos</a><a class="tnb" href="' + R('indicadores') + '" data-v="indicadores">Indicadores</a><a class="tnb" href="' + R('glosario') + '" data-v="glosario">Glosario</a>' + (isRailManual(D.M) ? '<a class="tnb" href="' + R('estaciones') + '" data-v="estaciones">Estaciones</a>' : '') + '</nav>' +
       '<div class="appbar-r"><a class="iconbtn iconbtn--symbol" href="#/portfolio" aria-label="Volver al portfolio" title="Volver al portfolio"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6-6 6 6 6M3 12h12a5 5 0 0 0 5-5V4"/></svg></a>' +
       '<button class="iconbtn" id="qkBtn" type="button" aria-label="Buscar Ctrl K, un capítulo, un indicador o un término"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="qk-l">Buscar</span> <kbd>Ctrl K</kbd></button>' +
       '<button class="iconbtn iconbtn--symbol" id="themeBtn" type="button" aria-label="Activar tema oscuro" title="Activar tema oscuro"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.1A8.4 8.4 0 0 1 9.9 3.8 8.5 8.5 0 1 0 20.2 14.1Z"/></svg></button></div></div></header>' +
@@ -884,6 +885,7 @@ window.APEstudio = (function () {
 
   function paint() {
     if (ferroHome) { ferroHome.destroy(); ferroHome = null; }
+    if (estTable) { estTable.destroy(); estTable = null; }
     Marcas.unmount(); Marcas.unpinBar(); Marcas.removeTop();
     ctx.view.textContent = '';
     host = document.createElement('div'); host.className = 'cm-host me-host'; host.hidden = true;
@@ -912,6 +914,7 @@ window.APEstudio = (function () {
     else if (view === 'temas') renderTemas(v);
     else if (view === 'indicadores') anchor = renderIndicadores(v, parts[1]);
     else if (view === 'glosario') anchor = renderGlosario(v, parts[1]);
+    else if (view === 'estaciones' && isRailManual(D.M)) renderEstaciones(v);
     else renderHome(v);
     setWidths(root);
     if (anchor) {
@@ -1021,6 +1024,39 @@ window.APEstudio = (function () {
     $$('.rail-toggle',v).forEach(function(b){b.addEventListener('click',function(){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));$('[data-rail-layer="'+b.dataset.layer+'"]',v).classList.toggle('hidden',!on);});});
     $$('[data-zoom]',v).forEach(function(b){b.addEventListener('click',function(){zoom=b.dataset.zoom==='reset'?1:Math.max(1,Math.min(4,zoom*(b.dataset.zoom==='in'?1.4:1/1.4)));$('.rail-map',v).style.width=(zoom*100)+'%';});});
 
+  }
+
+  /* ══ ESTACIONES (solo Manual de ferrocarriles) ══ */
+  /* Tabla tipo Excel con el listado oficial de Renfe: manual-estudio/estaciones.js + estaciones/renfe.js (datos abiertos, públicos). */
+  function loadScript(name, fallback, ready) {
+    return new Promise(function (resolve, reject) {
+      if (ready()) { resolve(); return; }
+      var s = document.createElement('script'); s.src = assetUrl(name, fallback);
+      s.onload = function () { if (ready()) resolve(); else reject(new Error(name)); }; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+  function loadEstaciones() {
+    if (!estP) estP = Promise.all([
+      loadScript('me-est-js', './manual-estudio/estaciones.js', function () { return !!window.MEEstaciones; }),
+      loadScript('me-est-data', './estaciones/renfe.js', function () { return !!window.RenfeEstaciones; })
+    ]).catch(function (e) { estP = null; throw e; });
+    return estP;
+  }
+  function renderEstaciones(v) {
+    var styles = new Promise(function (resolve) {
+      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = assetUrl('me-est-css', './css/manual-estudio-estaciones.css');
+      css.onload = resolve; css.onerror = resolve; root.appendChild(css);
+    });
+    v.innerHTML = '<p role="status" class="lead">Cargando estaciones…</p>';
+    Promise.all([styles, loadEstaciones()]).then(function () {
+      if (!v.isConnected) return;
+      estTable = window.MEEstaciones.mount(v, { root: root });
+    }).catch(function () {
+      if (!v.isConnected) return;
+      v.innerHTML = '<p role="status">No se han podido cargar las estaciones.</p><button class="btn" type="button" data-est-retry>Reintentar</button>';
+      $('[data-est-retry]', v).addEventListener('click', function () { renderEstaciones(v); });
+    });
   }
 
   /* ══ CAPÍTULOS ═══════════════════════════ */
