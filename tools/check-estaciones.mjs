@@ -73,7 +73,7 @@ async function open(viewport) {
 }
 const rows = (page) => page.$$eval('.xt tbody tr', (trs) => trs.length);
 const colVals = (page, k) => page.$$eval('.xt tbody tr', (trs, i) => trs.map((tr) => tr.children[i].textContent), k);
-const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon', 'calidad', 'avisos'].indexOf(k);
+const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon', 'calidad', 'avisos', 'servicios', 'operadores', 'nucleo', 'lineas', 'paradas', 'primero', 'ultimo', 'apertura', 'vias'].indexOf(k);
 async function filter(page, k, search, opts = {}) {
   await page.click(`th[data-k="${k}"] .xh-f`);
   await page.waitForSelector('.xf');
@@ -157,7 +157,7 @@ await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja
   const file = join(mkdtempSync(join(tmpdir(), 'xs-')), dl.suggestedFilename()); await dl.saveAs(file);
   if (process.env.KEEP_XLSX) copyFileSync(file, join(process.env.KEEP_XLSX, dl.suggestedFilename()));
   const x = readXlsx(readFileSync(file));
-  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'Comunidad autónoma', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud', 'Calidad', 'Avisos'], 'cabecera');
+  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'Comunidad autónoma', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud', 'Calidad', 'Avisos', 'Servicios', 'Operadores', 'Núcleo de Cercanías', 'Líneas', 'Paradas al día', 'Primer tren', 'Último tren', 'Año de apertura', 'Vías con andén'], 'cabecera');
   eq(x.s1.length - 1, n, 'filas exportadas');
   const codesUI = await colVals(c.page, IDX('codigo'));
   eq(x.s1.slice(1).map((r) => r[0]), codesUI, 'mismo orden y códigos (con ceros)');
@@ -166,8 +166,9 @@ await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja
     const d = byCode[r[0]];
     eq([r[1], r[3], r[4], r[11], r[12]], [d[C.estacion], d[C.provincia], d[C.ccaa] || undefined, d[C.lat], d[C.lon]], 'fila ' + r[0]);
     ok(typeof r[11] === 'number', 'latitud numérica');
+    eq([r[15] || '', r[19] === undefined ? '' : r[19]], [d[C.servicios].join(', '), d[C.paradas]], 'servicios y paradas ' + r[0]);
   });
-  ok(/<autoFilter ref="A1:O\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
+  ok(/<autoFilter ref="A1:X\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
   const fuente = Object.fromEntries(x.s2.map((r) => [r[0], r[1]]));
   ok(/Provincia: MADRID/.test(fuente['Filtros aplicados']) && /Cercanías: Sí/.test(fuente['Filtros aplicados']), 'filtros en la hoja Fuente: ' + fuente['Filtros aplicados']);
   eq(fuente['Filas exportadas'], n + ' de ' + DATA.rows.length);
@@ -196,6 +197,23 @@ await step('calidad: correcciones con fuente y valor original en Avisos', async 
   eq((await c.page.textContent('.xs-qb[data-q^="Corregido"]')).trim(), count((r) => /^Corregido/.test(r[C.calidad])) + ' con correcciones', 'botón correcciones');
   await shot(c.page, 'estaciones-calidad');
   await c.page.click('#xsclear');
+});
+await step('cruce con el catálogo: filtro de lista (OUIGO) y orden por paradas', async () => {
+  if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');
+  eq(count((r) => r[C.servicios].length || r[C.operadores].length), DATA.catalog.matched, 'estaciones cruzadas');
+  await filter(c.page, 'operadores', null, { only: 'OUIGO' });
+  eq(await rows(c.page), count((r) => r[C.operadores].includes('OUIGO')), 'estaciones con OUIGO (una lista con varios operadores cuenta)');
+  ok((await colVals(c.page, IDX('operadores'))).every((v) => v.split(', ').includes('OUIGO')), 'todas con OUIGO');
+  await c.page.click('#xsclear');
+  await c.page.click('th[data-k="paradas"] .xh-s'); await c.page.click('th[data-k="paradas"] .xh-s');
+  const top = DATA.rows.filter((r) => r[C.paradas] !== '').sort((a, b) => b[C.paradas] - a[C.paradas])[0];
+  eq((await colVals(c.page, IDX('codigo')))[0], top[C.codigo], 'más paradas primero');
+  await shot(c.page, 'estaciones-cruce');
+  await c.page.click('th[data-k="paradas"] .xh-s');
+  await c.page.click('th[data-k="provincia"] .xh-s'); await c.page.click('th[data-k="provincia"] .xh-s');
+  const provs = await colVals(c.page, IDX('provincia'));
+  ok(provs[0] !== '' && provs[provs.length - 1] === '', 'vacías al final también de mayor a menor');
+  await c.page.click('th[data-k="provincia"] .xh-s');
 });
 await step('orden: Latitud de mayor a menor', async () => {
   if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');

@@ -25,7 +25,9 @@ const URL_CSV = 'https://ssl.renfe.com/ftransit/Fichero_estaciones/estaciones.cs
 const URL_PKG = 'https://data.renfe.com/api/3/action/package_show?id=estaciones-listado-completo';
 const HEAD = ['CODIGO', 'DESCRIPCION', 'LATITUD', 'LONGITUD', 'DIRECION', 'CP', 'POBLACION', 'PROVINCIA', 'PAIS', 'CERCANIAS', 'ANCHO MÉTRICO', 'COMUN'];
 // orden de la tabla: [índice en el CSV, clave]
-const COLS = [[0, 'codigo'], [1, 'estacion'], [6, 'poblacion'], [7, 'provincia'], [-1, 'ccaa'], [8, 'pais'], [5, 'cp'], [4, 'direccion'], [9, 'cercanias'], [10, 'ancho'], [11, 'comun'], [2, 'lat'], [3, 'lon'], [-1, 'calidad'], [-1, 'avisos']];
+const COLS = [[0, 'codigo'], [1, 'estacion'], [6, 'poblacion'], [7, 'provincia'], [-1, 'ccaa'], [8, 'pais'], [5, 'cp'], [4, 'direccion'], [9, 'cercanias'], [10, 'ancho'], [11, 'comun'], [2, 'lat'], [3, 'lon'], [-1, 'calidad'], [-1, 'avisos'],
+  // cruce con el catálogo del manual (estaciones/catalogo.js), por código de estación
+  [-1, 'servicios'], [-1, 'operadores'], [-1, 'nucleo'], [-1, 'lineas'], [-1, 'paradas'], [-1, 'primero'], [-1, 'ultimo'], [-1, 'apertura'], [-1, 'vias']];
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 // provincia tal como la escribe Renfe → comunidad autónoma (denominación del INE)
@@ -121,6 +123,8 @@ async function main() {
     if (!o.ccaa) sinCcaa.add(o.provincia || '(vacía)');
   });
   if (sinCcaa.size) throw new Error('Provincias españolas sin comunidad autónoma en la tabla CCAA: ' + [...sinCcaa].join(', '));
+  // 4. cruce con el catálogo del manual: oferta de la semana de referencia y ficha física
+  const cruce = cruzarCatalogo(objs);
   const rows = objs.map((o) => COLS.map(([, k]) => o[k]));
   const codes = new Set(rows.map((r) => r[0]));
   if (codes.size !== rows.length) throw new Error('Códigos de estación repetidos');
@@ -145,6 +149,7 @@ async function main() {
       calidad: 'Revisión propia: correcciones demostrables con CartoCiudad (IGN) o con el propio fichero, y avisos de lo que queda por resolver',
     },
     quality: { corrected: resumen.corregidas, review: resumen.revisar, byType: resumen.porTipo },
+    catalog: cruce.meta,
     cols: COLS.map(([, k]) => k),
     rows,
   };
@@ -160,7 +165,35 @@ async function main() {
   writeFileSync(OUT, js);
   const n = (k, v) => rows.filter((r) => r[COLS.findIndex((c) => c[1] === k)] === v).length;
   console.log('estaciones/renfe.js: ' + rows.length + ' estaciones (' + origen + ', actualizado ' + updated + ')');
+  console.log('  Catálogo del manual: ' + cruce.meta.matched + ' estaciones cruzadas · ' + cruce.meta.missing + ' en España sin entrada');
   console.log('  Calidad: ' + resumen.corregidas + ' con correcciones · ' + resumen.revisar + ' para revisar · ' + JSON.stringify(resumen.porTipo));
   console.log('  España ' + n('pais', 'ESPAÑA') + ' · Francia ' + n('pais', 'FRANCIA') + ' · Portugal ' + n('pais', 'PORTUGAL') + ' · Cercanías ' + n('cercanias', 'SI') + ' · Ancho métrico ' + n('ancho', 'SI'));
 }
+/* ── cruce con estaciones/catalogo.js (catálogo del inicio del manual; id «adif:<código>») ── */
+const SERVICIOS = ['Alta velocidad', 'Avant', 'Intercity', 'Regional', 'Regional autonómico', 'Cercanías'];   // OUIGO e iryo van en Operadores
+const coll = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+function hhmm(min) { return min == null ? '' : String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
+function cruzarCatalogo(objs) {
+  const w = {}; new Function('window', readFileSync(join(ROOT, 'estaciones', 'catalogo.js'), 'utf8'))(w);
+  const F = w.FerroStationsData, ref = (F.sources.find((x) => x.id === 'red-estatal') || {}).reference || {};
+  const by = {}; F.stations.forEach((s) => { const m = /^adif:(\d{5})$/.exec(s.id); if (m) by[m[1]] = s; });
+  let matched = 0;
+  objs.forEach((o) => {
+    const s = by[o.codigo];
+    o.servicios = []; o.operadores = []; o.nucleo = []; o.lineas = []; o.paradas = ''; o.primero = ''; o.ultimo = ''; o.apertura = ''; o.vias = '';
+    if (!s) return;
+    matched++;
+    o.servicios = SERVICIOS.filter((x) => s.services.includes(x));
+    o.operadores = s.operators.slice().sort(coll.compare);
+    o.lineas = [...new Set(s.lines.map((l) => l.split(' · ')[0]))].sort(coll.compare);
+    o.nucleo = [...new Set(s.lines.map((l) => l.split(' · ')[1]).filter(Boolean))].sort(coll.compare);
+    const of = s.schedules.find((x) => x.operator === 'Renfe / OUIGO / iryo');
+    if (of) { o.paradas = of.calls; o.primero = hhmm(of.first); o.ultimo = hhmm(of.last); }
+    const fact = (k) => { const f = s.facts.find((x) => x[0] === k); return f ? Number(f[1]) : ''; };
+    o.apertura = fact('Año de apertura documentado'); o.vias = fact('Vías con andén documentadas');
+  });
+  const missing = objs.filter((o) => o.pais === 'ESPAÑA' && !by[o.codigo]).length;
+  return { meta: { label: 'Catálogo de estaciones del Manual de ferrocarriles (estaciones/catalogo.js)', updated: F.updated, weekday: ref.laborable || '', week: ref.semana || '', matched, missing } };
+}
+
 main().catch((e) => { console.error(e.message); process.exit(1); });
