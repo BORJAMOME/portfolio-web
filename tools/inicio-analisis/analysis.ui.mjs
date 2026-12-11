@@ -18,10 +18,13 @@ async function contextFor(width=1440,theme='light'){
  await context.addInitScript(theme=>{localStorage.setItem('ferro_theme',theme);localStorage.setItem('bm_me_theme',JSON.stringify(theme));document.addEventListener('securitypolicyviolation',e=>(window.__analysisCsp||=[]).push(e.violatedDirective+' '+e.blockedURI));},theme);
  await context.route(/fonts\.(googleapis|gstatic)|googletagmanager|google-analytics|wikimedia/,r=>r.abort());return context;
 }
-async function open(page,mode='privado'){
+async function open(page,mode='privado',expand=true){
  await page.goto(preview.base+(mode==='local'?'/index.html':'/portfolio/area-privada.html#/estudio'));
  await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();
- const panel=page.locator('.ferro-analysis');await panel.waitFor();return panel;
+ const panel=page.locator('.ferro-analysis');await panel.waitFor();
+ // Los bloques arrancan con su tarjeta principal; para revisar todas, se abren los cuatro.
+ const closed=panel.locator('.fa-more-toggle[aria-expanded="false"]');if(expand)while(await closed.count())await closed.first().click();
+ if(expand)await page.waitForTimeout(150);return panel;
 }
 const control=(panel,key)=>panel.locator('[data-fa-control="'+key+'"]');
 const card=(panel,id)=>panel.locator('[aria-labelledby="fa-title-'+id+'"]');
@@ -98,6 +101,24 @@ try{
    assert.ok(await panel.locator('.fa-limits li').count()>=5,'límites visibles');
    await items.nth(3).getByRole('button',{name:'Ver la tarjeta'}).click();
    assert.equal(await card(panel,'monthly').evaluate(e=>e.getRootNode().activeElement===e),true,'el foco pasa a la tarjeta');
+  }finally{await context.close();}
+ });
+ await check('Bloques: pregunta, conclusión calculada y tarjeta principal; el resto se abre con el botón',async()=>{
+  const context=await contextFor(),page=await context.newPage();try{const panel=await open(page,'privado',false);
+   assert.equal(await panel.locator('.fa-card:visible').count(),4,'una tarjeta principal por bloque');
+   for(const id of ['viajeros','connmap','monthly','cityrail'])assert.ok(await card(panel,id).isVisible(),id+' a la vista');
+   assert.equal(await panel.locator('.fa-act__conclusion').count(),4);
+   for(const t of await panel.locator('.fa-act__conclusion').allTextContents())assert.ok(t.trim().length>40,'conclusión vacía');
+   // La conclusión de puntualidad se recalcula aquí desde datos.json.
+   const months=[...new Set(data.monthly.rows.map(r=>r.month))].sort(),row=m=>data.monthly.rows.find(r=>r.month===m&&r.kind==='av'&&r.scope==='service'),f=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
+   assert.ok((await panel.locator('[data-fa-conclusion="3"]').textContent()).includes(f.format(100*row(months.at(-1)).onTime[0]/row(months.at(-1)).trains)+' %'));
+   const toggle=panel.locator('[data-fa-more="1"]');assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+   await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');assert.ok(await card(panel,'highspeed').isVisible());
+   await page.waitForTimeout(200);assert.ok(await panel.locator('[data-fa-chart="highspeed"] svg').evaluate(e=>e.viewBox.baseVal.width>300),'se redibuja al abrir');
+   // «Ver la tarjeta» del resumen abre el bloque plegado de su tarjeta.
+   await panel.locator('.fa-summary__item').nth(2).getByRole('button',{name:'Ver la tarjeta'}).click();
+   assert.equal(await card(panel,'madrid').evaluate(e=>e.getRootNode().activeElement===e),true);
+   assert.equal(await panel.locator('[data-fa-more="2"]').getAttribute('aria-expanded'),'true');
   }finally{await context.close();}
  });
  await check('Carga fallida del módulo de datos y recuperación',async()=>{
