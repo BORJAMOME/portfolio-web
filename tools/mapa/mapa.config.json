@@ -234,7 +234,8 @@
         "nota": "producen archivos del sitio",
         "patron": "^(build|version)-",
         "carpetas": [
-          "mapa"
+          "mapa",
+          "estaciones-renfe"
         ]
       },
       {

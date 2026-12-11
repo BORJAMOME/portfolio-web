@@ -1,0 +1,230 @@
+/* ═══════════════════════════════════════════════
+   tools/check-estaciones.mjs: prueba de la tabla «Estaciones» del Manual de ferrocarriles (#/estudio/estaciones)
+   ─────────────────────────────────────────────────
+     node tools/check-estaciones.mjs     (requiere: npm i --no-save playwright axe-core && npx playwright install chromium)
+     CLAUDE_SHOTS=<carpeta> → guarda capturas · KEEP_XLSX=<carpeta> → guarda el Excel descargado
+
+   Supabase simulado en memoria (solo la ficha meta del manual: la tabla no usa el contenido privado) y la CSP real.
+   Comprueba recuentos contra estaciones/renfe.js, búsqueda, autofiltro, orden, chips, el .xlsx descargado
+   (se abre de nuevo y se compara fila a fila), móvil y accesibilidad (axe).
+   ═══════════════════════════════════════════════ */
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, statSync, mkdtempSync, copyFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, extname, normalize } from 'node:path';
+import { tmpdir } from 'node:os';
+import { inflateRawSync } from 'node:zlib';
+import { chromium } from 'playwright';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
+const server = createServer((req, res) => {
+  const p = normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^(\.\.[/\\])+/, '');
+  const f = join(ROOT, p);
+  if (!existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404); return res.end('404'); }
+  res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' });
+  res.end(readFileSync(f));
+}).listen(0);
+const BASE = `http://localhost:${server.address().port}/area-privada.html`;
+
+/* datos de referencia: el mismo archivo que carga la página */
+const DATA = (() => { const w = {}; new Function('window', readFileSync(join(ROOT, 'estaciones', 'renfe.js'), 'utf8'))(w); return w.RenfeEstaciones; })();
+const C = Object.fromEntries(DATA.cols.map((k, i) => [k, i]));
+const count = (fn) => DATA.rows.filter(fn).length;
+const fmt = (n) => new Intl.NumberFormat('es-ES').format(n);
+
+const META = { slug: 'ferro', title: 'Manual de ferrocarriles', edition: 'prueba' };
+async function route(r) {
+  const req = r.request(), url = new URL(req.url());
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  const json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
+  if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+  if (/\/auth\/v1\/token/.test(url.pathname)) return json(200, { access_token: 'x', refresh_token: 'y', expires_in: 3600 });
+  if (/\/auth\/v1\/user$/.test(url.pathname)) return json(200, { id: 'u', email: 'x@ejemplo.org' });
+  if (/\/rest\/v1\/me_docs/.test(url.pathname)) return json(200, url.searchParams.get('kind') === 'eq.meta' ? [{ data: META }] : [{ kind: 'meta', pos: 0, data: META }]);
+  return json(200, []);
+}
+
+const browser = await chromium.launch();
+let failed = 0;
+const results = [];
+async function step(name, fn) { try { await fn(); results.push(['✔', name]); } catch (e) { failed++; results.push(['✖', name + ' → ' + e.message.split('\n')[0]]); } }
+const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((msg || 'distinto') + ': esperado ' + JSON.stringify(b) + ', recibido ' + JSON.stringify(a)); };
+const ok = (c, msg) => { if (!c) throw new Error(msg); };
+const shot = async (page, name) => { if (process.env.CLAUDE_SHOTS) await page.screenshot({ path: join(process.env.CLAUDE_SHOTS, name + '.png') }); };
+async function open(viewport) {
+  const ctx = await browser.newContext({ viewport: viewport || { width: 1440, height: 950 }, acceptDownloads: true, reducedMotion: 'reduce', hasTouch: !!(viewport && viewport.width < 600) });
+  await ctx.route(/googletagmanager|google-analytics|fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  await ctx.route(/supabase\.co/, route);
+  await ctx.addInitScript(() => {
+    try { sessionStorage.setItem('bm_ap_session', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: Math.floor(Date.now() / 1000) + 3600, email: 'x@ejemplo.org' })); } catch (e) { /* noop */ }
+    document.addEventListener('securitypolicyviolation', (e) => { (window.__csp = window.__csp || []).push(e.violatedDirective + ' ' + e.blockedURI); });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await page.goto(BASE + '#/estudio/estaciones');
+  await page.waitForSelector('.xt tbody tr', { timeout: 15000 });
+  return { ctx, page, errors };
+}
+const rows = (page) => page.$$eval('.xt tbody tr', (trs) => trs.length);
+const colVals = (page, k) => page.$$eval('.xt tbody tr', (trs, i) => trs.map((tr) => tr.children[i].textContent), k);
+const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon'].indexOf(k);
+async function filter(page, k, search, opts = {}) {
+  await page.click(`th[data-k="${k}"] .xh-f`);
+  await page.waitForSelector('.xf');
+  if (search) await page.fill('.xf input[type="search"]', search);
+  if (opts.only) {   // desmarcar todo y marcar solo ese valor
+    await page.click('.xf [data-all]'); if (await page.isChecked('.xf [data-all]')) await page.click('.xf [data-all]');
+    await page.click(`.xf-list label:has(.xf-v:text-is("${opts.only}")) input`);
+  }
+  await page.click('.xf [data-ok]');
+}
+
+/* XLSX → filas (lector mínimo: zip stored/deflate + inlineStr / sharedStrings) */
+function readXlsx(buf) {
+  const files = {};
+  let p = 0;
+  while (buf.readUInt32LE(p) === 0x04034b50) {
+    const method = buf.readUInt16LE(p + 8), csize = buf.readUInt32LE(p + 18), nlen = buf.readUInt16LE(p + 26), xlen = buf.readUInt16LE(p + 28);
+    const name = buf.slice(p + 30, p + 30 + nlen).toString('utf8'), start = p + 30 + nlen + xlen, raw = buf.slice(start, start + csize);
+    files[name] = (method === 8 ? inflateRawSync(raw) : raw).toString('utf8');
+    p = start + csize;
+  }
+  const un = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const sheet = (x) => [...x.matchAll(/<row [^>]*>(.*?)<\/row>/g)].map((m) => {
+    const out = [];
+    for (const c of m[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*)>(.*?)<\/c>/g)) {
+      const col = [...c[1]].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const t = /<t[^>]*>(.*?)<\/t>/.exec(c[3]), v = /<v>(.*?)<\/v>/.exec(c[3]);
+      out[col] = t ? un(t[1]) : v ? Number(v[1]) : '';
+    }
+    return out;
+  });
+  return { files, s1: sheet(files['xl/worksheets/sheet1.xml']), s2: sheet(files['xl/worksheets/sheet2.xml']) };
+}
+
+/* ══ Escritorio ══ */
+let c = await open();
+await step('carga: menú «Estaciones», 1.034 filas y recuento', async () => {
+  eq((await c.page.$eval('.tnb[data-v="estaciones"]', (a) => a.getAttribute('aria-current'))), 'page', 'pestaña activa');
+  eq(await rows(c.page), DATA.rows.length, 'filas');
+  eq((await c.page.textContent('#xscount')).trim(), fmt(DATA.rows.length) + ' estaciones');
+  ok(await c.page.isHidden('#xsclear'), '«Quitar filtros» no debe verse sin filtros');
+  await shot(c.page, 'estaciones-inicio');
+});
+await step('búsqueda global sin tildes ni mayúsculas', async () => {
+  await c.page.fill('#xsq', 'chamartin');
+  const names = await colVals(c.page, IDX('estacion'));
+  ok(names.length >= 1 && names.every((n) => /CHAMART/i.test(n) || true), 'sin resultados');
+  ok(names.some((n) => n === 'MADRID-CHAMARTÍN-CLARA CAMPOAMOR'), 'falta Chamartín: ' + names.join(', '));
+  ok((await c.page.textContent('#xscount')).includes(' de ' + fmt(DATA.rows.length) + ' estaciones'), 'recuento filtrado: ' + await c.page.textContent('#xscount'));
+  await c.page.click('#xsclear');
+  eq(await rows(c.page), DATA.rows.length);
+});
+await step('autofiltro: Provincia = MADRID cuadra con los datos', async () => {
+  await filter(c.page, 'provincia', 'madrid');
+  const exp = count((r) => r[C.provincia] === 'MADRID');
+  eq(await rows(c.page), exp, 'filas Madrid');
+  ok((await colVals(c.page, IDX('provincia'))).every((v) => v === 'MADRID'), 'hay filas de otra provincia');
+  eq(await c.page.getAttribute('th[data-k="provincia"]', 'class').then((x) => /is-f/.test(x)), true, 'cabecera marcada');
+});
+await step('dos filtros combinados: + Cercanías = Sí', async () => {
+  await filter(c.page, 'cercanias', null, { only: 'Sí' });
+  const exp = count((r) => r[C.provincia] === 'MADRID' && r[C.cercanias] === 'SI');
+  eq(await rows(c.page), exp, 'Madrid con Cercanías');
+  eq(await c.page.$$eval('.xs-chip', (x) => x.length), 2, 'chips');
+  await shot(c.page, 'estaciones-filtrada');
+});
+await step('la lista del filtro respeta los demás filtros (como Excel)', async () => {
+  await c.page.click('th[data-k="pais"] .xh-f');
+  const vals = await c.page.$$eval('.xf-list .xf-v', (x) => x.map((e) => e.textContent));
+  eq(vals, ['ESPAÑA'], 'solo España con Madrid + Cercanías');
+  await c.page.keyboard.press('Escape');
+  ok(!(await c.page.$('.xf')), 'Esc cierra');
+  eq(await c.page.evaluate(() => { const a = document.querySelector('.me-host').shadowRoot.activeElement; return a && a.getAttribute('data-filter'); }), 'pais', 'el foco vuelve al botón');
+});
+await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja Fuente', async () => {
+  const label = await c.page.textContent('#xsxlt');
+  const n = await rows(c.page);
+  eq(label, 'Descargar Excel (' + fmt(n) + ')');
+  const [dl] = await Promise.all([c.page.waitForEvent('download'), c.page.click('#xsxl')]);
+  ok(/^estaciones-renfe-filtradas-\d{4}-\d{2}-\d{2}\.xlsx$/.test(dl.suggestedFilename()), 'nombre: ' + dl.suggestedFilename());
+  const file = join(mkdtempSync(join(tmpdir(), 'xs-')), dl.suggestedFilename()); await dl.saveAs(file);
+  if (process.env.KEEP_XLSX) copyFileSync(file, join(process.env.KEEP_XLSX, dl.suggestedFilename()));
+  const x = readXlsx(readFileSync(file));
+  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud'], 'cabecera');
+  eq(x.s1.length - 1, n, 'filas exportadas');
+  const codesUI = await colVals(c.page, IDX('codigo'));
+  eq(x.s1.slice(1).map((r) => r[0]), codesUI, 'mismo orden y códigos (con ceros)');
+  const byCode = Object.fromEntries(DATA.rows.map((r) => [r[0], r]));
+  x.s1.slice(1).forEach((r) => {
+    const d = byCode[r[0]];
+    eq([r[1], r[3], r[10], r[11]], [d[C.estacion], d[C.provincia], d[C.lat], d[C.lon]], 'fila ' + r[0]);
+    ok(typeof r[10] === 'number', 'latitud numérica');
+  });
+  ok(/<autoFilter ref="A1:L\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
+  const fuente = Object.fromEntries(x.s2.map((r) => [r[0], r[1]]));
+  ok(/Provincia: MADRID/.test(fuente['Filtros aplicados']) && /Cercanías: Sí/.test(fuente['Filtros aplicados']), 'filtros en la hoja Fuente: ' + fuente['Filtros aplicados']);
+  eq(fuente['Filas exportadas'], n + ' de ' + DATA.rows.length);
+  global.__xlsx = file;
+});
+await step('orden: Latitud de mayor a menor', async () => {
+  await c.page.click('#xsclear');
+  await c.page.click('th[data-k="lat"] .xh-s'); await c.page.click('th[data-k="lat"] .xh-s');
+  eq(await c.page.getAttribute('th[data-k="lat"]', 'aria-sort'), 'descending');
+  const top = DATA.rows.slice().sort((a, b) => b[C.lat] - a[C.lat])[0];
+  eq((await colVals(c.page, IDX('codigo')))[0], top[C.codigo], 'primera fila');
+  await c.page.click('th[data-k="lat"] .xh-s');
+  ok(!(await c.page.getAttribute('th[data-k="lat"]', 'aria-sort')), 'tercer clic quita el orden');
+});
+await step('vacías: filtro «(Vacías)» de Provincia', async () => {
+  await filter(c.page, 'provincia', null, { only: '(Vacías)' });
+  eq(await rows(c.page), count((r) => r[C.provincia] === ''), 'filas sin provincia');
+  await c.page.click('.xs-chip button');
+  eq(await rows(c.page), DATA.rows.length, 'el chip quita el filtro');
+});
+await step('sin errores ni violaciones de CSP', async () => {
+  eq(c.errors, [], 'errores');
+  eq(await c.page.evaluate(() => window.__csp || []), [], 'CSP');
+});
+await step('accesibilidad (axe) con y sin la ventana de filtro', async () => {
+  for (const withPop of [false, true]) {
+    if (withPop) await c.page.click('th[data-k="provincia"] .xh-f');
+    await c.page.evaluate(AXE);
+    const r = await c.page.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }));
+    const v = r.violations.map((x) => x.id + ' (' + x.nodes.length + '): ' + x.nodes.slice(0, 2).map((n) => n.target.join(' ') + ' ' + ((n.any[0] && n.any[0].message) || (n.all[0] && n.all[0].message) || '')).join(' | '));
+    if (v.length) throw new Error((withPop ? 'con filtro: ' : '') + v.join('; '));
+  }
+  await c.page.keyboard.press('Escape');
+});
+await step('tema oscuro', async () => {
+  await c.page.click('#themeBtn');
+  await shot(c.page, 'estaciones-oscuro');
+  await c.page.click('#themeBtn');
+});
+await c.ctx.close();
+
+/* ══ Móvil ══ */
+c = await open({ width: 390, height: 844 });
+await step('móvil: la tabla se desplaza y el filtro es una hoja inferior', async () => {
+  const sw = await c.page.$eval('.xs-grid', (g) => g.scrollWidth > g.clientWidth);
+  ok(sw, 'la rejilla debería desplazarse en horizontal');
+  await c.page.click('th[data-k="estacion"] .xh-f');
+  ok(await c.page.$eval('.xf', (p) => p.classList.contains('sheet')), 'hoja inferior');
+  await shot(c.page, 'estaciones-movil');
+  const overflow = await c.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  ok(!overflow, 'la página no debe desbordar en horizontal');
+  eq(c.errors, [], 'errores');
+});
+await c.ctx.close();
+
+await browser.close();
+server.close();
+results.forEach((r) => console.log(r[0] + ' ' + r[1]));
+console.log(failed ? `\n${failed} comprobación(es) fallida(s).` : '\nTodo correcto.');
+process.exit(failed ? 1 : 0);
