@@ -8,6 +8,8 @@
    Fuente: data.renfe.com, conjunto «estaciones-listado-completo» (CC BY 4.0). El CSV viene en Latin-1, separado por «;».
    Solo se recortan espacios: ni se corrigen ni se completan valores (provincias vacías o «DESCONOCIDO» se dejan tal cual).
    Códigos y CP se guardan como texto (llevan ceros a la izquierda); latitud y longitud como número.
+   «ccaa» (comunidad autónoma) NO viene en el fichero: se calcula aquí a partir de la provincia (tabla CCAA, nombres
+   oficiales del INE). Solo para estaciones en España; si aparece una provincia española sin comunidad, el script falla.
    Sin dependencias. Después: node tools/version-assets.mjs
    ═══════════════════════════════════════════════ */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -20,7 +22,30 @@ const URL_CSV = 'https://ssl.renfe.com/ftransit/Fichero_estaciones/estaciones.cs
 const URL_PKG = 'https://data.renfe.com/api/3/action/package_show?id=estaciones-listado-completo';
 const HEAD = ['CODIGO', 'DESCRIPCION', 'LATITUD', 'LONGITUD', 'DIRECION', 'CP', 'POBLACION', 'PROVINCIA', 'PAIS', 'CERCANIAS', 'ANCHO MÉTRICO', 'COMUN'];
 // orden de la tabla: [índice en el CSV, clave]
-const COLS = [[0, 'codigo'], [1, 'estacion'], [6, 'poblacion'], [7, 'provincia'], [8, 'pais'], [5, 'cp'], [4, 'direccion'], [9, 'cercanias'], [10, 'ancho'], [11, 'comun'], [2, 'lat'], [3, 'lon']];
+const COLS = [[0, 'codigo'], [1, 'estacion'], [6, 'poblacion'], [7, 'provincia'], [-1, 'ccaa'], [8, 'pais'], [5, 'cp'], [4, 'direccion'], [9, 'cercanias'], [10, 'ancho'], [11, 'comun'], [2, 'lat'], [3, 'lon']];
+
+// provincia tal como la escribe Renfe → comunidad autónoma (denominación del INE)
+const CCAA = {
+  'Andalucía': ['ALMERÍA', 'CÁDIZ', 'CÓRDOBA', 'GRANADA', 'HUELVA', 'JAÉN', 'MÁLAGA', 'SEVILLA'],
+  'Aragón': ['HUESCA', 'TERUEL', 'ZARAGOZA'],
+  'Asturias, Principado de': ['ASTURIAS'],
+  'Balears, Illes': ['BALEARS, ILLES', 'ILLES BALEARS'],
+  'Canarias': ['PALMAS, LAS', 'SANTA CRUZ DE TENERIFE'],
+  'Cantabria': ['CANTABRIA'],
+  'Castilla y León': ['ÁVILA', 'BURGOS', 'LEÓN', 'PALENCIA', 'SALAMANCA', 'SEGOVIA', 'SORIA', 'VALLADOLID', 'ZAMORA'],
+  'Castilla-La Mancha': ['ALBACETE', 'CIUDAD REAL', 'CUENCA', 'GUADALAJARA', 'TOLEDO'],
+  'Cataluña': ['BARCELONA', 'GIRONA', 'LLEIDA', 'TARRAGONA'],
+  'Comunitat Valenciana': ['ALICANTE/ALACANT', 'CASTELLÓN/CASTELLÓ', 'VALENCIA/VALÈNCIA'],
+  'Extremadura': ['BADAJOZ', 'CÁCERES'],
+  'Galicia': ['CORUÑA, A', 'LUGO', 'OURENSE', 'PONTEVEDRA'],
+  'Madrid, Comunidad de': ['MADRID'],
+  'Murcia, Región de': ['MURCIA'],
+  'Navarra, Comunidad Foral de': ['NAVARRA'],
+  'País Vasco': ['ARABA/ÁLAVA', 'BIZKAIA', 'GIPUZKOA'],
+  'Rioja, La': ['RIOJA, LA'],
+};
+const PROV_CCAA = {};
+for (const [c, ps] of Object.entries(CCAA)) for (const p of ps) PROV_CCAA[p] = c;
 
 const args = process.argv.slice(2);
 const CHECK = args.includes('--check');
@@ -66,11 +91,19 @@ async function main() {
   const bad = all.filter((r) => r.length !== HEAD.length);
   if (bad.length) throw new Error(bad.length + ' filas con un número de columnas distinto de ' + HEAD.length);
 
+  const sinCcaa = new Set();
   const rows = all.map((r) => COLS.map(([i, k]) => {
+    if (k === 'ccaa') {   // derivada: solo España
+      if (r[8].trim() !== 'ESPAÑA') return '';
+      const c = PROV_CCAA[r[7].trim()];
+      if (!c) sinCcaa.add(r[7].trim() || '(vacía)');
+      return c || '';
+    }
     const v = r[i].trim();
     if (k === 'lat' || k === 'lon') { const n = Number(v); if (!Number.isFinite(n)) throw new Error('Coordenada no numérica en ' + r[0] + ': ' + v); return n; }
     return v;
   }));
+  if (sinCcaa.size) throw new Error('Provincias españolas sin comunidad autónoma en la tabla CCAA: ' + [...sinCcaa].join(', '));
   const codes = new Set(rows.map((r) => r[0]));
   if (codes.size !== rows.length) throw new Error('Códigos de estación repetidos');
   rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
@@ -89,6 +122,7 @@ async function main() {
     version: 1,
     updated,
     source: { label: 'Renfe, datos abiertos: Estaciones. Listado completo', url: 'https://data.renfe.com/dataset/estaciones-listado-completo', file: URL_CSV, license: 'CC BY 4.0' },
+    derived: { ccaa: 'Comunidad autónoma calculada a partir de la provincia (no viene en el fichero de Renfe)' },
     cols: COLS.map(([, k]) => k),
     rows,
   };

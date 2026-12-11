@@ -17,6 +17,7 @@ window.MEEstaciones = (function () {
     { k: 'estacion', l: 'Estación', w: 260 },
     { k: 'poblacion', l: 'Población', w: 180 },
     { k: 'provincia', l: 'Provincia', w: 170 },
+    { k: 'ccaa', l: 'Comunidad autónoma', w: 220, tip: 'Calculada a partir de la provincia con los nombres oficiales del INE; no viene en el fichero de Renfe. Vacía en las estaciones de Francia y Portugal.' },
     { k: 'pais', l: 'País', w: 108 },
     { k: 'cp', l: 'CP', w: 76, t: 'code' },
     { k: 'direccion', l: 'Dirección', w: 300 },
@@ -82,7 +83,7 @@ window.MEEstaciones = (function () {
           '</div></th>';
       }).join('') + '</tr></thead><tbody id="xsbody"></tbody></table>' +
       '<p class="xs-none" id="xsnone" hidden>Ninguna estación coincide con la búsqueda y los filtros.</p></div>' +
-      '<p class="xs-src">Fuente: <a href="' + esc(D.source.url) + '" target="_blank" rel="noopener">' + esc(D.source.label) + ' ↗</a> · ' + esc(D.source.license) + (upd ? ' · actualizado el ' + upd : '') + '. Los valores se muestran tal como los publica Renfe (en mayúsculas, con provincias vacías o «DESCONOCIDO» en algunas estaciones extranjeras).</p>' +
+      '<p class="xs-src">Fuente: <a href="' + esc(D.source.url) + '" target="_blank" rel="noopener">' + esc(D.source.label) + ' ↗</a> · ' + esc(D.source.license) + (upd ? ' · actualizado el ' + upd : '') + '. Los valores se muestran tal como los publica Renfe (en mayúsculas, con provincias vacías o «DESCONOCIDO» en algunas estaciones extranjeras). La comunidad autónoma no viene en el fichero: se calcula a partir de la provincia.</p>' +
       '</div>';
 
     var $ = function (s) { return view.querySelector(s); };
@@ -308,7 +309,7 @@ window.MEEstaciones = (function () {
     if (state.sort) { var sc = colOf(state.sort.k); f.push('Orden: ' + sc.l + (state.sort.dir === 1 ? ' (ascendente)' : ' (descendente)')); }
     var lines = [
       ['Fuente', D.source.label], ['Conjunto de datos', D.source.url], ['Fichero original', D.source.file], ['Licencia', D.source.license + ' (cita a Renfe como fuente)'],
-      ['Datos actualizados por Renfe', D.updated || ''], ['Descargado el', new Date().toLocaleString('es-ES')],
+      ['Datos actualizados por Renfe', D.updated || ''], ['Columna calculada', 'Comunidad autónoma: se deduce de la provincia (nombres del INE); no viene en el fichero de Renfe'], ['Descargado el', new Date().toLocaleString('es-ES')],
       ['Filas exportadas', list.length + ' de ' + D.rows.length], ['Filtros aplicados', f.length ? f.join(' · ') : 'Ninguno']
     ];
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
