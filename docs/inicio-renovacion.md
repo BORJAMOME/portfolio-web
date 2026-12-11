@@ -313,3 +313,41 @@ Lo que no depende del hueco se mantiene (mensaje de viajeros, resumen).
 Comprobado:
 - analysis.ui 25/25, inicio/ui 15/15, data.test 8/8;
 - version-assets --check, check-links, build-en --check y mapa --check.
+
+## Estado al cierre (11/12/2026)
+
+**Terminado y publicado.** Todas las fases del plan del Inicio están en `main` y desplegadas en borjamora.es:
+- Fases 2 a 10.
+- Axe con los bloques plegados.
+- Huecos en los datos.
+
+PR fusionadas en esta tanda: 237, 238, 239, 241, 244, 247 y 250. No quedan PR abiertas.
+
+**Cómo se comprobó.** Antes de la PR 250, en local:
+- `analysis.ui` 25/25, `inicio/ui` 15/15, `data.test` 8/8;
+- `version-assets --check`, `check-links`, `build-en --check` y `mapa --check`.
+
+Después, CI verde en la PR. El JS publicado (`ferro-analysis.js?v=79ff4d2314`) contiene `calWindow`.
+
+**Decisiones que hay que mantener.**
+- **Cifras.** Ningún texto con cifras se escribe a mano: conclusiones, títulos-mensaje y frases se calculan desde `datos.json`.
+- **Huecos.** Si falta un dato, la frase no se publica; nunca se rellena ni se acepta una ventana incompleta. Las ventanas de N meses usan meses de calendario completos (`calWindow`, `lastMonths`).
+- **Accesibilidad.** Todo gráfico lleva tabla alternativa («Ver tabla de datos») y CSV. axe se pasa con los bloques abiertos y plegados.
+- **Límites a la vista.** Cada tarjeta escribe su límite:
+  - el reparto AV/avión no es cuota de mercado;
+  - la presencia de un operador no dice cuántos trenes son suyos;
+  - la descomposición LMDI describe vías, no causas;
+  - «trenes con demora» es un recuento derivado.
+- **Colores.** En la descomposición, «+» es más retraso: rojo. Es al revés que `signClass`.
+
+**Siguiente tarea.** Revisar la tarjeta de evolución del histórico propio del tiempo real cuando tenga **7 días cerrados**.
+
+Criterio de validación:
+1. La tarjeta y el mapa de calor diario pintan los 7 días.
+2. Los textos ya no muestran el estado «sin días cerrados» y no prometen tendencias con menos días de los que hay.
+3. Una prueba en `analysis.ui` recalcula una cifra desde `visor-ferroviario/capas/retrasos/<mes>.json`.
+4. axe pasa sin errores.
+
+**Bloqueo.** Depende del tiempo. A 11/12/2026, `retrasos/2026-12.json` en `main` tiene un solo día cerrado (10/12). Si `retrasos-rt.yml` funciona a diario, habrá 7 días hacia el 17/12/2026. Si no hay más días para entonces, revisar primero ese workflow.
+
+Opcional, no pedido: ninguna mejora más de las propuestas A/B queda abierta.
