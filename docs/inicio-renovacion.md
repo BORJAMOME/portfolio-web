@@ -192,3 +192,17 @@ Decisiones que hay que mantener:
 - El color de la etiqueta es secundario; el texto dice el tipo de dato.
 
 Siguiente (fase 5): reordenar en cuatro actos con pregunta y conclusión calculada, y una tarjeta principal abierta por acto. Validación: pruebas de conteo adaptadas, axe sin errores, conclusiones recalculadas desde `datos.json`. Después, la cuota mensual AV ÷ (AV + avión peninsular) dentro de «AV frente al avión» («reparto entre los dos modos») y los operadores presentes en las estaciones de cada capital (por estación, no por tren).
+
+## Fase 5 · cuatro bloques con pregunta y conclusión (11/12/2026)
+
+Terminado y cómo se comprobó:
+- Los cuatro grupos son ahora preguntas: ¿Cuánto se viaja en tren? · ¿Qué oferta hay y dónde se concentra? · ¿Llegan los trenes a su hora? · ¿Cómo se mueve la gente en las grandes ciudades? El tema queda como antetítulo.
+- Cada bloque abre con una conclusión calculada en `renderConclusions()` desde `datos.json` (12 meses del INE frente a los 12 anteriores y peso del AV en la larga distancia; trenes al día, estación y conexión con más trenes; puntualidad del último mes frente al anterior y Cercanías; mediana de coche y transporte público y municipios donde el público supera al coche). Ningún texto con cifras está escrito a mano.
+- Tarjeta principal a la vista (Análisis de viajeros, Mapa de conectividad, Puntualidad mensual, Ferrocarril en las grandes ciudades); el resto, plegado tras «Ver las N tarjetas restantes del bloque» (`aria-expanded`, `aria-controls`). Al abrir se redibuja todo (`redrawAll`, el mismo que el redimensionado). «Ver la tarjeta» del resumen abre el bloque si su tarjeta está plegada. Los saltos de las fichas (`#fa-oferta`, `#fa-title-viajeros`) siguen apuntando a elementos visibles.
+- Pruebas: `analysis.ui` 13/13 (abre los cuatro bloques antes de las revisiones de siempre; prueba nueva con 4 tarjetas visibles al cargar, conclusiones no vacías, puntualidad recalculada desde `datos.json`, redibujado al abrir y apertura desde el resumen), `inicio/ui` 15/15, versiones, enlaces, build-en y mapa.
+
+Decisiones que hay que mantener:
+- Las conclusiones describen, no explican causas (p. ej. la caída de viajes no se atribuye a nada).
+- Plegar no quita tarjetas: las 21 siguen en el DOM y en las pruebas.
+
+Siguiente (fase 6): cuota mensual AV ÷ (AV + avión peninsular) en «AV frente al avión», con el nombre «reparto entre los dos modos», y operadores presentes en las estaciones de cada capital (por estación, no por tren). Validación: cifras recalculadas desde `datos.json` en la prueba y nota del límite en cada tarjeta.

@@ -1500,3 +1500,11 @@
 .fa-card:focus { outline: none; }
 .fa-card:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; }
 @media (forced-colors: active) { .fa-meta__kind, .fa-summary__item { border-color: CanvasText; } .fa-summary__go { color: LinkText; } }
+
+/* Bloques en forma de pregunta: etiqueta del tema, pregunta y conclusión calculada. */
+.fa-group-head > .fa-act__kicker { margin: 0 0 var(--spacing-4); color: var(--fh-muted); font-size: .75rem; line-height: 1.5; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.fa-group-head > .fa-act__conclusion { margin: 0 0 var(--spacing-12); max-inline-size: 75ch; padding-inline-start: var(--spacing-12); border-inline-start: 3px solid var(--accent-ink); color: var(--fh-ink); font-size: var(--text-ui); line-height: 1.6; }
+.fa-group-head > .fa-act__conclusion:empty { display: none; }
+.fa-more-toggle { margin-block: var(--spacing-16) 0; }
+.fa-more:not([hidden]) { margin-block-start: var(--spacing-16); }
+@media (forced-colors: active) { .fa-group-head > .fa-act__conclusion { border-inline-start-color: CanvasText; } }
