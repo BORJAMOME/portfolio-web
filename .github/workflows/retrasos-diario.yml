@@ -1,0 +1,99 @@
+# Cancelaciones y retrasos por ruta (tabla de rutas del visor ferroviario). Datos de Renfe (GTFS-RT, CC BY 4.0).
+# La captura cada 5 minutos la hace Supabase con pg_cron (supabase/retrasos.sql, Edge Function retrasos-captura).
+# Esta tarea solo necesita correr una vez al día, pero va cada hora para tener margen (el programador de GitHub se
+# retrasa o se salta ejecuciones):
+#   · programa: el primer pase después de las 03:30 crea el programa de hoy con el GTFS estático de HOY (los trip_id de
+#     Renfe cambian cada día, así que no se puede rehacer al día siguiente). Se guarda en la caché de Actions;
+#   · cierre: los días terminados (a partir de las 05:00 del día siguiente) se cruzan con la captura de Supabase, que se lee
+#     con la clave pública, y se publican en visor-ferroviario/capas/retrasos/AAAA-MM.json y capas/retrasos.json.
+# Como mucho un commit al día. No usa ningún modelo de IA. Si un día no llega a tener programa (ningún pase entre las 03:30
+# y las 24:00), ese día no se publica.
+name: Rutas · cancelaciones y retrasos (programa y cierre diario)
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write             # commit diario del resumen
+  actions: write              # borrar cachés antiguas del programa y reactivar la tarea
+
+concurrency:
+  group: retrasos-diario
+  cancel-in-progress: false
+
+jobs:
+  diario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/build-rutas.mjs
+            /tools/rutas/
+            /tools/visor/actualizar-horarios.mjs
+            /tools/visor/anotar-taxonomia.mjs
+            /visor-ferroviario/taxonomia.js
+            /visor-ferroviario/transit-catalog.json
+            /visor-ferroviario/capas/cortes.json
+            /visor-ferroviario/capas/retrasos.json
+            /visor-ferroviario/capas/retrasos/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Recuperar los programas guardados
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/rt
+          key: rtprog-${{ github.run_id }}
+          restore-keys: rtprog-
+
+      - name: Programa de hoy (la primera vez después de las 03:30)
+        run: node --max-old-space-size=6144 tools/rutas/retrasos.mjs programa
+
+      - name: Cerrar los días terminados con la captura de Supabase
+        run: node tools/rutas/retrasos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar los programas
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/rt
+          key: rtprog-${{ github.run_id }}
+
+      - name: Publicar el resumen en main si hay días nuevos
+        run: |
+          git add visor-ferroviario/capas/retrasos.json
+          [ -d visor-ferroviario/capas/retrasos ] && git add visor-ferroviario/capas/retrasos
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          ultimo=$(node -p "require('./visor-ferroviario/capas/retrasos.json').ultimo")
+          git commit -q -m "Visor ferroviario: cancelaciones y retrasos del tiempo real de Renfe hasta el $ultimo" \
+                        -m "Generado por .github/workflows/retrasos-diario.yml (GTFS-RT de Renfe, CC BY 4.0; captura en Supabase)."
+          for intento in 1 2 3; do
+            git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0
+            sleep $((intento * 10))
+          done
+          echo "::error::No se ha podido subir el resumen a main."
+          exit 1
+
+      - name: Borrar cachés antiguas de los programas (se conservan las 3 últimas)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/caches?key=rtprog-&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[3:][].id' | while read -r id; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null || true
+          done
+
+      - name: Evitar que GitHub desactive esta tarea programada
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/retrasos-diario.yml/enable" >/dev/null || echo "::warning::No se pudo reactivar la tarea."

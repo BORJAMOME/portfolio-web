@@ -221,6 +221,26 @@ try{
    assert.match(await box.textContent(),/primer mes del informe/);
   }finally{await context.close();}
  });
+ // Datos con huecos (copia en memoria, la edición real no se toca): un mes vacío dentro de los últimos 12 del INE,
+ // el último mes del avión sin dato y un mes de Renfe sin medias. La página omite lo que no puede afirmar y no inventa ventanas.
+ await check('Huecos en los datos: sin ventanas de 12 meses falsas ni cambio de servicio silencioso',async()=>{
+  const d=JSON.parse(JSON.stringify(data)),gap=(s,m)=>{const p=s.points.find(p=>p[0]===m);if(p)p[1]=null;};
+  const last=data.ine.total.points.filter(p=>p[1]!=null).at(-1)[0],mid=(()=>{const t=(+last.slice(0,4))*12+(+last.slice(5))-1-6;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');})();
+  ['total','av','ld','rest_ld','md'].forEach(k=>gap(d.ine[k],mid));gap(d.ine.air_peninsula,d.ine.air_peninsula.points.filter(p=>p[1]!=null).at(-1)[0]);
+  const months=[...new Set(d.monthly.rows.map(r=>r.month))].sort(),r=d.monthly.rows.find(r=>r.month===months.at(-1)&&r.kind==='av'&&r.scope==='service');r.meanAll=null;r.meanDelayed=null;
+  const context=await contextFor(),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await context.route(/\/inicio-analisis\/datos\.js(\?|$)/,rt=>rt.fulfill({contentType:'text/javascript',body:'window.FerroAnalysisData='+JSON.stringify(d)+';'}));
+  await context.route(/\/inicio-analisis\/datos\.json(\?|$)/,rt=>rt.fulfill({contentType:'application/json',body:JSON.stringify(d)}));
+  try{const panel=await open(page);
+   assert.equal((await panel.locator('[data-fa-conclusion="1"]').textContent()).trim(),'','sin conclusión de 12 meses con un mes vacío');
+   for(const id of ['services','air'])assert.equal(await card(panel,id).locator('.fa-message').count(),0,id+': sin mensaje de 12 meses');
+   assert.ok(!/últimos 12 meses/.test(await card(panel,'air').locator('[data-fa-air-extra]').textContent()),'reparto sin ventana de 12 meses');
+   assert.ok((await card(panel,'viajeros').locator('.fa-message').textContent()).length>20,'lo que no depende del hueco se mantiene');
+   const box=card(panel,'monthly').locator('[data-fa-decomp]');assert.match(await box.textContent(),/Faltan datos de AVE y Larga Distancia/);
+   assert.equal(await box.locator('.fa-wf').count(),0);assert.equal(await box.locator('tbody tr').count(),3);
+   assert.deepEqual(errors,[]);
+  }finally{await context.close();}
+ });
  await check('Carga fallida del módulo de datos y recuperación',async()=>{
   const context=await contextFor(),page=await context.newPage();let fail=true;await context.route(/\/inicio-analisis\/datos\.js/,r=>fail?r.fulfill({status:503,body:'Error de prueba'}):r.continue());
   try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),21);}finally{await context.close();}

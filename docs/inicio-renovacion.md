@@ -292,3 +292,62 @@ Siguiente: no queda nada pendiente de las propuestas.
 ## Axe con los bloques plegados (11/12/2026)
 
 - `analysis.ui` revisa también la página tal como carga (cuatro tarjetas principales, el resto plegado): ocho casos nuevos, «Plegado · axe al cargar», en 1440, 768, 390 y 320 px, tema claro y oscuro. Cada uno comprueba que solo se ven 4 tarjetas, que los 4 bloques están plegados y ocultos, que no hay desbordamiento horizontal ni errores de JS, y pasa axe (WCAG 2.0/2.1/2.2 A y AA). Resultado: 8/8 sin violaciones.
+
+## Huecos en los datos (mes sin dato)
+
+Prueba: «Huecos en los datos…» en `tools/inicio-analisis/analysis.ui.mjs`. Sirve una copia de los datos modificada en memoria (la edición real no se toca) con tres huecos:
+- un mes vacío dentro de los últimos 12 del INE (total, AV, LD, resto LD, MD);
+- el último mes del avión sin dato;
+- el último mes de AVE/LD de Renfe sin medias de retraso.
+
+Qué fallaba antes:
+- Las ventanas de «12 meses» se sacaban de los últimos 12 puntos con dato. Con un mes vacío, la ventana cubría 13 meses de calendario y la variación salía falseada. Afectaba a la conclusión 1, los mensajes de servicios y del avión y el reparto de 12 meses.
+- La descomposición cambiaba en silencio a otro servicio si faltaba el elegido.
+
+Corrección:
+- `calWindow`, `shiftMonth` y `lastMonths` exigen meses de calendario consecutivos y completos. Si falta uno, la frase no se publica, y los servicios se alinean al mismo mes final.
+- La descomposición avisa «Faltan datos de <servicio>…», sin cascada, y deja la tabla con los demás servicios.
+
+Lo que no depende del hueco se mantiene (mensaje de viajeros, resumen).
+
+Comprobado:
+- analysis.ui 25/25, inicio/ui 15/15, data.test 8/8;
+- version-assets --check, check-links, build-en --check y mapa --check.
+
+## Estado al cierre (11/12/2026)
+
+**Terminado y publicado.** Todas las fases del plan del Inicio están en `main` y desplegadas en borjamora.es:
+- Fases 2 a 10.
+- Axe con los bloques plegados.
+- Huecos en los datos.
+
+PR fusionadas en esta tanda: 237, 238, 239, 241, 244, 247 y 250. No quedan PR abiertas.
+
+**Cómo se comprobó.** Antes de la PR 250, en local:
+- `analysis.ui` 25/25, `inicio/ui` 15/15, `data.test` 8/8;
+- `version-assets --check`, `check-links`, `build-en --check` y `mapa --check`.
+
+Después, CI verde en la PR. El JS publicado (`ferro-analysis.js?v=79ff4d2314`) contiene `calWindow`.
+
+**Decisiones que hay que mantener.**
+- **Cifras.** Ningún texto con cifras se escribe a mano: conclusiones, títulos-mensaje y frases se calculan desde `datos.json`.
+- **Huecos.** Si falta un dato, la frase no se publica; nunca se rellena ni se acepta una ventana incompleta. Las ventanas de N meses usan meses de calendario completos (`calWindow`, `lastMonths`).
+- **Accesibilidad.** Todo gráfico lleva tabla alternativa («Ver tabla de datos») y CSV. axe se pasa con los bloques abiertos y plegados.
+- **Límites a la vista.** Cada tarjeta escribe su límite:
+  - el reparto AV/avión no es cuota de mercado;
+  - la presencia de un operador no dice cuántos trenes son suyos;
+  - la descomposición LMDI describe vías, no causas;
+  - «trenes con demora» es un recuento derivado.
+- **Colores.** En la descomposición, «+» es más retraso: rojo. Es al revés que `signClass`.
+
+**Siguiente tarea.** Revisar la tarjeta de evolución del histórico propio del tiempo real cuando tenga **7 días cerrados**.
+
+Criterio de validación:
+1. La tarjeta y el mapa de calor diario pintan los 7 días.
+2. Los textos ya no muestran el estado «sin días cerrados» y no prometen tendencias con menos días de los que hay.
+3. Una prueba en `analysis.ui` recalcula una cifra desde `visor-ferroviario/capas/retrasos/<mes>.json`.
+4. axe pasa sin errores.
+
+**Bloqueo.** Depende del tiempo. A 11/12/2026, `retrasos/2026-12.json` en `main` tiene un solo día cerrado (10/12). Si `retrasos-rt.yml` funciona a diario, habrá 7 días hacia el 17/12/2026. Si no hay más días para entonces, revisar primero ese workflow.
+
+Opcional, no pedido: ninguna mejora más de las propuestas A/B queda abierta.

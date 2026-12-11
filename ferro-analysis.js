@@ -339,6 +339,15 @@
       var air=new Map(data.ine.air_peninsula.points.filter(function(p){return numeric(p[1]);}));
       return data.ine.av.points.filter(function(p){return numeric(p[1])&&air.has(p[0]);}).map(function(p){var a=air.get(p[0]);return {m:p[0],av:p[1],air:a,share:100*p[1]/(p[1]+a)};});
     }
+    // Meses de calendario: una ventana de n meses solo vale si están todos (un hueco no se rellena con el mes anterior).
+    function shiftMonth(ym, k) { var t=(+ym.slice(0,4))*12+(+ym.slice(5))-1+k;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0'); }
+    function calWindow(points, n, end) {
+      var map=new Map(points.filter(function(p){return numeric(p[1]);}).map(function(p){return [p[0],p[1]];}));
+      if(!end){var ks=Array.from(map.keys()).sort();end=ks[ks.length-1];}if(!end)return null;
+      var sum=function(o){var t=0;for(var k=0;k<n;k++){var v=map.get(shiftMonth(end,-(o+k)));if(!numeric(v))return null;t+=v;}return t;},now=sum(0);
+      return now===null?null:{last:end,now:now,before:sum(n)};
+    }
+    function lastMonths(pts, n) { if(pts.length<n)return null;var t=pts.slice(-n);return t[0].m===shiftMonth(t[n-1].m,-(n-1))?t:null; }
     function shareSum(list) { var a=0,b=0;list.forEach(function(p){a+=p.av;b+=p.air;});return {av:a,air:b,share:a+b?100*a/(a+b):null,n:list.length}; }
     function airShareYears(pts) {
       var groups=[];pts.forEach(function(p){var y=p.m.slice(0,4),g=groups[groups.length-1];if(!g||g.y!==y){g={y:y,list:[]};groups.push(g);}g.list.push(p);});
@@ -350,7 +359,7 @@
       var pts=airShareData();if(!pts.length){slot.innerHTML='';exports['air-share']=null;return;}
       var fix2=new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}),sign1=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
       var last=pts[pts.length-1],prevKey=(+last.m.slice(0,4)-1)+last.m.slice(4),prev=pts.find(function(p){return p.m===prevKey;});
-      var l12=pts.length>=12?shareSum(pts.slice(-12)):null,years=airShareYears(pts),base=years.find(function(r){return r.y==='2019'&&r.n===12;});
+      var l12=lastMonths(pts,12)?shareSum(lastMonths(pts,12)):null,years=airShareYears(pts),base=years.find(function(r){return r.y==='2019'&&r.n===12;});
       var lead='<p class="fa-insight">En '+esc(month(last.m))+' la alta velocidad lleva el <strong>'+pct1.format(last.share)+' %</strong> de los viajes entre los dos modos'+(prev?' ('+sign1.format(last.share-prev.share)+' p. p. frente a '+esc(month(prevKey))+')':'')+'.'+
         (l12?' En los últimos 12 meses, el '+pct1.format(l12.share)+' %'+(base?'; en 2019, el '+pct1.format(base.share)+' %':'')+'.':'')+'</p>';
       var rows=years.slice().reverse().map(function(r){var label=r.n<12?r.y+' (ene–'+new Intl.DateTimeFormat('es-ES',{month:'short',timeZone:'UTC'}).format(new Date(r.last+'-01T12:00:00Z')).replace('.','')+')':r.y;
@@ -436,10 +445,8 @@
     function renderConclusions() {
       var more_less=function(v,unit){return pct1.format(Math.abs(v))+unit+(v>0?' más':v<0?' menos':'');};
       var put=function(n,text){var el=container.querySelector('[data-fa-conclusion="'+n+'"]');if(el)el.textContent=text;};
-      var sum=function(a){return a.reduce(function(x,p){return x+p[1];},0);},valid=function(k){return data.ine[k].points.filter(function(p){return numeric(p[1]);});};
-      var tot=valid('total'),av=valid('av'),ld=valid('ld');
-      if(tot.length>=24&&av.length>=12&&ld.length>=12){var now=sum(tot.slice(-12)),before=sum(tot.slice(-24,-12)),ch=change(now,before);
-        put(1,'En los 12 meses hasta '+month(tot[tot.length-1][0])+' se hicieron '+pct1.format(now)+' millones de viajes interurbanos en tren, un '+more_less(ch,' %')+' que en los 12 anteriores. La alta velocidad fue el '+pct(sum(av.slice(-12))*100/sum(ld.slice(-12)))+' de los viajes de larga distancia.');}
+      var wt=calWindow(data.ine.total.points,12),wa=wt&&calWindow(data.ine.av.points,12,wt.last),wl=wt&&calWindow(data.ine.ld.points,12,wt.last);
+      if(wt&&wt.before!==null)put(1,'En los 12 meses hasta '+month(wt.last)+' se hicieron '+pct1.format(wt.now)+' millones de viajes interurbanos en tren, un '+more_less(change(wt.now,wt.before),' %')+' que en los 12 anteriores.'+(wa&&wl?' La alta velocidad fue el '+pct(wa.now*100/wl.now)+' de los viajes de larga distancia.':''));
       var period=offerPeriod(),st=period.stations.slice().sort(function(a,b){return b.trains-a.trains;})[0],cn=period.connections.slice().sort(function(a,b){return b.trains-a.trains;})[0];
       var days=data.offer.dates.map(function(d){return data.offer.days[d]&&data.offer.days[d].trains;}).filter(numeric);
       if(st&&cn&&days.length)put(2,'En un día medio de la semana programada salen unos '+fmt(Math.round(days.reduce(function(a,b){return a+b;},0)/days.length))+' trenes sin contar Cercanías. '+st.name+' es la estación con más trenes ('+fmt(round(st.trains))+' al día) y '+cn.from+' – '+cn.to+', la conexión con más trenes directos ('+fmt(round(cn.trains))+' al día, ida y vuelta).');
@@ -476,11 +483,11 @@
       var ps=data.eurostat.passengers.filter(function(p){return numeric(p[1]);});
       if(ps.length){var pl=ps[ps.length-1],pmax=ps.reduce(function(a,b){return b[1]>a[1]?b:a;}),p19=ps.find(function(p){return p[0]==='2019';});
         out.passengers='En '+pl[0]+', '+nf.format(pl[1])+' millones de viajes en tren'+(pmax[0]===pl[0]?', el máximo de la serie desde '+ps[0][0]:'; el máximo sigue siendo '+pmax[0]+' ('+nf.format(pmax[1])+' M)')+(p19&&pl[0]!=='2019'?', un '+pct1.format(Math.abs(change(pl[1],p19[1])))+' % '+(pl[1]>=p19[1]?'más':'menos')+' que en 2019':'')+'.';}
-      var l12=function(k){var v=data.ine[k].points.filter(function(p){return numeric(p[1]);});if(v.length<24)return null;var a=v.slice(-12).reduce(function(s,p){return s+p[1];},0),b=v.slice(-24,-12).reduce(function(s,p){return s+p[1];},0);return {now:a,ch:change(a,b),last:v[v.length-1][0]};};
-      var sAv=l12('av'),sRest=l12('rest_ld'),sMd=l12('md');
+      var l12=function(k,end){var w=calWindow(data.ine[k].points,12,end);return w&&w.before!==null?{now:w.now,ch:change(w.now,w.before),last:w.last}:null;};
+      var sAv=l12('av'),sRest=sAv&&l12('rest_ld',sAv.last),sMd=sAv&&l12('md',sAv.last);
       if(sAv&&sRest&&sMd)out.services='En los 12 meses hasta '+month(sAv.last)+', la alta velocidad suma '+pct1.format(sAv.now)+' M de viajes ('+s1.format(sAv.ch)+' %), el resto de larga distancia '+pct1.format(sRest.now)+' M ('+s1.format(sRest.ch)+' %) y la media distancia '+pct1.format(sMd.now)+' M ('+s1.format(sMd.ch)+' %), frente a los 12 anteriores.';
       var sp=airShareData();
-      if(sp.length>=12){var s12=shareSum(sp.slice(-12)),y19=airShareYears(sp).find(function(r){return r.y==='2019'&&r.n===12;});
+      if(lastMonths(sp,12)){var s12=shareSum(lastMonths(sp,12)),y19=airShareYears(sp).find(function(r){return r.y==='2019'&&r.n===12;});
         out.air='En los 12 meses hasta '+month(sp[sp.length-1].m)+', la alta velocidad lleva el '+pct1.format(s12.share)+' % de los viajes entre AV y avión peninsular'+(y19?'; en 2019, el '+pct1.format(y19.share)+' %':'')+'.';}
       var per=offerPeriod(),capsP=new Set();per.connections.forEach(function(c){capsP.add(c.from);capsP.add(c.to);});
       var possible=capsP.size*(capsP.size-1)/2;
@@ -797,8 +804,10 @@
       if(!prev){slot.innerHTML='<p class="fa-note">'+esc(cap1(month(cur)))+' es el primer mes del informe: no hay mes anterior con el que comparar.</p>';exports['puntualidad-cascada']=null;return;}
       var h=function(v){return nf.format(Math.round(v))+' h';},sh=function(v){var r=Math.round(v);return (r>0?'+':r<0?'−':'')+nf.format(Math.abs(r))+' h';};
       var all=DECOMP_KINDS.map(function(k){var a=row(prev,k[0]),b=row(cur,k[0]);return {kind:k[0],name:k[1],x:decompose(a,b)};}).filter(function(r){return r.x;});
-      var sel=all.find(function(r){return r.kind===state.monthlyDecomp;})||all[0];
-      if(!sel){slot.innerHTML='<p class="fa-note">Faltan datos de '+esc(month(prev))+' o de '+esc(month(cur))+' para descomponer el cambio.</p>';exports['puntualidad-cascada']=null;return;}
+      var sel=all.find(function(r){return r.kind===state.monthlyDecomp;});
+      if(!all.length){slot.innerHTML='<p class="fa-note">Faltan datos de '+esc(month(prev))+' o de '+esc(month(cur))+' para descomponer el cambio.</p>';exports['puntualidad-cascada']=null;return;}
+      var lead,items=[];
+      if(sel){
       var x=sel.x,steps=[['Trenes que circulan',x.volume,fmt(x.n0)+' → '+fmt(x.n1)+' circulaciones'],['Trenes con demora',x.frequency,pct(x.p0)+' → '+pct(x.p1)+' de las circulaciones (derivado)'],['Duración de la demora',x.magnitude,fmt(x.m0,true)+' → '+fmt(x.m1,true)+' min de media']];
       var acc=x.d0,pts=[x.d0];steps.forEach(function(st){acc+=st[1];pts.push(acc);});var max=Math.max.apply(null,pts.concat([x.d1]))||1;
       var bar=function(from,to,cls,label,value,detail){return '<li class="fa-wf__row"><span class="fa-wf__label">'+esc(label)+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span class="fa-wf__track"><span class="fa-wf__bar '+cls+'" data-x="'+(100*Math.min(from,to)/max).toFixed(2)+'" data-w="'+Math.max(0.4,100*Math.abs(to-from)/max).toFixed(2)+'"></span></span><span class="fa-wf__value">'+esc(value)+'</span></li>';};
@@ -809,10 +818,11 @@
       var what={'Trenes que circulan':['más trenes','menos trenes'],'Trenes con demora':['más trenes con demora','menos trenes con demora'],'Duración de la demora':['demoras más largas','demoras más cortas']};
       var span=prev.slice(0,4)===cur.slice(0,4)?month(prev).replace(/ de \d{4}$/,'')+' a '+month(cur):month(prev)+' a '+month(cur);
       var lead='<p class="fa-insight">De '+esc(span)+', el retraso acumulado de '+esc(sel.name)+' '+(total>=0?'sube':'baja')+' <strong>'+h(Math.abs(total))+'</strong> ('+signed.format(change(x.d1,x.d0))+' %). Por vías, de mayor a menor: '+esc(what[order[0][0]][order[0][1]>0?0:1])+' ('+sh(order[0][1])+'), '+esc(what[order[1][0]][order[1][1]>0?0:1])+' ('+sh(order[1][1])+') y '+esc(what[order[2][0]][order[2][1]>0?0:1])+' ('+sh(order[2][1])+').</p>';
+      } else lead='<p class="fa-note">Faltan datos de '+esc((DECOMP_KINDS.find(function(k){return k[0]===state.monthlyDecomp;})||['',''])[1])+' en '+esc(month(prev))+' o en '+esc(month(cur))+' para descomponer su cambio. Los demás servicios, en la tabla.</p>';
       // Aquí + es más retraso (peor): rojo; − es menos retraso: verde. Al revés que signClass.
       var eff=function(v){var t=sh(v),r=Math.round(v);return '<span'+(r>0?' class="fa-neg"':r<0?' class="fa-pos"':'')+'>'+t+'</span>';};
       var rows=all.map(function(r){var y=r.x;return '<tr'+(r===sel?' class="is-active"':'')+'>'+nameCell(r.name)+cell(h(y.d0))+cell(eff(y.volume))+cell(eff(y.frequency))+cell(eff(y.magnitude))+cell(h(y.d1))+'</tr>';});
-      slot.innerHTML=lead+'<ol class="fa-wf" aria-label="'+esc('Descomposición de los minutos de retraso de '+sel.name+', '+month(prev)+' a '+month(cur))+'">'+items.join('')+'</ol>'+
+      slot.innerHTML=lead+(sel?'<ol class="fa-wf" aria-label="'+esc('Descomposición de los minutos de retraso de '+sel.name+', '+month(prev)+' a '+month(cur))+'">'+items.join('')+'</ol>':'')+
         table(['Servicio',cap1(month(prev)),'Trenes que circulan','Trenes con demora','Duración de la demora',cap1(month(cur))],rows,'Descomposición del retraso acumulado por servicio, en horas','fa-table--share')+
         source('<em>Renfe · informes mensuales de puntualidad. Retraso acumulado = circulaciones × retraso medio de todas, en horas. El cambio se reparte en tres efectos que suman exactamente la variación (método LMDI). «Trenes con demora» usa el recuento derivado de la tabla de arriba (Renfe no lo publica); el efecto de los trenes que circulan sale solo de datos publicados. Describe qué parte del cambio va por cada vía, no sus causas (obras, meteorología, incidencias). Cercanías se suma como un único servicio.</em>')+exportButton('puntualidad-cascada');
       slot.querySelectorAll('.fa-wf__bar').forEach(function(el){el.style.setProperty('--x',el.dataset.x+'%');el.style.setProperty('--w',el.dataset.w+'%');});
