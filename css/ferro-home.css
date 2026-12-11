@@ -1511,3 +1511,16 @@
 @media (forced-colors: active) { .fa-group-head > .fa-act__conclusion { border-inline-start-color: CanvasText; } }
 /* Título-mensaje de las tarjetas principales (fase 7): la conclusión, encima de la descripción */
 .fa-message { margin: var(--spacing-8) 0 var(--spacing-8); color: var(--fh-ink); font: 600 1rem/1.45 var(--sans); text-wrap: pretty; }
+/* Cascada de la descomposición del retraso (fase 9): filas HTML, legibles en móvil; posición con --x y --w */
+.fa-wf { display: grid; gap: var(--spacing-8); margin: var(--spacing-16) 0; padding: 0; list-style: none; }
+.fa-wf__row { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr 5.5rem; gap: var(--spacing-12); align-items: center; }
+.fa-wf__label { color: var(--fh-ink); font: 500 var(--text-caption)/1.35 var(--sans); }
+.fa-wf__label small { display: block; color: var(--fh-copy); font-weight: 400; }
+.fa-wf__track { position: relative; block-size: 14px; }
+.fa-wf__bar { position: absolute; inset-block: 0; inset-inline-start: var(--x, 0%); inline-size: var(--w, 0%); border-radius: 3px; }
+.fa-wf__bar--total { background: var(--accent-ink); }
+.fa-wf__bar--up { background: var(--fh-neg); }
+.fa-wf__bar--down { background: var(--fh-pos); }
+.fa-wf__value { text-align: end; color: var(--fh-ink); font: 600 var(--text-caption)/1.35 var(--sans); font-variant-numeric: tabular-nums; }
+@media (max-width: 34rem) { .fa-wf__row { grid-template-columns: 1fr 5rem; } .fa-wf__track { grid-column: 1 / -1; grid-row: 2; } }
+@media (forced-colors: active) { .fa-wf__bar { background: CanvasText; } }
