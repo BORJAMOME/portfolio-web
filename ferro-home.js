@@ -255,6 +255,144 @@
       sources: [['Renfe · Civia S-465', 'https://www.renfe.com/es/es/cercanias/cercanias-madrid/rodajes/unidad-465'], ['Rodalies · datos Civia', 'https://rodalies.gencat.cat/es/sobre-rodalies/tipus_de_trens/servei_rodalia_barcelona/civia/']]
     }
   ];
+  // Series de la flota: conjunto abierto «Fichas de nuestros trenes» de Renfe (data.renfe.com,
+  // recurso 4877096a-160f-4fb2-925d-d261b51a065f, publicado en abril de 2020). Cada fila conserva
+  // el valor tal como lo devuelve la API, en este orden: _id, modelo, propósito, ancho, velocidad,
+  // motores, potencia, tensión, masa, longitud, plazas sentadas, señalización, constructor y
+  // unidades construidas. El formato se normaliza al pintar (seriesValue).
+  // Revisión a 11 de diciembre de 2026 en seriesUpdates y seriesNew; criterios en
+  // docs/renfe-fichas-tecnicas.md. Lo no contrastado conserva el dato de 2020 y lo dice.
+  var seriesSource = 'https://data.renfe.com/dataset/fichas-nuestros-trenes';
+  var seriesRows = [
+    [1, 'AVE Serie 100', 'Pasajeros - Alta Velocidad', '1,435 m', '300 Km/h', '8 asíncronos', '8800 KW', '25 KV', '329,6 T', '200,15 m', '347', 'LZB - ASFA', 'Alstom', '22'],
+    [2, 'AVE Serie 102', 'Pasajeros - Alta Velocidad', '1,435 m', '330 Km/h', '8 asíncronos', '8800 KW', '25 KV', '322 T', '200 m', '334', 'ERTMS - LZB - ASFA', 'Talgo - Bombardier', '16'],
+    [3, 'AVE Serie 112', 'Pasajeros - Alta Velocidad', '1,435 m', '330 Km/h', '8 asíncronos', '8800 KW', '25 KV', '322 T', '200 m', '365', 'ERTMS - LZB - ASFA', 'Talgo - Bombardier', '30'],
+    [4, 'AVE Serie 103', 'Pasajeros - Alta Velocidad', '1,435 m', '350 Km/h', '16 asíncronos', '8800 KW', '25 KV', '425 T', '200 m', '405', 'ERTMS - LZB - ASFA', 'Siemens', '26'],
+    [5, 'AVLO Serie 112M', 'Pasajeros - Alta Velocidad', '1,435 m', '300 Km/h', '8 asíncronos', '8800 KW', '25 KV', '322 T', '200 m', '438', 'ERTMS - LZB - ASFA', 'Talgo - Bombardier', '3'],
+    [6, 'Alvia Serie 120', 'Pasajeros - Larga distancia', '1,435 m - 1,668 m', '250 Km/h - 220 Km/h', '8 asíncronos', '4400 KW', '25 KV - 3 KV', '247 T', '107,36 m', '238', 'ASFA - ERTMS - AVE', 'CAF - Alstom', '28'],
+    [7, 'Alvia Serie 130', 'Pasajeros - Larga distancia', '1,435 m - 1,668 m', '250 Km/h - 220 Km/h', '8 asíncronos', '4800 KW', '25 KV - 3 KV', '312 T', '184,16 m', '299', 'ERTMS - LZB - ASFA - ATP', 'Talgo - Bombardier', '45'],
+    [8, 'Alvia Serie 730 (híbrido)', 'Pasajeros - Larga distancia', '1,435 m - 1,668 m', '250 Km/h - 220 Km/h - 180 Km /h', '8 asíncronos + 2 MTU 12V 4000R43L', '4800 KW - 4000 KW - 3600 KW', '25 KV - 3 KV', '384 T', '186 m', '262', 'ERTMS - LZB - ASFA-EBICAB', 'Talgo - Bombardier', '13'],
+    [9, 'Avant Serie 104', 'Pasajeros - Media distancia - Alta Velocidad', '1,435 m', '250 Km /h', '8 asíncronos', '4000 KW', '25 KV', '221,5 T', '107,10 m', '237', 'ERTMS - LZB - ASFA', 'CAF - Alstom', '20'],
+    [10, 'Avant Serie 114', 'Pasajeros - Media distancia - Alta Velocidad', '1,435 m', '250 Km /h', '8 asíncronos', '4000 KW', '25 KV', '228,8 T', '105,52 m', '238', 'ERTMS - LZB - ASFA', 'CAF - Alstom', '13'],
+    [11, 'Avant Serie 121', 'Pasajeros - Media distancia - Alta Velocidad', '1,435 m - 1,668 m', '250 Km/h - 220 Km/h', '8 asíncronos', '4000 KW - 2500 KW', '25 KV - 3 KV', '251,3 T', '107,36 m', '282', 'ASFA - ERTMS - AVE', 'CAF - Alstom', '29'],
+    [12, 'Media Distancia R-448', 'Pasajeros - Media distancia', '1,668 m', '160 Km/h', '4 MB 3165 C', '1160 KW', '3 KV', '151 T', '78,53 m', '238', 'ASFA', 'CAF - Alstom', '31'],
+    [13, 'Media Distancia R-449', 'Pasajeros - Media distancia', '1,668 m', '160 Km/h', '6 asíncronos', '2400 KW', '3 KV', '172,2 T', '98,97 m', '257', 'ASFA, comunicación tren tierra y GSM-R', 'CAF - Alstom', '57'],
+    [14, 'Media Distancia R-470', 'Pasajeros - Media distancia', '1,668 m', '140 Km/h', '4 MB 3165 C', '1160 KW', '3 KV', '156 T', '79,59 m', '221', 'ASFA', 'CAF - Alstom - Bombardier', '57'],
+    [15, 'Media Distancia R-592', 'Pasajeros - Media distancia', '1,668 m', '120 Km/h - 140 Km/h', '4 Man BTXUE 3256', '840 KW - 1000 KW', '', '131 T', '70, 21 m', '228', 'ASFA', 'Macosa - Alstom', '45'],
+    [16, 'Media Distancia R-592', 'Pasajeros - Cercanías', '1,668 m', '120 Km/h', '4 Man D 2866 LUE', '1000 KW', '', '131 T', '70, 21 m', '200', 'ASFA', 'TCR Valladolid', '23'],
+    [17, 'Media Distancia R-594', 'Pasajeros - Media distancia', '1,668 m', '160 Km/h', '4 Man D 2866 LUE 602', '1200 KW', '', '90,47 T', '47,74 m', '123/105', 'ASFA', 'CAF - Bombardier', '23'],
+    [18, 'Media Distancia R-598', 'Pasajeros - Media distancia', '1,668 m', '160 Km/h', '4 Man D 2876 LUE 605', '1352 KW', '', '151,8 T', '75,93 m', '169', 'ASFA', 'CAF', '21'],
+    [19, 'Media Distancia R-599', 'Pasajeros - Media distancia', '1,668 m', '160 Km/h', '4 Man D 2876 LUE 623', '1400 KW', '', '157 T', '75,98 m', '181', 'ASFA, comunicación tren tierra y GSM-R', 'CAF', '50'],
+    [20, 'Civia Serie 462', 'Pasajeros - Cercanías', '1,668 m', '120 Km/h', '4 asíncronos', '1270 KW', '3 KV', '80 T', '44,80 m', '126', 'ERTMS - LZB - ASFA', 'CAF - Siemens - Alstom - Bombardier', '14'],
+    [21, 'Civia Serie 463', 'Pasajeros - Cercanías', '1,668 m', '120 Km/h', '4 asíncronos', '1400 KW', '3 KV', '105,8 T', '65,55 m', '184', 'ERTMS - LZB - ASFA', 'CAF - Siemens - Alstom', '83'],
+    [22, 'Civia Serie 464', 'Pasajeros - Cercanías', '1,668 m', '120 Km/h', '6 asíncronos', '2100 KW', '3 KV', '131,5 T', '80,30 m', '223', 'ERTMS - LZB - ASFA', 'CAF - Siemens - Alstom', '80'],
+    [23, 'Civia Serie 465', 'Pasajeros - Cercanías', '1,668 m', '120 Km/h', '8 asíncronos', '2200 KW', '3 KV', '157,3 T', '98,05 m', '277', 'ERTMS - LZB - ASFA', 'CAF - Siemens - Alstom', '60'],
+    [24, 'Cercanías 442', 'Pasajeros - Cercanías', '1,000 m', '60 Km/h', '4 FRG 3033', '620 KW', '1,5 KV', '63 T', '36,14 m', '88', 'ASFA', 'MTM - Brown Boveri - Schlieren', '6'],
+    [25, 'Cercanías 446', 'Pasajeros - Cercanías', '1,668 m', '100 Km/h', '8 asíncronos', '2400 KW', '3 KV', '166,6 T', '75,99 m', '202', 'ASFA y LZB', 'MTM - CAF - GEE - Macosa - WESA', '170'],
+    [26, 'Cercanías 447', 'Pasajeros - Cercanías', '1,668 m', '120 Km/h', '8 asíncronos', '2400 KW', '3 KV', '162,5 T', '75,99 m', '234', 'ASFA', 'CAF - Alstom - Siemens - ABB - Adtranz', '183'],
+    [27, 'Cercanías 450', 'Pasajeros - Cercanías', '1,668 m', '140 Km/h', '8 asíncronos', '2960 KW', '3 KV', '350,8 T', '159,40 m', '1008', 'ASFA', 'CAF - Alstom', '24'],
+    [28, 'Cercanías 451', 'Pasajeros - Cercanías', '1,668 m', '140 Km/h', '4 asíncronos', '1480 KW', '3 KV', '177,6 T', '80,58 m', '498', 'ASFA', 'CAF - Alstom', '12'],
+    [29, 'Feve - Serie UTDE-2400', 'Pasajeros - Cercanías - Media distancia', '1,000 m', '80 Km/h', '2 Volvo A.H10A-360', '537 KW', '', '67,75 T', '34,3 m', '64', 'ASFA', 'MTM', '8'],
+    [30, 'Feve - Serie UTDH-2600', 'Pasajeros - Cercanías', '1,000 m', '80 Km/h', '1 Volvo THD 101 GB', '166 KW', '', '53,46 T', '35,29 m', '99', 'ASFA', 'Sunsundegui - CAF', '12'],
+    [31, 'Feve - Serie UTDH-2700', 'Pasajeros - Cercanías - Media distancia', '1,000 m', '100 Km/h', '1 MTU 0M 460 HLA-6H1800.R84', '390 KW', '', '66,85 T', '35 m', '80', 'ASFA', 'Sunsundegui - CAF', '17'],
+    [32, 'Feve - Serie UTDH-2900', 'Pasajeros - Cercanías', '1,000 m', '100 Km/h', '1 MTU 0M 460 HLA-6H1800.R84', '390 KW', '', '33,78 T', '17 m', '30', 'ASFA', 'Sunsundegui - CAF', '12'],
+    [33, 'Feve - Serie UTE 3300', 'Pasajeros - Cercanías', '1,000 m', '100 Km/h', '4 asíncronos', '660 KW', '1,5 KV', '56,6 T', '45,72 m', '72', 'ASFA', 'Sunsundegui - CAF', '12'],
+    [34, 'Feve - Serie UTE 3500', 'Pasajeros - Cercanías', '1,000 m', '80 Km/h', '4 TA 6788-H', '660 KW', '1,5 KV', '56,6 T', '45,72 m', '72', 'ASFA', 'Sunsundegui - CAF', '9'],
+    [35, 'Feve - Serie UTE 3600', 'Pasajeros - Cercanías', '1,000 m', '100 Km/h', '2 Siemens TB 2223-0GB03', '420 KW', '1,5 KV', '56,5 T', '35,3 m', '99', 'ASFA', 'Sunsundegui - Siemens', '21'],
+    [36, 'Feve - Serie UTE 3800', 'Pasajeros - Cercanías', '1,000 m', '100 Km/h', '4 TA 6788-R 1', '588 KW', '1,5 KV', '54 T', '32 m', '134', 'ASFA', 'CAF', '16'],
+    [37, 'Trenhotel', 'Pasajeros - Larga distancia', '1,435 m - 1,668 m', '220 Km/h', '', '', '3 KV - 1,5 KV', '359 T', '260,92 m', 'Variable', 'ASFA', 'Talgo - Renfe', '10'],
+    [38, 'Mercancías S253', 'Mercancías', '1,668 m', '140 Km/h', '4 asíncronos', '5400 KW', '3 KV', '87 T', '18,90 m', '', 'ASFA - ERTMS', 'Bombardier', '100']
+  ];
+  var seriesDiesel = [15, 16, 17, 18, 19, 29, 30, 31, 32];
+  var renfeTrains = 'https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes';
+  // Cambios contrastados entre abril de 2020 y el 11 de diciembre de 2026. set sustituye el valor
+  // mostrado (el de la API queda en la nota); status: actualizada (cambia un valor), novedad
+  // (hecho nuevo sin cambiar valores), renovacion o baja.
+  var seriesUpdates = {
+    1: {status: 'actualizada', set: {10: '329 / 332', 13: '22'}, note: 'La ficha vigente de Renfe da 329 plazas (332 tras añadir tres en Club) y 22 unidades en servicio de las 24 construidas; el conjunto abierto indicaba 347 plazas.', src: [['Renfe · S-100', renfeTrains + '/s-100']]},
+    3: {status: 'actualizada', set: {13: '25'}, note: 'Renfe ha remodelado 5 de las 30 unidades construidas para Avlo (serie 112M); quedan 25 en AVE.', src: [['Renfe · nuestros trenes', renfeTrains]]},
+    5: {status: 'actualizada', set: {13: '5'}, note: 'En 2020 había 3 unidades remodeladas; Renfe cita ahora 5, en clase única y sin cafetería.', src: [['Renfe · nuestros trenes', renfeTrains]]},
+    25: {status: 'renovacion', note: 'Los Stadler de gran capacidad empezaron a sustituir flota en Madrid el 31 de agosto de 2026. El calendario de bajas por serie no es oficial: un documento sindical sitúa la retirada de las series 446 y 450 entre 2026 y 2031.', src: [['La Moncloa · 31/08/2026', 'https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/transportes-movilidad-sostenible/paginas/2026/310826-transportes-trenes-cercanias-madrid.aspx']]},
+    27: {status: 'renovacion', note: 'Afectada por la renovación de Cercanías Madrid iniciada el 31 de agosto de 2026; su retirada (2026–2031) solo consta en un documento sindical, no en una fuente oficial.', src: [['La Moncloa · 31/08/2026', 'https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/transportes-movilidad-sostenible/paginas/2026/310826-transportes-trenes-cercanias-madrid.aspx']]},
+    37: {status: 'baja', set: {13: 'Sin servicio'}, note: 'Renfe suspendió los Trenhotel en marzo de 2020 y no los ha recuperado; no figura entre los seis servicios de la nueva organización de Renfe.', src: [['Trenhotel · historia del servicio', 'https://en.wikipedia.org/wiki/Trenhotel'], ['Renfe · nueva organización', 'https://trenes.renfe.com/']]},
+    38: {status: 'novedad', note: 'Renfe Mercancías adjudicó a Alstom la instalación de ERTMS Baseline 3 en 28 locomotoras de la serie. No consta una cifra oficial de unidades en servicio a diciembre de 2026.', src: [['Eurailpress · ERTMS en la 253', 'https://eurailpress.de/en/railimpacts/train-operators/detail/news/ertms-for-class-253-locomotives.html']]}
+  };
+  // Series nuevas, posteriores al conjunto de 2020. Sin _id: no están en la API.
+  var seriesNew = {
+    s106: {row: ['nueva', 'Serie 106 · Talgo Avril', 'Pasajeros - Alta Velocidad (AVE y Avlo)', '1.435 mm fijo (15) · 1.435/1.668 mm variable (15)', '330 km/h', '', '8.000 kW a 25 kV · 6.500 kW a 3 kV · 4.300 kW a 1,5 kV', '25 kV CA · 3 kV CC · 1,5 kV CC', '325 t (ancho fijo)', '202 m', '507 / 581', 'ERTMS · ASFA', 'Talgo', '30'],
+      status: 'nueva', note: 'En servicio desde mayo de 2024: 2 cabezas motrices y 12 coches, con 507 plazas como AVE o 581 como Avlo; 30 unidades, 15 de ancho fijo y 15 de ancho variable. En julio de 2026 Renfe y Talgo acordaron pasar a ancho variable las 15 unidades de ancho fijo. Tras detectar fisuras en bogies, Renfe retiró en septiembre de 2026 seis de las doce de ancho fijo que circulaban (dato de prensa). Motores: no publicado en la ficha de Renfe; señalización según fuentes secundarias.',
+      src: [['Renfe · S-106', renfeTrains + '/s-106'], ['Acuerdo Renfe–Talgo', 'https://vialibre-ffe.com/noticias.asp?not=49146&cs=empr']]},
+    s453: {row: ['nueva', 'Serie 453 · Stadler T100 y T200', 'Pasajeros - Cercanías (Madrid)', '1.668 mm', '', '', '', '3 kV CC', '', '100 m (T100) · 200 m (T200)', '916 / 1.883', '', 'Stadler', '79'],
+      status: 'nueva', note: '79 trenes contratados; los 2 primeros entraron en servicio el 31 de agosto de 2026 en la C-7. Capacidad total: 916 viajeros la T100 y 1.883 la T200. Coches de uno y dos pisos: 4 en la T100 y 8 en la T200, el tren de composición única más grande de Renfe. Las plazas son capacidad total con viajeros de pie; las sentadas no se han publicado. Renfe prevé 9 T100 y 8 T200 en 2026. Ancho y tensión son los de la red de Cercanías Madrid por la que circula; velocidad, motores, potencia, masa y señalización no constan en la fuente oficial.',
+      src: [['La Moncloa · 31/08/2026', 'https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/transportes-movilidad-sostenible/paginas/2026/310826-transportes-trenes-cercanias-madrid.aspx']]}
+  };
+  // Reparto por servicio comercial. Cada _id aparece una sola vez; S-106 presta AVE y Avlo.
+  var seriesByService = {
+    ave: [1, 2, 3, 4, 's106'],
+    avlo: [5, 's106'],
+    avant: [9, 10, 11],
+    intercity: [6, 7, 8],
+    regional: [12, 13, 14, 15, 17, 18, 19],
+    cercanias: ['s453', 20, 21, 22, 23, 25, 26, 27, 28, 16, 24, 29, 30, 31, 32, 33, 34, 35, 36]
+  };
+  var seriesOutside = [37, 38];
+  var seriesNotes = {
+    intercity: 'Alvia se integra en Intercity con la nueva organización de Renfe; el conjunto de 2020 conserva el nombre Alvia.',
+    cercanias: 'Incluye el ancho métrico (antigua Feve, series 24 y 29–36 del conjunto). Las nuevas series 412 y 413 de CAF para Asturias y Cantabria están en pruebas desde diciembre de 2026, con servicio previsto en 2027; aún no se añaden.'
+  };
+  var seriesStatus = {nueva: 'Nueva serie', actualizada: 'Actualizada 2026', novedad: 'Novedad 2026', renovacion: 'En renovación', baja: 'Sin servicio'};
+  var seriesLabels = ['', 'Modelo', 'Propósito', 'Ancho de vía', 'Velocidad máxima', 'Motores', 'Potencia total', 'Tensión', 'Masa sin carga', 'Longitud total', 'Plazas sentadas', 'Señalización', 'Constructor', 'Unidades construidas'];
+  var thousands = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
+  function seriesValue(i, raw, id) {
+    var v = String(raw == null ? '' : raw).trim();
+    if (!v) return i === 7 && seriesDiesel.indexOf(id) >= 0 ? 'No aplica · diésel' : '—';
+    if (typeof id !== 'number') return v;
+    if (i === 3) v = v.replace(/(\d),(\d{3}) m/g, '$1.$2 mm');
+    if (i === 4) v = v.replace(/\s*Km\s*\/h/gi, ' km/h');
+    if (i === 6) v = v.replace(/(\d+) KW/g, function (_, n) { return thousands.format(+n) + ' kW'; });
+    if (i === 7) v = v.replace(/KV/g, 'kV');
+    if (i === 8) v = v.replace(/ T$/, ' t');
+    if (i === 9) v = v.replace(/, (\d)/, ',$1');
+    if (i === 10 && /^\d{4,}$/.test(v)) v = thousands.format(+v);
+    if (i === 13 && /^\d+$/.test(v)) v = thousands.format(+v);
+    if ([3, 4, 6, 7].indexOf(i) >= 0) v = v.replace(/ - /g, ' / ');
+    if ([2, 11, 12].indexOf(i) >= 0) v = v.replace(/\s*-\s*/g, ' · ');
+    return v;
+  }
+  function seriesEntry(key) {
+    if (typeof key === 'string') return { id: key, row: seriesNew[key].row, upd: seriesNew[key] };
+    return { id: key, row: seriesRows[key - 1], upd: seriesUpdates[key] || null };
+  }
+  function seriesCardHTML(key) {
+    var s = seriesEntry(key), row = s.row.slice(), upd = s.upd;
+    var shown = function (i) { return upd && upd.set && upd.set[i] != null ? upd.set[i] : seriesValue(i, row[i], s.id); };
+    var status = upd ? upd.status : 'ficha';
+    var tag = '<span class="ferro-home__series-tag ferro-home__series-tag--' + status + '">' + (seriesStatus[status] || 'Ficha 2020') + '</span>';
+    var origin = typeof s.id === 'number' ? '_id ' + s.id : 'sin _id · posterior a 2020';
+    var key3 = [[4, 'Velocidad'], [10, 'Plazas sentadas'], [13, 'Unidades']];
+    if (s.id === 's453') key3[1][1] = 'Capacidad total (T100 / T200)';
+    if (s.id === 's106') key3[1][1] = 'Plazas (AVE / Avlo)';
+    var specs = [3, 5, 6, 7, 8, 9, 11];
+    return '<li class="ferro-home__series-card' + (status === 'baja' ? ' is-retired' : '') + '">' +
+      '<div class="ferro-home__series-head"><h5>' + esc(row[1]) + '</h5>' + tag + '</div>' +
+      '<p class="ferro-home__series-meta">' + esc(shown(2)) + ' · ' + esc(shown(12)) + ' · <span class="ferro-home__series-id">' + esc(origin) + '</span></p>' +
+      '<dl class="ferro-home__series-key">' + key3.map(function (k) { return '<div><dt>' + esc(k[1]) + '</dt><dd>' + esc(shown(k[0])) + '</dd></div>'; }).join('') + '</dl>' +
+      '<dl class="ferro-home__series-specs">' + specs.map(function (i) { return '<div><dt>' + esc(seriesLabels[i]) + '</dt><dd>' + esc(shown(i)) + '</dd></div>'; }).join('') + '</dl>' +
+      (upd && upd.note ? '<p class="ferro-home__series-update">' + esc(upd.note) + (upd.set ? ' Valor en la API: ' + Object.keys(upd.set).map(function (i) { return seriesLabels[i].toLowerCase() + ' ' + esc(seriesValue(+i, row[i], s.id)); }).join(', ') + '.' : '') + ' Fuente: ' + upd.src.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '.</p>' : '') +
+      '</li>';
+  }
+  function seriesSummary(keys) {
+    var nuevas = keys.filter(function (k) { return typeof k === 'string'; }).length;
+    var cambios = keys.filter(function (k) { return typeof k === 'number' && seriesUpdates[k]; }).length;
+    return keys.length + (keys.length === 1 ? ' serie' : ' series') + (nuevas ? ' · ' + nuevas + (nuevas === 1 ? ' nueva' : ' nuevas') : '') + (cambios ? ' · ' + cambios + ' con novedades' : '');
+  }
+  function seriesHTML(train) {
+    var keys = seriesByService[train.id];
+    if (!keys) return '';
+    return '<section class="ferro-home__series" aria-label="Series de ' + esc(train.name) + '"><h4>Series de la flota · ' + esc(seriesSummary(keys)) + '</h4>' +
+      '<p class="ferro-home__train-note">Ficha de Renfe en <a href="' + seriesSource + '" target="_blank" rel="noopener">datos abiertos</a> (2020), revisada a 11 de diciembre de 2026. Lo que ha cambiado lleva etiqueta y fuente; «Ficha 2020» indica que no se ha localizado ninguna novedad.' + (seriesNotes[train.id] ? ' ' + esc(seriesNotes[train.id]) : '') + '</p>' +
+      '<ul class="ferro-home__series-list">' + keys.map(seriesCardHTML).join('') + '</ul></section>';
+  }
   // Qué incluye cada tipo de plaza (alta velocidad): tabla con una columna por billete o clase.
   function faresHTML(f) {
     if (!f) return '';
@@ -272,17 +410,19 @@
       '<h3 id="train-' + train.id + '">' + esc(train.name) + '</h3></div>' +
       '<img class="ferro-home__train-logo' + (logoExtension === 'png' ? ' ferro-home__train-logo--raster' : '') + '" data-train-logo="' + train.id + '" src="' + esc(assetBase + '/logo-' + train.id + '.' + logoExtension) + '" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>' +
       '<p class="ferro-home__train-model">Serie de referencia · ' + esc(train.model) + '</p>' +
+      (seriesByService[train.id] ? '<p class="ferro-home__train-fleetline"><span aria-hidden="true"></span>Flota: ' + esc(seriesSummary(seriesByService[train.id])) + '</p>' : '') +
       '<p class="ferro-home__train-description">' + esc(train.description) + '</p>' +
       '<dl class="ferro-home__train-metrics">' + metrics.map(function (metric) { return '<div><dt>' + esc(metric[1]) + '</dt><dd>' + esc(metric[0]) + '</dd></div>'; }).join('') + '</dl>' +
       '<dl class="ferro-home__train-offer" data-fleet="' + train.id + '"><div><dt>rutas en la semana tipo</dt><dd>—</dd></div><div><dt>trenes en un laborable</dt><dd>—</dd></div>' + (train.id === 'cercanias' ? '<div><dt>líneas · núcleos</dt><dd>—</dd></div>' : '') + '</dl>' +
       (train.about ? '<dl class="ferro-home__train-about"><div><dt>Incluye</dt><dd>' + esc(train.about.includes) + '</dd></div><div><dt>Qué la distingue</dt><dd>' + esc(train.about.differs) + '</dd></div><div><dt>Ámbito</dt><dd>' + esc(train.about.scope) + '</dd></div></dl>' : '') +
-      '<details class="ferro-home__train-details"><summary>' + (train.fares ? 'Tipos de plaza, plazas y ficha técnica' : 'Plazas y ficha técnica') + '<span aria-hidden="true">+</span></summary>' +
+      '<details class="ferro-home__train-details"><summary>' + (train.fares ? 'Tipos de plaza, plazas, ficha técnica y series' : 'Plazas, ficha técnica y series') + '<span aria-hidden="true">+</span></summary>' +
       '<div class="ferro-home__train-detail-body"><h4>Composición</h4><p>' + esc(train.composition) + '</p>' +
       '<h4>Clases y tipos de plaza</h4><p>' + esc(train.classes) + '</p>' + faresHTML(train.fares) +
       '<table class="ferro-home__seats"><caption>Distribución de plazas · configuración de referencia</caption><thead><tr><th scope="col">Coche o tipo de plaza</th><th scope="col">Plazas</th></tr></thead><tbody>' +
       train.seatRows.map(function (row) { return '<tr><th scope="row">' + esc(row[0]) + '</th><td>' + esc(row[1]) + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<p class="ferro-home__train-note">' + esc(train.seatNote) + '</p>' +
       '<dl class="ferro-home__train-specs">' + train.technical.map(function (row) { return '<div><dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd></div>'; }).join('') + '</dl>' +
+      seriesHTML(train) +
       '</div></details>' +
       '</div></article>';
   }
@@ -292,7 +432,10 @@
       '<p>Coches, plazas y prestaciones para entender qué hay detrás de cada servicio.</p></div>' +
       '<div class="ferro-home__fleet-context"><p>AVE, Avlo, Avant, Intercity, Regional y Cercanías son <strong>categorías comerciales</strong> de Renfe que pueden utilizar distintas series. Cada ficha toma una configuración de referencia; coches, plazas y velocidad corresponden a esa serie, no a toda la marca. Rutas y trenes sí cuentan toda la categoría. Las líneas solo se cuentan en Cercanías: es la única categoría que Renfe numera en todos sus núcleos (en Regional solo lo hace en Cataluña, R11–R16). En el resto, la unidad comparable es la ruta: relación de origen a final con su producto.</p>' +
       '</div>' +
-      '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div></section>';
+      '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div>' +
+      '<section class="ferro-home__series ferro-home__series--outside" aria-labelledby="ferro-series-outside"><h3 id="ferro-series-outside">Fuera de las seis categorías</h3>' +
+      '<p class="ferro-home__train-note">Las dos series del conjunto abierto que no prestan hoy ningún servicio de viajeros de Renfe.</p>' +
+      '<ul class="ferro-home__series-list">' + seriesOutside.map(seriesCardHTML).join('') + '</ul></section></section>';
   }
   function fillFleet(container, fleet) {
     if (!fleet) return;

@@ -44,7 +44,12 @@ try {
             await page.goto(preview.base + (mode === 'local' ? '/index.html' : '/portfolio/area-privada.html#/estudio'));
             const fleet = page.locator('.ferro-home__fleet');
             await fleet.waitFor();
-            assert.deepEqual(await fleet.locator('h3').allTextContents(), ['AVE', 'Avlo', 'Avant', 'Intercity', 'Regional', 'Cercanías']);
+            assert.deepEqual(await fleet.locator('.ferro-home__train h3').allTextContents(), ['AVE', 'Avlo', 'Avant', 'Intercity', 'Regional', 'Cercanías']);
+            // Series de la flota: las 38 filas del conjunto abierto, una vez cada una, más las series nuevas.
+            const apiIds = await fleet.locator('.ferro-home__series-id').allTextContents();
+            const ids = apiIds.map(t => t.match(/_id (\d+)/)?.[1]).filter(Boolean).map(Number);
+            assert.deepEqual([...ids].sort((a, b) => a - b), Array.from({ length: 38 }, (_, i) => i + 1));
+            assert.equal(await fleet.locator('.ferro-home__train-fleetline').count(), 6);
             assert.equal(await fleet.evaluate(e => e.nextElementSibling.classList.contains('ferro-home__stations')), true, 'El catálogo de estaciones debe seguir a los trenes');
             assert.equal(await fleet.evaluate(e => e.previousElementSibling.classList.contains('ferro-home__metrics')), true);
             assert.equal(await fleet.locator('.ferro-home__train-sources').count(), 0);
