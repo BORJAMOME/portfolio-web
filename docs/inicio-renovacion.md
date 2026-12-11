@@ -288,3 +288,7 @@ Decisiones que hay que mantener:
 - El campo se escribió a mano en la edición actual con la misma función de asignación que el generador. Desde la próxima ejecución semanal lo escribe el generador (en otro orden de claves, sin efecto).
 
 Siguiente: no queda nada pendiente de las propuestas.
+
+## Axe con los bloques plegados (11/12/2026)
+
+- `analysis.ui` revisa también la página tal como carga (cuatro tarjetas principales, el resto plegado): ocho casos nuevos, «Plegado · axe al cargar», en 1440, 768, 390 y 320 px, tema claro y oscuro. Cada uno comprueba que solo se ven 4 tarjetas, que los 4 bloques están plegados y ocultos, que no hay desbordamiento horizontal ni errores de JS, y pasa axe (WCAG 2.0/2.1/2.2 A y AA). Resultado: 8/8 sin violaciones.

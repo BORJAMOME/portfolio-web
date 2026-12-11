@@ -74,6 +74,22 @@ try{
    }finally{await context.close();}
   });
  }
+ // La página tal como carga: cuatro tarjetas principales y el resto plegado. Axe con los mismos criterios que arriba.
+ for(const width of [1440,768,390,320])for(const theme of ['light','dark']){
+  await check('Plegado · axe al cargar · '+width+' px · '+theme,async()=>{
+   const context=await contextFor(width,theme),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   try{
+    const panel=await open(page,'privado',false);await panel.locator('.fa-summary__item').first().waitFor();
+    assert.equal(await panel.locator('.fa-card:visible').count(),4,'solo las cuatro principales a la vista');
+    assert.equal(await panel.locator('.fa-more-toggle[aria-expanded="false"]').count(),4,'los cuatro bloques plegados');
+    for(const b of await panel.locator('.fa-more-toggle').all()){const id=await b.getAttribute('aria-controls');assert.equal(await panel.locator('#'+id).isHidden(),true,id+' oculto');}
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'sin desbordamiento horizontal');
+    await page.evaluate(()=>window.scrollTo(0,0));await page.addScriptTag({url:preview.base+'/__inicio_axe.js'});
+    const violations=await page.evaluate(async()=>(await axe.run({include:[['.me-host','.ferro-analysis']]},{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(v=>({id:v.id,nodes:v.nodes.slice(0,5).map(n=>n.target)})));
+    assert.deepEqual(violations,[]);assert.deepEqual(errors,[]);
+   }finally{await context.close();}
+  });
+ }
  await check('Tiempo real: ausencia, fallo parcial, reintento y foco',async()=>{
   const context=await contextFor(),page=await context.newPage();
   try{
