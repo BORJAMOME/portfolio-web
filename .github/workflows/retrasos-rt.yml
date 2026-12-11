@@ -72,6 +72,11 @@ jobs:
         continue-on-error: true
         run: node tools/avisos/avisos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Avisos · índice de la tabla del manual (tipo, causa y territorio)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node tools/avisos/indice.mjs
+
       - name: Guardar el estado
         if: always()
         uses: actions/cache/save@v4

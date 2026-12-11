@@ -75,9 +75,12 @@ jobs:
       - name: Cancelaciones y retrasos en tiempo real (reglas y cortes)
         if: ${{ !cancelled() }}
         run: node --test tools/rutas/retrasos.test.mjs
-      - name: Registro histórico de avisos de Renfe (captura, cierre diario, tipos y territorio)
+      - name: Registro histórico de avisos de Renfe (captura, cierre diario, tipos, territorio y cuentas por periodo)
         if: ${{ !cancelled() }}
-        run: node --test tools/avisos/avisos.test.mjs tools/avisos/enriquecer.test.mjs
+        run: node --test tools/avisos/avisos.test.mjs tools/avisos/enriquecer.test.mjs tools/avisos/calc.test.mjs
+      - name: Índice de avisos al día con los meses y la referencia
+        if: ${{ !cancelled() }}
+        run: node tools/avisos/indice.mjs --check
       - name: Buscador ferroviario, horarios y actualización segura
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs
@@ -194,6 +197,9 @@ jobs:
       - name: Manual de Claude en el área privada (interfaz con Supabase simulado, CSP real y axe)
         if: ${{ !cancelled() }}
         run: node tools/check-claude-manual.mjs
+      - name: Manual de ferrocarriles · Avisos (cuentas por periodo contra el índice, filtros, Excel, CSP real y axe)
+        if: ${{ !cancelled() }}
+        run: node tools/check-avisos.mjs
       - name: Portada de Inicio (cifras, enlaces, temas, anchos, ampliación y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/ui.mjs --out "$RUNNER_TEMP/evidencia-inicio"

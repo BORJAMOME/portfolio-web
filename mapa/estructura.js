@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "8fb669f",
+ "huella": "9644953",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 44,
   "funciones": 6,
-  "herramientas": 55,
-  "relaciones": 226,
+  "herramientas": 56,
+  "relaciones": 227,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2403,6 +2403,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:check-avisos",
+       "tipo": "herramienta",
+       "etiqueta": "check-avisos.mjs",
+       "archivo": "tools/check-avisos.mjs",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:check-boveda",
        "tipo": "herramienta",
        "etiqueta": "check-boveda.mjs",
@@ -4008,6 +4015,12 @@ export default {
   {
    "de": "w:checks",
    "a": "h:check-a11y",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:check-avisos",
    "tipo": "ejecuta",
    "detalle": []
   },
