@@ -55,7 +55,9 @@
     'La ECEPOV es una encuesta por muestreo de 2021: los porcentajes tienen margen de error y no describen la oferta actual.',
     'Que dos indicadores vayan juntos (más trenes, más transporte público) no demuestra que uno cause el otro.',
     'No hay precios ni ingresos en estas fuentes.'];
-  var EXPORT_LABELS={habitante:'viajes por habitante',highspeed:'kilómetros de alta velocidad',passengers:'viajeros en tren',services:'alta velocidad, larga y media distancia',air:'alta velocidad frente al avión','air-share':'reparto entre alta velocidad y avión',connmap:'capitales del mapa de conectividad',operadores:'operadores por estación','air-corridors':'tren y avión por corredor',viajeros:'análisis de viajeros',estaciones:'estaciones con más trenes',conexiones:'conexiones con más trenes',matriz:'matriz origen-destino',madrid:'viajes desde el origen',horas:'circulaciones por hora','puntualidad-mensual':'puntualidad mensual',punctuality:'evolución de la puntualidad','puntualidad-diaria':'retrasos por día','historico':'histórico de retrasos','top-producto':'productos con más retrasos','top-linea':'líneas con más retrasos','actual-product':'retrasos actuales por producto','actual-line':'retrasos actuales por línea','ciudades-public':'transporte público','ciudades-walking':'desplazamientos andando','ciudades-long':'tiempo de desplazamiento','ciudades-car':'uso del coche','ciudades-indice':'índices frente a la mediana'};
+  var DECOMP_KINDS=[['av','AVE y Larga Distancia'],['avant','Avant'],['regional','Media Distancia'],['cercanias','Cercanías']];
+  function cap1(x) { return x.charAt(0).toUpperCase()+x.slice(1); }
+  var EXPORT_LABELS={habitante:'viajes por habitante',highspeed:'kilómetros de alta velocidad',passengers:'viajeros en tren',services:'alta velocidad, larga y media distancia',air:'alta velocidad frente al avión','air-share':'reparto entre alta velocidad y avión',connmap:'capitales del mapa de conectividad','puntualidad-cascada':'descomposición de los minutos de retraso',operadores:'operadores por estación','air-corridors':'tren y avión por corredor',viajeros:'análisis de viajeros',estaciones:'estaciones con más trenes',conexiones:'conexiones con más trenes',matriz:'matriz origen-destino',madrid:'viajes desde el origen',horas:'circulaciones por hora','puntualidad-mensual':'puntualidad mensual',punctuality:'evolución de la puntualidad','puntualidad-diaria':'retrasos por día','historico':'histórico de retrasos','top-producto':'productos con más retrasos','top-linea':'líneas con más retrasos','actual-product':'retrasos actuales por producto','actual-line':'retrasos actuales por línea','ciudades-public':'transporte público','ciudades-walking':'desplazamientos andando','ciudades-long':'tiempo de desplazamiento','ciudades-car':'uso del coche','ciudades-indice':'índices frente a la mediana'};
   function exportButton(id) { return '<button class="ferro-home__button fa-export" type="button" data-fa-export="'+id+'" aria-label="Descargar CSV: '+esc(EXPORT_LABELS[id] || 'datos del gráfico')+'">Descargar CSV</button>'; }
   // Acceso secundario a los datos: dos cajas horizontales al pie de la tarjeta.
   function access(id, headers, rows, caption) { return '<div class="fa-access"><details class="fa-data"><summary>Ver tabla de datos</summary>'+table(headers,rows,caption)+'</details>'+exportButton(id)+'</div>'; }
@@ -140,7 +142,7 @@
     var monthsList=Array.from(new Set(data.monthly.rows.map(function (r) {return r.month;}))).sort();
     var europe=data.europe || null;
     var state={countryYear:data.eurostat.comparisonYear,offerPeriod:'mean',offerQuery:'',offerAll:false,origin:'',matrixSort:'total',hourFamily:'',
-      monthlyMonth:monthsList.at(-1),monthlyThreshold:'5',monthlyScope:'service',monthlySort:'rate5',
+      monthlyMonth:monthsList.at(-1),monthlyDecomp:'av',monthlyThreshold:'5',monthlyScope:'service',monthlySort:'rate5',
       citySex:'Ambos Sexos',cityAge:'Total',cityQuery:'',cityAll:false,cityIndex:'public',cityRail:'per10k',liveThreshold:'5',liveFamily:'',liveQuery:'',liveAll:false,
       ranges:{highspeed:'all',passengers:'all',services:'10',air:'10'},modes:{services:'monthly',air:'monthly'},airSeries:'air_peninsula',airView:'national',airCorridor:'all',
       hsMeasure:europe?'dedicated':'total',passMode:'trips',
@@ -194,6 +196,7 @@
       card('monthly','Puntualidad mensual por servicio','Informe oficial de Renfe: llegada a destino final. Los umbrales son acumulativos: un tren con 40 min cuenta en ≥ 5, ≥ 15 y ≥ 30; no se suman entre sí.',
         '<div class="fa-controls fa-controls--compact">'+field('Mes del informe','monthlyMonth',monthsList.slice().reverse().map(function (m) {return [m,month(m)];}),state.monthlyMonth)+
         field('Comparar','monthlyScope',[['service','Ámbitos de servicio'],['nucleus','Núcleos de Cercanías']],state.monthlyScope)+'</div><div data-fa-monthly></div>'+
+        '<h5>Por qué cambian los minutos de retraso</h5><div class="fa-controls fa-controls--compact">'+field('Servicio','monthlyDecomp',DECOMP_KINDS,state.monthlyDecomp)+'</div><div data-fa-decomp></div>'+
         '<h5>Evolución de la puntualidad</h5><div class="fa-controls fa-controls--compact">'+field('Umbral de retraso','monthlyThreshold',[[5,'5 minutos o más'],[15,'15 minutos o más'],[30,'30 minutos o más'],[60,'60 minutos o más']],state.monthlyThreshold)+'</div><div data-fa-punct-strip></div><div data-fa-chart-slot="punctuality"></div>'+
         '<h5>Qué días hubo más retrasos</h5><div data-fa-dayheat><p class="fa-note">Cargando el histórico del tiempo real…</p></div>',true)+
       card('history','Histórico de retrasos','Acumulado propio del tiempo real de Renfe (GTFS-RT), capturado cada 5 minutos por una tarea programada que no depende de esta página. Cada tren cuenta una vez por día con su último retraso informado.',
@@ -761,6 +764,42 @@
         source('<em>Renfe · '+link('informes mensuales de puntualidad','https://grupo.renfe.com/es/es/gobierno-y-transparencia/puntualidad-en-los-servicios')+' · '+esc(month(state.monthlyMonth))+'. Color: % de circulaciones que alcanzan el umbral. ▲▼: variación en puntos frente a '+esc(prevMonth?month(prevMonth):'el mes anterior')+' (≥ 5 min). Media: retraso medio de los trenes con demora y, debajo, de todas las circulaciones. AVE y Larga Distancia se publican juntos; Cercanías y sus núcleos no se suman. * Con demora: estimación derivada (circulaciones × media de todos ÷ media de los demorados); Renfe no publica ese recuento, pendiente de validar con su metodología.</em>')+exportButton('puntualidad-mensual');
       exports['puntualidad-mensual']=[['Mes','Ámbito','Circulaciones','Con demora (derivado)','>= 5 min','>= 15 min','>= 30 min','>= 60 min','% >= 5','% >= 15','% >= 30','% >= 60','Retraso medio con demora (min)','Retraso medio total (min)']].concat(rows.map(function(x){return [x.r.month,x.r.name,x.r.trains,x.delayed].concat(x.late,x.rates.map(function(v){return Math.round(v*100)/100;}),[x.r.meanDelayed,x.r.meanAll]);}));
       renderChart('punctuality');
+      renderDecomp();
+    }
+    /* ── Descomposición del cambio en los minutos de retraso entre el mes elegido y el anterior ──
+       Minutos = circulaciones × retraso medio de todas = N × p × m, con p = parte con demora (derivada: media de todas ÷ media de las demoradas)
+       y m = retraso medio de las demoradas. Reparto aditivo LMDI-I: los tres efectos suman exactamente la variación, sin residuo. */
+    function decompose(a, b) {
+      if(!a||!b||![a.trains,a.meanAll,a.meanDelayed,b.trains,b.meanAll,b.meanDelayed].every(function(v){return numeric(v)&&v>0;}))return null;
+      var d0=a.trains*a.meanAll/60,d1=b.trains*b.meanAll/60,w=d0===d1?d0:(d1-d0)/(Math.log(d1)-Math.log(d0)),p0=a.meanAll/a.meanDelayed,p1=b.meanAll/b.meanDelayed;
+      return {d0:d0,d1:d1,volume:w*Math.log(b.trains/a.trains),frequency:w*Math.log(p1/p0),magnitude:w*Math.log(b.meanDelayed/a.meanDelayed),n0:a.trains,n1:b.trains,p0:100*p0,p1:100*p1,m0:a.meanDelayed,m1:b.meanDelayed};
+    }
+    function renderDecomp() {
+      var slot=container.querySelector('[data-fa-decomp]');if(!slot)return;
+      var cur=state.monthlyMonth,prev=monthsList[monthsList.indexOf(cur)-1],row=function(m,k){return data.monthly.rows.find(function(r){return r.month===m&&r.kind===k&&r.scope==='service';});};
+      if(!prev){slot.innerHTML='<p class="fa-note">'+esc(cap1(month(cur)))+' es el primer mes del informe: no hay mes anterior con el que comparar.</p>';exports['puntualidad-cascada']=null;return;}
+      var h=function(v){return nf.format(Math.round(v))+' h';},sh=function(v){var r=Math.round(v);return (r>0?'+':r<0?'−':'')+nf.format(Math.abs(r))+' h';};
+      var all=DECOMP_KINDS.map(function(k){var a=row(prev,k[0]),b=row(cur,k[0]);return {kind:k[0],name:k[1],x:decompose(a,b)};}).filter(function(r){return r.x;});
+      var sel=all.find(function(r){return r.kind===state.monthlyDecomp;})||all[0];
+      if(!sel){slot.innerHTML='<p class="fa-note">Faltan datos de '+esc(month(prev))+' o de '+esc(month(cur))+' para descomponer el cambio.</p>';exports['puntualidad-cascada']=null;return;}
+      var x=sel.x,steps=[['Trenes que circulan',x.volume,fmt(x.n0)+' → '+fmt(x.n1)+' circulaciones'],['Trenes con demora',x.frequency,pct(x.p0)+' → '+pct(x.p1)+' de las circulaciones (derivado)'],['Duración de la demora',x.magnitude,fmt(x.m0,true)+' → '+fmt(x.m1,true)+' min de media']];
+      var acc=x.d0,pts=[x.d0];steps.forEach(function(st){acc+=st[1];pts.push(acc);});var max=Math.max.apply(null,pts.concat([x.d1]))||1;
+      var bar=function(from,to,cls,label,value,detail){return '<li class="fa-wf__row"><span class="fa-wf__label">'+esc(label)+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span class="fa-wf__track"><span class="fa-wf__bar '+cls+'" data-x="'+(100*Math.min(from,to)/max).toFixed(2)+'" data-w="'+Math.max(0.4,100*Math.abs(to-from)/max).toFixed(2)+'"></span></span><span class="fa-wf__value">'+esc(value)+'</span></li>';};
+      var c=x.d0,items=[bar(0,x.d0,'fa-wf__bar--total',cap1(month(prev)),h(x.d0),'retraso acumulado del mes')];
+      steps.forEach(function(st){items.push(bar(c,c+st[1],st[1]>0?'fa-wf__bar--up':'fa-wf__bar--down',st[0],sh(st[1]),st[2]));c+=st[1];});
+      items.push(bar(0,x.d1,'fa-wf__bar--total',cap1(month(cur)),h(x.d1),'retraso acumulado del mes'));
+      var order=steps.slice().sort(function(a,b){return Math.abs(b[1])-Math.abs(a[1]);}),total=x.d1-x.d0;
+      var what={'Trenes que circulan':['más trenes','menos trenes'],'Trenes con demora':['más trenes con demora','menos trenes con demora'],'Duración de la demora':['demoras más largas','demoras más cortas']};
+      var span=prev.slice(0,4)===cur.slice(0,4)?month(prev).replace(/ de \d{4}$/,'')+' a '+month(cur):month(prev)+' a '+month(cur);
+      var lead='<p class="fa-insight">De '+esc(span)+', el retraso acumulado de '+esc(sel.name)+' '+(total>=0?'sube':'baja')+' <strong>'+h(Math.abs(total))+'</strong> ('+signed.format(change(x.d1,x.d0))+' %). Por vías, de mayor a menor: '+esc(what[order[0][0]][order[0][1]>0?0:1])+' ('+sh(order[0][1])+'), '+esc(what[order[1][0]][order[1][1]>0?0:1])+' ('+sh(order[1][1])+') y '+esc(what[order[2][0]][order[2][1]>0?0:1])+' ('+sh(order[2][1])+').</p>';
+      // Aquí + es más retraso (peor): rojo; − es menos retraso: verde. Al revés que signClass.
+      var eff=function(v){var t=sh(v),r=Math.round(v);return '<span'+(r>0?' class="fa-neg"':r<0?' class="fa-pos"':'')+'>'+t+'</span>';};
+      var rows=all.map(function(r){var y=r.x;return '<tr'+(r===sel?' class="is-active"':'')+'>'+nameCell(r.name)+cell(h(y.d0))+cell(eff(y.volume))+cell(eff(y.frequency))+cell(eff(y.magnitude))+cell(h(y.d1))+'</tr>';});
+      slot.innerHTML=lead+'<ol class="fa-wf" aria-label="'+esc('Descomposición de los minutos de retraso de '+sel.name+', '+month(prev)+' a '+month(cur))+'">'+items.join('')+'</ol>'+
+        table(['Servicio',cap1(month(prev)),'Trenes que circulan','Trenes con demora','Duración de la demora',cap1(month(cur))],rows,'Descomposición del retraso acumulado por servicio, en horas','fa-table--share')+
+        source('<em>Renfe · informes mensuales de puntualidad. Retraso acumulado = circulaciones × retraso medio de todas, en horas. El cambio se reparte en tres efectos que suman exactamente la variación (método LMDI). «Trenes con demora» usa el recuento derivado de la tabla de arriba (Renfe no lo publica); el efecto de los trenes que circulan sale solo de datos publicados. Describe qué parte del cambio va por cada vía, no sus causas (obras, meteorología, incidencias). Cercanías se suma como un único servicio.</em>')+exportButton('puntualidad-cascada');
+      slot.querySelectorAll('.fa-wf__bar').forEach(function(el){el.style.setProperty('--x',el.dataset.x+'%');el.style.setProperty('--w',el.dataset.w+'%');});
+      exports['puntualidad-cascada']=[['Servicio','Mes anterior','Mes','Horas mes anterior','Efecto trenes que circulan (h)','Efecto trenes con demora (h)','Efecto duración de la demora (h)','Horas mes']].concat(all.map(function(r){var y=r.x,k=function(v){return Math.round(v*10)/10;};return [r.name,prev,cur,k(y.d0),k(y.volume),k(y.frequency),k(y.magnitude),k(y.d1)];}));
     }
 
     /* ── Histórico propio del tiempo real ── */

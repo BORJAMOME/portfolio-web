@@ -178,6 +178,25 @@ try{
    assert.equal(await card(panel,'connmap').locator('[data-fa-export="connmap"]').count(),1);
   }finally{await context.close();}
  });
+ await check('Descomposición del retraso: efectos recalculados desde datos.json, suman la variación y cambian con servicio y mes',async()=>{
+  const context=await contextFor(),page=await context.newPage();try{const panel=await open(page,'privado',false);
+   const nf=new Intl.NumberFormat('es-ES',{maximumFractionDigits:0,useGrouping:'always'}),sh=v=>{const r=Math.round(v);return (r>0?'+':r<0?'−':'')+nf.format(Math.abs(r))+' h';};
+   const months=[...new Set(data.monthly.rows.map(r=>r.month))].sort(),row=(m,k)=>data.monthly.rows.find(r=>r.month===m&&r.kind===k&&r.scope==='service');
+   const dec=(a,b)=>{const d0=a.trains*a.meanAll/60,d1=b.trains*b.meanAll/60,w=(d1-d0)/(Math.log(d1)-Math.log(d0));return {d0,d1,v:w*Math.log(b.trains/a.trains),f:w*Math.log((b.meanAll/b.meanDelayed)/(a.meanAll/a.meanDelayed)),m:w*Math.log(b.meanDelayed/a.meanDelayed)};};
+   const box=card(panel,'monthly').locator('[data-fa-decomp]');
+   for(const k of ['av','cercanias']){
+    await card(panel,'monthly').locator('[data-fa-control="monthlyDecomp"]').selectOption(k);
+    const x=dec(row(months.at(-2),k),row(months.at(-1),k));assert.ok(Math.abs(x.v+x.f+x.m-(x.d1-x.d0))<1e-6,'los efectos suman la variación');
+    const vals=await box.locator('.fa-wf__value').allTextContents();
+    assert.deepEqual(vals,[nf.format(Math.round(x.d0))+' h',sh(x.v),sh(x.f),sh(x.m),nf.format(Math.round(x.d1))+' h'],k+': cascada');
+   }
+   assert.equal(await box.locator('tbody tr').count(),4);
+   assert.match(await box.textContent(),/no sus causas/);
+   assert.equal(await box.locator('[data-fa-export="puntualidad-cascada"]').count(),1);
+   await card(panel,'monthly').locator('[data-fa-control="monthlyMonth"]').selectOption(months[0]);
+   assert.match(await box.textContent(),/primer mes del informe/);
+  }finally{await context.close();}
+ });
  await check('Carga fallida del módulo de datos y recuperación',async()=>{
   const context=await contextFor(),page=await context.newPage();let fail=true;await context.route(/\/inicio-analisis\/datos\.js/,r=>fail?r.fulfill({status:503,body:'Error de prueba'}):r.continue());
   try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),21);}finally{await context.close();}
