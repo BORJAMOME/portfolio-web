@@ -1,0 +1,98 @@
+/* ═══════════════════════════════════════════════
+   css/manual-estudio-estaciones.css: tabla «Estaciones» del Manual de ferrocarriles (manual-estudio/estaciones.js)
+   Hoja tipo Excel con los tokens del manual (manual-estudio-base.css): rejilla fina, cabecera y dos primeras
+   columnas fijas, números alineados a la derecha, autofiltro por columna. Prefijo xs-/xt/xf.
+   ═══════════════════════════════════════════════ */
+.xs{position:relative}
+.xs .modehead{padding-bottom:var(--spacing-24,24px)}
+
+/* barra: búsqueda · recuento · acciones */
+.xs-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.xs-bar .search{flex:1 1 320px;max-width:520px}
+.xs-count{margin:0;font-size:var(--text-caption);color:var(--muted);font-variant-numeric:tabular-nums;margin-right:auto}
+.xs-count b{color:var(--text);font-weight:var(--weight-semibold)}
+.xs-bar .btn{min-height:44px;gap:8px}
+.xs-bar .btn[disabled]{opacity:.45;cursor:not-allowed}
+.xs-bar .btn[hidden]{display:none}
+
+/* filtros activos */
+.xs-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.xs-chips[hidden]{display:none}
+.xs-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 4px 0 12px;border-radius:var(--radius-control);background:var(--accent-soft);color:var(--text);font-size:var(--text-caption);max-width:100%}
+.xs-chip b{font-weight:var(--weight-semibold)}
+.xs-chip button{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+.xs-chip button:hover{background:var(--card);color:var(--text)}
+
+/* rejilla */
+.xs-grid{position:relative;overflow:auto;max-height:calc(100vh - 240px);min-height:320px;border:1px solid var(--line-2);border-radius:var(--r-lg);background:var(--card);overscroll-behavior:contain}
+.xs-grid:focus-visible{outline:2px solid var(--focus-color);outline-offset:2px}
+.xt{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14px;line-height:1.3;color:var(--text)}
+.xt th,.xt td{height:36px;padding:0 12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;vertical-align:middle;background:var(--card)}
+.xt tbody tr:hover td,.xt tbody tr:hover th{background:var(--surface-panel)}
+.xt td.is-num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:13px}
+.xt td.is-code{font-family:var(--mono);font-size:13px}
+.xt td.is-bool{color:var(--muted)}
+.xt td.is-bool.yes{color:var(--text);font-weight:var(--weight-medium)}
+
+/* cabecera fija */
+.xt thead th{position:sticky;top:0;z-index:2;height:44px;padding:0 4px 0 12px;background:var(--card-2);border-bottom:1px solid var(--border-control);font-size:var(--text-caption);font-weight:var(--weight-semibold);color:var(--label);overflow:visible}
+.xh{display:flex;align-items:center;gap:2px;min-width:0}
+.xh-s{flex:1;min-width:0;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.xh-s span{overflow:hidden;text-overflow:ellipsis}
+.xh-s:hover span{color:var(--text)}
+.xh-ar{flex:none;fill:currentColor;opacity:0}
+.xh-s:hover .xh-ar{opacity:.35}
+th.s-asc .xh-ar,th.s-desc .xh-ar{opacity:1;color:var(--accent-ink)}
+th.s-asc .xh-ar .dn,th.s-desc .xh-ar path:first-child{display:none}
+th.s-desc .xh-ar .dn{display:inline}
+.xh-f{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid transparent;border-radius:var(--radius-control);background:transparent;color:var(--muted);cursor:pointer}
+.xh-f:hover{border-color:var(--line-2);background:var(--card);color:var(--text)}
+.xh-f[aria-expanded="true"]{border-color:var(--border-control);background:var(--card);color:var(--text)}
+th.is-f{color:var(--text)}
+th.is-f .xh-f{color:var(--accent-ink);background:var(--accent-soft)}
+th.is-f .xh-f svg{fill:currentColor}
+.xt th.is-num .xh-s{justify-content:flex-end;flex-direction:row-reverse}
+
+/* número de fila (como en Excel) */
+.xt .rn{position:sticky;left:0;z-index:1;padding:0 8px;text-align:right;font-family:var(--mono);font-size:12px;font-weight:400;color:var(--text-secondary-color);background:var(--card-2);border-right:1px solid var(--line-2)}
+.xt thead .rn{z-index:4}
+
+/* columnas fijas: código y estación (solo en pantallas anchas) */
+@media (min-width:900px){
+  .xt .fz{position:sticky;z-index:1}
+  .xt .fz0{left:52px}
+  .xt .fz1{left:172px;border-right:1px solid var(--line-2);box-shadow:4px 0 6px -4px rgba(38,37,30,.18)}
+  .xt thead .fz{z-index:3}
+}
+.xs-none{margin:0;padding:32px 16px;text-align:center;color:var(--muted)}
+.xs-none[hidden]{display:none}
+.xs-src{margin:12px 0 0;font-size:var(--text-caption);color:var(--muted);max-width:var(--reading-max-width,72ch)}
+
+/* ventana de filtro (autofiltro) */
+.xf{position:absolute;z-index:30;width:300px;max-width:calc(100% - 16px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line-2);border-radius:var(--r-lg);box-shadow:var(--shadow-dialog,var(--shadow-popover));padding:12px;gap:8px}
+.xf-h{display:flex;align-items:center;justify-content:space-between;font-size:var(--text-caption);font-weight:var(--weight-semibold);color:var(--label)}
+.xf-x{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+.xf-x:hover{background:var(--surface-panel);color:var(--text)}
+.xf-sort{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding-bottom:8px}
+.xf-sort button{display:flex;align-items:center;min-height:36px;padding:0 8px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--text);font-size:var(--text-caption);text-align:left;cursor:pointer}
+.xf-sort button:hover{background:var(--surface-panel)}
+.xf .xf-q{flex:none;min-width:0;height:40px}
+.xf-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-control);padding:4px 0}
+.xf-list label{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 8px;font-size:var(--text-caption);cursor:pointer}
+.xf-list label:hover{background:var(--surface-panel)}
+.xf-list input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.xf-v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xf-n{flex:none;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+.xf-all{border-bottom:1px solid var(--line);margin-bottom:2px;font-weight:var(--weight-medium)}
+.xf-msg{margin:0;font-size:12px;color:var(--muted)}
+.xf-msg:empty{display:none}
+.xf-foot{display:flex;justify-content:flex-end;gap:8px}
+.xf-foot .btn{min-height:40px;padding:0 16px}
+.xf-foot .btn[disabled]{opacity:.45;cursor:not-allowed}
+.xf.sheet{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-width:none;border-radius:var(--r-lg) var(--r-lg) 0 0;max-height:80vh;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+
+@media (max-width:640px){
+  .xs-grid{max-height:calc(100vh - 200px)}
+  .xs-bar .btn{flex:1 1 auto}
+  .xt{font-size:13px}
+}
