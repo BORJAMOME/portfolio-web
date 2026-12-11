@@ -31,7 +31,7 @@ try{
    const context=await contextFor(width,theme),page=await context.newPage(),errors=[],failed=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().startsWith(preview.base)&&r.status()>=400)failed.push(r.status()+' '+r.url());});
    try{
-    const panel=await open(page,mode);assert.equal(await panel.locator('.fa-card').count(),19);assert.equal(await panel.locator('[data-fa-chart]').count(),5);
+    const panel=await open(page,mode);assert.equal(await panel.locator('.fa-card').count(),21);assert.equal(await panel.locator('[data-fa-chart]').count(),5);
     assert.equal(await panel.evaluate(e=>e.closest('.ferro-home__analysis').previousElementSibling.classList.contains('ferro-home__stations')),true);
     for(const id of ['highspeed','passengers','services','air','punctuality']){
      const chart=panel.locator('[data-fa-chart="'+id+'"]');await chart.focus();await chart.press('Home');const first=await chart.locator('[data-fa-readout]').textContent();await chart.press('ArrowRight');assert.notEqual(await chart.locator('[data-fa-readout]').textContent(),first);await chart.press('End');assert.ok(await chart.locator('[data-fa-readout]').textContent());assert.equal(await chart.evaluate(e=>e.getRootNode().activeElement===e),true);assert.notEqual(await chart.evaluate(e=>getComputedStyle(e).outlineStyle),'none');
@@ -87,7 +87,7 @@ try{
  });
  await check('Carga fallida del módulo de datos y recuperación',async()=>{
   const context=await contextFor(),page=await context.newPage();let fail=true;await context.route(/\/inicio-analisis\/datos\.js/,r=>fail?r.fulfill({status:503,body:'Error de prueba'}):r.continue());
-  try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),19);}finally{await context.close();}
+  try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),21);}finally{await context.close();}
  });
  if(manual)await check('Archivo local file://: gráficos, ciudades y oferta sin red',async()=>{
   const context=await contextFor(),page=await context.newPage();try{await page.goto(pathToFileURL(resolve(manual,'index.html')).href);await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();const panel=page.locator('.ferro-analysis');await panel.waitFor();assert.equal(await panel.locator('[data-fa-chart]').count(),5);assert.equal(await panel.locator('[data-fa-offer="madrid"] tbody tr').count(),49);assert.match(await panel.locator('[data-fa-live-status]').textContent(),/versión en línea/);}finally{await context.close();}

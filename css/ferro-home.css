@@ -1452,3 +1452,27 @@
 .fa-live-group .fa-table td:not(:last-child) { white-space: normal; }
 /* Los textos solo para lectores de pantalla (posición absoluta) quedan dentro del contenedor con desplazamiento. */
 .fa-heat-wrap, .fa-table-wrap { position: relative; }
+
+/* Ferrocarril en las grandes ciudades: dispersión oferta × uso del transporte público. */
+.fa-scatter { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
+.fa-scatter__dot { fill: color-mix(in srgb, var(--accent-ink) 20%, transparent); stroke: var(--accent-ink); stroke-width: 1; cursor: default; }
+.fa-scatter__dot--hit { fill: var(--accent-ink); }
+.fa-scatter__label { pointer-events: none; fill: var(--fh-ink); font: 600 11px var(--sans); paint-order: stroke; stroke: var(--fh-field); stroke-width: 3px; }
+.fa-scatter__lane { stroke: var(--fh-rule); stroke-width: 1; stroke-dasharray: 3 3; }
+@media (forced-colors: active) { .fa-scatter__dot { fill: Canvas; stroke: CanvasText; } .fa-scatter__dot--hit { fill: Highlight; } .fa-scatter__label { fill: CanvasText; } }
+
+/* Mapa de conectividad entre capitales (mismas relaciones que la matriz origen–destino). */
+.fa-net-wrap { padding: var(--spacing-8); }
+.fa-net { display: block; inline-size: 100%; max-inline-size: 760px; block-size: auto; margin-inline: auto; }
+.fa-net__land { fill: var(--fh-field); stroke: var(--fh-rule); stroke-width: .6; }
+.fa-net__link { fill: none; stroke: var(--accent-ink); stroke-opacity: .45; stroke-linecap: round; }
+.fa-net__link--off { stroke: var(--fh-muted); stroke-opacity: .12; }
+.fa-net__hit { fill: none; stroke: transparent; stroke-width: 8; pointer-events: stroke; }
+.fa-net__node { fill: var(--fh-ink); stroke: var(--fh-field); stroke-width: 1; }
+.fa-net__node--origin { fill: var(--accent-ink); }
+.fa-net__node--off { fill: var(--fh-muted); opacity: .4; }
+.fa-net__label { pointer-events: none; fill: var(--fh-ink); font-family: var(--sans); font-weight: 600; paint-order: stroke; stroke: var(--fh-field); stroke-width: 2.5px; }
+@media (forced-colors: active) { .fa-net__link { stroke: CanvasText; } .fa-net__node { fill: CanvasText; } .fa-net__node--origin { fill: Highlight; } .fa-net__land { fill: Canvas; stroke: GrayText; } .fa-net__label { fill: CanvasText; } }
+
+/* Indicadores de cuatro en dos columnas: etiqueta bajo la cifra también en anchos muy estrechos. */
+@container ferro-home (max-width: 23rem) { .fa-stats--4 { grid-template-columns: minmax(0,1fr); } }

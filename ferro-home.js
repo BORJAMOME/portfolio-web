@@ -290,7 +290,7 @@
     return '<section class="ferro-home__fleet" aria-labelledby="ferro-fleet-title"><div class="ferro-home__section-head">' +
       '<h2 id="ferro-fleet-title">Fichas técnicas · Renfe</h2>' +
       '<p>Coches, plazas y prestaciones para entender qué hay detrás de cada servicio.</p></div>' +
-      '<div class="ferro-home__fleet-context"><p>AVE, Avlo, Avant, Intercity, Regional y Cercanías son <strong>categorías comerciales</strong> de Renfe que pueden utilizar distintas series. Cada ficha toma una configuración de referencia; coches, plazas y velocidad corresponden a esa serie, no a toda la marca. Rutas y trenes sí cuentan toda la categoría.</p>' +
+      '<div class="ferro-home__fleet-context"><p>AVE, Avlo, Avant, Intercity, Regional y Cercanías son <strong>categorías comerciales</strong> de Renfe que pueden utilizar distintas series. Cada ficha toma una configuración de referencia; coches, plazas y velocidad corresponden a esa serie, no a toda la marca. Rutas y trenes sí cuentan toda la categoría. Las líneas solo se cuentan en Cercanías: es la única categoría que Renfe numera en todos sus núcleos (en Regional solo lo hace en Cataluña, R11–R16). En el resto, la unidad comparable es la ruta: relación de origen a final con su producto.</p>' +
       '</div>' +
       '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div></section>';
   }

@@ -54,6 +54,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           python3 tools/inicio-analisis/test_statistics.py
+          python3 tools/inicio-analisis/ciudades_tren.py --check
           node --test tools/inicio-analisis/data.test.mjs
       - name: Visor ferroviario · clasificación con el diccionario único (bloque tx y comprobaciones de taxonomia.js)
         if: ${{ !cancelled() }}

@@ -2,6 +2,7 @@ import datetime as dt
 import unittest
 from scheduled import connections, deduplicate
 from statistics import jsonstat, number
+from ciudades_tren import cities_rail
 
 def call(code, at, board=True, alight=True):
     return {'code': code, 'arr': at, 'dep': at, 'board': board, 'alight': alight}
@@ -51,6 +52,29 @@ class Data(unittest.TestCase):
         other_line = train('12345', [call('b', 120), call('c', 140)])
         other_operator = train('12345', [call('a', 100), call('b', 120)], 'iryo')
         self.assertEqual(len(deduplicate([a, different_time, other_line, other_operator], '2026-12-09')), 4)
+
+
+
+class CitiesRail(unittest.TestCase):
+    def test_spatial_assignment_homonyms_and_own_destinations(self):
+        square = lambda x0, y0: {'type': 'Polygon', 'coordinates': [[[x0, y0], [x0 + 1, y0], [x0 + 1, y0 + 1], [x0, y0 + 1], [x0, y0]]]}
+        demography = {'meta': {'municipalityDate': '2026-01-01', 'municipalitySource': 'ine'}, 'municipalities': {'features': [
+            {'properties': {'id': '1', 'name': 'Torrent', 'province': 'Girona', 'population': 200, 'area': 1, 'density': 200}, 'geometry': square(10, 10)},
+            {'properties': {'id': '2', 'name': 'Torrent', 'province': 'Valencia', 'population': 80000, 'area': 1, 'density': 80000}, 'geometry': square(0, 0)},
+            {'properties': {'id': '3', 'name': 'Elche/Elx', 'province': 'Alicante', 'population': 230000, 'area': 1, 'density': 1}, 'geometry': square(5, 5)}]}}
+        catalog = {'updated': 'x', 'stations': [
+            {'location': [0.5, 0.5], 'operators': ['Renfe'], 'destinations': [1, 2], 'schedules': [{'operator': 'R', 'date': 'd', 'calls': 10}]},
+            {'location': [0.6, 0.6], 'operators': ['FGV'], 'destinations': [0], 'schedules': [{'operator': 'F', 'date': 'd', 'calls': 5}]},
+            {'location': [5.5, 5.5], 'operators': ['Renfe'], 'destinations': [0], 'schedules': [{'operator': 'R', 'date': 'd', 'calls': 7}]},
+            {'location': [3, 3], 'operators': ['Renfe'], 'destinations': [], 'schedules': []}]}
+        cities = {'groups': {'Ambos Sexos|Total': [{'name': 'Torrent', 'public': 10.0}, {'name': 'Elx/Elche', 'public': 5.0}]}}
+        result = cities_rail(catalog, demography, cities)
+        torrent = next(r for r in result['rows'] if r['name'] == 'Torrent')
+        self.assertEqual((torrent['code'], torrent['stations'], torrent['calls'], torrent['destinations']), ('2', 2, 15, 1))
+        self.assertEqual(torrent['networks'], ['FGV', 'Renfe'])
+        self.assertEqual(result['assignedStations'], 3)
+        with self.assertRaises(ValueError):
+            cities_rail(catalog, demography, {'groups': {'Ambos Sexos|Total': [{'name': 'Inexistente', 'public': 1}]}})
 
 
 if __name__ == '__main__':
