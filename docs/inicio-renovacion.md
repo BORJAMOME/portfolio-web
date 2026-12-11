@@ -221,3 +221,21 @@ Decisiones que hay que mantener:
 - En la tabla de reparto, el reparto va en la segunda columna para que se vea en móvil sin desplazar.
 
 Siguiente (fase 7, propuesta): títulos-mensaje IBCS (B5) en las tarjetas principales, con la unidad, la fuente y la fecha a la vista, sin cambiar los datos. Validación: título calculado desde `datos.json` en la prueba y axe sin errores. Otra opción con datos ya disponibles: descomponer el cambio de puntualidad entre meses (A4).
+
+## Fase 7 · títulos-mensaje en las tarjetas principales (11/12/2026)
+
+Terminado y cómo se comprobó:
+- Las cuatro tarjetas que se ven al cargar llevan bajo el título y la etiqueta de periodo un título-mensaje (`.fa-message`, `cardMessages()` / `renderMessages()`), calculado desde `datos.json`:
+  - Análisis de viajeros: máximo de la serie del INE y último mes frente al mismo mes de 2019 (hoy: octubre de 2025, 65,88 M; septiembre de 2026, +12,8 %).
+  - Mapa de conectividad: capital con más capitales enlazadas sin transbordo y la siguiente (hoy: Madrid, 45 de 46; Zaragoza, 26).
+  - Puntualidad mensual: peor y mejor mes de AVE y Larga Distancia a 5 min y el último (hoy: 34,9 % en febrero, 66,7 % en agosto, 59,0 % en octubre).
+  - Ferrocarril en las grandes ciudades: sentido e intensidad de la asociación de Spearman entre paradas por habitante y uso del transporte público (hoy: 0,44, moderada, 151 municipios), con «asociación, no causa».
+- Unidad en el propio mensaje; fuente y fecha, en la etiqueta de la fase 4.
+- Pruebas: `analysis.ui` 15/15. La prueba nueva comprueba que hay 4 mensajes visibles al cargar, recalcula el máximo y los extremos de puntualidad desde `datos.json`, exige que el alcance de Madrid coincida con el del resumen y que el Spearman coincida con el indicador de la tarjeta. Las revisiones de axe en cuatro anchos y dos temas siguen sin errores. También pasan `inicio/ui` 15/15, versiones, enlaces, build-en y mapa.
+
+Decisiones que hay que mantener:
+- El `h4` sigue siendo el nombre de la tarjeta (lo usan `aria-labelledby`, los CSV y las pruebas); el mensaje va en un párrafo aparte.
+- El mensaje se calcula una vez con la vista por defecto y no cambia con los controles. El periodo de la oferta es la media diaria de la última semana archivada, el mismo que el resumen.
+- Umbrales de Spearman para el texto: < 0,1 apenas, < 0,3 débil, < 0,5 moderada, el resto fuerte.
+
+Siguiente (opcional): descomponer el cambio de puntualidad entre dos meses (A4) o llevar los títulos-mensaje a las tarjetas plegadas. Ninguna está pedida.

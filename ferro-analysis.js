@@ -446,6 +446,31 @@
       var g=data.cities.groups['Ambos Sexos|Total']||[],car=median(g.map(function(r){return r.car;})),pub=median(g.map(function(r){return r.public;})),more=g.filter(function(r){return numeric(r.public)&&numeric(r.car)&&r.public>r.car;}).map(function(r){return placeName(r.name);});
       if(g.length)put(4,'En el municipio mediano de los '+fmt(g.length)+', el '+pct(car)+' va en coche a trabajar o estudiar y el '+pct(pub)+' en transporte público. El transporte público supera al coche en '+(more.length?fmt(more.length)+': '+more.join(', '):'ninguno')+'. Encuesta de '+data.cities.year+'.');
     }
+    /* ── Título-mensaje de cada tarjeta principal (IBCS): qué dice el dato, calculado desde datos.json ── */
+    // Se calcula una vez con la vista por defecto; los controles de la tarjeta no lo cambian (el periodo y la fuente van en la etiqueta de arriba).
+    function cardMessages() {
+      var out={},t=data.ine.total.points.filter(function(p){return numeric(p[1]);});
+      if(t.length){var hi=t.reduce(function(a,b){return b[1]>a[1]?b:a;}),last=t[t.length-1],ref=t.find(function(p){return p[0]==='2019'+last[0].slice(4);});
+        out.viajeros='Máximo de la serie en '+month(hi[0])+': '+dec2.format(hi[1])+' millones de viajes interurbanos en tren'+(ref?'. '+month(last[0]).replace(/^./,function(c){return c.toUpperCase();})+' va un '+pct1.format(Math.abs(change(last[1],ref[1])))+' % '+(last[1]>=ref[1]?'por encima':'por debajo')+' del mismo mes de 2019, antes de la pandemia.':'.');}
+      var links=new Map();offerPeriod().connections.forEach(function(c){[[c.from,c.to],[c.to,c.from]].forEach(function(x){var set=links.get(x[0])||new Set();set.add(x[1]);links.set(x[0],set);});});
+      var rank=Array.from(links.entries()).map(function(e){return [e[0],e[1].size];}).sort(function(a,b){return b[1]-a[1]||a[0].localeCompare(b[0],'es');});
+      if(rank.length>1)out.connmap=rank[0][0]+' enlaza sin transbordo con '+fmt(rank[0][1])+' de las otras '+fmt(capitals.length-1)+' capitales que tienen algún tren directo; la siguiente, '+rank[1][0]+', con '+fmt(rank[1][1])+'.';
+      var av=monthsList.map(function(m){return data.monthly.rows.find(function(r){return r.month===m&&r.kind==='av'&&r.scope==='service';});}).filter(function(r){return r&&r.trains;}).map(function(r){return {m:r.month,v:100*r.onTime[0]/r.trains};});
+      if(av.length>1){var best=av.reduce(function(a,b){return b.v>a.v?b:a;}),worst=av.reduce(function(a,b){return b.v<a.v?b:a;}),lastA=av[av.length-1];
+        var oneYear=av.every(function(r){return r.m.slice(0,4)===lastA.m.slice(0,4);}),mn=function(m){return oneYear?month(m).replace(/ de \d{4}$/,''):month(m);};
+        out.monthly='AVE y Larga Distancia'+(oneYear?' en '+lastA.m.slice(0,4):'')+', llegadas con menos de 5 min de retraso: del '+pct1.format(worst.v)+' % de '+mn(worst.m)+' al '+pct1.format(best.v)+' % de '+mn(best.m)+'. En '+mn(lastA.m)+', '+pct1.format(lastA.v)+' %.';}
+      var R=data.citiesRail,g=data.cities.groups['Ambos Sexos|Total']||[];
+      if(R&&g.length){var pub=new Map(g.map(function(r){return [r.name,r.public];})),both=R.rows.filter(function(r){return r.population&&numeric(pub.get(r.name));});
+        var rho=spearman(both.map(function(r){return r.calls/r.population*1e4;}),both.map(function(r){return pub.get(r.name);}));
+        if(numeric(rho)){var a=Math.abs(rho),strength=a<0.1?'apenas hay relación':a<0.3?'la relación es débil':a<0.5?'la relación es moderada':'la relación es fuerte';
+          out.cityrail=(a<0.1?'Entre paradas de tren por habitante y uso del transporte público '+strength:'Donde hay más paradas de tren por habitante se usa '+(rho>0?'más':'menos')+' el transporte público, pero '+strength)+' (Spearman '+dec2.format(rho)+', '+fmt(both.length)+' municipios). Es asociación, no causa.';}}
+      return out;
+    }
+    function renderMessages() {
+      var msgs=cardMessages();
+      Object.keys(msgs).forEach(function(id){var h=container.querySelector('#fa-title-'+id);if(!h)return;var after=h.nextElementSibling&&h.nextElementSibling.classList.contains('fa-meta')?h.nextElementSibling:h;
+        var p=document.createElement('p');p.className='fa-message';p.dataset.faMessage=id;p.textContent=msgs[id];after.insertAdjacentElement('afterend',p);});
+    }
     /* ── Resumen: cuatro cifras con el mismo cálculo que su tarjeta ── */
     function renderSummary() {
       var slot=container.querySelector('[data-fa-summary]');if(!slot)return;
@@ -908,7 +933,7 @@
     }
     function onBlur(event) { if(event.target.closest&&event.target.closest('[data-fa-chart]'))hideTip(); }
     container.addEventListener('change',onControl);container.addEventListener('input',onControl);container.addEventListener('click',onClick);container.addEventListener('pointermove',onPointer);container.addEventListener('pointerout',onOut);container.addEventListener('pointerleave',onLeave);container.addEventListener('keydown',onKey);container.addEventListener('focusout',onBlur);
-    renderCountry();['highspeed','passengers','services','air'].forEach(renderChart);renderPassengers();renderOffer();renderOperators();renderMonthly();renderCities();renderLive();renderHistory();renderDayHeat();renderSummary();renderConclusions();
+    renderCountry();['highspeed','passengers','services','air'].forEach(renderChart);renderPassengers();renderOffer();renderOperators();renderMonthly();renderCities();renderLive();renderHistory();renderDayHeat();renderSummary();renderConclusions();renderMessages();
     // La tabla de rutas (≈ 0,8 MB) y el histórico se piden al acercarse a «Oferta y conectividad».
     var lazy=null;if(global.IntersectionObserver){lazy=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting;})){lazy.disconnect();lazy=null;loadRoutes();}},{rootMargin:'600px'});lazy.observe(container.querySelector('#fa-oferta'));}else loadRoutes();
     function onVisibility(){if(document.visibilityState==='visible'&&liveVisible)refreshLive();}

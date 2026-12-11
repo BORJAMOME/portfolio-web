@@ -147,6 +147,25 @@ try{
    assert.match(t,/No dice cuántos trenes son de cada uno/);
   }finally{await context.close();}
  });
+ await check('Títulos-mensaje: uno por tarjeta principal, calculado desde datos.json y coherente con su tarjeta',async()=>{
+  const context=await contextFor(),page=await context.newPage();try{const panel=await open(page,'privado',false);
+   const f=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1}),f2=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2});
+   const msg=async id=>(await card(panel,id).locator('.fa-message').textContent());
+   assert.equal(await panel.locator('.fa-message').count(),4);
+   for(const id of ['viajeros','connmap','monthly','cityrail'])assert.ok(await card(panel,id).locator('.fa-card__head .fa-message').isVisible(),id+': mensaje visible al cargar');
+   const t=data.ine.total.points.filter(p=>p[1]!=null),hi=t.reduce((a,b)=>b[1]>a[1]?b:a);
+   assert.ok((await msg('viajeros')).includes(f2.format(hi[1])+' millones'),'máximo de la serie');
+   const av=data.monthly.rows.filter(r=>r.kind==='av'&&r.scope==='service').map(r=>100*r.onTime[0]/r.trains);
+   const m=await msg('monthly');assert.ok(m.includes(f.format(Math.min(...av))+' %')&&m.includes(f.format(Math.max(...av))+' %'),'peor y mejor mes');
+   // Madrid: la misma cifra que la tarjeta del resumen.
+   const reach=(await panel.locator('.fa-summary__item').nth(2).locator('.fa-summary__value').textContent()).split(' de ');
+   assert.ok((await msg('connmap')).includes('con '+reach[0]+' de las otras '+reach[1]),'alcance de Madrid igual que el resumen');
+   // Spearman: la misma cifra que el indicador de la tarjeta.
+   const rho=(await card(panel,'cityrail').locator('.fa-stats dd, .fa-stats .fa-stat__value').allTextContents()).find(x=>/^-?\d,\d+$/.test(x.trim()));
+   assert.ok(rho&&(await msg('cityrail')).includes('Spearman '+rho.trim()),'Spearman igual que la tarjeta');
+   assert.match(await msg('cityrail'),/asociación, no causa/);
+  }finally{await context.close();}
+ });
  await check('Carga fallida del módulo de datos y recuperación',async()=>{
   const context=await contextFor(),page=await context.newPage();let fail=true;await context.route(/\/inicio-analisis\/datos\.js/,r=>fail?r.fulfill({status:503,body:'Error de prueba'}):r.continue());
   try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),21);}finally{await context.close();}
