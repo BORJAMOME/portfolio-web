@@ -90,3 +90,23 @@ node tools/inicio/trenes.ui.mjs --manual=../manual-ferrocarriles --out=../manual
 El banco permite señalar instalaciones existentes con `INICIO_PLAYWRIGHT`, `INICIO_AXE` e `INICIO_BROWSER`. El banco anterior `tools/inicio/ui.mjs` incluye expectativas de la antigua portada con visor incrustado; no se ha usado para validar esta ampliación.
 
 La integración final conserva el teleindicador de la cabecera incorporado a `main`. Las 18 comprobaciones se repitieron sobre esa versión y se añadió a CI la validación de las fichas del motor privado. También pasan las nueve pruebas de inicio y resumen, los enlaces, las traducciones, la generación del resumen y las versiones de caché.
+
+## Series de la flota (11 de diciembre de 2026)
+
+Cada tarjeta muestra, dentro de su desplegable, las series de su servicio con los catorce campos del conjunto abierto de Renfe [«Fichas de nuestros trenes»](https://data.renfe.com/dataset/fichas-nuestros-trenes) (recurso `4877096a-160f-4fb2-925d-d261b51a065f`, publicado en abril de 2020): `_id`, modelo, propósito, ancho, velocidad, motores, potencia, tensión, masa, longitud, plazas sentadas, señalización, constructor y unidades construidas. Bajo el modelo de referencia, una línea visible resume la flota («5 series · 1 nueva · 2 con novedades»).
+
+- **Datos crudos.** `seriesRows` en `ferro-home.js` guarda las 38 filas tal como las devuelve la API; el formato (mm, km/h, kW, kV, t, separadores) se aplica al pintar (`seriesValue`). Se comprobó por código que coinciden campo a campo con la API (38/38, 0 diferencias) y con el CSV descargado del portal.
+- **Reparto.** Cada `_id` aparece una vez (`seriesByService`): AVE 1–4, Avlo 5, Avant 9–11, Intercity 6–8 (Alvia), Regional 12–15 y 17–19, Cercanías 16 (R-592 de Cercanías), 20–28 y el ancho métrico 24 y 29–36. Trenhotel (37) y la locomotora S-253 (38) van en «Fuera de las seis categorías». La prueba `trenes.ui.mjs` exige los 38 `_id`.
+- **Revisión a diciembre de 2026** (`seriesUpdates`, `seriesNew`). Cada cambio lleva etiqueta, nota y fuente; el valor de la API se conserva en la nota cuando se sustituye. «Ficha 2020» significa que no se ha localizado ninguna novedad, no que se haya verificado cada valor.
+
+| Serie | Cambio | Fuente | Certeza |
+| --- | --- | --- | --- |
+| S-100 (`_id` 1) | 329 plazas (332 tras reforma) frente a 347 en la API; 22 en servicio de 24 | [Renfe S-100](https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes/s-100) | Comprobado |
+| S-112 / 112M (3, 5) | 5 unidades remodeladas para Avlo (3 en 2020); 25 en AVE | [Renfe, nuestros trenes](https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes) | Comprobado |
+| S-106 (nueva, AVE y Avlo) | 30 unidades (15 + 15), 507/581 plazas, 202 m, 325 t, 8.000/6.500/4.300 kW; acuerdo Renfe–Talgo de julio de 2026 | [Renfe S-106](https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes/s-106), [Vía Libre](https://vialibre-ffe.com/noticias.asp?not=49146&cs=empr) | Comprobado; retirada de 6 de ancho fijo y señalización: prensa / fuente secundaria |
+| S-453 Stadler (nueva, Cercanías) | 79 contratadas, 2 en servicio desde el 31/08/2026, 916 / 1.883 viajeros | [La Moncloa](https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/transportes-movilidad-sostenible/paginas/2026/310826-transportes-trenes-cercanias-madrid.aspx) | Comprobado; número de serie según prensa especializada |
+| 446 y 450 (25, 27) | En renovación en Madrid; calendario de bajas solo en un documento sindical | La Moncloa y CCOO | Señal |
+| Trenhotel (37) | Sin servicio desde marzo de 2020 | Wikipedia (Trenhotel), nueva organización de Renfe | Probable |
+| S-253 (38) | ERTMS Baseline 3 en 28 locomotoras (Alstom) | Eurailpress | Comprobado (fuente sectorial) |
+
+No incluido todavía: series 412 y 413 de CAF (ancho métrico, en pruebas, servicio previsto en 2027) y la serie 452 de Alstom. Pendiente de contrastar con fuente oficial: unidades en servicio de las series de 2020 sin novedades, y el reparto real de series por corredor.

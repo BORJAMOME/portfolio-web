@@ -1511,6 +1511,46 @@
 @media (forced-colors: active) { .fa-group-head > .fa-act__conclusion { border-inline-start-color: CanvasText; } }
 /* Título-mensaje de las tarjetas principales (fase 7): la conclusión, encima de la descripción */
 .fa-message { margin: var(--spacing-8) 0 var(--spacing-8); color: var(--fh-ink); font: 600 1rem/1.45 var(--sans); text-wrap: pretty; }
+
+/* Series de la flota: conjunto abierto de Renfe (2020) revisado a diciembre de 2026. */
+.ferro-home{--fh-warn:#8A5300}
+:root[data-theme="dark"] .ferro-home,:host([data-theme="dark"]) .ferro-home{--fh-warn:#F2C14E}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ferro-home,:host(:not([data-theme="light"])) .ferro-home{--fh-warn:#F2C14E}}
+.ferro-home__train-fleetline{display:flex;align-items:center;gap:var(--spacing-8);margin:calc(-1 * var(--spacing-8)) 0 var(--spacing-16);color:var(--fh-copy);font-size:var(--text-caption);font-variant-numeric:tabular-nums}
+.ferro-home__train-fleetline>span{flex:0 0 auto;inline-size:6px;block-size:6px;border-radius:50%;background:var(--accent-ink)}
+.ferro-home__series{margin-block-start:var(--spacing-32);padding-block-start:var(--spacing-24);border-block-start:1px solid var(--fh-rule)}
+.ferro-home__series>h4{margin:0 0 var(--spacing-8)}
+.ferro-home__series>.ferro-home__train-note{margin:0 0 var(--spacing-16);max-inline-size:72ch}
+.ferro-home__series-list{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--spacing-12);margin:0;padding:0;list-style:none}
+.ferro-home__series-card{min-inline-size:0;margin:0;padding:var(--spacing-16);border:1px solid var(--fh-rule);border-radius:var(--radius-control);background:var(--fh-field,#fff)}
+.ferro-home__series-card.is-retired{background:transparent;border-style:dashed}
+.ferro-home__series-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--spacing-4) var(--spacing-12)}
+.ferro-home__series-head h5{margin:0;color:var(--fh-ink);font:500 var(--text-ui)/1.35 var(--sans);letter-spacing:-.005em}
+.ferro-home__series-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:1px solid var(--fh-rule);border-radius:999px;color:var(--fh-muted);font-size:.75rem;font-weight:500;line-height:1.5;white-space:nowrap}
+.ferro-home__series-tag::before{content:'';inline-size:6px;block-size:6px;border-radius:50%;background:currentColor}
+.ferro-home__series-tag--nueva{color:var(--accent-ink)}
+.ferro-home__series-tag--actualizada,.ferro-home__series-tag--novedad{color:var(--fh-pos)}
+.ferro-home__series-tag--renovacion{color:var(--fh-warn)}
+.ferro-home__series-tag--baja{color:var(--fh-neg)}
+.ferro-home__series-meta{margin:var(--spacing-4) 0 0;color:var(--fh-muted);font-size:.8125rem;line-height:1.5}
+.ferro-home__series-id{font-family:var(--mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:.75rem;letter-spacing:.01em}
+.ferro-home__series-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--spacing-12);margin:var(--spacing-12) 0;padding-block:var(--spacing-12);border-block:1px solid var(--fh-rule)}
+.ferro-home__series-key>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;min-inline-size:0}
+.ferro-home__series-key dt{color:var(--fh-muted);font-size:.75rem;line-height:1.4}
+.ferro-home__series-key dd{margin:0;color:var(--fh-ink);font-size:1.0625rem;line-height:1.3;letter-spacing:-.01em;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.ferro-home__series-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-8) var(--spacing-16);margin:0}
+.ferro-home__series-specs>div{min-inline-size:0}
+.ferro-home__series-specs dt{color:var(--fh-muted);font-size:.75rem;line-height:1.4}
+.ferro-home__series-specs dd{margin:0;color:var(--fh-copy);font-size:.8125rem;line-height:1.45;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ferro-home__series-update{margin:var(--spacing-12) 0 0;padding:var(--spacing-8) var(--spacing-12);border-inline-start:2px solid var(--accent-ink);border-radius:0 var(--radius-control) var(--radius-control) 0;background:var(--accent-soft);color:var(--fh-copy);font-size:.8125rem;line-height:1.5}
+.ferro-home__series--outside{margin-block-start:var(--spacing-32)}
+.ferro-home__series--outside>h3{margin:0 0 var(--spacing-8);color:var(--fh-ink);font:400 var(--text-h3)/1.3 var(--sans);letter-spacing:-.02em}
+.ferro-home__series--outside .ferro-home__series-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spacing-24)}
+.ferro-home__series--outside .ferro-home__series-card{padding:var(--card-padding);border-radius:var(--radius-card)}
+@container ferro-home (max-width: 53rem){.ferro-home__series--outside .ferro-home__series-list{grid-template-columns:minmax(0,1fr)}}
+@container ferro-home (max-width: 22rem){.ferro-home__series-key{grid-template-columns:repeat(2,minmax(0,1fr))}.ferro-home__series-specs{grid-template-columns:minmax(0,1fr)}}
+@media print{.ferro-home__series-card{break-inside:avoid}}
+@media (forced-colors: active){.ferro-home__series-card,.ferro-home__series-tag{border-color:CanvasText}.ferro-home__series-update{border-inline-start-color:CanvasText}}
 /* Cascada de la descomposición del retraso (fase 9): filas HTML, legibles en móvil; posición con --x y --w */
 .fa-wf { display: grid; gap: var(--spacing-8); margin: var(--spacing-16) 0; padding: 0; list-style: none; }
 .fa-wf__row { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr 5.5rem; gap: var(--spacing-12); align-items: center; }
