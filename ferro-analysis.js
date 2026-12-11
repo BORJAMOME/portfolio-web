@@ -55,7 +55,7 @@
     'La ECEPOV es una encuesta por muestreo de 2021: los porcentajes tienen margen de error y no describen la oferta actual.',
     'Que dos indicadores vayan juntos (más trenes, más transporte público) no demuestra que uno cause el otro.',
     'No hay precios ni ingresos en estas fuentes.'];
-  var EXPORT_LABELS={habitante:'viajes por habitante',highspeed:'kilómetros de alta velocidad',passengers:'viajeros en tren',services:'alta velocidad, larga y media distancia',air:'alta velocidad frente al avión','air-corridors':'tren y avión por corredor',viajeros:'análisis de viajeros',estaciones:'estaciones con más trenes',conexiones:'conexiones con más trenes',matriz:'matriz origen-destino',madrid:'viajes desde el origen',horas:'circulaciones por hora','puntualidad-mensual':'puntualidad mensual',punctuality:'evolución de la puntualidad','puntualidad-diaria':'retrasos por día','historico':'histórico de retrasos','top-producto':'productos con más retrasos','top-linea':'líneas con más retrasos','actual-product':'retrasos actuales por producto','actual-line':'retrasos actuales por línea','ciudades-public':'transporte público','ciudades-walking':'desplazamientos andando','ciudades-long':'tiempo de desplazamiento','ciudades-car':'uso del coche','ciudades-indice':'índices frente a la mediana'};
+  var EXPORT_LABELS={habitante:'viajes por habitante',highspeed:'kilómetros de alta velocidad',passengers:'viajeros en tren',services:'alta velocidad, larga y media distancia',air:'alta velocidad frente al avión','air-share':'reparto entre alta velocidad y avión',operadores:'operadores por estación','air-corridors':'tren y avión por corredor',viajeros:'análisis de viajeros',estaciones:'estaciones con más trenes',conexiones:'conexiones con más trenes',matriz:'matriz origen-destino',madrid:'viajes desde el origen',horas:'circulaciones por hora','puntualidad-mensual':'puntualidad mensual',punctuality:'evolución de la puntualidad','puntualidad-diaria':'retrasos por día','historico':'histórico de retrasos','top-producto':'productos con más retrasos','top-linea':'líneas con más retrasos','actual-product':'retrasos actuales por producto','actual-line':'retrasos actuales por línea','ciudades-public':'transporte público','ciudades-walking':'desplazamientos andando','ciudades-long':'tiempo de desplazamiento','ciudades-car':'uso del coche','ciudades-indice':'índices frente a la mediana'};
   function exportButton(id) { return '<button class="ferro-home__button fa-export" type="button" data-fa-export="'+id+'" aria-label="Descargar CSV: '+esc(EXPORT_LABELS[id] || 'datos del gráfico')+'">Descargar CSV</button>'; }
   // Acceso secundario a los datos: dos cajas horizontales al pie de la tarjeta.
   function access(id, headers, rows, caption) { return '<div class="fa-access"><details class="fa-data"><summary>Ver tabla de datos</summary>'+table(headers,rows,caption)+'</details>'+exportButton(id)+'</div>'; }
@@ -186,7 +186,7 @@
       field('Periodo','offerPeriod',periodOptions(),state.offerPeriod)+field('Origen','origin',[['','Todas las capitales']].concat(capitals),state.origin)+'<label class="fa-field fa-field--grow">Buscar estación o capital<input type="search" data-fa-control="offerQuery" placeholder="Nombre de la estación o ciudad"></label><button type="button" class="ferro-home__button" data-fa-toggle="offerAll">Mostrar todas</button></div></div><div class="fa-grid">'+
       card('matrix','Matriz origen–destino entre capitales','Trenes directos por sentido entre todas las capitales con oferta. Filas: origen; columnas: destino. Cuanto más intenso el color, más trenes.','<div class="fa-controls fa-controls--compact">'+field('Ordenar','matrixSort',[['total','Por trenes'],['name','Alfabético']],state.matrixSort)+'</div><div data-fa-offer="matrix"></div>',true)+
       card('connmap','Mapa de conectividad entre capitales','Cada línea une dos capitales con trenes directos; su grosor es proporcional a los trenes del periodo elegido, sumando los dos sentidos. El círculo crece con los trenes de cada capital.','<div data-fa-offer="map"></div>',true)+
-      card('stations','Estaciones con más trenes','Trenes que paran en cada estación en el periodo elegido, con su perfil de lunes a domingo y cuánto cambia el fin de semana.','<div data-fa-offer="stations"></div>')+
+      card('stations','Estaciones con más trenes','Trenes que paran en cada estación en el periodo elegido, con su perfil de lunes a domingo y cuánto cambia el fin de semana. Debajo, las estaciones donde paran trenes de más de un operador.','<div data-fa-offer="stations"></div><div data-fa-operators></div>')+
       card('connections','Conexiones con más trenes','Trenes directos entre dos capitales, sumando los dos sentidos, con su perfil semanal. Con un origen elegido, solo sus conexiones.','<div data-fa-offer="connections"></div>')+
       card('madrid','Desde el origen elegido','Cuántas capitales alcanza sin transbordo y con cuántos trenes. El viaje más rápido solo se calcula desde Madrid.','<div data-fa-offer="madrid"></div>',true)+
       card('hours','Circulaciones por hora','Salidas programadas en origen por hora y día de la semana, por tipo de servicio: horas punta y valle y diferencia entre laborables y fin de semana.','<div class="fa-controls fa-controls--compact">'+field('Servicio','hourFamily',[['','Todos los servicios'],'Alta velocidad','Avant','Intercity','Regional','Cercanías'],state.hourFamily)+'</div><div data-fa-hours><p class="fa-note">Cargando la tabla de rutas…</p></div>',true)+'</div>'+
@@ -224,6 +224,7 @@
     function hideTip() { if(tip)tip.hidden=true; }
     // Variaciones en el tooltip: verde si empiezan por «+», rojo si por «−»/«-» (el signo se mantiene).
     function signCls(v) { return v>0.0499?'fa-pos':v<-0.0499?'fa-neg':''; }
+    function ppSpan(v) { return numeric(v)?'<span'+signClass(signed.format(v))+'>'+signed.format(v)+' p. p.</span>':'—'; }
     function signClass(text) { var t=String(text || '').trim();return /^\+\d/.test(t)?' class="fa-pos"':/^[-−]\d/.test(t)?' class="fa-neg"':''; }
     function tipRow(cls, name, value, extra) { return '<tr><th scope="row"><span class="fa-tip__swatch'+(cls?' '+cls:'')+'" aria-hidden="true"></span>'+esc(name)+'</th><td><span'+signClass(value)+'>'+esc(value)+'</span>'+(extra?'<small'+signClass(extra)+'>'+esc(extra)+'</small>':'')+'</td></tr>'; }
     function tipHTML(title, rows, foot) { return '<p class="fa-tip__title">'+esc(title)+'</p><table class="fa-tip__table">'+rows.join('')+'</table>'+(foot?'<p class="fa-tip__foot">'+esc(foot)+'</p>':''); }
@@ -307,10 +308,10 @@
     /* Cuota del tren por corredor: AV ÷ (AV + avión) en el último año completo de las dos fuentes, frente a 2019. */
     function renderAirExtra() {
       var slot=container.querySelector('[data-fa-air-extra]');if(!slot)return;
-      if(state.airView!=='corridor'||!corridorsData){slot.innerHTML='';return;}
+      if(state.airView!=='corridor'||!corridorsData){renderAirShare(slot);return;}
       var years=corridorsData.years,last=years.at(-1),base=years.indexOf('2019')>=0?'2019':years[0];
       function at(points,y){var p=points.find(function(q){return q[0]===y;});return p&&numeric(p[1])&&numeric(p[2])?{train:p[1],air:p[2],share:100*p[1]/(p[1]+p[2])}:null;}
-      function pp(v){return numeric(v)?'<span'+signClass(signed.format(v))+'>'+signed.format(v)+' p. p.</span>':'—';}
+      var pp=ppSpan;
       function pc(a,b){if(!a||!b)return '—';var v=(a/b-1)*100;return '<span'+signClass(signed.format(v))+'>'+signed.format(v)+' %</span>';}
       var list=corridorsData.rows.map(function(r){return {key:r.key,name:r.name,now:at(r.points,last),then:at(r.points,base)};});
       var total={key:'all',name:'Los cinco corredores',now:at(corridorPoints('all'),last),then:at(corridorPoints('all'),base),total:true};
@@ -328,6 +329,36 @@
         source('<em>Cuota = viajeros AV ÷ (AV + avión). Sobrestima el peso del tren de extremo a extremo: la CNMC cuenta todos los viajes del corredor, también los intermedios (Madrid–Zaragoza suma en Madrid–Barcelona), y Eurostat solo los vuelos entre los dos aeropuertos, incluidos los pasajeros que enlazan en Barajas. Sirve para comparar corredores y ver la tendencia, no como cuota de mercado exacta. Último año con las dos fuentes: '+esc(last)+' (Eurostat publica el tráfico aéreo con un año de retraso).</em>')+exportButton('air-corridors');
       slot.querySelectorAll('[data-w]').forEach(function(el){el.style.setProperty('--w',el.dataset.w+'%');});
       exports['air-corridors']=[['Corredor','Año','Viajeros AV (M)','Pasajeros avión (M)','Cuota del tren (%)']].concat(corridorsData.rows.flatMap(function(r){return r.points.map(function(p){return [r.name,p[0],p[1],p[2],numeric(p[1])&&numeric(p[2])?Math.round(1000*p[1]/(p[1]+p[2]))/10:''];});}));
+    }
+    /* Reparto entre los dos modos: AV ÷ (AV + avión peninsular) con la serie mensual del INE.
+       Siempre con el avión peninsular, sea cual sea el selector del gráfico: el tráfico interior total incluye las islas, sin tren posible. */
+    function airShareData() {
+      var air=new Map(data.ine.air_peninsula.points.filter(function(p){return numeric(p[1]);}));
+      return data.ine.av.points.filter(function(p){return numeric(p[1])&&air.has(p[0]);}).map(function(p){var a=air.get(p[0]);return {m:p[0],av:p[1],air:a,share:100*p[1]/(p[1]+a)};});
+    }
+    function shareSum(list) { var a=0,b=0;list.forEach(function(p){a+=p.av;b+=p.air;});return {av:a,air:b,share:a+b?100*a/(a+b):null,n:list.length}; }
+    function airShareYears(pts) {
+      var groups=[];pts.forEach(function(p){var y=p.m.slice(0,4),g=groups[groups.length-1];if(!g||g.y!==y){g={y:y,list:[]};groups.push(g);}g.list.push(p);});
+      return groups.map(function(g){var r=shareSum(g.list),lastM=g.list[g.list.length-1].m.slice(5),prevY=String(+g.y-1);
+        var prev=pts.filter(function(p){return p.m.slice(0,4)===prevY&&p.m.slice(5)<=lastM;});
+        r.y=g.y;r.last=g.list[g.list.length-1].m;r.prev=prev.length===g.list.length?shareSum(prev):null;return r;});
+    }
+    function renderAirShare(slot) {
+      var pts=airShareData();if(!pts.length){slot.innerHTML='';exports['air-share']=null;return;}
+      var fix2=new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}),sign1=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
+      var last=pts[pts.length-1],prevKey=(+last.m.slice(0,4)-1)+last.m.slice(4),prev=pts.find(function(p){return p.m===prevKey;});
+      var l12=pts.length>=12?shareSum(pts.slice(-12)):null,years=airShareYears(pts),base=years.find(function(r){return r.y==='2019'&&r.n===12;});
+      var lead='<p class="fa-insight">En '+esc(month(last.m))+' la alta velocidad lleva el <strong>'+pct1.format(last.share)+' %</strong> de los viajes entre los dos modos'+(prev?' ('+sign1.format(last.share-prev.share)+' p. p. frente a '+esc(month(prevKey))+')':'')+'.'+
+        (l12?' En los últimos 12 meses, el '+pct1.format(l12.share)+' %'+(base?'; en 2019, el '+pct1.format(base.share)+' %':'')+'.':'')+'</p>';
+      var rows=years.slice().reverse().map(function(r){var label=r.n<12?r.y+' (ene–'+new Intl.DateTimeFormat('es-ES',{month:'short',timeZone:'UTC'}).format(new Date(r.last+'-01T12:00:00Z')).replace('.','')+')':r.y;
+        var bar='<td class="fa-share"><span class="fa-share__bar" data-w="'+r.share.toFixed(1)+'"><span></span></span>'+pct1.format(r.share)+' %</td>';
+        var change=r.prev?'<span'+signClass(sign1.format(r.share-r.prev.share))+'>'+sign1.format(r.share-r.prev.share)+' p. p.</span>':'—';
+        return '<tr>'+nameCell(label)+bar+cell(change)+cell(fix2.format(r.av))+cell(fix2.format(r.air))+'</tr>';});
+      slot.innerHTML='<h5 class="fa-subhead">Reparto entre los dos modos · alta velocidad y avión peninsular</h5>'+lead+
+        table(['Año','Reparto AV','Var. reparto','AV (M)','Avión peninsular (M)'],rows,'Reparto entre alta velocidad y avión peninsular por año','fa-table--share')+
+        source('<em>INE · viajeros de alta velocidad y pasajeros de avión dentro de la Península, mensual. Reparto = AV ÷ (AV + avión peninsular). No es una cuota de mercado: el avión peninsular incluye rutas sin alternativa en alta velocidad y la AV incluye trayectos en los que no hay vuelo. Sirve para ver la tendencia. Un año incompleto se compara con los mismos meses del anterior. Esta tabla usa siempre el avión peninsular, aunque el gráfico muestre el tráfico interior total.</em>')+exportButton('air-share');
+      slot.querySelectorAll('[data-w]').forEach(function(el){el.style.setProperty('--w',el.dataset.w+'%');});
+      exports['air-share']=[['Mes','Viajes AV (M)','Pasajeros avión peninsular (M)','Reparto AV (%)']].concat(pts.map(function(p){return [p.m,p.av,p.air,Math.round(p.share*10)/10];}));
     }
     // Resumen de la evolución: último mes de cada servicio, variación frente al mes anterior y mejor y peor mes.
     function renderPunctStrip(m) {
@@ -557,6 +588,27 @@
     var prevLink=prevWeek?new Map(prevWeek.connections.map(function(c){return [c[0]+'|'+c[1],c[2]];})):null,lastLink=lastWeek?new Map(lastWeek.connections.map(function(c){return [c[0]+'|'+c[1],c[2]];})):null;
     function weekChange(prev,last,key) { if(!prev)return null;var a=last.get(key),b=prev.get(key);return numeric(a)&&b?(a/b-1)*100:null; }
     function offerFoot(period) { return 'Fin de semana: media de sábado y domingo frente a la media de los laborables'+(holidayDates.length?' (sin el festivo del '+holidayDates.map(shortDay).join(', ')+')':'')+'. Barras: lunes a domingo de la semana del horario'+(holidayDates.length?'; en gris claro, el festivo':'')+'.'+(prevWeek?'':' La variación frente a la semana anterior aparece cuando el archivo tiene dos semanas.'); }
+    /* Operadores por estación: presencia en la semana del horario, no reparto de trenes (el agregado no los separa por operador). */
+    function operatorStations() {
+      var days=offerDates.filter(function(d){return data.offer.days[d];}).length||1,names=new Map();
+      offerDates.forEach(function(d){var o=data.offer.days[d];if(o)o.stations.forEach(function(s){names.set(s.id,s.name);});});
+      return Array.from(operatorsOf.entries()).map(function(e){var prof=stationProfile.get(e[0])||[];return {id:e[0],name:names.get(e[0])||e[0],ops:Array.from(e[1]).sort(function(a,b){return a.localeCompare(b,'es');}),trains:prof.reduce(function(a,b){return a+b;},0)/days};});
+    }
+    function renderOperators() {
+      var slot=container.querySelector('[data-fa-operators]');if(!slot)return;
+      var all=operatorStations(),multi=all.filter(function(r){return r.ops.length>1;}).sort(function(a,b){return b.trains-a.trains||a.name.localeCompare(b.name,'es');});
+      var every=Array.from(new Set(all.flatMap(function(r){return r.ops;}))).sort(function(a,b){return a.localeCompare(b,'es');}),full=multi.filter(function(r){return r.ops.length===every.length;}).length;
+      var single=Array.from(new Set(all.filter(function(r){return r.ops.length===1;}).map(function(r){return r.ops[0];})));
+      var week=shortDay(offerDates[0])+' – '+shortDay(offerDates[offerDates.length-1]);
+      function list(a){return a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:a[0]||'';}
+      if(!multi.length){slot.innerHTML='';exports.operadores=null;return;}
+      slot.innerHTML='<h5 class="fa-subhead">Operadores por estación · semana del '+esc(week)+'</h5>'+
+        '<p class="fa-insight">Paran trenes de más de un operador en <strong>'+fmt(multi.length)+'</strong> de '+fmt(all.length)+' estaciones'+(every.length>2?': '+fmt(full)+' con los '+(every.length===3?'tres':fmt(every.length))+' ('+esc(list(every))+') y '+fmt(multi.length-full)+' con dos':'')+'. '+
+        (single.length===1?'En el resto solo paran trenes de '+esc(single[0])+'.':'El resto tiene un solo operador.')+'</p>'+
+        table(['Estación','Operadores','Trenes / día'],multi.map(function(r){return '<tr>'+nameCell(r.name)+cell(esc(r.ops.join(' · ')))+cell(fmt(round(r.trains)))+'</tr>';}),'Estaciones con trenes de más de un operador','fa-table--offer')+
+        source('<em>Horarios GTFS de Renfe, OUIGO e iryo · semana del '+esc(week)+'. Un operador está presente si al menos uno de sus trenes para en la estación esa semana. No dice cuántos trenes son de cada uno: el horario agregado por estación no los separa. Trenes / día: media de la semana, todos los operadores juntos.</em>')+exportButton('operadores');
+      exports.operadores=[['Estación','Operadores','Trenes / día (media de la semana)']].concat(multi.map(function(r){return [r.name,r.ops.join(' · '),Math.round(r.trains*10)/10];}));
+    }
     function renderOffer() {
       var period=offerPeriod(),q=norm(state.offerQuery),limit=state.offerAll?Infinity:10,origin=state.origin,isDay=period.kind==='day';
       var unit=isDay?'Trenes':period.kind==='mean'?'Trenes / día':period.kind==='week'?'Trenes / semana':period.kind==='month'?'Trenes / mes':'Trenes / año';
@@ -856,7 +908,7 @@
     }
     function onBlur(event) { if(event.target.closest&&event.target.closest('[data-fa-chart]'))hideTip(); }
     container.addEventListener('change',onControl);container.addEventListener('input',onControl);container.addEventListener('click',onClick);container.addEventListener('pointermove',onPointer);container.addEventListener('pointerout',onOut);container.addEventListener('pointerleave',onLeave);container.addEventListener('keydown',onKey);container.addEventListener('focusout',onBlur);
-    renderCountry();['highspeed','passengers','services','air'].forEach(renderChart);renderPassengers();renderOffer();renderMonthly();renderCities();renderLive();renderHistory();renderDayHeat();renderSummary();renderConclusions();
+    renderCountry();['highspeed','passengers','services','air'].forEach(renderChart);renderPassengers();renderOffer();renderOperators();renderMonthly();renderCities();renderLive();renderHistory();renderDayHeat();renderSummary();renderConclusions();
     // La tabla de rutas (≈ 0,8 MB) y el histórico se piden al acercarse a «Oferta y conectividad».
     var lazy=null;if(global.IntersectionObserver){lazy=new IntersectionObserver(function(entries){if(entries.some(function(e){return e.isIntersecting;})){lazy.disconnect();lazy=null;loadRoutes();}},{rootMargin:'600px'});lazy.observe(container.querySelector('#fa-oferta'));}else loadRoutes();
     function onVisibility(){if(document.visibilityState==='visible'&&liveVisible)refreshLive();}

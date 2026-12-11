@@ -121,6 +121,32 @@ try{
    assert.equal(await panel.locator('[data-fa-more="2"]').getAttribute('aria-expanded'),'true');
   }finally{await context.close();}
  });
+ await check('Reparto AV/avión y operadores por estación: cifras recalculadas desde datos.json y límite escrito',async()=>{
+  const context=await contextFor(),page=await context.newPage();try{const panel=await open(page,'privado');
+   const f=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1});
+   const air=new Map(data.ine.air_peninsula.points.filter(p=>p[1]!=null)),pts=data.ine.av.points.filter(p=>p[1]!=null&&air.has(p[0])).map(p=>[p[0],p[1],air.get(p[0])]);
+   const share=l=>{const a=l.reduce((s,p)=>s+p[1],0),b=l.reduce((s,p)=>s+p[2],0);return 100*a/(a+b);};
+   const extra=card(panel,'air').locator('[data-fa-air-extra]'),text=await extra.textContent();
+   assert.ok(text.includes('Reparto entre los dos modos'));
+   assert.ok(text.includes(f.format(share(pts.slice(-1)))+' %'),'reparto del último mes');
+   assert.ok(text.includes(f.format(share(pts.slice(-12)))+' %'),'reparto de 12 meses');
+   assert.ok(text.includes(f.format(share(pts.filter(p=>p[0].startsWith('2019'))))+' %'),'reparto de 2019');
+   assert.match(text,/No es una cuota de mercado/);
+   await card(panel,'air').locator('[data-fa-control="airView"]').selectOption('corridor');
+   assert.match(await extra.textContent(),/Cuota del tren por corredor/);
+   await card(panel,'air').locator('[data-fa-control="airView"]').selectOption('national');
+   assert.match(await extra.textContent(),/Reparto entre los dos modos/);
+   // Operadores: presencia por estación en la semana del horario.
+   const ops=new Map();Object.values(data.offer.days).forEach(d=>d.stations.forEach(s=>{const o=ops.get(s.id)||new Set();s.operators.forEach(x=>o.add(x));ops.set(s.id,o);}));
+   const multi=[...ops.values()].filter(o=>o.size>1),every=new Set([...ops.values()].flatMap(o=>[...o])).size;
+   const box=card(panel,'stations').locator('[data-fa-operators]');
+   assert.equal(await box.locator('tbody tr').count(),multi.length);
+   const t=await box.textContent();
+   assert.ok(t.includes(multi.length+' de '+ops.size.toLocaleString('es-ES')+' estaciones'),'conteo de estaciones');
+   assert.ok(t.includes(multi.filter(o=>o.size===every).length+' con los tres'),'estaciones con los tres');
+   assert.match(t,/No dice cuántos trenes son de cada uno/);
+  }finally{await context.close();}
+ });
  await check('Carga fallida del módulo de datos y recuperación',async()=>{
   const context=await contextFor(),page=await context.newPage();let fail=true;await context.route(/\/inicio-analisis\/datos\.js/,r=>fail?r.fulfill({status:503,body:'Error de prueba'}):r.continue());
   try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),21);}finally{await context.close();}
