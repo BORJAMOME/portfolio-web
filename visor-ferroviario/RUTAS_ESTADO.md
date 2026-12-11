@@ -257,3 +257,69 @@ Vienen de la auditoría del 21-11 (PR #163, cerrada). No incluyen cortes ni inci
 - **Provincias.** Las estaciones que no están en el catálogo de Renfe toman la provincia del municipio del INE (`demografia.json`), y la comunidad sale de la provincia.
   - Cambian 18 estaciones: Orduña y otras cinco de Álava a Bizkaia; el Maresme y Osona de Girona a Barcelona; Cunit, a Tarragona; Vegadeo, de Galicia a Asturias.
   - Torelló deja de estar sin provincia.
+
+## Cancelaciones y retrasos en tiempo real (09-12-2026)
+
+Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.json` y no duplica nada. No confundir con `capas/incidencias.json`, que guarda los avisos de Cercanías de Cabina (`INCIDENCIAS.md`).
+
+- **Archivo propio:** `.github/workflows/retrasos-rt.yml` ejecuta `tools/rutas/retrasos.mjs` cada 5 minutos.
+  - Captura `trip_updates` de AV/LD/MD y de Cercanías.
+  - Una vez al día, a partir de las 03:30, crea el programa del día con el GTFS de ESE día.
+  - El estado vive en la caché de Actions. Los GTFS se borran al crear el programa, para no subir 130 MB a la caché cada 5 minutos.
+  - Hace como mucho un commit al día: `capas/retrasos/AAAA-MM.json` (un vector por ruta y día) y `capas/retrasos.json` (agregados de 1, 7, 30 y 365 días).
+  - No usa ningún modelo de IA.
+- **Misma fila que la tabla:** `build-rutas` exporta `trenesRenfe` (sin CHARTER, sin autobuses de sustitución, sin las copias de Cercanías de trenes del GTFS nacional) y `claveRuta`, y la tabla las usa igual. Lo genera byte a byte igual que antes. El programa del 09-12 tiene 5.647 trenes y todos caen en una fila de `rutas.json`.
+- **Cortes:** se aplican con la regla de `tools/visor/anotar-taxonomia.mjs` (`cruza`, ahora exportada) y en las fechas de cada corte.
+  - Con `aplicar: true`, el tren no cuenta como programado (`sup`).
+  - Con `aplicar: false`, sigue contando y se anota en `doc`. Hoy, Madrid–Andalucía: 99 trenes el 09-12.
+- **Definiciones:** las de la validación del 21-11 (ver «Incidencias en tiempo real»).
+  - **Visto:** al menos 2 capturas en circulación.
+  - **Cancelado:** al menos 2 capturas CANCELED y ninguna en circulación después de salir.
+  - **Contradictorio:** cancelado y en circulación a la vez; cuenta como visto.
+  - **Retraso:** el último que informa el feed.
+  - **«Sin dato»:** no es una cancelación.
+  - **Día válido:** al menos el 90 % de las capturas entre las 04:00 y las 24:00, y ningún hueco de más de 30 minutos.
+- **Página:** bloque «Cancelaciones y retrasos en tiempo real» en el detalle de cada ruta, en la comparación y en el CSV. No se añaden columnas a la tabla, para no cambiar su diseño. iryo y OUIGO salen como «sin tiempo real».
+- **Pruebas:** `node --test tools/rutas/retrasos.test.mjs` (reglas, validez del día, agregados y cortes), incluida en `checks.yml`.
+- **Pendiente:**
+  - La tarea empieza al fusionar en `main`, y el primer día aparece a la mañana siguiente.
+  - Los trenes de 00:00 a 03:30 no se siguen.
+  - Las cifras de cancelados y retrasos no se pueden contrastar con una fuente oficial: Renfe no publica la puntualidad en datos abiertos.
+
+## Cancelaciones y retrasos: la captura pasa a Supabase (11-12-2026)
+
+**Problema.** Del 09-12 14:23 al 11-12, el programador de GitHub lanzó solo 3 veces la tarea de cada 5 minutos, una cada unas 15 horas. Ningún día podía llegar al mínimo de capturas, y el 10-12 se cerró con 2 y quedó como no válido, como debía. Además, el paso de publicar fallaba cuando aún no existía `capas/retrasos/`, porque `git add` de una ruta inexistente da error.
+
+**Arreglo (decisión de Borja: Supabase con pg_cron).**
+- **Captura:** la Edge Function `supabase/functions/retrasos-captura` se lanza con pg_cron cada 5 minutos, con el mismo patrón y el mismo secreto que calendario-sync e interview-intel.
+  - `public.rt_anotar()` suma, por viaje y día operativo (de 04:00 a 04:00): capturas en circulación, capturas canceladas y el último retraso de la última captura en circulación.
+  - Cada captura deja una fila en `rt_capturas`. No cuenta si falla, si el feed tiene más de 15 minutos, si repite cabecera (feed congelado) o si no trae ningún tren en circulación.
+  - Tablas de lectura pública: son datos de Renfe con CC BY 4.0. Escribe solo la función.
+  - Se borran a los 21 días: `rt_limpiar()`, los lunes.
+  - SQL: `supabase/retrasos.sql`; para deshacerlo, `retrasos-rollback.sql`.
+- **Programa y cierre:** `.github/workflows/retrasos-diario.yml`, cada hora.
+  - `retrasos.mjs programa` crea el programa de hoy con el GTFS de hoy. Los trip_id cambian cada día, así que no se puede rehacer después.
+  - `retrasos.mjs cierre` cruza los días terminados con la captura de Supabase, leída con la clave pública y paginada, y publica.
+  - Basta un pase entre las 03:30 y las 24:00 para tener programa. Si no hay ninguno, ese día no se publica.
+- **Definiciones con contadores por día:**
+  - **Visto:** al menos 2 capturas en circulación y la última después de la hora de salida.
+  - **Cancelado:** al menos 2 capturas canceladas y ninguna en circulación después de salir.
+  - **Contradictorio:** cancelado y en circulación a la vez; cuenta como visto.
+  - **Retraso:** el de la última captura en circulación.
+  - **Día válido:** al menos el 90 % de las capturas entre las 04:00 y las 24:00, y ningún hueco de más de 30 minutos.
+- **`retrasos-rt.yml`:** queda solo para los avisos de Cercanías (`tools/avisos/avisos.mjs`, otra función). **Los avisos tienen el mismo problema de frecuencia:** su diseño pide 288 capturas al día y GitHub lanza la tarea unas pocas veces. Habría que llevarlos también a pg_cron.
+
+**Comprobado:**
+- **Edge Function:** `deno test` (3/3) y `deno check`, y lectura del feed real (76 viajes en AV/LD/MD y 136 en Cercanías a las 23:28 del 11-12).
+- **Reglas:** `node --test tools/rutas/retrasos.test.mjs` (7/7).
+- **Punta a punta:** cierre con un Supabase simulado (programa real del 09-12 con 5.647 trenes; 3.765 viajes con dato, paginados): las cifras cuadran con las que se simularon.
+
+**Desplegado en Supabase (11-12-2026, 22:35 UTC), proyecto area-privada:**
+- **Base:** migraciones `retrasos_captura` y `retrasos_rt_dia_search_path`, con las tablas y funciones de `supabase/retrasos.sql`.
+- **Función:** `retrasos-captura` desplegada sin verificación de JWT; comprueba ella misma el secreto `CRON_SECRET`.
+- **Cron:** `retrasos-captura` (`*/5 * * * *`) y `retrasos-limpiar` (`41 4 * * 1`).
+- **Comprobado:**
+  - una llamada sin secreto da 401;
+  - una captura lanzada con pg_net anota 70 viajes de AV/LD/MD y 117 de Cercanías;
+  - con la clave pública se puede leer, pero ni llamar a `rt_anotar` ni insertar;
+  - el análisis de seguridad de Supabase no señala nada de estas tablas tras fijar el `search_path` de `rt_dia`.

@@ -1,0 +1,95 @@
+# Avisos de Cercanías y Rodalies del tiempo real de Renfe (GTFS-RT alerts, CC BY 4.0, tools/avisos/avisos.mjs).
+# Las cancelaciones y retrasos por ruta ya no se capturan aquí: el programador de GitHub lanzó esta tarea de 5 min solo 3 veces
+# en 53 horas (09 al 11-12-2026). Ahora los captura Supabase con pg_cron (supabase/retrasos.sql, Edge Function
+# retrasos-captura) y los cierra una vez al día .github/workflows/retrasos-diario.yml. Los avisos tienen el mismo problema de
+# frecuencia: ver visor-ferroviario/RUTAS_ESTADO.md.
+#
+# No usa ningún modelo de IA: no gasta tokens. Repositorio público: los minutos de Actions de los runners estándar son gratis.
+#
+# En el mismo job se captura el feed de avisos de Cercanías y Rodalies (GTFS-RT alerts, tools/avisos/avisos.mjs): estado en
+# .cache/rt/avisos-estado.json y, al cerrar cada día (a partir de las 07:00), un archivo por mes en
+# visor-ferroviario/capas/avisos/. Sus pasos no hacen fallar la tarea.
+name: Rutas · avisos de Cercanías en tiempo real
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write             # commit diario del resumen
+  actions: write              # borrar cachés antiguas del estado y reactivar la tarea
+
+concurrency:
+  group: retrasos-rt
+  cancel-in-progress: false
+
+jobs:
+  captura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/avisos/
+            /visor-ferroviario/capas/avisos/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Recuperar el estado del día
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/rt
+          key: retrasos-${{ github.run_id }}
+          restore-keys: retrasos-
+
+      - name: Avisos · captura
+        continue-on-error: true
+        run: node tools/avisos/avisos.mjs captura
+
+      - name: Avisos · cerrar los días terminados
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node tools/avisos/avisos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar el estado
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/rt
+          key: retrasos-${{ github.run_id }}
+
+      - name: Publicar los avisos en main si hay días nuevos
+        if: ${{ !cancelled() }}
+        run: |
+          # Solo lo que existe: sin días cerrados, la carpeta no está y «git add» fallaría.
+          [ -d visor-ferroviario/capas/avisos ] && git add visor-ferroviario/capas/avisos
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "Visor ferroviario: avisos de Cercanías del tiempo real de Renfe" -m "Generado por .github/workflows/retrasos-rt.yml (GTFS-RT de Renfe, CC BY 4.0)."
+          for intento in 1 2 3; do
+            git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0
+            sleep $((intento * 10))
+          done
+          echo "::error::No se ha podido subir el resumen a main."
+          exit 1
+
+      - name: Borrar cachés antiguas del estado (se conservan las 3 últimas)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/caches?key=retrasos-&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[3:][].id' | while read -r id; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null || true
+          done
+
+      - name: Evitar que GitHub desactive esta tarea programada
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/retrasos-rt.yml/enable" >/dev/null || echo "::warning::No se pudo reactivar la tarea."

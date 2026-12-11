@@ -5,8 +5,9 @@ import json
 import sys
 from pathlib import Path
 from download import SOURCES, filename
-from statistics import eurostat, ine, cities, load
-from scheduled import build as schedules
+from statistics import eurostat, europe, ine, cities, corridors, load
+from scheduled import build as schedules, update_archive, reference_week
+from ciudades_tren import compute as cities_rail
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.cache/inicio-analisis'
@@ -22,11 +23,13 @@ def main():
         nuclei = [row for row in commuter if row['scope'] == 'nucleus']
         assert sum(row['trains'] for row in nuclei) == total['trains'], 'No sumar dos veces el total de Cercanías'
         assert [sum(row['onTime'][i] for row in nuclei) for i in range(4)] == total['onTime'], 'Umbrales por núcleo incompatibles'
-    monday = TODAY + dt.timedelta(days=(-TODAY.weekday()) % 7)
-    dates = [(monday + dt.timedelta(days=n)).isoformat() for n in range(7)]
+    dates = reference_week(CACHE, TODAY)
     offer, live = schedules(ROOT, CACHE, dates)
-    result = {'version': 1, 'updated': TODAY.isoformat(), 'eurostat': eurostat(CACHE), 'ine': ine(CACHE),
-              'cities': cities(CACHE), 'offer': offer, 'monthly': monthly, 'live': live}
+    # Archivo semanal (inicio-analisis/oferta-semanas.json): permite medias mensuales y anuales con semanas reales.
+    weeks = update_archive(ROOT / 'inicio-analisis' / 'oferta-semanas.json', offer)
+    result = {'version': 1, 'updated': TODAY.isoformat(), 'eurostat': eurostat(CACHE), 'europe': europe(CACHE), 'ine': ine(CACHE),
+              'cities': cities(CACHE), 'corridors': corridors(CACHE, ROOT / 'visor-ferroviario/capas/cnmc.json'), 'offer': offer, 'offerWeeks': weeks, 'monthly': monthly, 'live': live}
+    result['citiesRail'] = cities_rail(result['cities'], result['offer'])  # última clave: ciudades_tren.py la sustituye sola
     output = ROOT / 'inicio-analisis'
     output.mkdir(exist_ok=True)
     text = json.dumps(result, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c').replace('>', '\\u003e')

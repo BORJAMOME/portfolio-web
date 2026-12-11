@@ -26,7 +26,8 @@ test('Cada indicador lleva su contexto en la ficha de la «i»', () => {
   const data = JSON.parse(readFileSync(resolve(root,'visor-ferroviario/capas/inicio-resumen.json')));
   const html = home.renderMetrics(data, options);
   assert.equal((html.match(/role="tooltip"/g) || []).length, data.metrics.length);
-  for (const m of data.metrics) assert.ok(html.includes(m.referenceShort || m.reference));
+  // La red cartografiada no enseña fecha de referencia en la «i» (se sustituye por los km por ancho de vía).
+  for (const m of data.metrics) if (m.id !== 'red') assert.ok(html.includes(m.referenceShort || m.reference));
 });
 test('La imagen publicada es exactamente la imagen original del manual', {skip:!process.env.INICIO_MANUAL}, () => {
   const local = resolve(process.env.INICIO_MANUAL);

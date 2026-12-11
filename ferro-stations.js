@@ -38,7 +38,41 @@
     }
     return '<figure class="station-media"><div class="station-media__picture station-media__picture--map">' + mapHTML(station, data) + '</div><figcaption>Mapa de ubicación · ' + esc(station.location[1].toFixed(4) + ', ' + station.location[0].toFixed(4)) + '</figcaption></figure>';
   }
-  function mount(container, data) {
+  function metres(a, b) { var k = Math.cos((a[1] + b[1]) / 2 * Math.PI / 180); return Math.hypot((a[0] - b[0]) * k, a[1] - b[1]) * 111320; }
+  // Enlace al visor con la estación ya seleccionada (visor-ferroviario/ruta.js · restoreStation).
+  function viewerLink(base, station) {
+    var code = /^adif:(\d+)$/.exec(station.id || '');
+    return base + '#' + encodeURIComponent(JSON.stringify({r:'e:' + (code ? code[1] : '') + '~' + station.name.replace(/~/g, ' ') + '~' + station.location[0] + '~' + station.location[1]}));
+  }
+  // Recorrido entre origen y destino con la tabla de rutas: estaciones de una misma ruta directa situadas entre los dos.
+  // La tabla guarda el conjunto de paradas de cada ruta, no su orden: se ordenan por distancia al origen y se avisa de ello.
+  function routeDiagram(routes, map, from, to) {
+    var a = map(from), b = map(to);
+    if (a == null || b == null) return null;
+    var E = routes.estaciones, ca = E[a].c, cb = E[b].c, span = metres(ca, cb), best = null, products = new Set(), count = 0;
+    routes.rutas.forEach(function (r) {
+      if (!r.est || r.est.indexOf(a) < 0 || r.est.indexOf(b) < 0) return;
+      count++; products.add(r.fam === 'Cercanías' ? r.marca : r.marca || r.fam);
+      var mid = r.est.filter(function (i) { if (i === a || i === b || !E[i].c) return false; var da = metres(ca, E[i].c), db = metres(E[i].c, cb); return da < span && db < span && da + db < span * 1.35; });
+      if (!best || mid.length < best.mid.length || mid.length === best.mid.length && r.lab > best.r.lab) best = {r:r, mid:mid};
+    });
+    if (!best) return {count:0};
+    var stops = best.mid.map(function (i) { return {n:E[i].n, d:metres(ca, E[i].c)}; }).sort(function (x, y) { return x.d - y.d; });
+    return {count:count, products:Array.from(products), route:best.r, stops:stops, km:span / 1000};
+  }
+  function diagramHTML(origin, dest, info) {
+    if (!info) return '<p class="station-tip__title">' + esc(origin) + ' → ' + esc(dest) + '</p><p class="station-tip__note">Sin datos de recorrido para este operador en la tabla de rutas.</p>';
+    if (!info.count) return '<p class="station-tip__title">' + esc(origin) + ' → ' + esc(dest) + '</p><p class="station-tip__note">El tren directo no figura en la semana tipo de la tabla de rutas.</p>';
+    var stops = [{n:origin, end:true}].concat(info.stops.length > 10 ? info.stops.slice(0, 4).concat([{n:'… ' + (info.stops.length - 8) + ' paradas más', gap:true}], info.stops.slice(-4)) : info.stops).concat([{n:dest, end:true}]);
+    var w = 300, step = (w - 24) / (stops.length - 1);
+    var svg = '<svg class="station-tip__line" viewBox="0 0 ' + w + ' 28" aria-hidden="true"><line x1="12" x2="' + (w - 12) + '" y1="14" y2="14"></line>' + stops.map(function (s, i) { var x = 12 + i * step; return s.gap ? '<text x="' + x.toFixed(1) + '" y="18" text-anchor="middle">…</text>' : '<circle class="' + (s.end ? 'is-end' : '') + '" cx="' + x.toFixed(1) + '" cy="14" r="' + (s.end ? 6 : 3.5) + '"></circle>'; }).join('') + '</svg>';
+    return '<p class="station-tip__title">' + esc(origin) + ' → ' + esc(dest) + '</p>' + svg +
+      '<ol class="station-tip__stops">' + stops.map(function (s) { return '<li' + (s.end ? ' class="is-end"' : '') + '>' + esc(s.n) + '</li>'; }).join('') + '</ol>' +
+      '<p class="station-tip__note">' + number.format(info.count) + (info.count === 1 ? ' ruta directa' : ' rutas directas') + ' · ' + esc(info.products.join(', ')) + ' · ' + number.format(Math.round(info.km)) + ' km en línea recta. Paradas de la ruta con menos estaciones intermedias, ordenadas por distancia al origen; no todos los trenes paran en todas.</p>';
+  }
+  function mount(container, data, extra) {
+    extra = extra || {};
+    var routes = null, routeMap = null, tip = null;
     if (!data || data.version !== 1 || !Array.isArray(data.stations) || !data.stations.length) throw new Error('Catálogo de estaciones no compatible');
     if (container.__ferroStations) return container.__ferroStations;
     var stations = data.stations, pageSize = 12;
@@ -46,8 +80,8 @@
     var indexed = stations.map(function (station, index) {
       return {station:station, index:index, search:norm([station.name, station.municipality, station.province, station.community, station.id].join(' '))};
     });
-    container.innerHTML = '<div class="station-browser"><div class="station-browser__toolbar"><div><p class="ferro-home__category">Catálogo de viajeros</p><p class="station-browser__total"><strong>' + number.format(stations.length) + '</strong> estaciones de viajeros · red estatal y redes autonómicas</p></div>' +
-      '<p class="station-browser__updated">Revisado el ' + esc(date(data.updated)) + '<br>Fuentes: Renfe, OUIGO, iryo, FGC, Euskotren, FGV, CTM (CC BY 4.0), CRTM y Wikidata</p></div>' +
+    container.innerHTML = '<div class="station-browser"><div class="station-browser__toolbar"><div><p class="ferro-home__category">Catálogo de estaciones</p><p class="station-browser__total">Estaciones de viajeros de la red estatal y de las redes autonómicas · revisado el ' + esc(date(data.updated)) + '</p></div></div>' +
+      '<dl class="station-kpis" data-station-kpis aria-live="polite"></dl>' +
       '<div class="station-browser__filters"><label class="station-field station-field--search">Buscar estación<input type="search" data-station-filter="query" placeholder="Nombre, municipio o código" autocomplete="off"></label>' +
       '<label class="station-field">Comunidad<select data-station-filter="community">' + options(unique(stations.map(function (s) { return s.community; })), 'Todas las comunidades') + '</select></label>' +
       '<label class="station-field">Provincia<select data-station-filter="province">' + options(unique(stations.map(function (s) { return s.province; })), 'Todas las provincias') + '</select></label>' +
@@ -58,13 +92,43 @@
       '<div class="station-browser__workspace"><aside class="station-browser__index" aria-label="Resultados de estaciones"><div class="station-browser__result-head"><p data-station-count role="status" aria-live="polite"></p>' +
       '<label class="station-field station-field--sort">Ordenar<select data-station-filter="sort"><option value="destinations">Más destinos directos</option><option value="name">Nombre A–Z</option></select></label></div>' +
       '<ul class="station-browser__list" data-station-list></ul><div class="station-browser__pagination"><button type="button" class="ferro-home__button" data-station-page="-1" aria-label="Página anterior de estaciones">Anterior</button><span data-station-page-status></span><button type="button" class="ferro-home__button" data-station-page="1" aria-label="Página siguiente de estaciones">Siguiente</button></div></aside>' +
-      '<div class="station-browser__detail" data-station-detail></div></div></div>';
+      '<div class="station-browser__detail" data-station-detail></div></div><div class="station-tip" id="station-route-tip" role="tooltip" hidden></div></div>';
     var list = container.querySelector('[data-station-list]'), detail = container.querySelector('[data-station-detail]');
+    tip = container.querySelector('.station-tip');
+    var browser = container.querySelector('.station-browser');
+    if (extra.routesData) extra.routesData().then(function (value) {
+      routes = value;
+      var byCode = new Map(), E = value.estaciones;
+      E.forEach(function (e, i) { byCode.set(String(e.k), i); });
+      routeMap = function (station) {
+        if (station.__r !== undefined) return station.__r;
+        var m = /^adif:(\d+)$/.exec(station.id || ''), found = m && byCode.has(m[1]) ? byCode.get(m[1]) : null;
+        if (found == null) { var best = 400; E.forEach(function (e, i) { if (!e.c) return; var d = metres(station.location, e.c); if (d < best) { best = d; found = i; } }); }
+        station.__r = found; return found;
+      };
+    }).catch(function () { routes = null; });
+    function showRoute(button, x, y) {
+      if (!tip || state.selected == null) return;
+      var origin = stations[state.selected], dest = stations[Number(button.dataset.stationRoute)];
+      tip.innerHTML = routes ? diagramHTML(origin.name, dest.name, routeDiagram(routes, routeMap, origin, dest)) : '<p class="station-tip__title">' + esc(origin.name) + ' → ' + esc(dest.name) + '</p><p class="station-tip__note">Cargando la tabla de rutas…</p>';
+      tip.hidden = false;
+      var box = browser.getBoundingClientRect(), r = button.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      var left = (x != null ? x : r.left + r.width / 2) - box.left - w / 2, top = r.top - box.top - h - 8;
+      left = Math.max(8, Math.min(box.width - w - 8, left)); if (top < 8) top = r.bottom - box.top + 8;
+      tip.style.setProperty('--tip-x', Math.round(left) + 'px'); tip.style.setProperty('--tip-y', Math.round(top) + 'px');
+    }
+    function hideRoute() { if (tip) tip.hidden = true; }
+    function onOver(event) { var b = event.target.closest && event.target.closest('[data-station-route]'); if (b) showRoute(b, event.clientX, event.clientY); }
+    function onOutRoute(event) { var b = event.target.closest && event.target.closest('[data-station-route]'); if (b && !(event.relatedTarget && b.contains(event.relatedTarget))) hideRoute(); }
+    function onFocusRoute(event) { var b = event.target.closest && event.target.closest('[data-station-route]'); if (b) showRoute(b); }
+    function onKeyRoute(event) { if (event.key === 'Escape') hideRoute(); }
+    container.addEventListener('pointerover', onOver); container.addEventListener('pointerout', onOutRoute);
+    container.addEventListener('focusin', onFocusRoute); container.addEventListener('focusout', onOutRoute); container.addEventListener('keydown', onKeyRoute);
     var filtered = [];
     function renderList() {
       list.innerHTML = filtered.slice(state.page * pageSize, (state.page + 1) * pageSize).map(function (item) {
         var s = item.station, active = state.selected === item.index;
-        return '<li><button type="button" class="station-result' + (active ? ' is-selected' : '') + '" data-station-select="' + item.index + '" aria-pressed="' + active + '"><span class="station-result__name">' + esc(s.name) + '</span><span class="station-result__place">' + esc([s.municipality, s.province].filter(Boolean).join(' · ') || s.community) + '</span><span class="station-result__reach">' + number.format(s.destinations.length) + ' destinos directos</span><span class="station-result__arrow" aria-hidden="true">↗</span></button></li>';
+        return '<li><button type="button" class="station-result' + (active ? ' is-selected' : '') + '" data-station-select="' + item.index + '" aria-pressed="' + active + '"><span class="station-result__name">' + esc(s.name) + '</span><span class="station-result__place">' + esc([s.municipality, s.province].filter(Boolean).join(' · ') || s.community) + '</span><span class="station-result__reach"><strong>' + number.format(s.destinations.length) + '</strong> destinos</span><span class="station-result__arrow" aria-hidden="true">↗</span></button></li>';
       }).join('');
       var pages = Math.ceil(filtered.length / pageSize);
       container.querySelector('[data-station-count]').textContent = number.format(filtered.length) + (filtered.length === 1 ? ' estación encontrada' : ' estaciones encontradas');
@@ -76,7 +140,7 @@
     function destinationsHTML(station, query) {
       var items = station.destinations.map(function (i) { return {station:stations[i], index:i}; }).filter(function (row) { return norm(row.station.name).includes(norm(query)); });
       return items.length ? items.map(function (row) {
-        return '<li><button type="button" data-station-jump="' + row.index + '"><span>' + esc(row.station.name) + '</span><span>' + esc(row.station.province || row.station.community) + '</span></button></li>';
+        return '<li><button type="button" data-station-jump="' + row.index + '" data-station-route="' + row.index + '" aria-describedby="station-route-tip"><span>' + esc(row.station.name) + '</span><span>' + esc(row.station.province || row.station.community) + '</span></button></li>';
       }).join('') : '<li class="station-browser__empty">No hay destinos que coincidan.</li>';
     }
     function renderDetail() {
@@ -90,17 +154,38 @@
       var operators = s.operators.join(' · '), services = s.services.join(' · ');
       detail.innerHTML = '<article class="station-sheet" aria-labelledby="station-sheet-title">' + mediaHTML(s, data, false) +
         '<div class="station-sheet__body"><p class="ferro-home__category">' + esc(s.community + (s.province ? ' · ' + s.province : '')) + '</p>' +
-        '<h3 id="station-sheet-title" tabindex="-1">' + esc(s.name) + '</h3><p class="station-sheet__operators">' + esc(operators) + '</p>' +
+        '<div class="station-sheet__title-row"><h3 id="station-sheet-title" tabindex="-1">' + esc(s.name) + '</h3>' + (extra.viewerUrl ? '<a class="ferro-home__button ferro-home__button--primary station-sheet__viewer" href="' + esc(viewerLink(extra.viewerUrl, s)) + '" target="_blank" rel="noopener" aria-label="' + esc('Ver ' + s.name + ' en el visor ferroviario (otra pestaña)') + '">Ver en el visor ↗</a>' : '') + '</div><p class="station-sheet__operators">' + esc(operators) + '</p>' +
         '<p class="station-sheet__description">' + esc(s.name) + ' tiene conexiones ferroviarias directas con ' + number.format(s.destinations.length) + ' ' + (s.destinations.length === 1 ? 'estación' : 'estaciones') + ' del catálogo.' + (services ? ' Servicios: ' + esc(services) + '.' : '') + '</p>' +
-        '<dl class="ferro-home__train-metrics station-sheet__metrics"><div><dt>destinos sin transbordo</dt><dd>' + number.format(s.destinations.length) + '</dd></div><div><dt>' + (s.operators.length === 1 ? 'operador' : 'operadores') + '</dt><dd>' + s.operators.length + '</dd></div><div><dt>enlaces cercanos identificados</dt><dd>' + s.nearby.length + '</dd></div></dl>' +
         '<details class="ferro-home__train-details station-sheet__technical"><summary>Ficha técnica<span aria-hidden="true">+</span></summary><div class="ferro-home__train-detail-body"><dl class="ferro-home__train-specs">' + facts.map(function (pair) { return '<div><dt>' + esc(pair[0]) + '</dt><dd>' + esc(pair[1]) + '</dd></div>'; }).join('') + '</dl>' +
         (s.lines.length ? '<h4>Líneas identificadas</h4><p>' + s.lines.map(esc).join(' · ') + '</p>' : '') +
         (s.schedules.length ? '<h4>Oferta de referencia</h4><ul class="station-sheet__offer">' + s.schedules.map(function (offer) { return '<li><strong>' + esc(offer.operator) + '</strong> · ' + esc(date(offer.date)) + ': ' + number.format(offer.calls) + ' paradas programadas.' + (offer.first != null ? ' Primera referencia ' + esc(clock(offer.first)) + '; última ' + esc(clock(offer.last)) + '.' : '') + '</li>'; }).join('') + '</ul>' : '') +
         '<a class="station-sheet__map-link" href="https://www.openstreetmap.org/?mlat=' + s.location[1] + '&amp;mlon=' + s.location[0] + '#map=16/' + s.location[1] + '/' + s.location[0] + '" target="_blank" rel="noopener">Ver ubicación en el mapa <span aria-hidden="true">↗</span></a></div></details>' +
-        '<section class="station-sheet__destinations" aria-labelledby="station-destinations-title"><h4 id="station-destinations-title">Todos los destinos directos <span>(' + number.format(s.destinations.length) + ')</span></h4><label class="station-field">Buscar entre los destinos<input type="search" data-station-destination-search placeholder="Nombre de la estación" autocomplete="off"></label><ul class="station-destinations" data-station-destinations>' + destinationsHTML(s, '') + '</ul></section>' +
+        '<section class="station-sheet__destinations" aria-labelledby="station-destinations-title"><h4 id="station-destinations-title">Todos los destinos directos <span>(' + number.format(s.destinations.length) + ') · pasa el cursor o el foco por un destino para ver el recorrido</span></h4><label class="station-field">Buscar entre los destinos<input type="search" data-station-destination-search placeholder="Nombre de la estación" autocomplete="off"></label><ul class="station-destinations" data-station-destinations>' + destinationsHTML(s, '') + '</ul></section>' +
         '<section class="station-sheet__connections" aria-labelledby="station-connections-title"><h4 id="station-connections-title">Conexiones y otros transportes cercanos</h4>' +
         (s.nearby.length ? '<ul>' + s.nearby.map(function (link) { return '<li><div><span class="station-sheet__connection-mode">' + esc(link.mode) + '</span><strong>' + esc(link.name) + '</strong>' + (link.lines && link.lines.length ? '<span>' + link.lines.map(lineLabel).map(esc).join(' · ') + '</span>' : '') + '</div><span>' + (link.distance < 30 ? 'Mismo entorno' : 'A unos ' + number.format(link.distance) + ' m') + '</span></li>'; }).join('') + '</ul>' : '<p>No hay otros intercambiadores verificados en el entorno inmediato de esta estación.</p>') + '</section>' +
-        '<div class="ferro-home__train-insight"><p class="ferro-home__category">Mirada de analista</p><p class="ferro-home__train-finding">' + (s.destinations.length ? number.format(s.destinations.length) + ' destinos en un solo tren' : 'Una estación en su red') + '</p><p>Los destinos cuentan estaciones distintas, no trenes ni viajeros. Un destino con más frecuencias sigue contando una vez; los viajes con transbordos se consultan por separado.</p></div></div></article>';
+        '</div></article>';
+    }
+    // KPI de la selección: todo se recalcula con los filtros activos.
+    var pct = new Intl.NumberFormat('es-ES', {minimumFractionDigits:1, maximumFractionDigits:1});
+    function kpi(value, label, note) { return '<div class="station-kpi"><dt>' + esc(label) + '</dt><dd>' + esc(value) + (note ? '<small>' + esc(note) + '</small>' : '') + '</dd></div>'; }
+    function renderKpis() {
+      var rows = filtered.map(function (r) { return r.station; }), n = rows.length, reach = new Set(), ops = {}, places = new Set(), provinces = new Set(), linked = 0, top = null;
+      rows.forEach(function (s) {
+        s.destinations.forEach(function (i) { reach.add(i); });
+        s.operators.forEach(function (o) { ops[o] = (ops[o] || 0) + 1; });
+        if (s.community) places.add(s.community); if (s.province) provinces.add(s.province);
+        if (s.nearby.length) linked++;
+        if (!top || s.destinations.length > top.destinations.length) top = s;
+      });
+      var mainOp = Object.keys(ops).sort(function (a, b) { return ops[b] - ops[a] || a.localeCompare(b, 'es'); })[0];
+      var mean = n ? rows.reduce(function (a, s) { return a + s.destinations.length; }, 0) / n : 0;
+      container.querySelector('[data-station-kpis]').innerHTML =
+        kpi(number.format(n), 'Estaciones en la selección', 'de ' + number.format(stations.length) + ' del catálogo') +
+        kpi(pct.format(stations.length ? n * 100 / stations.length : 0) + ' %', 'Del total de estaciones', places.size + (places.size === 1 ? ' comunidad' : ' comunidades') + ' · ' + provinces.size + (provinces.size === 1 ? ' provincia' : ' provincias')) +
+        kpi(number.format(reach.size), 'Destinos directos posibles', 'estaciones distintas sin transbordo') +
+        kpi(number.format(Math.round(mean)), 'Destinos por estación', top ? 'máximo: ' + top.name + ' (' + number.format(top.destinations.length) + ')' : '—') +
+        kpi(String(Object.keys(ops).length), Object.keys(ops).length === 1 ? 'Operador' : 'Operadores', mainOp ? 'más presente: ' + mainOp + ' (' + number.format(ops[mainOp]) + ')' : '—') +
+        kpi(pct.format(n ? linked * 100 / n : 0) + ' %', 'Con intercambio cercano', number.format(linked) + ' con otro transporte identificado cerca');
     }
     function filter() {
       var q = norm(state.query);
@@ -111,7 +196,7 @@
       filtered.sort(function (a, b) { return (state.sort === 'destinations' ? b.station.destinations.length - a.station.destinations.length : 0) || a.station.name.localeCompare(b.station.name, 'es'); });
       state.page = 0;
       if (!filtered.some(function (r) { return r.index === state.selected; })) state.selected = filtered.length ? filtered[0].index : null;
-      renderList(); renderDetail();
+      renderKpis(); renderList(); renderDetail();
     }
     function onInput(event) {
       var input = event.target;
@@ -161,10 +246,13 @@
     var controller = {destroy:function () {
       container.removeEventListener('input', onInput); container.removeEventListener('change', onInput);
       container.removeEventListener('click', onClick); container.removeEventListener('error', onError, true);
+      container.removeEventListener('pointerover', onOver); container.removeEventListener('pointerout', onOutRoute);
+      container.removeEventListener('focusin', onFocusRoute); container.removeEventListener('focusout', onOutRoute); container.removeEventListener('keydown', onKeyRoute);
       delete container.__ferroStations;
     }};
     container.__ferroStations = controller;
     return controller;
   }
-  global.FerroStations = {mount:mount};
+  global.FerroStations = {mount:mount, routeDiagram:routeDiagram, viewerLink:viewerLink};
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.FerroStations;
 })(typeof window !== 'undefined' ? window : globalThis);

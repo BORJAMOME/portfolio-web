@@ -54,6 +54,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           python3 tools/inicio-analisis/test_statistics.py
+          python3 tools/inicio-analisis/ciudades_tren.py --check
           node --test tools/inicio-analisis/data.test.mjs
       - name: Visor ferroviario · clasificación con el diccionario único (bloque tx y comprobaciones de taxonomia.js)
         if: ${{ !cancelled() }}
@@ -71,6 +72,12 @@ jobs:
       - name: Histórico de incidencias (deduplicación y cambio de año)
         if: ${{ !cancelled() }}
         run: node --test tools/incidencias.test.mjs
+      - name: Cancelaciones y retrasos en tiempo real (reglas y cortes)
+        if: ${{ !cancelled() }}
+        run: node --test tools/rutas/retrasos.test.mjs
+      - name: Registro histórico de avisos de Renfe (captura, cierre diario, tipos y territorio)
+        if: ${{ !cancelled() }}
+        run: node --test tools/avisos/avisos.test.mjs tools/avisos/enriquecer.test.mjs
       - name: Buscador ferroviario, horarios y actualización segura
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs
@@ -187,6 +194,9 @@ jobs:
       - name: Manual de Claude en el área privada (interfaz con Supabase simulado, CSP real y axe)
         if: ${{ !cancelled() }}
         run: node tools/check-claude-manual.mjs
+      - name: Portada de Inicio (cifras, enlaces, temas, anchos, ampliación y accesibilidad)
+        if: ${{ !cancelled() }}
+        run: node tools/inicio/ui.mjs --out "$RUNNER_TEMP/evidencia-inicio"
       - name: Fichas de trenes del manual (móvil, escritorio, teclado y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/trenes.ui.mjs --out "$RUNNER_TEMP/evidencia-trenes"

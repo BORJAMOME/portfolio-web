@@ -58,6 +58,35 @@ def services(archive, dates):
     return result
 
 
+def reference_week(cache, today, weeks=6):
+    """Primera semana completa (lunes a domingo), desde la de «today», que cubren TODOS los GTFS.
+
+    Un GTFS recién publicado puede empezar a mitad de semana y dejar días con unos pocos servicios sueltos
+    (el de Renfe del 10-12-2026 daba 8 Intercity el miércoles 9 frente a ~150 el resto). Un día cuenta como
+    cubierto si tiene al menos la mitad de los viajes de la mediana de los días con servicio del periodo."""
+    monday = today - dt.timedelta(days=today.weekday())
+    span = [(monday + dt.timedelta(days=n)).isoformat() for n in range(7 * weeks)]
+    covered = set(span)
+    for source in ('renfe', 'cercanias', 'iryo'):
+        archive = zipfile.ZipFile(cache / (source + '-gtfs.zip'))
+        active = services(archive, span)
+        per_day = defaultdict(int)
+        for trip in table(archive, 'trips'):
+            for day in active.get(trip['service_id'], ()):
+                per_day[day] += 1
+        archive.close()
+        counts = sorted(v for v in per_day.values() if v)
+        if not counts:
+            raise SystemExit(f'El GTFS de {source} no tiene servicios entre {span[0]} y {span[-1]}')
+        floor = counts[len(counts) // 2] / 2
+        covered &= {day for day in span if per_day[day] >= floor}
+    for w in range(weeks):
+        days = span[7 * w:7 * w + 7]
+        if all(day in covered for day in days):
+            return days
+    raise SystemExit('No hay ninguna semana completa cubierta por todos los GTFS')
+
+
 def connections(calls, capital_of):
     """Un tren cuenta una vez por par ordenado, aunque pare dos veces en una capital."""
     pairs = {}
@@ -226,15 +255,20 @@ def build(root, cache, dates):
     for date in dates:
         unique = deduplicate(trains, date)
         station_counts, pair_counts, fastest = {}, defaultdict(lambda: [0, 0, 0, 0]), {}
+        # Salidas por hora en el origen de cada circulación (deduplicada), por tipo de servicio.
+        hours = defaultdict(lambda: [0] * 24)
         for group in unique:
             av = any(train['family'] in {'Alta velocidad', 'Avant'} for train in group)
+            first = min((train for train in group if train['calls']), key=lambda t: t['calls'][0]['dep'] if t['calls'][0]['dep'] is not None else math.inf, default=None)
+            if first is not None and first['calls'][0]['dep'] is not None:
+                hours[first['family']][int(first['calls'][0]['dep'] // 60) % 24] += 1
             for code in {c['code'] for train in group for c in train['calls']}:
                 if code not in spanish_codes:
                     continue
                 station = stations.get(code)
                 if not station:
                     continue
-                row = station_counts.setdefault(code, {'id': code, 'name': station['name'], 'trains': 0, 'av': 0, 'operators': set()})
+                row = station_counts.setdefault(code, {'id': code, 'name': station['name'], 'capital': capital_of.get(code), 'trains': 0, 'av': 0, 'operators': set()})
                 row['trains'] += 1; row['av'] += int(av); row['operators'].update(train['operator'] for train in group)
             pairs = {}
             for train in group:
@@ -262,6 +296,35 @@ def build(root, cache, dates):
         by_day[date] = {'stations': sorted(station_rows, key=lambda r: (-r['trains'], r['name'])),
                         'connections': sorted(links, key=lambda r: (-r['trains'], r['from'], r['to'])),
                         'madrid': sorted(from_madrid, key=lambda r: (r['fastest']['minutes'] if r['fastest'] else math.inf, r['name'])),
-                        'trains': len(unique)}
+                        'trains': len(unique), 'hours': dict(sorted(hours.items()))}
         print(date, len(unique), 'circulaciones deduplicadas', flush=True)
     return {'dates': dates, 'capitals': len(caps), 'days': by_day}, live
+
+
+def summarize_week(offer):
+    """Resumen semanal para el archivo: sumas de los siete días por estación y por conexión entre capitales."""
+    stations, links, hours = {}, {}, {}
+    for day in offer['dates']:
+        data = offer['days'][day]
+        for row in data['stations']:
+            s = stations.setdefault(row['id'], [row['id'], row['name'], 0, 0])
+            s[2] += row['trains']; s[3] += row['av']
+        for row in data['connections']:
+            c = links.setdefault((row['from'], row['to']), [row['from'], row['to'], 0, 0, 0, 0])
+            c[2] += row['trains']; c[3] += row['av']; c[4] += row['forward']; c[5] += row['reverse']
+        for family, values in (data.get('hours') or {}).items():
+            h = hours.setdefault(family, [0] * 24)
+            for i, v in enumerate(values):
+                h[i] += v
+    return {'week': offer['dates'][0], 'days': len(offer['dates']), 'trains': [offer['days'][d]['trains'] for d in offer['dates']],
+            'stations': sorted(stations.values(), key=lambda r: (-r[2], r[1])),
+            'connections': sorted(links.values(), key=lambda r: (-r[2], r[0], r[1])), 'hours': hours or None}
+
+
+def update_archive(path, offer):
+    """Añade o sustituye la semana de la edición en el archivo (JSON con todas las semanas publicadas)."""
+    archive = read_json(path) if path.exists() else {'version': 1, 'weeks': []}
+    week = summarize_week(offer)
+    archive['weeks'] = sorted([w for w in archive['weeks'] if w['week'] != week['week']] + [week], key=lambda w: w['week'])
+    path.write_text(json.dumps(archive, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8', newline='\n')
+    return archive['weeks']

@@ -88,6 +88,8 @@
 .rt-week div{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:4px 0}
 .rt-week b{display:block;font-size:var(--text-caption);color:var(--muted);font-weight:600}
 .rt-week span{font-variant-numeric:tabular-nums;font-size:var(--fs-s)}
+.rt-week div.is-cut{border-style:dashed}
+.rt-note{margin:0 0 10px;font-size:var(--text-caption);color:var(--muted)}
 .rt-dl{margin:0;font-size:var(--fs-s)}.rt-dl dt{font-size:var(--fs-xs);color:var(--muted);margin-top:8px}.rt-dl dd{margin:0}
 .rt-stops{font-size:var(--fs-xs);color:var(--ink);line-height:1.6}
 @media(max-width:760px){.rt-dgrid{grid-template-columns:1fr}}
@@ -117,3 +119,10 @@
 .rt-detail td{max-width:0}   /* que el detalle no ensanche la tabla: se ajusta al ancho visible */
 @media(max-width:640px){.rt-name small{white-space:normal}}
 @media(forced-colors:active){.rt-row td:first-child{box-shadow:none}}
+
+/* Cancelaciones y retrasos en tiempo real (detalle de la ruta) */
+.rt-ret-wrap{margin-top:14px}
+.rt-ret-t{font-size:13px;border-collapse:collapse;min-width:520px}
+.rt-ret-t th,.rt-ret-t td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
+.rt-ret-t td.n{text-align:right;font-variant-numeric:tabular-nums}
+.rt-ret-t th small{font-weight:400;color:var(--muted)}

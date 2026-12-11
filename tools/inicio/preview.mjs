@@ -15,7 +15,7 @@ const sample = [
 ];
 export async function createPreview({manual, port = 0, axePath, title} = {}) {
   const manualRoot = manual ? resolve(manual) : null;
-  const rows = manualRoot ? toRows(loadSource(manualRoot)) : sample;
+  const rows = manualRoot ? toRows(loadSource(manualRoot)) : structuredClone(sample); // copia: cambiar el título no debe afectar a otras instancias
   if (title) rows.find(row => row.kind === 'meta').data.title = title;
   const requests = [];
   const fixture = `(function(){

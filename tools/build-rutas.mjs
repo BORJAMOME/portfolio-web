@@ -123,6 +123,24 @@ export function withoutDuplicates(national,commuter){
   return {trains,dropped};
 }
 
+/* Trenes de Renfe (AV/LD/MD y Cercanías) con la misma lectura que la tabla: sin CHARTER, sin autobuses de sustitución y
+   sin las copias de Cercanías de trenes que ya están en el GTFS nacional. La usan build() y tools/rutas/retrasos.mjs, que
+   así asigna cada viaje del tiempo real a la misma fila de rutas.json. */
+export function nucleosRenfe(){
+  return Object.fromEntries(JSON.parse(fs.readFileSync(path.join(V,'transit-catalog.json'),'utf8')).networks.filter(n=>n.id.startsWith('renfe-')).map(n=>[n.id.slice(6),n.name]));
+}
+export function trenesRenfe(G,nuc){
+  const id=x=>x;
+  const renfe=trainsFrom('renfe',G.renfe,{code:id,number:t=>t.trip_short_name,skip:r=>r.route_short_name.trim().toUpperCase()==='CHARTER',
+    describe:r=>{const marca=BRAND[r.route_short_name.trim().toUpperCase()]||r.route_short_name.trim();return {operador:'Renfe',marca,familia:FAMILY[marca]||'Regional'};}});
+  const cer=trainsFrom('cercanias',G.cercanias,{code:id,
+    skip:r=>r.route_type==='3',   // autobuses de sustitución: no son trenes
+    describe:(r,t)=>{const n=r.route_id.slice(0,2);return {operador:'Renfe',marca:r.route_short_name,familia:TAX.familiaTren(n,r.route_short_name)==='regional'?'Regional':'Cercanías',nucleo:nuc[n]||('Núcleo '+n),line:n+'|'+r.route_short_name,long:r.route_long_name.replace(/\s+/g,' ').trim(),color:r.route_color?'#'+r.route_color:null,shape:t.shape_id||null};}});
+  return {renfe,cer,unique:withoutDuplicates(renfe.trains,cer.trains)};
+}
+// Fila de rutas.json de un tren: en Cercanías, la línea del núcleo; en el resto, origen → destino por fuente y marca.
+export const claveRuta=t=>t.familia==='Cercanías'?'cer|'+t.line:[t.src,t.marca,t.stops[0],t.stops.at(-1)].join('|');
+
 function build(today){
   const need=Object.values(SOURCES).filter(s=>!fs.existsSync(path.join(CACHE,s.file)));
   if(need.length)throw new Error('Faltan fuentes en .cache/rutas: ejecuta con --download');
@@ -137,7 +155,7 @@ function build(today){
     const c=l.split(';').map(x=>x.replace(/^"|"$/g,''));if(c[0])catalog.set(c[0],{prov:prov(c[7]),coord:[+c[3],+c[2]],metric:c[10]==='SI'});
   }
   const stations=new Map(),seeStop=(code,s,rank)=>{const x=stations.get(code);if(!x||rank<x.rank)stations.set(code,{code,name:s.stop_name,coord:[+s.stop_lon,+s.stop_lat],rank});};
-  const nuc=Object.fromEntries(JSON.parse(fs.readFileSync(path.join(V,'transit-catalog.json'),'utf8')).networks.filter(n=>n.id.startsWith('renfe-')).map(n=>[n.id.slice(6),n.name]));
+  const nuc=nucleosRenfe();
 
   const sources={},all=[],notes=[];
   const G={};for(const k of ['renfe','cercanias','iryo'])G[k]=readGtfs(path.join(CACHE,SOURCES[k].file));
@@ -150,13 +168,9 @@ function build(today){
   const add=(k,res)=>{all.push(...res.trains);bad[k]=res.bad;sources[k]={...SOURCES[k],file:undefined,trains:res.trains.length,
     sha256:createHash('sha256').update(fs.readFileSync(path.join(CACHE,SOURCES[k].file))).digest('hex')};};
   // CHARTER: tren fletado, no es un servicio comercial publicado; el mapa también lo rechaza (preparar_capa_servicios.py).
-  add('renfe',trainsFrom('renfe',G.renfe,{code:id,number:t=>t.trip_short_name,skip:r=>r.route_short_name.trim().toUpperCase()==='CHARTER',
-    describe:r=>{const marca=BRAND[r.route_short_name.trim().toUpperCase()]||r.route_short_name.trim();return {operador:'Renfe',marca,familia:FAMILY[marca]||'Regional'};}}));
-  const cer=trainsFrom('cercanias',G.cercanias,{code:id,
-    skip:r=>r.route_type==='3',   // autobuses de sustitución: no son trenes
-    describe:(r,t)=>{const n=r.route_id.slice(0,2);return {operador:'Renfe',marca:r.route_short_name,familia:TAX.familiaTren(n,r.route_short_name)==='regional'?'Regional':'Cercanías',nucleo:nuc[n]||('Núcleo '+n),line:n+'|'+r.route_short_name,long:r.route_long_name.replace(/\s+/g,' ').trim(),color:r.route_color?'#'+r.route_color:null,shape:t.shape_id||null};}});
-  const unique=withoutDuplicates(all.filter(t=>t.src==='renfe'),cer.trains);
-  add('cercanias',{trains:unique.trains,bad:{...cer.bad,dup:unique.dropped}});
+  const RT=trenesRenfe(G,nuc);
+  add('renfe',RT.renfe);
+  add('cercanias',{trains:RT.unique.trains,bad:{...RT.cer.bad,dup:RT.unique.dropped}});
   // OUIGO: su GTFS del NAP es el plan de julio de 2026 (no recoge la suspensión Madrid–Andalucía ni la programación
   // de diciembre). Se usa el PDF oficial «Horarios OUIGO 2026-2027» que ya integra el visor (capas/horarios.json).
   const ou=ouigoFromAtlas();for(const [code,s] of ou.stations)seeStop(code,s,4);
@@ -166,9 +180,15 @@ function build(today){
   // Cobertura de cada fuente y semana de referencia común.
   const iso=d=>new Date(d).toISOString().slice(0,10),U=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10));
   for(const k of ['renfe','cercanias','ouigo','iryo']){const d=new Set();for(const t of all)if(t.src===k)for(const x of t.days)d.add(x);const s=[...d].sort();sources[k].from=s[0];sources[k].to=s.at(-1);}
+  // Un GTFS recién publicado puede empezar a mitad de semana con unos pocos servicios sueltos antes de esa fecha
+  // (el de Renfe del 10-12-2026 daba 8 Intercity el miércoles 9 frente a ~150 el resto): un día con menos de la mitad
+  // de los viajes de la mediana de su fuente no cuenta como cubierto.
+  const thin=new Set();for(const k of Object.keys(sources)){const n=new Map();for(const t of all)if(t.src===k)for(const x of t.days)n.set(x,(n.get(x)||0)+1);
+    const v=[...n.values()].sort((a,b)=>a-b);if(!v.length)continue;const floor=v[v.length>>1]/2;for(const [d,c] of n)if(c<floor)thin.add(d);}
   const t0=U(today);let mon=t0-((new Date(t0).getUTCDay()+6)%7)*864e5,week=null;
   for(let w=0;w<60&&!week;w++,mon+=7*864e5){const sun=iso(mon+6*864e5),m=iso(mon);
-    if(Object.values(sources).filter(s=>s.from).every(s=>s.from<=m&&s.to>=sun))week=m;}
+    const days=[...Array(7)].map((_,i)=>iso(mon+i*864e5));
+    if(Object.values(sources).filter(s=>s.from).every(s=>s.from<=m&&s.to>=sun)&&days.every(d=>!thin.has(d)))week=m;}
   if(!week)throw new Error('No hay ninguna semana completa cubierta por todas las fuentes');
   const W=[...Array(7)].map((_,i)=>iso(U(week)+i*864e5)),WD=W[2];   // miércoles = día laborable de referencia
   // Lo excluido, contado también el día laborable de referencia, para poder reconciliar con el GTFS.
@@ -200,7 +220,7 @@ function build(today){
   const rows=new Map();
   for(const t of all){
     const o=t.stops[0],d=t.stops.at(-1);
-    const key=t.familia==='Cercanías'?'cer|'+t.line:[t.src,t.marca,o,d].join('|');
+    const key=claveRuta(t);
     let r=rows.get(key);
     if(!r)rows.set(key,r={key,src:t.src,operador:t.operador,empresa:COMPANY[t.operador],familia:t.familia,marca:t.marca,nucleo:t.nucleo||null,color:t.color||null,
       o:t.familia==='Cercanías'?null:o,d:t.familia==='Cercanías'?null:d,long:t.long||null,trains:[]});
@@ -226,6 +246,9 @@ function build(today){
       o:o?stIdx.get(o):null,d:d?stIdx.get(d):null,linea:r.long?r.long.replace(/\s+-\s*/g,' – '):null,
       lab:wd.length,sab:per[5].length,dom:per[6].length,sem:week7,mes:Math.round(week7*4.35),anio:week7*52,
       dias:per.map(x=>x.length),
+      // Días con la línea partida en tramos (obras): más viajes, pero cada uno recorre un trozo. No son más trenes.
+      ...(()=>{if(r.familia!=='Cercanías'||!base.length)return{};const st=a=>a.reduce((s,t)=>s+t.stops.length,0)/a.length,ref=st(base),n=base.length;
+        const alt=per.map((x,i)=>x.length>n*1.3&&st(x)<ref*0.75?i:-1).filter(i=>i>=0);return alt.length?{partido:alt}:{};})(),
       pri:base.length?Math.min(...base.map(t=>t.dep)):null,ult:base.length?Math.max(...base.map(t=>t.dep)):null,
       dur:median(full.map(t=>t.arr-t.dep)),durMin:full.length?Math.min(...full.map(t=>t.arr-t.dep)):null,
       par:median(full.map(t=>t.stops.length)),

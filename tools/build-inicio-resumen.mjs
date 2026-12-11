@@ -29,20 +29,32 @@ export function countConnections(stations, activity, day) {
     assert(Number.isInteger(i) && i >= 0 && i < codes.length, 'Actividad con estación desconocida');
     return codes[i];
   };
+  return countMask(codes, stationCode, activity, [index]);
+}
+// Recuento para un conjunto de días de la semana tipo: una estación o un par cuenta si tiene servicio en alguno.
+function countMask(codes, stationCode, activity, indexes) {
+  const bits = indexes.reduce((m, i) => m | (1 << i), 0);
   const served = new Set(), pairs = new Set();
   for (const route of Object.values(activity.rutas)) {
     for (const [i, calls] of route.calls) {
       const code = stationCode(i);
-      if (code && calls[index] > 0) served.add(code);
+      if (code && indexes.some(k => calls[k] > 0)) served.add(code);
     }
     // heatmap.routeActivity ya exige que un mismo tren permita subir antes de bajar.
     for (const [i, j, mask] of route.links) {
-      if (!(mask & (1 << index))) continue;
+      if (!(mask & bits)) continue;
       const from = stationCode(i), to = stationCode(j);
       if (from && to && from !== to) pairs.add(JSON.stringify([from, to]));
     }
   }
   return {stations:served.size, pairs:pairs.size};
+}
+// Los siete días de la semana tipo y la semana entera (unión), con la misma regla que el laborable de referencia.
+export function weekCounts(stations, activity) {
+  const codes = stations.map(st => st.ca && st.ca !== 'Fuera de España' ? aliases.get(st.k) ?? st.k : null);
+  const stationCode = i => codes[i];
+  const days = activity.referencia.map((date, i) => ({date, ...countMask(codes, stationCode, activity, [i])}));
+  return {days, week:countMask(codes, stationCode, activity, [0, 1, 2, 3, 4, 5, 6])};
 }
 
 export function annualPassengers(series) {
@@ -68,7 +80,40 @@ export function annualPassengers(series) {
   return {start, end, value:Math.round(total * 1000)};
 }
 
-export function buildSummary() {
+const PASSENGER_SERIES = [['cercanias','Cercanías'],['media','Media distancia'],['av','Alta velocidad'],['resto_ld','Resto de larga distancia']];
+export function passengerDetail(series, months) {
+  const keys = [...new Set(PASSENGER_SERIES.flatMap(([k]) => series[k].meses.map(m => m[0])))].sort().slice(-months);
+  const maps = PASSENGER_SERIES.map(([k]) => new Map(series[k].meses));
+  return {unit:'miles de viajeros', series:PASSENGER_SERIES.map(([, name]) => name),
+    months:keys.map(month => [month, ...maps.map(m => m.has(month) ? m.get(month) : null)])};
+}
+
+// Oferta de cada servicio de las fichas técnicas, desde la tabla de rutas (semana tipo). Ruta = relación origen–final
+// con su producto; tren = circulación programada en el laborable de referencia. Líneas solo donde Renfe las numera.
+const FLEET = {ave:r => r.op === 'Renfe' && ['AVE','AVE Euromed'].includes(r.marca), avlo:r => r.op === 'Renfe' && r.marca === 'Avlo',
+  avant:r => r.op === 'Renfe' && r.fam === 'Avant', intercity:r => r.op === 'Renfe' && r.fam === 'Intercity',
+  regional:r => r.op === 'Renfe' && r.fam === 'Regional', cercanias:r => r.op === 'Renfe' && r.fam === 'Cercanías'};
+export function fleetSummary(routes) {
+  const out = {reference:routes.referencia.laborable, week:routes.referencia.semana};
+  for (const [id, test] of Object.entries(FLEET)) {
+    const rows = routes.rutas.filter(test);
+    assert(rows.length, 'Sin rutas para ' + id);
+    out[id] = {routes:rows.length, trains:rows.reduce((a, r) => a + r.lab, 0), weekTrains:rows.reduce((a, r) => a + r.sem, 0),
+      lines:id === 'cercanias' ? new Set(rows.map(r => r.nuc + '|' + r.marca)).size : null,
+      nuclei:id === 'cercanias' ? new Set(rows.map(r => r.nuc)).size : null};
+  }
+  return out;
+}
+
+// Archivo semanal: cada edición añade (o sustituye) su semana; así las medias mensuales y anuales salen de semanas
+// reales y no de multiplicar una semana tipo. Se conserva lo publicado anteriormente.
+export function withHistory(detail, previous, week) {
+  const days = detail.days.map(d => d[1]), mean = Math.round(days.reduce((a, v) => a + v, 0) / days.length * 10) / 10;
+  const kept = (previous?.history ?? []).filter(h => h[0] !== week);
+  return {...detail, history:[...kept, [week, mean, detail.week, Math.min(...days), Math.max(...days)]].sort((a, b) => a[0].localeCompare(b[0]))};
+}
+
+export function buildSummary(previous = null) {
   const oferta = read('capas/oferta.json'), activity = read('capas/rutas-actividad.json');
   const routes = read('capas/rutas.json'), cab = read('capas/cabina.json');
   const market = read('capas/mercado.json'), cnmc = read('capas/cnmc.json');
@@ -78,7 +123,10 @@ export function buildSummary() {
   assert.deepEqual(Object.keys(activity.rutas).sort(), routes.rutas.map(r => r.id).sort(), 'Rutas incompatibles');
   const day = oferta.referencia.laborable;
   assert.equal(routes.referencia.laborable, day);
-  const counts = countConnections(oferta.estaciones, activity, day);
+  const counts = countConnections(oferta.estaciones, activity, day), week = weekCounts(oferta.estaciones, activity);
+  assert.equal(week.days[activity.referencia.indexOf(day)].stations, counts.stations, 'Recuento semanal incoherente');
+  const prevDetail = id => previous?.metrics?.find(m => m.id === id)?.detail;
+  const weekDetail = (key, id) => withHistory({reference:day, days:week.days.map(d => [d.date, d[key]]), week:week.week[key]}, prevDetail(id), activity.referencia[0]);
   const trains = {
     category:'Oferta programada', reference:day, referenceShort:shortDate(day) + ' · laborable',
     updated:oferta.generado, scopeShort:'Estaciones españolas · Renfe, OUIGO e iryo',
@@ -95,10 +143,11 @@ export function buildSummary() {
   const corridors = cnmc.corredores.map(c => c.corredor);
   const shortQuarter = quarter.t.slice(-1) + 'T ' + quarter.t.slice(0, 4);
   assert(cab.red.km > 0 && geo.retrieved && geo.source, 'Falta el inventario IGN fechado');
-  return {version:1, metrics:[
+  return {version:1, fleet:fleetSummary(routes), metrics:[
     {...trains, id:'od', label:'Conexiones directas', value:counts.pairs, unit:'pares origen–destino',
       contextShort:'Sin transbordos · cada sentido cuenta por separado',
-      definition:'Pares de estaciones distintas entre las que un mismo tren permite subir en origen y bajar en destino. Cada sentido cuenta una vez, aunque lo ofrezcan varios trenes u operadores.'},
+      definition:'Pares de estaciones distintas entre las que un mismo tren permite subir en origen y bajar en destino. Cada sentido cuenta una vez, aunque lo ofrezcan varios trenes u operadores.',
+      detail:weekDetail('pairs', 'od')},
     {id:'red', category:'Inventario', label:'Red cartografiada', value:cab.red.km, unit:'km',
       definition:'Suma de la longitud de los ejes IGN con atributos, una vez por identificador de tramo. Se redondea una vez, al kilómetro.',
       universe:'Ejes RailwayLink del IGN de toda España, incluidas las islas y las redes urbanas presentes.',
@@ -106,10 +155,13 @@ export function buildSummary() {
       source:'IGN · Redes de Transporte, colección RailwayLink.', sourceUrls:[geo.source],
       scopeShort:'Ejes IGN · España e islas', contextShort:'Incluye redes urbanas cartografiadas',
       coverage:'Excluye ejes sin atributos y geometrías adicionales de Hermes. La longitud de ejes difiere del inventario oficial de líneas y de los kilómetros de vías físicas. La colección incluye distintos estados y titularidades y su cobertura de todas las redes españolas no está acreditada.',
-      destination:'atlas'},
+      destination:'atlas',
+      // Desglose por ancho de vía de los mismos ejes (suma = total).
+      detail:{gauges:cab.red.ancho.map(g => [g.id, g.km])}},
     {...trains, id:'estaciones', label:'Estaciones con servicio', value:counts.stations, unit:'estaciones',
       contextShort:'Paradas comerciales programadas',
-      definition:'Estaciones con al menos una parada comercial programada para subir o bajar. Se cuenta una vez cada código de horario conciliado entre operadores.'},
+      definition:'Estaciones con al menos una parada comercial programada para subir o bajar. Se cuenta una vez cada código de horario conciliado entre operadores.',
+      detail:weekDetail('stations', 'estaciones')},
     {id:'viajeros', category:'Resultados sectoriales', label:'Viajeros en ferrocarril', value:annual.value, unit:'viajeros',
       definition:'Suma de doce meses completos de Cercanías, media distancia, alta velocidad y resto de larga distancia. Cada desplazamiento cuenta como un viaje.',
       universe:'Transporte interurbano por ferrocarril en España según la Estadística de Transporte de Viajeros del INE.',
@@ -117,7 +169,10 @@ export function buildSummary() {
       updated:market.descargado, source:market.fuentes.ine.label, sourceUrls:[market.fuentes.ine.url],
       scopeShort:'España · transporte interurbano', coverage:'Agregado nacional de las cuatro series del INE, expresadas en miles en origen. El metro urbano queda fuera.',
       contextShort:'12 meses completos · sector ferroviario',
-      destination:'cabina-uso'},
+      destination:'cabina-uso',
+      // Ficha ampliada: 36 meses por categoría (miles de viajeros, INE). El INE publica datos mensuales:
+      // no hay series semanales ni diarias oficiales, y la ficha lo dice en lugar de estimarlas.
+      detail:passengerDetail(market.viajeros.series, 37)},
     {id:'cuota', category:'Resultados sectoriales', label:'Cuota de Renfe en alta velocidad', value:quarter.renfe, unit:'%',
       definition:'Porcentaje de los viajeros de los corredores analizados que transportó Renfe Viajeros. Se suman primero los viajeros y se divide la cifra de Renfe por el total de operadores.',
       universe:'Larga distancia de alta velocidad en los ' + corridors.length + ' corredores que desglosa la CNMC.',
@@ -126,7 +181,11 @@ export function buildSummary() {
       scopeShort:corridors.length + ' corredores · Renfe, iryo y OUIGO',
       contextShort:'Cuota sobre los viajeros de los corredores CNMC',
       coverage:'Incluye trayectos intermedios en ' + corridors.join(', ') + '. La cifra derivada de CNMC Data se distribuye bajo CC BY-SA 4.0.',
-      destination:'cabina-competencia'}
+      destination:'cabina-competencia',
+      // Cuota trimestral (CNMC, viajeros en millones) y cuota de cada operador por corredor en los últimos 4 trimestres.
+      detail:{quarters:cnmc.serie.map(q => [q.t, q.viajeros, q.renfe]),
+        corridors:cnmc.corredores.map(c => [c.corredor, c.ult4.viajeros, ...['Renfe','iryo','OUIGO'].map(o => c.ult4.operadores[o]?.cuota ?? null)]),
+        notes:cnmc.notas}}
   ]};
 }
 
@@ -150,7 +209,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === script) {
   if (manual) folders.push(path.resolve(manual.slice('--manual='.length), 'mapa', 'capas'));
   const published = path.join(folders[0], 'inicio-resumen.json');
   const previous = fs.existsSync(published) ? JSON.parse(fs.readFileSync(published, 'utf8')) : null;
-  const outputs = serialize(withTimestamp(buildSummary(), previous));
+  const outputs = serialize(withTimestamp(buildSummary(previous), previous));
   for (const folder of folders) for (const [name, content] of Object.entries(outputs)) {
     const file = path.join(folder, name);
     if (args.includes('--check')) assert.equal(fs.readFileSync(file, 'utf8'), content, 'Resumen desactualizado en ' + file);

@@ -67,6 +67,30 @@ def eurostat(cache):
             'updated': {'passengers': passengers['updated'], 'population': population['updated'], 'highspeed': network['updated']}}
 
 
+EU27 = ['BE', 'BG', 'CZ', 'DK', 'DE', 'EE', 'IE', 'EL', 'ES', 'FR', 'HR', 'IT', 'CY', 'LV', 'LT', 'LU', 'HU', 'MT', 'NL', 'AT', 'PL', 'PT', 'RO', 'SI', 'SK', 'FI', 'SE']
+
+
+def europe(cache):
+    """Comparaciones homogéneas con Europa. Alta velocidad: solo líneas dedicadas (RL_DHSPD); media simple de los
+    Estados de la UE-27 con más de 0 km y dato ese año (España incluida). Reparto modal: % del tren en los
+    pasajeros-km terrestres (tran_hv_psmod), España frente al agregado UE-27 que publica Eurostat."""
+    network = load(cache / 'euro-highspeed-all.json')
+    modal = load(cache / 'euro-modal.json')
+    highspeed = []
+    for year in sorted(network['dimension']['time']['category']['index']):
+        values = [(code, jsonstat(network, {'geo': code, 'time': year})) for code in EU27]
+        positive = [v for _, v in values if v is not None and v > 0]
+        spain = dict(values).get('ES')
+        if not positive:
+            continue
+        highspeed.append([year, None if spain is None else round(spain, 3), round(sum(positive) / len(positive), 3), len(positive)])
+    years = sorted(modal['dimension']['time']['category']['index'])
+    share = [[year, jsonstat(modal, {'geo': 'ES', 'time': year}), jsonstat(modal, {'geo': 'EU27_2020', 'time': year})] for year in years]
+    share = [row for row in share if row[1] is not None or row[2] is not None]
+    return {'highspeedDedicated': highspeed, 'modalShare': share,
+            'updated': {'highspeed': network['updated'], 'modal': modal['updated']}}
+
+
 def ine(cache):
     result = {}
     names = {'TV1102': 'total', 'TV1316': 'av', 'TV1311': 'rest_ld', 'TV1100': 'md', 'TV1099': 'ld', 'TV1324': 'air_peninsula', 'TV1098': 'air_domestic'}
@@ -135,3 +159,34 @@ def cities(cache):
                              'bases': [modes.get('Total'), vehicle.get('Total'), time.get('Total')]})
             groups[sex + '|' + age] = rows
     return {'year': 2021, 'count': len(names), 'sexes': sorted(sexes), 'ages': sorted(ages), 'groups': groups}
+
+
+# Corredores CNMC → aeropuertos del otro extremo (desde Madrid-Barajas, LEMD).
+AIR_CORRIDORS = [('Madrid-Barcelona', 'Madrid–Barcelona', ['LEBL']), ('Madrid-Valencia', 'Madrid–Valencia', ['LEVC']),
+                 ('Madrid-Alicante', 'Madrid–Alicante', ['LEAL']), ('Madrid-Sevilla', 'Madrid–Sevilla', ['LEZL']),
+                 ('Madrid-Málaga/Granada', 'Madrid–Málaga/Granada', ['LEMG', 'LEGR'])]
+
+
+def corridors(cache, cnmc_path):
+    """Viajeros de AV (CNMC, millones) y de avión (Eurostat avia_par_es, millones) por corredor y año común.
+    Sin el fichero o sin la serie por corredor devuelve None: la tarjeta sigue con la vista nacional."""
+    air_file, cnmc_file = cache / 'euro-air-pairs.json', Path(cnmc_path)
+    if not air_file.exists() or not cnmc_file.exists():
+        return None
+    air, cnmc = load(air_file), load(cnmc_file)
+    rail = cnmc.get('anual_corredor')
+    if not rail:
+        return None
+    years = sorted(air['dimension']['time']['category']['index'])
+    rows = []
+    for key, name, airports in AIR_CORRIDORS:
+        points = []
+        for year in years:
+            values = [jsonstat(air, {'airp_pr': 'ES_LEMD_ES_' + code, 'time': year}) for code in airports]
+            plane = None if any(v is None for v in values) else round(sum(values) / 1e6, 3)
+            train = rail.get(key, {}).get(year)
+            if plane is not None or train is not None:
+                points.append([year, train, plane])
+        rows.append({'key': key, 'name': name, 'airports': ['LEMD'] + airports, 'points': points})
+    common = [y for y in years if all(any(p[0] == y and p[1] is not None and p[2] is not None for p in r['points']) for r in rows)]
+    return {'rows': rows, 'years': common, 'cnmcQuarter': cnmc.get('ultimo_trimestre')}
