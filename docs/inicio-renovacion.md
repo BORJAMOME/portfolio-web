@@ -206,3 +206,18 @@ Decisiones que hay que mantener:
 - Plegar no quita tarjetas: las 21 siguen en el DOM y en las pruebas.
 
 Siguiente (fase 6): cuota mensual AV ÷ (AV + avión peninsular) en «AV frente al avión», con el nombre «reparto entre los dos modos», y operadores presentes en las estaciones de cada capital (por estación, no por tren). Validación: cifras recalculadas desde `datos.json` en la prueba y nota del límite en cada tarjeta.
+
+## Fase 6 · reparto AV/avión y operadores por estación (11/12/2026)
+
+Terminado y cómo se comprobó:
+- «AV frente al avión», vista nacional: bloque «Reparto entre los dos modos» (`renderAirShare`), AV ÷ (AV + avión peninsular) del INE en los 117 meses comunes (2017-01 a 2026-09). Frase con el último mes frente al mismo mes del año anterior, los últimos 12 meses y 2019; tabla por año con reparto, variación en puntos, AV y avión. El año incompleto se compara con los mismos meses del anterior. CSV `air-share` mensual. La vista por corredor sigue igual. Hoy: 71,5 % en septiembre de 2026 (−0,8 p. p.), 69,6 % en 12 meses, 56,7 % en 2019.
+- «Estaciones con más trenes»: bloque «Operadores por estación» (`renderOperators`): 18 de 988 estaciones con trenes de más de un operador (12 con los tres, 6 con dos); en el resto solo Renfe. Tabla con operadores y trenes al día, y CSV `operadores`.
+- Cada bloque lleva su límite escrito: el reparto no es una cuota de mercado; la presencia de un operador no dice cuántos de los trenes son suyos.
+- Pruebas: `analysis.ui` 14/14 (prueba nueva: recalcula desde `datos.json` el reparto del último mes, de 12 meses y de 2019, el conteo de estaciones con varios operadores y con los tres, comprueba los dos límites y el cambio de vista nacional ↔ corredor). También pasan `inicio/ui` 15/15, versiones, enlaces, build-en y mapa. Capturas revisadas a 1280 y 390 px.
+
+Decisiones que hay que mantener:
+- El reparto usa siempre el avión peninsular, aunque el selector del gráfico muestre el tráfico interior total, porque ese total incluye las islas, donde no hay alternativa en tren.
+- Operadores **por estación, no por capital**: `datos.json` no trae la relación estación → capital (la agrupación a 12 km se hace en el generador) ni trenes por operador. Para una matriz capital × operador habría que exportar esa relación desde el generador.
+- En la tabla de reparto, el reparto va en la segunda columna para que se vea en móvil sin desplazar.
+
+Siguiente (fase 7, propuesta): títulos-mensaje IBCS (B5) en las tarjetas principales, con la unidad, la fuente y la fecha a la vista, sin cambiar los datos. Validación: título calculado desde `datos.json` en la prueba y axe sin errores. Otra opción con datos ya disponibles: descomponer el cambio de puntualidad entre meses (A4).

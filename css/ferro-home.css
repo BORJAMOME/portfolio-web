@@ -1400,6 +1400,7 @@
 /* Oferta: perfil de lunes a domingo, tablas sin cortes y matriz completa compacta. */
 .fa-table--offer { min-inline-size: 0; }
 .fa-table--corridors { min-inline-size: 44rem; }
+.fa-table--share { min-inline-size: 30rem; }
 .fa-spark-cell { inline-size: 5.5rem; }
 .fa-spark { display: inline-block; inline-size: 76px; block-size: 20px; vertical-align: middle; }
 .fa-spark rect { fill: var(--accent-ink); opacity: .75; }
