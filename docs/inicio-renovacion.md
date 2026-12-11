@@ -146,3 +146,33 @@ Se quitó la prueba del reintento del visor sin WebGL, porque ese visor ya no es
 Desde el 10/12/2026 la prueba se ejecuta en la CI, en el trabajo «Accesibilidad (WCAG 2.2 AA) y errores JS».
 
 Pendiente: cuando el histórico de retrasos tenga al menos 7 días cerrados, revisar que la tarjeta de evolución los pinte y que su texto no prometa más de lo que hay.
+
+## Fase 3 · ciudades y conectividad (11/12/2026, PR 234)
+
+Revisión del encargo original punto por punto contra `main`. Se completa lo que los datos permiten:
+
+- **Ferrocarril en las grandes ciudades** (tarjeta nueva en «En las grandes ciudades»). Cubre los 151 municipios de la ECEPOV.
+  - Muestra estaciones con servicio, paradas en un laborable, paradas por 10.000 habitantes, destinos directos y redes.
+  - Una dispersión cruza paradas por habitante con el uso del transporte público (Spearman 0,44; asociación, no causa).
+  - Fuente: `tools/inicio-analisis/ciudades_tren.py`, que también llama `build.py` (clave `citiesRail` de `datos.json`).
+  - Cada estación del catálogo se asigna al municipio del INE cuyo polígono la contiene. La población es del INE a 1/1/2026.
+  - Comprobado: en los 122 municipios atendidos solo por Renfe, OUIGO o iryo, estaciones y paradas coinciden exactamente con `cruces-oferta.json`, que es una fuente independiente.
+- **Mapa de conectividad entre capitales** (en «Oferta y conectividad»). Usa las mismas relaciones y el mismo periodo que la matriz origen–destino. La posición de cada capital es su estación con más trenes sin Cercanías.
+- **Líneas en las fichas Renfe.** Solo se cuentan en Cercanías, la única categoría que Renfe numera en toda España. La ficha lo explica, en lugar de dar una cifra inventada.
+- **Viajeros.** No se crea una página aparte: la tarjeta «Análisis de viajeros» ya cubre máximos y mínimos, estacionalidad, interanual y reparto por servicio.
+
+Comprobaciones superadas:
+- `analysis.ui` 11/11, `inicio/ui` 15/15, `stations.ui` 10/10 y `trenes.ui` 9/9.
+- `test_statistics.py` (incluye un test de `citiesRail`) y `ciudades_tren.py --check`, que se ha añadido a la CI.
+- `version-assets`, `check-links`, `build-en` y `mapa`.
+- Capturas en escritorio y móvil.
+
+Decisiones que hay que mantener: si se regenera `estaciones/catalogo.json`, hay que ejecutar `python tools/inicio-analisis/ciudades_tren.py`, o la CI falla.
+
+Sigue sin poder hacerse con los datos actuales:
+- viajeros semanales o diarios (el INE solo publica datos mensuales);
+- retrasos por hora (el histórico guarda el último retraso de cada tren y día);
+- viajeros de tren por ciudad.
+
+Siguiente tarea: cuando el histórico de retrasos tenga 7 días cerrados, revisar que la tarjeta de evolución los pinte.
+
