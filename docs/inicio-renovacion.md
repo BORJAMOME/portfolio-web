@@ -274,3 +274,17 @@ Decisiones que hay que mantener:
 - Describe por dónde va el cambio, no sus causas.
 
 Siguiente: nada pendiente de las propuestas. Queda opcional la matriz capital × operador, que requiere exportar la relación estación → capital desde el generador.
+
+## Fase 10 · operadores por capital (11/12/2026)
+
+Terminado y cómo se comprobó:
+- Generador (`tools/inicio-analisis/scheduled.py`): cada estación del horario lleva ahora `capital`. Es la capital más próxima a 12 km o menos, con el mismo `capital_of` que ya agrupaba las conexiones, o `null` si no hay ninguna. El flujo semanal `rutas-semanal.yml` lo generará solo.
+- Datos publicados: el campo se ha añadido a la edición actual con esa misma función de asignación, sobre las coordenadas de los GTFS en caché, sin volver a contar nada. Las 988 estaciones tienen coordenadas, 180 caen en una capital y las 47 capitales con estación son exactamente las 47 de las conexiones. Quitando el campo, el JSON es idéntico al publicado.
+- «Estaciones con más trenes»: el bloque pasa a «Operadores por capital». Una tabla capital × operador indica en cuántas estaciones de cada capital para cada operador. Hoy, de 47 capitales con tren, 11 tienen los tres operadores, 4 dos (Valladolid, Murcia, Segovia y Ciudad Real) y 32 solo Renfe; otras 3 no tienen estación con tren a 12 km o menos. La lista por estación de la fase 6 sigue en un desplegable. Cada parte tiene su CSV: `operadores` (por capital) y `operadores-estaciones`.
+- Pruebas: `data.test.mjs` 8/8 (todas las estaciones traen `capital`, nula o con formato de capital). `analysis.ui` 16/16: la prueba de la fase 6 recalcula desde `datos.json` las filas de la tabla por capital, las capitales con los tres operadores y las que no tienen estación. También pasan `inicio/ui` 15/15, versiones, enlaces, build-en y mapa.
+
+Decisiones que hay que mantener:
+- Sigue siendo **presencia, no trenes por operador**: el agregado por estación no separa los trenes por operador. Las estaciones de Cercanías cuentan como estaciones de la capital (por eso Madrid tiene 17 con Renfe).
+- El campo se escribió a mano en la edición actual con la misma función de asignación que el generador. Desde la próxima ejecución semanal lo escribe el generador (en otro orden de claves, sin efecto).
+
+Siguiente: no queda nada pendiente de las propuestas.
