@@ -147,11 +147,11 @@ try{
    assert.match(t,/No dice cuántos trenes son de cada uno/);
   }finally{await context.close();}
  });
- await check('Títulos-mensaje: uno por tarjeta principal, calculado desde datos.json y coherente con su tarjeta',async()=>{
+ await check('Títulos-mensaje: en todas las tarjetas salvo el tiempo real, calculados desde datos.json y coherentes con su tarjeta; tabla del mapa',async()=>{
   const context=await contextFor(),page=await context.newPage();try{const panel=await open(page,'privado',false);
    const f=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1}),f2=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2});
    const msg=async id=>(await card(panel,id).locator('.fa-message').textContent());
-   assert.equal(await panel.locator('.fa-message').count(),4);
+   assert.equal(await panel.locator('.fa-message:visible').count(),4,'al cargar solo se ven los de las cuatro principales');
    for(const id of ['viajeros','connmap','monthly','cityrail'])assert.ok(await card(panel,id).locator('.fa-card__head .fa-message').isVisible(),id+': mensaje visible al cargar');
    const t=data.ine.total.points.filter(p=>p[1]!=null),hi=t.reduce((a,b)=>b[1]>a[1]?b:a);
    assert.ok((await msg('viajeros')).includes(f2.format(hi[1])+' millones'),'máximo de la serie');
@@ -164,6 +164,18 @@ try{
    const rho=(await card(panel,'cityrail').locator('.fa-stats dd, .fa-stats .fa-stat__value').allTextContents()).find(x=>/^-?\d,\d+$/.test(x.trim()));
    assert.ok(rho&&(await msg('cityrail')).includes('Spearman '+rho.trim()),'Spearman igual que la tarjeta');
    assert.match(await msg('cityrail'),/asociación, no causa/);
+   // Tarjetas plegadas: todas con mensaje salvo las dos del tiempo real, que cambian con cada captura.
+   for(let n=1;n<=4;n++){const b=panel.locator(`[data-fa-more="${n}"]`);if(await b.count())await b.click();}
+   await card(panel,'hours').locator('.fa-message').waitFor();
+   const ids=await panel.locator('.fa-card').evaluateAll(cs=>cs.map(c=>[c.getAttribute('aria-labelledby').slice(9),!!c.querySelector('.fa-card__head .fa-message')]));
+   for(const [id,has] of ids)assert.equal(has,!['history','current'].includes(id),id+': mensaje');
+   const capsP=new Set(),wk=data.offerWeeks&&data.offerWeeks.length?data.offerWeeks.slice().sort((a,b)=>a.week.localeCompare(b.week)).at(-1):null;
+   if(wk){wk.connections.forEach(c=>{capsP.add(c[0]);capsP.add(c[1]);});assert.ok((await msg('matrix')).startsWith(wk.connections.length+' de los '+new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(capsP.size*(capsP.size-1)/2)),'pares conectados');}
+   const ps=data.eurostat.passengers.filter(p=>p[1]!=null).at(-1);assert.ok((await msg('passengers')).includes(new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(Math.round(ps[1]))+' millones'),'viajeros Eurostat');
+   const g=data.cities.groups['Ambos Sexos|Total'],topPub=g.slice().sort((a,b)=>b.public-a.public)[0];assert.ok((await msg('public')).includes(f.format(topPub.public)+' %'),'municipio con más transporte público');
+   // Mapa de conectividad: tabla alternativa con una fila por capital del mapa y CSV.
+   const mapRows=await card(panel,'connmap').locator('.fa-data tbody tr').count();assert.ok(mapRows>=40,'tabla del mapa');
+   assert.equal(await card(panel,'connmap').locator('[data-fa-export="connmap"]').count(),1);
   }finally{await context.close();}
  });
  await check('Carga fallida del módulo de datos y recuperación',async()=>{

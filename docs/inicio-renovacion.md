@@ -239,3 +239,22 @@ Decisiones que hay que mantener:
 - Umbrales de Spearman para el texto: < 0,1 apenas, < 0,3 débil, < 0,5 moderada, el resto fuerte.
 
 Siguiente (opcional): descomponer el cambio de puntualidad entre dos meses (A4) o llevar los títulos-mensaje a las tarjetas plegadas. Ninguna está pedida.
+
+## Fase 8 · tabla alternativa en todos los gráficos y títulos-mensaje en las tarjetas plegadas (11/12/2026)
+
+Terminado y cómo se comprobó:
+- Revisión de las 21 tarjetas (Playwright, con los cuatro bloques abiertos): todos los gráficos tenían tabla de datos y CSV salvo el **Mapa de conectividad**. Ahora lleva «Ver tabla de datos» con una fila por capital (trenes, capitales conectadas sin transbordo y estación de referencia) y el CSV `connmap`. Su `aria-label` remite a esa tabla y no a la matriz, que está en otra tarjeta.
+- Títulos-mensaje en 15 tarjetas plegadas más (19 de 21), calculados en `cardMessages()`. Por ejemplo:
+  - Viajes por habitante: España, 14,2 en 2025, puesto 16 de 29, por debajo de la media UE-27.
+  - Alta velocidad: 3.192 km dedicados en 2024, 2,6 veces la media de los 6 países de la UE-27 con líneas dedicadas.
+  - Matriz: 301 de 1.081 pares conectados.
+  - Desde Madrid: a 15 capitales en menos de 2 h.
+  - Ciudades: municipio que encabeza la lista frente al mediano.
+- «Circulaciones por hora» carga sus datos aparte: su mensaje lo pone `renderHours` con `setMessage()` cuando llegan, y solo en la vista de todos los servicios.
+- Pruebas: `analysis.ui` 15/15. La prueba de títulos-mensaje se ha ampliado: comprueba que al cargar solo se ven los 4 de las tarjetas principales, que hay mensaje en todas salvo el tiempo real, y recalcula desde `datos.json` los pares conectados, los viajeros de Eurostat y el municipio con más transporte público; también comprueba la tabla y el CSV del mapa. Axe sin errores en cuatro anchos y dos temas. También pasan `inicio/ui` 15/15, versiones, enlaces, build-en y mapa.
+
+Decisiones que hay que mantener:
+- **Sin mensaje en «Histórico de retrasos» ni en «Retrasos estimados ahora»**: sus datos cambian con cada captura o consulta, y un mensaje fijo podría contradecir lo que enseña la tarjeta.
+- Los mensajes de ciudades usan el total (ambos sexos, 16 años o más) y lo dicen («Total, ambos sexos»): los filtros de sexo y edad no los cambian.
+
+Siguiente: no queda nada pendiente de la propuesta B. Fuera de ella siguen siendo opcionales la descomposición de la puntualidad (A4) y la matriz capital × operador (requiere exportar estación → capital desde el generador).
