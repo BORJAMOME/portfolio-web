@@ -52,7 +52,7 @@ create policy "lectura pública" on public.rt_capturas for select to anon, authe
 
 -- Día operativo de un instante: fecha peninsular de (instante − 4 h).
 create or replace function public.rt_dia(p_ts timestamptz) returns date
-language sql immutable as $$ select ((p_ts at time zone 'Europe/Madrid') - interval '4 hours')::date $$;
+language sql immutable set search_path = '' as $$ select ((p_ts at time zone 'Europe/Madrid') - interval '4 hours')::date $$;
 
 -- Anota una captura. p_filas: [{"v": trip_id, "s": 0|1, "c": 0|1, "r": retraso_s|null}], un elemento por viaje.
 -- Devuelve 'ok', 'repetida' (misma cabecera que una captura anterior del feed) o 'no válida'.

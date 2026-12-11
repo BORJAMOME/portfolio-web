@@ -314,4 +314,12 @@ Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.js
 - **Reglas:** `node --test tools/rutas/retrasos.test.mjs` (7/7).
 - **Punta a punta:** cierre con un Supabase simulado (programa real del 09-12 con 5.647 trenes; 3.765 viajes con dato, paginados): las cifras cuadran con las que se simularon.
 
-**No comprobado:** el despliegue en Supabase. Hay que ejecutar `supabase/retrasos.sql`, desplegar la función y programar el cron (`supabase/functions/retrasos-captura/README.md`).
+**Desplegado en Supabase (11-12-2026, 22:35 UTC), proyecto area-privada:**
+- **Base:** migraciones `retrasos_captura` y `retrasos_rt_dia_search_path`, con las tablas y funciones de `supabase/retrasos.sql`.
+- **Función:** `retrasos-captura` desplegada sin verificación de JWT; comprueba ella misma el secreto `CRON_SECRET`.
+- **Cron:** `retrasos-captura` (`*/5 * * * *`) y `retrasos-limpiar` (`41 4 * * 1`).
+- **Comprobado:**
+  - una llamada sin secreto da 401;
+  - una captura lanzada con pg_net anota 70 viajes de AV/LD/MD y 117 de Cercanías;
+  - con la clave pública se puede leer, pero ni llamar a `rt_anotar` ni insertar;
+  - el análisis de seguridad de Supabase no señala nada de estas tablas tras fijar el `search_path` de `rt_dia`.
