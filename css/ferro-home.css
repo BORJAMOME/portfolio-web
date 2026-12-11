@@ -1476,3 +1476,27 @@
 
 /* Indicadores de cuatro en dos columnas: etiqueta bajo la cifra también en anchos muy estrechos. */
 @container ferro-home (max-width: 23rem) { .fa-stats--4 { grid-template-columns: minmax(0,1fr); } }
+
+/* Tipo de dato y periodo de cada tarjeta: el texto lo dice todo; el color solo ayuda a reconocerlo. */
+.fa-card__head p.fa-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spacing-4) var(--spacing-8); margin: 0 0 var(--spacing-12); }
+.fa-meta__kind { padding: 0 var(--spacing-8); border: 1px solid var(--fh-rule); border-radius: 999px; color: var(--fh-ink); font-size: .75rem; line-height: 1.6; font-weight: 500; white-space: nowrap; }
+.fa-meta__kind--live, .fa-meta__kind--own { border-color: var(--accent-ink); color: var(--accent-ink); }
+.fa-meta__kind--plan, .fa-meta__kind--survey, .fa-meta__kind--mixed { border-style: dashed; }
+
+/* Resumen de arriba: cuatro cifras con periodo, fuente y salto a su tarjeta. */
+.fa-summary { margin-block-end: var(--spacing-32); }
+.fa-summary__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--spacing-16); }
+.fa-summary__item { display: flex; flex-direction: column; gap: var(--spacing-4); padding: var(--spacing-16) var(--spacing-16) var(--spacing-12); border: 1px solid var(--fh-rule); border-radius: var(--radius-card, 12px); background: var(--fh-surface); }
+.fa-summary__item p { margin: 0; }
+.fa-summary__value { color: var(--fh-ink); font-size: var(--text-h2); line-height: 1.15; font-weight: 400; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.fa-summary__label { color: var(--fh-copy); font-size: var(--text-ui); line-height: 1.45; }
+.fa-summary__detail, .fa-summary__src { color: var(--fh-muted); font-size: var(--text-caption); line-height: 1.5; }
+.fa-summary__src { font-style: italic; }
+.fa-summary__go { align-self: flex-start; margin-block-start: auto; padding: var(--spacing-4) 0; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: var(--text-caption); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+.fa-summary__go:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.fa-limits { margin-block-start: var(--spacing-16); color: var(--fh-copy); font-size: var(--text-caption); line-height: 1.6; }
+.fa-limits summary { cursor: pointer; color: var(--fh-ink); font-weight: 500; }
+.fa-limits ul { margin: var(--spacing-8) 0 0; padding-inline-start: 1.2em; max-inline-size: 100ch; }
+.fa-card:focus { outline: none; }
+.fa-card:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; }
+@media (forced-colors: active) { .fa-meta__kind, .fa-summary__item { border-color: CanvasText; } .fa-summary__go { color: LinkText; } }
