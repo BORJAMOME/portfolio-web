@@ -75,6 +75,9 @@ jobs:
       - name: Cancelaciones y retrasos en tiempo real (reglas y cortes)
         if: ${{ !cancelled() }}
         run: node --test tools/rutas/retrasos.test.mjs
+      - name: Registro histórico de avisos de Renfe (captura, tramos y cierre diario)
+        if: ${{ !cancelled() }}
+        run: node --test tools/avisos/avisos.test.mjs
       - name: Buscador ferroviario, horarios y actualización segura
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs

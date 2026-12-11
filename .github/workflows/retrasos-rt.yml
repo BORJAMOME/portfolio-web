@@ -7,6 +7,10 @@
 # No usa ningún modelo de IA: no gasta tokens. Repositorio público: los minutos de Actions de los runners estándar son gratis.
 # Los cron de GitHub pueden retrasarse o saltarse ejecuciones con carga: los días con menos del 90 % de las capturas
 # esperadas o con un hueco de más de 30 min se marcan como no válidos y no cuentan.
+#
+# En el mismo job se captura el feed de avisos de Cercanías y Rodalies (GTFS-RT alerts, tools/avisos/avisos.mjs): estado en
+# .cache/rt/avisos-estado.json y, al cerrar cada día (a partir de las 07:00, con el resumen de retrasos), un archivo por mes en
+# visor-ferroviario/capas/avisos/. Sus pasos no hacen fallar la tarea: un fallo de los avisos no debe parar los retrasos.
 name: Rutas · cancelaciones y retrasos en tiempo real
 
 on:
@@ -40,6 +44,8 @@ jobs:
             /visor-ferroviario/capas/cortes.json
             /visor-ferroviario/capas/retrasos.json
             /visor-ferroviario/capas/retrasos/
+            /tools/avisos/
+            /visor-ferroviario/capas/avisos/
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -51,11 +57,20 @@ jobs:
           key: retrasos-${{ github.run_id }}
           restore-keys: retrasos-
 
+      - name: Avisos · captura
+        continue-on-error: true
+        run: node tools/avisos/avisos.mjs captura
+
       - name: Captura (y programa del día, la primera vez después de las 03:30)
         run: node --max-old-space-size=6144 tools/rutas/retrasos.mjs captura
 
       - name: Cerrar los días terminados
         run: node tools/rutas/retrasos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Avisos · cerrar los días terminados
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: node tools/avisos/avisos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar el estado
         if: always()
@@ -64,16 +79,22 @@ jobs:
           path: .cache/rt
           key: retrasos-${{ github.run_id }}
 
+      # Sin «if»: si falla la captura de retrasos, sus archivos no cambian, pero los avisos cerrados se publican igual.
       - name: Publicar el resumen en main si hay días nuevos
+        if: ${{ !cancelled() }}
         run: |
           rm -rf .cache/rt/gtfs
-          git add visor-ferroviario/capas/retrasos.json visor-ferroviario/capas/retrasos
+          git add visor-ferroviario/capas/retrasos.json visor-ferroviario/capas/retrasos visor-ferroviario/capas/avisos
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          ultimo=$(node -p "require('./visor-ferroviario/capas/retrasos.json').ultimo")
-          git commit -q -m "Visor ferroviario: cancelaciones y retrasos del tiempo real de Renfe hasta el $ultimo" \
-                        -m "Generado por .github/workflows/retrasos-rt.yml (GTFS-RT de Renfe, CC BY 4.0)."
+          if git diff --cached --quiet -- visor-ferroviario/capas/retrasos.json visor-ferroviario/capas/retrasos; then
+            titulo="Visor ferroviario: avisos de Cercanías del tiempo real de Renfe"
+          else
+            ultimo=$(node -p "require('./visor-ferroviario/capas/retrasos.json').ultimo")
+            titulo="Visor ferroviario: cancelaciones, retrasos y avisos del tiempo real de Renfe hasta el $ultimo"
+          fi
+          git commit -q -m "$titulo" -m "Generado por .github/workflows/retrasos-rt.yml (GTFS-RT de Renfe, CC BY 4.0)."
           for intento in 1 2 3; do
             git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0
             sleep $((intento * 10))
