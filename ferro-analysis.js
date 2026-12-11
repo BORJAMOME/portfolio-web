@@ -55,7 +55,7 @@
     'La ECEPOV es una encuesta por muestreo de 2021: los porcentajes tienen margen de error y no describen la oferta actual.',
     'Que dos indicadores vayan juntos (más trenes, más transporte público) no demuestra que uno cause el otro.',
     'No hay precios ni ingresos en estas fuentes.'];
-  var EXPORT_LABELS={habitante:'viajes por habitante',highspeed:'kilómetros de alta velocidad',passengers:'viajeros en tren',services:'alta velocidad, larga y media distancia',air:'alta velocidad frente al avión','air-share':'reparto entre alta velocidad y avión',operadores:'operadores por estación','air-corridors':'tren y avión por corredor',viajeros:'análisis de viajeros',estaciones:'estaciones con más trenes',conexiones:'conexiones con más trenes',matriz:'matriz origen-destino',madrid:'viajes desde el origen',horas:'circulaciones por hora','puntualidad-mensual':'puntualidad mensual',punctuality:'evolución de la puntualidad','puntualidad-diaria':'retrasos por día','historico':'histórico de retrasos','top-producto':'productos con más retrasos','top-linea':'líneas con más retrasos','actual-product':'retrasos actuales por producto','actual-line':'retrasos actuales por línea','ciudades-public':'transporte público','ciudades-walking':'desplazamientos andando','ciudades-long':'tiempo de desplazamiento','ciudades-car':'uso del coche','ciudades-indice':'índices frente a la mediana'};
+  var EXPORT_LABELS={habitante:'viajes por habitante',highspeed:'kilómetros de alta velocidad',passengers:'viajeros en tren',services:'alta velocidad, larga y media distancia',air:'alta velocidad frente al avión','air-share':'reparto entre alta velocidad y avión',connmap:'capitales del mapa de conectividad',operadores:'operadores por estación','air-corridors':'tren y avión por corredor',viajeros:'análisis de viajeros',estaciones:'estaciones con más trenes',conexiones:'conexiones con más trenes',matriz:'matriz origen-destino',madrid:'viajes desde el origen',horas:'circulaciones por hora','puntualidad-mensual':'puntualidad mensual',punctuality:'evolución de la puntualidad','puntualidad-diaria':'retrasos por día','historico':'histórico de retrasos','top-producto':'productos con más retrasos','top-linea':'líneas con más retrasos','actual-product':'retrasos actuales por producto','actual-line':'retrasos actuales por línea','ciudades-public':'transporte público','ciudades-walking':'desplazamientos andando','ciudades-long':'tiempo de desplazamiento','ciudades-car':'uso del coche','ciudades-indice':'índices frente a la mediana'};
   function exportButton(id) { return '<button class="ferro-home__button fa-export" type="button" data-fa-export="'+id+'" aria-label="Descargar CSV: '+esc(EXPORT_LABELS[id] || 'datos del gráfico')+'">Descargar CSV</button>'; }
   // Acceso secundario a los datos: dos cajas horizontales al pie de la tarjeta.
   function access(id, headers, rows, caption) { return '<div class="fa-access"><details class="fa-data"><summary>Ver tabla de datos</summary>'+table(headers,rows,caption)+'</details>'+exportButton(id)+'</div>'; }
@@ -464,12 +464,47 @@
         var rho=spearman(both.map(function(r){return r.calls/r.population*1e4;}),both.map(function(r){return pub.get(r.name);}));
         if(numeric(rho)){var a=Math.abs(rho),strength=a<0.1?'apenas hay relación':a<0.3?'la relación es débil':a<0.5?'la relación es moderada':'la relación es fuerte';
           out.cityrail=(a<0.1?'Entre paradas de tren por habitante y uso del transporte público '+strength:'Donde hay más paradas de tren por habitante se usa '+(rho>0?'más':'menos')+' el transporte público, pero '+strength)+' (Spearman '+dec2.format(rho)+', '+fmt(both.length)+' municipios). Es asociación, no causa.';}}
+      // Tarjetas plegadas. Las de ciudades se calculan con el total (ambos sexos, 16 años o más) y lo dicen.
+      var cap=function(x){return x.charAt(0).toUpperCase()+x.slice(1);},s1=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
+      var cs=countryStats(data.eurostat.comparisonYear),es=cs.spain;
+      if(es)out.inhabitant='España: '+fmt(es.value,true)+' viajes en tren por habitante en '+data.eurostat.comparisonYear+', puesto '+es.rank+' de '+cs.rows.length+' países'+(numeric(cs.euMean)?', '+(es.value>=cs.euMean?'por encima':'por debajo')+' de la media de la UE-27 ('+fmt(cs.euMean,true)+')':'')+'.';
+      var hs=data.europe&&data.europe.highspeedDedicated?data.europe.highspeedDedicated.filter(function(p){return numeric(p[1])&&numeric(p[2]);}):[],hl=hs[hs.length-1];
+      if(hl)out.highspeed='En '+hl[0]+' España tenía '+nf.format(hl[1])+' km de líneas de alta velocidad dedicadas, '+pct1.format(hl[1]/hl[2])+' veces la media de los '+fmt(hl[3])+' países de la UE-27 que las tienen.';
+      var ps=data.eurostat.passengers.filter(function(p){return numeric(p[1]);});
+      if(ps.length){var pl=ps[ps.length-1],pmax=ps.reduce(function(a,b){return b[1]>a[1]?b:a;}),p19=ps.find(function(p){return p[0]==='2019';});
+        out.passengers='En '+pl[0]+', '+nf.format(pl[1])+' millones de viajes en tren'+(pmax[0]===pl[0]?', el máximo de la serie desde '+ps[0][0]:'; el máximo sigue siendo '+pmax[0]+' ('+nf.format(pmax[1])+' M)')+(p19&&pl[0]!=='2019'?', un '+pct1.format(Math.abs(change(pl[1],p19[1])))+' % '+(pl[1]>=p19[1]?'más':'menos')+' que en 2019':'')+'.';}
+      var l12=function(k){var v=data.ine[k].points.filter(function(p){return numeric(p[1]);});if(v.length<24)return null;var a=v.slice(-12).reduce(function(s,p){return s+p[1];},0),b=v.slice(-24,-12).reduce(function(s,p){return s+p[1];},0);return {now:a,ch:change(a,b),last:v[v.length-1][0]};};
+      var sAv=l12('av'),sRest=l12('rest_ld'),sMd=l12('md');
+      if(sAv&&sRest&&sMd)out.services='En los 12 meses hasta '+month(sAv.last)+', la alta velocidad suma '+pct1.format(sAv.now)+' M de viajes ('+s1.format(sAv.ch)+' %), el resto de larga distancia '+pct1.format(sRest.now)+' M ('+s1.format(sRest.ch)+' %) y la media distancia '+pct1.format(sMd.now)+' M ('+s1.format(sMd.ch)+' %), frente a los 12 anteriores.';
+      var sp=airShareData();
+      if(sp.length>=12){var s12=shareSum(sp.slice(-12)),y19=airShareYears(sp).find(function(r){return r.y==='2019'&&r.n===12;});
+        out.air='En los 12 meses hasta '+month(sp[sp.length-1].m)+', la alta velocidad lleva el '+pct1.format(s12.share)+' % de los viajes entre AV y avión peninsular'+(y19?'; en 2019, el '+pct1.format(y19.share)+' %':'')+'.';}
+      var per=offerPeriod(),capsP=new Set();per.connections.forEach(function(c){capsP.add(c.from);capsP.add(c.to);});
+      var possible=capsP.size*(capsP.size-1)/2;
+      if(possible)out.matrix=fmt(per.connections.length)+' de los '+fmt(possible)+' pares posibles entre '+fmt(capsP.size)+' capitales ('+pct(per.connections.length*100/possible)+') tienen al menos un tren directo.';
+      var stl=per.stations.slice().sort(function(a,b){return b.trains-a.trains;}),stTot=stl.reduce(function(a,r){return a+r.trains;},0);
+      if(stl.length>10&&stTot)out.stations='Las 10 estaciones con más trenes reúnen el '+pct(stl.slice(0,10).reduce(function(a,r){return a+r.trains;},0)*100/stTot)+' de las paradas de las '+fmt(stl.length)+' estaciones; la primera, '+stl[0].name+', con '+fmt(round(stl[0].trains))+' trenes al día.';
+      var cnl=per.connections.slice().sort(function(a,b){return b.trains-a.trains;});
+      if(cnl.length>=10)out.connections='La conexión con más trenes directos es '+cnl[0].from+' – '+cnl[0].to+' ('+fmt(round(cnl[0].trains))+' al día, ida y vuelta); la décima, '+cnl[9].from+' – '+cnl[9].to+', tiene '+fmt(round(cnl[9].trains))+'.';
+      var fast=new Map();offerDates.forEach(function(d){var o=data.offer.days[d];(o&&o.madrid||[]).forEach(function(r){if(r.fastest&&numeric(r.fastest.minutes)&&(!fast.has(r.name)||r.fastest.minutes<fast.get(r.name)))fast.set(r.name,r.fastest.minutes);});});
+      var reachM=per.connections.filter(function(c){return c.from==='Madrid'||c.to==='Madrid';}).length,quick=Array.from(fast.values()).filter(function(m){return m<120;}).length;
+      if(reachM&&fast.size)out.madrid='Desde Madrid hay tren directo a '+fmt(reachM)+' capitales; a '+fmt(quick)+' de ellas se llega en menos de 2 horas con el tren más rápido de la semana.';
+      var gt=data.cities.groups['Ambos Sexos|Total']||[];
+      if(gt.length){var medOf=function(k){return median(gt.map(function(r){return r[k];}).filter(numeric));},mp=medOf('public');
+        var dbl=gt.filter(function(r){return numeric(r.public)&&r.public>=2*mp;}),topI=gt.filter(function(r){return numeric(r.public);}).sort(function(a,b){return b.public-a.public;})[0];
+        if(mp&&topI)out.cityindex='En '+fmt(dbl.length)+' de '+fmt(gt.length)+' municipios el uso del transporte público dobla la mediana (índice 200 o más); el más alto, '+placeName(topI.name)+', con índice '+nf.format(topI.public/mp*100)+'. Total, ambos sexos.';
+        [['public','usa el transporte público'],['walking','va andando'],['long','dedica 60 minutos o más al día a desplazarse'],['car','va en coche']].forEach(function(k){var v=gt.filter(function(r){return numeric(r[k[0]]);}).sort(function(a,b){return b[k[0]]-a[k[0]];});if(!v.length)return;
+          out[k[0]]=cap(placeName(v[0].name))+' encabeza la lista: el '+pct(v[0][k[0]])+' '+k[1]+', frente al '+pct(medOf(k[0]))+' del municipio mediano. Total, ambos sexos.';});}
       return out;
+    }
+    // Mensaje que llega después (tarjetas con datos que se cargan aparte): sustituye al anterior si lo hay.
+    function setMessage(id, text) {
+      var h=container.querySelector('#fa-title-'+id);if(!h)return;var old=h.parentNode.querySelector('.fa-message');if(old)old.remove();if(!text)return;
+      var after=h.nextElementSibling&&h.nextElementSibling.classList.contains('fa-meta')?h.nextElementSibling:h,p=document.createElement('p');p.className='fa-message';p.dataset.faMessage=id;p.textContent=text;after.insertAdjacentElement('afterend',p);
     }
     function renderMessages() {
       var msgs=cardMessages();
-      Object.keys(msgs).forEach(function(id){var h=container.querySelector('#fa-title-'+id);if(!h)return;var after=h.nextElementSibling&&h.nextElementSibling.classList.contains('fa-meta')?h.nextElementSibling:h;
-        var p=document.createElement('p');p.className='fa-message';p.dataset.faMessage=id;p.textContent=msgs[id];after.insertAdjacentElement('afterend',p);});
+      Object.keys(msgs).forEach(function(id){setMessage(id,msgs[id]);});
     }
     /* ── Resumen: cuatro cifras con el mismo cálculo que su tarjeta ── */
     function renderSummary() {
@@ -689,6 +724,7 @@
       var lab=new Array(24).fill(0);routes.forEach(function(r){(r.sal||[]).forEach(function(s){lab[Math.floor(s[0]/60)%24]++;});});
       var profile=byDay?work.map(function(i){return byDay[i];}).reduce(function(a,h){return a.map(function(v,j){return v+h[j]/work.length;});},new Array(24).fill(0)):lab;
       var active=profile.map(function(v,h){return [h,v];}).filter(function(r){return r[1]>0;}),peak=active.reduce(function(a,b){return b[1]>a[1]?b:a;},[0,0]),valley=active.filter(function(r){return r[0]>=7&&r[0]<=21;}).reduce(function(a,b){return b[1]<a[1]?b:a;},[0,Infinity]);
+      if(!fam&&peak[1]&&workMean)setMessage('hours','En un laborable, la hora punta son las '+String(peak[0]).padStart(2,'0')+':00, con '+fmt(Math.round(peak[1]))+' salidas; el domingo salen un '+pct1.format(Math.abs(change(perDay[6],workMean)))+' % '+(perDay[6]>=workMean?'más':'menos')+' trenes que en un laborable medio.');
       var sunday=perDay[6],html='<dl class="fa-stats fa-stats--4">'+stat(fmt(Math.round(perDay.reduce(function(a,b){return a+b;},0))),'trenes en la semana')+stat(String(peak[0]).padStart(2,'0')+':00','hora punta laborable · '+fmt(Math.round(peak[1]))+' salidas')+stat(isFinite(valley[1])?String(valley[0]).padStart(2,'0')+':00':'—','hora valle entre 7 y 21 h')+stat(workMean?signed.format(change(sunday,workMean))+' %':'—','domingo frente a la media laborable',workMean?signClass(signed.format(change(sunday,workMean))):'')+'</dl>';
       if(byDay){
         var max=Math.max.apply(null,byDay.flat().concat(1));
@@ -834,8 +870,10 @@
         var tipData={t:n.name,r:[[unit+' (suma de sus conexiones)',fmt(round(n.trains))],['Capitales conectadas sin transbordo',fmt(n.links)],['Estación de referencia',R.capitals[capitalCode.get(n.name)].station]]};
         return '<circle class="fa-net__node'+(n.name===origin?' fa-net__node--origin':'')+(on?'':' fa-net__node--off')+'" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+r.toFixed(1)+'" data-fa-tipcell="'+esc(JSON.stringify(tipData))+'"></circle>'+(labels.indexOf(n.name)>=0?'<text class="fa-net__label" font-size="'+fs+'" x="'+(p[0]+r+3).toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'">'+esc(n.name)+'</text>':'');}).join('');
       var top=links.slice().sort(function(a,b){return b.trains-a.trains;})[0];
-      slot.innerHTML='<div class="fa-plot fa-net-wrap"><svg class="fa-net" viewBox="165 20 440 340" role="img" aria-label="'+esc('Mapa de '+links.length+' conexiones directas entre '+nodes.size+' capitales'+(top?'. La de más trenes: '+top.from+' – '+top.to+', '+fmt(round(top.trains))+' '+unit.toLowerCase():'')+'. La matriz origen–destino contiene los mismos datos.')+'"><path class="fa-net__land" d="'+esc(R.mapPath)+'"></path>'+lines+dots+'</svg></div>'+
-        source('<em>'+esc(period.note)+' · '+fmt(links.length)+' conexiones directas entre '+fmt(nodes.size)+' capitales, sin Cercanías. Líneas rectas entre la estación con más trenes de cada capital: muestran relaciones, no el trazado de la vía.'+(origin?' Destacado: '+esc(origin)+'.':' Elige un origen para destacar sus conexiones.')+'</em>');
+      slot.innerHTML='<div class="fa-plot fa-net-wrap"><svg class="fa-net" viewBox="165 20 440 340" role="img" aria-label="'+esc('Mapa de '+links.length+' conexiones directas entre '+nodes.size+' capitales'+(top?'. La de más trenes: '+top.from+' – '+top.to+', '+fmt(round(top.trains))+' '+unit.toLowerCase():'')+'. La tabla de datos de debajo contiene los mismos datos.')+'"><path class="fa-net__land" d="'+esc(R.mapPath)+'"></path>'+lines+dots+'</svg></div>'+
+        source('<em>'+esc(period.note)+' · '+fmt(links.length)+' conexiones directas entre '+fmt(nodes.size)+' capitales, sin Cercanías. Líneas rectas entre la estación con más trenes de cada capital: muestran relaciones, no el trazado de la vía.'+(origin?' Destacado: '+esc(origin)+'.':' Elige un origen para destacar sus conexiones.')+'</em>')+
+        access('connmap',['Capital',unit+' (suma de sus conexiones)','Capitales conectadas sin transbordo','Estación de referencia'],ranked.map(function(n){return '<tr>'+nameCell(n.name)+cell(fmt(round(n.trains)))+cell(fmt(n.links))+cell(esc(R.capitals[capitalCode.get(n.name)].station))+'</tr>';}),'Capitales del mapa de conectividad');
+      exports.connmap=[['Capital',unit+' (suma de sus conexiones)','Capitales conectadas sin transbordo','Estación de referencia']].concat(ranked.map(function(n){return [n.name,Math.round(n.trains*10)/10,n.links,R.capitals[capitalCode.get(n.name)].station];}));
     }
 
     // Spearman: correlación de Pearson entre rangos (empates con rango medio). Mide asociación monótona, no causa.
