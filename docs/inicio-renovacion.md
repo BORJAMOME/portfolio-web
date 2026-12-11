@@ -258,3 +258,19 @@ Decisiones que hay que mantener:
 - Los mensajes de ciudades usan el total (ambos sexos, 16 años o más) y lo dicen («Total, ambos sexos»): los filtros de sexo y edad no los cambian.
 
 Siguiente: no queda nada pendiente de la propuesta B. Fuera de ella siguen siendo opcionales la descomposición de la puntualidad (A4) y la matriz capital × operador (requiere exportar estación → capital desde el generador).
+
+## Fase 9 · descomposición del cambio de retraso entre meses (11/12/2026)
+
+Terminado y cómo se comprobó:
+- «Puntualidad mensual», nuevo apartado «Por qué cambian los minutos de retraso» (`decompose()`, `renderDecomp()`), entre la tabla del informe y la evolución. Usa el mes elegido en la tarjeta frente al anterior y tiene un selector de servicio (AVE y LD por defecto, Avant, Media Distancia y Cercanías).
+- Método: retraso acumulado = circulaciones × retraso medio de todas (en horas) = N × p × m, con p = parte de trenes con demora (derivada: media de todas ÷ media de las demoradas) y m = retraso medio de los demorados. Reparto aditivo LMDI-I en tres efectos (trenes que circulan, trenes con demora y duración de la demora) que suman exactamente la variación, sin residuo.
+- Hoy, de septiembre a octubre de 2026, AVE y LD: de 1.100 h a 1.478 h (+378 h, +34,4 %). Demoras más largas +243 h (de 15,9 a 19,2 min de media), más trenes con demora +171 h (del 46,2 % al 52,9 %, derivado) y menos trenes −36 h (de 8.981 a 8.730).
+- Cascada en filas HTML (legible en móvil, sin texto dentro de un SVG), tabla con los cuatro servicios, nota de límites y CSV `puntualidad-cascada`. En la cascada y en la tabla, rojo = más retraso y verde = menos, al revés que el signo habitual.
+- Pruebas: `analysis.ui` 16/16. La prueba nueva recalcula la cascada desde `datos.json` para AVE y LD y para Cercanías, comprueba que los efectos suman la variación, la tabla, la nota, el CSV y el aviso del primer mes. Axe sin errores. También pasan `inicio/ui` 15/15, versiones, enlaces, build-en y mapa.
+
+Decisiones que hay que mantener:
+- La métrica descompuesta es el retraso acumulado, no el % de llegadas a menos de 5 min: ese porcentaje no se puede dividir en factores multiplicativos.
+- El efecto «trenes con demora» (y por tanto el de duración) depende del recuento derivado, que Renfe no publica; el de volumen sale solo de datos publicados. La nota lo dice.
+- Describe por dónde va el cambio, no sus causas.
+
+Siguiente: nada pendiente de las propuestas. Queda opcional la matriz capital × operador, que requiere exportar la relación estación → capital desde el generador.
