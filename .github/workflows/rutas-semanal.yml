@@ -80,6 +80,9 @@ jobs:
       - name: Cercanías de todos los núcleos para el visor (cercanias.json, carga bajo demanda)
         run: node tools/visor/build-cercanias.mjs
 
+      - name: Referencia territorial de los avisos de Cercanías (línea y estación → núcleo, municipio, provincia, comunidad)
+        run: node --max-old-space-size=6144 tools/avisos/territorio.mjs --gtfs .cache/rutas/cercanias.zip
+
       - name: Trenes por tramo (grosor «por trenes al día» del visor; genera trafico-tramos.json)
         run: node tools/visor/trafico-tramos.mjs
 
@@ -153,7 +156,7 @@ jobs:
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json visor-ferroviario/capas/cruces-oferta.json \
                   visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html visor-ferroviario/capas/cercanias.json                   visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json                   visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json \
-                  visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json
+                  visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/avisos/referencia.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos: no se confirma nada." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
