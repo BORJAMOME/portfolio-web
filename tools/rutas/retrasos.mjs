@@ -2,9 +2,14 @@
 /* Cancelaciones y retrasos por ruta a partir del tiempo real de Renfe (GTFS-RT, CC BY 4.0 · Origen de los datos: Renfe Operadora).
    No confundir con capas/incidencias.json (avisos de Cercanías de Cabina, tools/update-incidencias.mjs).
 
-     node tools/rutas/retrasos.mjs captura          una captura de trip_updates (AV/LD/MD y Cercanías); cada 5 min
-     node tools/rutas/retrasos.mjs cierre           cierra los días ya terminados y regenera capas/retrasos.json
+     node tools/rutas/retrasos.mjs programa         crea el programa de hoy (GTFS estático de hoy), a partir de las 03:30
+     node tools/rutas/retrasos.mjs cierre           cierra los días terminados con la captura de Supabase y regenera capas/retrasos.json
      node tools/rutas/retrasos.mjs agrega           solo regenera capas/retrasos.json
+
+   La captura cada 5 minutos la hace la Edge Function supabase/functions/retrasos-captura (pg_cron; supabase/retrasos.sql):
+   por viaje y día operativo (04:00 a 04:00), cuántas capturas lo traen en circulación y cuántas cancelado, y su último
+   retraso. El programador de GitHub Actions no servía para eso (en 53 horas lanzó la tarea de 5 min solo 3 veces); aquí solo
+   hace falta una ejecución al día, y la tarea corre cada hora para tener margen.
 
    Qué se mide (por tren y día de circulación, con el GTFS estático de ESE día; nunca con el de hoy para días pasados):
    · programado: tren de Renfe activo ese día con la misma lectura que la tabla de rutas (build-rutas · trenesRenfe y
@@ -12,8 +17,8 @@
    · corte (capas/cortes.json, misma regla que tools/visor/anotar-taxonomia.mjs · cruza): un tren que pasa por los dos lados
      de un corte vigente ese día con `aplicar: true` no cuenta como programado (sup). Con `aplicar: false` sigue contando,
      pero se anota aparte (doc), para ver cuántos de esos trenes aparecen en el tiempo real;
-   · visto: ≥ 2 capturas SCHEDULED entre 3 h antes de la salida y 6 h después de la llegada;
-   · cancelado: ≥ 2 capturas CANCELED en esa ventana y ninguna SCHEDULED después de la hora de salida;
+   · visto: ≥ 2 capturas SCHEDULED en el día operativo y la última, después de la hora de salida;
+   · cancelado: ≥ 2 capturas CANCELED y ninguna SCHEDULED después de la hora de salida;
    · contradictorio: CANCELED (≥ 2) y también SCHEDULED con retraso después de salir. Cuenta como visto: el tren circuló.
      Renfe publica a menudo el mismo viaje como CANCELED y SCHEDULED a la vez durante todo el día (su trip_id vale para varios
      días y el feed no dice a qué fecha se refiere la cancelación), así que un CANCELED solo es fiable si el tren no se ve;
@@ -24,8 +29,8 @@
    Un día cuenta para un feed solo si tiene ≥ 90 % de las capturas esperadas entre las 04:00 y las 24:00 y ningún hueco de más
    de 30 min; una captura sin ningún tren SCHEDULED (el feed a veces solo trae cancelados durante horas) no cuenta.
 
-   Estado de trabajo (no versionado): .cache/rt/ (prog-AAAA-MM-DD.json, obs-AAAA-MM-DD.json). En GitHub Actions se conserva
-   entre ejecuciones con actions/cache. Salida versionada: visor-ferroviario/capas/retrasos/AAAA-MM.json (un vector por ruta y
+   Estado de trabajo (no versionado): .cache/rt/prog-AAAA-MM-DD.json. En GitHub Actions se conserva entre ejecuciones con
+   actions/cache. Salida versionada: visor-ferroviario/capas/retrasos/AAAA-MM.json (un vector por ruta y
    día) y visor-ferroviario/capas/retrasos.json (agregados de 1, 7, 30 y 365 días que lee la tabla de rutas). */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,7 +46,9 @@ const STATIC={ld:SOURCES.renfe.url,cer:SOURCES.cercanias.url};
 const UA={'user-agent':'borjamora.es visor ferroviario (portfolio)'};
 // Validez de un día: capturas entre las 04:00 y las 24:00 (el programa del día no existe hasta que Renfe regenera el estático,
 // hacia las 02:00 en invierno y las 03:00 en verano; se crea a partir de las 03:30).
-const TZ='Europe/Madrid',DESDE_MIN=240,ESPERADAS=(1440-DESDE_MIN)/5,MIN_CAPTURAS=Math.ceil(ESPERADAS*.9),MAX_HUECO=30,ANTES=180,DESPUES=360,PROG_DESDE=210;
+const TZ='Europe/Madrid',DESDE_MIN=240,ESPERADAS=(1440-DESDE_MIN)/5,MIN_CAPTURAS=Math.ceil(ESPERADAS*.9),MAX_HUECO=30,PROG_DESDE=210;
+// Supabase: la clave publicable (la misma de area-privada.js); rt_obs y rt_capturas son de lectura pública.
+const SUPA_URL=process.env.RT_SUPABASE_URL||'https://rvizmzjkxunkbqomsvcv.supabase.co',SUPA_KEY=process.env.RT_SUPABASE_KEY||'sb_publishable_rozvXk1dBTGMHmd1h7j6Zw_AW2mIWJv';
 // Vector diario por ruta: [programados, vistos (contradictorios incluidos), cancelados, contradictorios, retraso ≥ 5 min,
 // retraso ≥ 15 min, suprimidos por un corte aplicado, programados que cruzan un corte documentado sin aplicar]
 export const CAMPOS=['prog','vistos','canc','contra','ret5','ret15','sup','doc'];
@@ -90,43 +97,32 @@ async function asegurarPrograma(day){
   return p;
 }
 
-/* ── una captura ── */
-export function anotar(obs,prog,feed,json,ts){
-  // obs: {capturas:{ld:[minutos], cer:[minutos]}, t:{tripId:[sched, canc, schedTrasSalida, último retraso, máximo]}}
-  const ents=json.entity||[];
-  if(!ents.some(e=>e.tripUpdate?.trip?.scheduleRelationship!=='CANCELED'))return false;   // feed degradado: no cuenta
-  (obs.capturas[feed]??=[]).push(localMin(ts));
-  const seen=new Set();
-  // El mismo viaje puede venir dos veces en una captura, cancelado (TUCANCEL_) y en circulación (TUUPDATE_): cuentan las dos.
-  for(const e of ents){const tu=e.tripUpdate;if(!tu)continue;const id=tu.trip?.tripId,k=id+'|'+tu.trip.scheduleRelationship;if(!id||seen.has(k))continue;seen.add(k);
-    const p=prog.trenes[id];if(!p||p.f!==feed)continue;
-    const dep=epochOf(prog.dia,p.dep),arr=epochOf(prog.dia,p.arr);
-    if(ts<dep-ANTES*60e3||ts>arr+DESPUES*60e3)continue;
-    const x=obs.t[id]??=[0,0,0,null,null];
-    if(tu.trip.scheduleRelationship==='CANCELED'){x[1]++;continue;}
-    x[0]++;const d=tu.delay??tu.stopTimeUpdate?.[0]?.arrival?.delay??tu.stopTimeUpdate?.[0]?.departure?.delay;
-    // Retrasos de más de 6 h o adelantos de más de 30 min son errores del feed (hay valores de −11.220 s): no se usan.
-    if(ts>=dep){x[2]++;if(Number.isFinite(+d)&&+d<=21600&&+d>=-1800){x[3]=+d;x[4]=Math.max(x[4]??-Infinity,+d);}}
-  }
-  return true;
+/* ── programa de hoy ── */
+async function programaHoy(){
+  const ts=Date.now(),hoy=localDay(ts);
+  if(fs.existsSync(path.join(STATE,'prog-'+hoy+'.json'))){console.log('Programa de',hoy,'ya creado');return;}
+  if(localMin(ts)<PROG_DESDE){console.log('Aún no: Renfe puede no haber regenerado el estático de',hoy);return;}
+  const p=await asegurarPrograma(hoy);const T=Object.values(p.trenes);
+  console.log('Programa de',hoy+':',T.length,'trenes ·',T.filter(t=>t.sup).length,'en cortes aplicados ·',T.filter(t=>t.doc).length,'en cortes documentados');
 }
-async function captura(){
-  const ts=Date.now(),hoy=localDay(ts),ayer=addDays(hoy,-1);
-  const progs=[];for(const d of [ayer,hoy]){const f=path.join(STATE,'prog-'+d+'.json');
-    if(d===hoy&&!fs.existsSync(f)&&localMin(ts)<PROG_DESDE){continue;}   // Renfe aún puede no haber regenerado el estático
-    if(fs.existsSync(f)||d===hoy)progs.push(await asegurarPrograma(d));}
-  const res={};
-  for(const [feed,url] of Object.entries(FEEDS)){
-    let json;try{const r=await fetch(url,{headers:UA});if(!r.ok)throw new Error('HTTP '+r.status);json=await r.json();}
-    catch(e){res[feed]='error '+e.message;continue;}
-    for(const p of progs){const f=path.join(STATE,'obs-'+p.dia+'.json'),obs=readJson(f,{dia:p.dia,capturas:{},t:{}});
-      // La captura cuenta para el día del programa solo si cae en ese día (hora peninsular); los viajes que cruzan la
-      // medianoche se siguen anotando en su día de circulación.
-      const ok=anotar(obs,p,feed,json,ts);if(ok&&localDay(ts)!==p.dia)obs.capturas[feed].pop();
-      writeJson(f,obs);res[feed]=(res[feed]?res[feed]+' · ':'')+p.dia+(ok?' ok':' sin trenes SCHEDULED');}
+
+/* ── captura del día, desde Supabase (lectura pública, paginada) ── */
+async function supa(tabla,query){
+  const out=[];
+  for(let desde=0;;desde+=1000){
+    const r=await fetch(SUPA_URL+'/rest/v1/'+tabla+'?'+query,{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,Range:desde+'-'+(desde+999),'Range-Unit':'items'}});
+    if(!r.ok)throw new Error('Supabase '+tabla+': HTTP '+r.status+' '+await r.text());
+    const a=await r.json();out.push(...a);if(a.length<1000)return out;
   }
-  console.log(new Date(ts).toISOString(),JSON.stringify(res));
 }
+async function capturaDe(day){
+  const obs=await supa('rt_obs','dia=eq.'+day+'&select=feed,viaje,sched,canc,ult_sched,ult_retraso&order=feed,viaje');
+  const caps=await supa('rt_capturas','dia=eq.'+day+'&ok=is.true&select=feed,ts&order=ts');
+  return {obs:obsDeFilas(obs),capturas:capturasDeFilas(caps)};
+}
+// rt_obs → {viaje: {s, c, u (ms de la última captura en circulación), r}}; rt_capturas → {ld:[minuto peninsular], cer:[…]}
+export const obsDeFilas=filas=>Object.fromEntries(filas.map(f=>[f.viaje,{s:f.sched,c:f.canc,u:f.ult_sched?Date.parse(f.ult_sched):null,r:f.ult_retraso}]));
+export function capturasDeFilas(filas){const c={ld:[],cer:[]};for(const f of filas)(c[f.feed]??=[]).push(localMin(Date.parse(f.ts)));return c;}
 
 /* ── cierre de un día: vector por ruta ── */
 export function validez(caps){
@@ -134,29 +130,28 @@ export function validez(caps){
   let hueco=m[0]-DESDE_MIN;for(let i=1;i<m.length;i++)hueco=Math.max(hueco,m[i]-m[i-1]);hueco=Math.max(hueco,1440-m.at(-1));
   return {n:m.length,hueco,valido:hueco<=MAX_HUECO};
 }
-export function cerrarDia(prog,obs){
+export function cerrarDia(prog,obs,capturas){
   const rutas={};
   for(const [id,p] of Object.entries(prog.trenes)){const v=rutas[p.r]??=[0,0,0,0,0,0,0,0];
     if(p.sup){v[6]++;continue;}
-    v[0]++;if(p.doc)v[7]++;const x=obs.t[id];if(!x)continue;
-    const [s,c,sa,last]=x;
-    if(c>=2&&sa===0)v[2]++;
-    else if(s>=2){v[1]++;if(c>=2)v[3]++;if(last!=null){if(last>=300)v[4]++;if(last>=900)v[5]++;}}
+    v[0]++;if(p.doc)v[7]++;const x=obs[id];if(!x)continue;
+    const tras=x.u!=null&&x.u>=epochOf(prog.dia,p.dep);   // visto en circulación después de su hora de salida
+    if(x.c>=2&&!tras)v[2]++;
+    else if(x.s>=2&&tras){v[1]++;if(x.c>=2)v[3]++;if(x.r!=null){if(x.r>=300)v[4]++;if(x.r>=900)v[5]++;}}
   }
-  return {validez:{ld:validez(obs.capturas.ld),cer:validez(obs.capturas.cer)},rutas};
+  return {validez:{ld:validez(capturas.ld),cer:validez(capturas.cer)},rutas};
 }
-function cierre(){
+async function cierre(){
   const hoy=localDay(Date.now());let n=0;
   for(const f of fs.existsSync(STATE)?fs.readdirSync(STATE).filter(x=>/^prog-\d{4}-\d\d-\d\d\.json$/.test(x)).sort():[]){
     const day=f.slice(5,15);
-    // Un día se cierra cuando ya no pueden llegar datos suyos: al día siguiente, pasadas las 07:00 (los trenes nocturnos llegan
-    // antes y la ventana de 6 h tras la llegada ha terminado).
-    if(day>=hoy||(day===addDays(hoy,-1)&&localMin(Date.now())<420))continue;
-    const prog=readJson(path.join(STATE,f)),obs=readJson(path.join(STATE,'obs-'+day+'.json'),{capturas:{},t:{}});
+    // El día operativo D acaba a las 04:00 de D+1; se cierra a partir de las 05:00 para dar margen a la última captura.
+    if(day>=hoy||(day===addDays(hoy,-1)&&localMin(Date.now())<300))continue;
+    const prog=readJson(path.join(STATE,f)),{obs,capturas}=await capturaDe(day);
     const mf=path.join(OUTDIR,day.slice(0,7)+'.json'),M=readJson(mf,{campos:CAMPOS,dias:{}});
-    M.dias[day]=cerrarDia(prog,obs);M.dias=Object.fromEntries(Object.entries(M.dias).sort());writeJson(mf,M);
-    fs.rmSync(path.join(STATE,f));fs.rmSync(path.join(STATE,'obs-'+day+'.json'),{force:true});n++;
-    console.log('Cerrado',day,JSON.stringify(M.dias[day].validez));
+    M.campos=CAMPOS;M.dias[day]=cerrarDia(prog,obs,capturas);M.dias=Object.fromEntries(Object.entries(M.dias).sort());writeJson(mf,M);
+    fs.rmSync(path.join(STATE,f));n++;
+    console.log('Cerrado',day,'·',Object.keys(obs).length,'viajes en el tiempo real ·',JSON.stringify(M.dias[day].validez));
   }
   if(!n)console.log('Ningún día por cerrar');
   agrega();
@@ -179,7 +174,7 @@ function agrega(){
   const a=agregar(meses);
   const out={version:1,generado_con:'tools/rutas/retrasos.mjs',campos:CAMPOS,
     fuente:{label:'Renfe · GTFS-RT trip_updates (AV/LD/MD y Cercanías)',licence:'CC BY 4.0 · Origen de los datos: Renfe Operadora',urls:Object.values(FEEDS)},
-    definiciones:{visto:'≥ 2 capturas en circulación entre 3 h antes de la salida y 6 h después de la llegada',cancelado:'≥ 2 capturas CANCELED y ninguna en circulación después de salir',
+    definiciones:{visto:'≥ 2 capturas en circulación en el día operativo y la última después de la hora de salida',cancelado:'≥ 2 capturas CANCELED y ninguna en circulación después de salir',
       contradictorio:'marcado como cancelado y visto en circulación después de salir; cuenta como visto (el feed no dice a qué fecha se refiere la cancelación)',retraso:'último retraso informado mientras se ve el tren',
       sin_dato:'programado y nunca visto: el feed solo informa de una parte de los trenes; no es una cancelación',
       corte:'sup: tren que cruza un corte de capas/cortes.json con aplicar=true, fuera de los programados; doc: programado que cruza un corte documentado con aplicar=false',
@@ -191,8 +186,8 @@ function agrega(){
 
 if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1])){
   const cmd=process.argv[2];
-  if(cmd==='captura')await captura();
-  else if(cmd==='cierre')cierre();
+  if(cmd==='programa')await programaHoy();
+  else if(cmd==='cierre')await cierre();
   else if(cmd==='agrega')agrega();
-  else{console.error('Uso: retrasos.mjs captura | cierre | agrega');process.exit(2);}
+  else{console.error('Uso: retrasos.mjs programa | cierre | agrega');process.exit(2);}
 }

@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "8fb669f",
+ "huella": "a228796",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -9,10 +9,10 @@ export default {
   "capitulos": 10,
   "plataformas": 11,
   "pestanas": 10,
-  "tablas": 44,
-  "funciones": 6,
-  "herramientas": 55,
-  "relaciones": 226,
+  "tablas": 46,
+  "funciones": 7,
+  "herramientas": 56,
+  "relaciones": 227,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2095,6 +2095,27 @@ export default {
      "familia": "dato"
     },
     {
+     "id": "d:retrasos",
+     "tipo": "esquema",
+     "etiqueta": "retrasos.sql",
+     "archivo": "supabase/retrasos.sql",
+     "hijos": [
+      {
+       "id": "q:rt_obs",
+       "tipo": "tabla",
+       "etiqueta": "rt_obs",
+       "familia": "dato"
+      },
+      {
+       "id": "q:rt_capturas",
+       "tipo": "tabla",
+       "etiqueta": "rt_capturas",
+       "familia": "dato"
+      }
+     ],
+     "familia": "dato"
+    },
+    {
      "id": "d:sancho-acceso",
      "tipo": "esquema",
      "etiqueta": "sancho-acceso.sql",
@@ -2292,6 +2313,13 @@ export default {
        "tipo": "funcion",
        "etiqueta": "procesos-sync",
        "archivo": "supabase/functions/procesos-sync/",
+       "familia": "dato"
+      },
+      {
+       "id": "f:retrasos-captura",
+       "tipo": "funcion",
+       "etiqueta": "retrasos-captura",
+       "archivo": "supabase/functions/retrasos-captura/",
        "familia": "dato"
       },
       {
@@ -2711,6 +2739,13 @@ export default {
        "tipo": "workflow",
        "etiqueta": "incidencias-semanales.yml",
        "archivo": ".github/workflows/incidencias-semanales.yml",
+       "familia": "herramienta"
+      },
+      {
+       "id": "w:retrasos-diario",
+       "tipo": "workflow",
+       "etiqueta": "retrasos-diario.yml",
+       "archivo": ".github/workflows/retrasos-diario.yml",
        "familia": "herramienta"
       },
       {
@@ -3263,6 +3298,14 @@ export default {
    "detalle": [
     "pc_aplicar()",
     "procesos_correo"
+   ]
+  },
+  {
+   "de": "f:retrasos-captura",
+   "a": "d:retrasos",
+   "tipo": "usa",
+   "detalle": [
+    "rt_anotar()"
    ]
   },
   {
@@ -4156,26 +4199,26 @@ export default {
    "detalle": []
   },
   {
-   "de": "w:retrasos-rt",
-   "a": "h:avisos",
-   "tipo": "ejecuta",
-   "detalle": []
-  },
-  {
-   "de": "w:retrasos-rt",
+   "de": "w:retrasos-diario",
    "a": "h:build-rutas",
    "tipo": "ejecuta",
    "detalle": []
   },
   {
-   "de": "w:retrasos-rt",
+   "de": "w:retrasos-diario",
    "a": "h:rutas",
    "tipo": "ejecuta",
    "detalle": []
   },
   {
-   "de": "w:retrasos-rt",
+   "de": "w:retrasos-diario",
    "a": "h:visor",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:retrasos-rt",
+   "a": "h:avisos",
    "tipo": "ejecuta",
    "detalle": []
   },
