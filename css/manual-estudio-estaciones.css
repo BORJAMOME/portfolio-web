@@ -96,3 +96,18 @@ th.is-f .xh-f svg{fill:currentColor}
   .xs-bar .btn{flex:1 1 auto}
   .xt{font-size:13px}
 }
+
+/* calidad: resumen bajo el título y columna (siempre texto + punto, nunca solo color) */
+.xs-qual{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:16px 0 0;font-size:var(--text-caption);color:var(--muted);max-width:var(--reading-max-width,72ch)}
+.xs-qb{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--card);color:var(--text);font-size:var(--text-caption);font-weight:var(--weight-medium);cursor:pointer}
+.xs-qb:hover{border-color:var(--border-control)}
+.xs-qn{flex-basis:100%}
+.xs-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted)}
+.xs-dot.fix{background:var(--positive)}
+.xs-dot.rev{background:var(--negative)}
+.xt td.is-q::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle;background:var(--line-2)}
+.xt td.q-fix::before{background:var(--positive)}
+.xt td.q-rev::before{background:var(--negative)}
+.xt td.q-ok{color:var(--muted)}
+.xt td.q-rev{font-weight:var(--weight-medium)}
+.xt td.is-long{font-size:13px;color:var(--text-secondary-color)}

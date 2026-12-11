@@ -24,8 +24,10 @@ window.MEEstaciones = (function () {
     { k: 'cercanias', l: 'Cercanías', w: 112, t: 'bool' },
     { k: 'ancho', l: 'Ancho métrico', w: 132, t: 'bool' },
     { k: 'comun', l: 'Código común', w: 132, t: 'code', tip: 'Código que comparten las estaciones de una misma ciudad (por ejemplo, MADRI agrupa cinco estaciones de Madrid). Deducido de los datos: Renfe no lo explica en el conjunto.' },
-    { k: 'lat', l: 'Latitud', w: 116, t: 'num' },
-    { k: 'lon', l: 'Longitud', w: 116, t: 'num' }
+    { k: 'lat', l: 'Latitud', w: 128, t: 'num' },
+    { k: 'lon', l: 'Longitud', w: 140, t: 'num' },
+    { k: 'calidad', l: 'Calidad', w: 196, t: 'q', tip: 'Revisión propia del fichero de Renfe: «Corregido» si se ha cambiado algún valor con una fuente que lo demuestra, «Revisar» si queda algo sin resolver. El detalle y el valor original, en Avisos.' },
+    { k: 'avisos', l: 'Avisos', w: 420, t: 'long' }
   ];
   var RN_W = 52;
   var EMPTY = '(Vacías)';
@@ -51,6 +53,18 @@ window.MEEstaciones = (function () {
     return c.t === 'num' ? a - b : coll.compare(String(a), String(b));
   }
 
+  var BOTH = 'Corregido y revisar';
+  /* resumen de calidad bajo el título, con atajos para filtrar */
+  function qualityHTML(rows) {
+    var n = function (v) { return rows.filter(function (r) { return r.calidad === v; }).length; };
+    var fix = n('Corregido') + n(BOTH), rev = n('Revisar') + n(BOTH);
+    if (!fix && !rev) return '';
+    return '<p class="xs-qual"><span>Revisión de calidad del fichero:</span>' +
+      '<button type="button" class="xs-qb" data-q="Corregido|' + BOTH + '"><span class="xs-dot fix" aria-hidden="true"></span>' + nf.format(fix) + ' con correcciones</button>' +
+      '<button type="button" class="xs-qb" data-q="Revisar|' + BOTH + '"><span class="xs-dot rev" aria-hidden="true"></span>' + nf.format(rev) + ' para revisar</button>' +
+      '<span class="xs-qn">Solo se corrige lo que una fuente demuestra (CartoCiudad del IGN o el propio fichero). El motivo y el valor original de Renfe están en «Avisos».</span></p>';
+  }
+
   /* ══ montaje ═══════════════════════════════ */
   function mount(view, opts) {
     var D = window.RenfeEstaciones, root = opts.root;
@@ -66,7 +80,7 @@ window.MEEstaciones = (function () {
     view.innerHTML =
       '<div class="xs">' +
       '<div class="modehead"><div class="eyebrow">Estaciones</div><h1 class="th-title">Estaciones de Renfe</h1>' +
-      '<p class="th-sub">Las ' + nf.format(ROWS.length) + ' estaciones del listado oficial de Renfe, con su código, ubicación y si tienen Cercanías o ancho métrico. Filtra y ordena cada columna desde su cabecera, como en Excel, y descarga lo que estés viendo.</p></div>' +
+      '<p class="th-sub">Las ' + nf.format(ROWS.length) + ' estaciones del listado oficial de Renfe, con su código, ubicación y si tienen Cercanías o ancho métrico. Filtra y ordena cada columna desde su cabecera, como en Excel, y descarga lo que estés viendo.</p>' + qualityHTML(ROWS) + '</div>' +
       '<div class="xs-bar">' +
       '<label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr">Buscar en todas las columnas</span><input id="xsq" type="search" placeholder="Buscar estación, población, código…" autocomplete="off"></label>' +
       '<p class="xs-count" id="xscount" role="status" aria-live="polite"></p>' +
@@ -83,10 +97,15 @@ window.MEEstaciones = (function () {
           '</div></th>';
       }).join('') + '</tr></thead><tbody id="xsbody"></tbody></table>' +
       '<p class="xs-none" id="xsnone" hidden>Ninguna estación coincide con la búsqueda y los filtros.</p></div>' +
-      '<p class="xs-src">Fuente: <a href="' + esc(D.source.url) + '" target="_blank" rel="noopener">' + esc(D.source.label) + ' ↗</a> · ' + esc(D.source.license) + (upd ? ' · actualizado el ' + upd : '') + '. Los valores se muestran tal como los publica Renfe (en mayúsculas, con provincias vacías o «DESCONOCIDO» en algunas estaciones extranjeras). La comunidad autónoma no viene en el fichero: se calcula a partir de la provincia.</p>' +
+      '<p class="xs-src">Fuente: <a href="' + esc(D.source.url) + '" target="_blank" rel="noopener">' + esc(D.source.label) + ' ↗</a> · ' + esc(D.source.license) + (upd ? ' · actualizado el ' + upd : '') + '. Los valores se muestran como los publica Renfe (en mayúsculas), salvo las correcciones de la columna «Calidad», cada una con su motivo y el valor original en «Avisos». La comunidad autónoma no viene en el fichero: se calcula a partir de la provincia ya corregida.</p>' +
       '</div>';
 
     var $ = function (s) { return view.querySelector(s); };
+    view.addEventListener('click', function (e) {   // atajos del resumen de calidad: filtran la columna Calidad
+      var b = e.target.closest('[data-q]'); if (!b) return;
+      state.f = { calidad: b.getAttribute('data-q').split('|') }; state.q = ''; $('#xsq').value = ''; draw();
+      $('#xsgrid').scrollLeft = $('#xsgrid').scrollWidth;
+    });
     var grid = $('#xsgrid'), body = $('#xsbody'), wrap = $('.xs');
     Array.prototype.forEach.call(view.querySelectorAll('col[data-cw]'), function (c) { c.style.width = c.getAttribute('data-cw') + 'px'; });
     view.querySelector('col.xc-rn').style.width = RN_W + 'px';
@@ -113,7 +132,7 @@ window.MEEstaciones = (function () {
         html += '<tr><th class="rn" scope="row">' + (i + 1) + '</th>';
         for (var j = 0; j < COLS.length; j++) {
           var c = COLS[j], txt = shown(c, r[c.k]);
-          html += '<td class="' + (c.t === 'num' ? 'is-num' : c.t === 'code' ? 'is-code' : c.t === 'bool' ? 'is-bool' + (r[c.k] === 'SI' ? ' yes' : '') : '') + (j < 2 ? ' fz fz' + j : '') + '"' + (txt.length > 18 ? ' title="' + esc(txt) + '"' : '') + '>' + esc(txt) + '</td>';
+          html += '<td class="' + (c.t === 'num' ? 'is-num' : c.t === 'code' ? 'is-code' : c.t === 'bool' ? 'is-bool' + (r[c.k] === 'SI' ? ' yes' : '') : c.t === 'q' ? 'is-q q-' + (r[c.k] === 'Corregido' ? 'fix' : r[c.k] === 'Sin incidencias' ? 'ok' : 'rev') : c.t === 'long' ? 'is-long' : '') + (j < 2 ? ' fz fz' + j : '') + '"' + (txt.length > 18 ? ' title="' + esc(txt) + '"' : '') + '>' + esc(txt) + '</td>';
         }
         html += '</tr>';
       }
@@ -309,7 +328,7 @@ window.MEEstaciones = (function () {
     if (state.sort) { var sc = colOf(state.sort.k); f.push('Orden: ' + sc.l + (state.sort.dir === 1 ? ' (ascendente)' : ' (descendente)')); }
     var lines = [
       ['Fuente', D.source.label], ['Conjunto de datos', D.source.url], ['Fichero original', D.source.file], ['Licencia', D.source.license + ' (cita a Renfe como fuente)'],
-      ['Datos actualizados por Renfe', D.updated || ''], ['Columna calculada', 'Comunidad autónoma: se deduce de la provincia (nombres del INE); no viene en el fichero de Renfe'], ['Descargado el', new Date().toLocaleString('es-ES')],
+      ['Datos actualizados por Renfe', D.updated || ''], ['Columna calculada', 'Comunidad autónoma: se deduce de la provincia (nombres del INE); no viene en el fichero de Renfe'], ['Calidad y Avisos', 'Revisión propia: valores corregidos solo cuando una fuente lo demuestra (CartoCiudad del IGN o el propio fichero); el valor original de Renfe y lo que queda por revisar, en Avisos'], ['Descargado el', new Date().toLocaleString('es-ES')],
       ['Filas exportadas', list.length + ' de ' + D.rows.length], ['Filtros aplicados', f.length ? f.join(' · ') : 'Ninguno']
     ];
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
