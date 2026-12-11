@@ -44,6 +44,7 @@ jobs:
             /visor-ferroviario/capas/cortes.json
             /visor-ferroviario/capas/retrasos.json
             /visor-ferroviario/capas/retrasos/
+            /visor-ferroviario/capas/rutas.json
             /tools/avisos/
             /visor-ferroviario/capas/avisos/
       - uses: actions/setup-node@v4
@@ -66,6 +67,9 @@ jobs:
 
       - name: Cerrar los días terminados
         run: node tools/rutas/retrasos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Índice de la tabla «Retrasos» del manual (AV/LD/MD por ruta y día válido)
+        run: node tools/rutas/retrasos-indice.mjs
 
       - name: Avisos · cerrar los días terminados
         if: ${{ !cancelled() }}
