@@ -176,3 +176,19 @@ Sigue sin poder hacerse con los datos actuales:
 
 Siguiente tarea: cuando el histórico de retrasos tenga 7 días cerrados, revisar que la tarjeta de evolución los pinte.
 
+
+## Fase 4 · resumen y procedencia visibles (11/12/2026)
+
+Origen: comparativa de tres propuestas (análisis, relato/UX, negocio ferroviario) con tres jueces independientes; ganó «Inicio en cuatro preguntas». Esta fase es su primer paso (etiquetas + resumen).
+
+Terminado y cómo se comprobó:
+- Cada una de las 21 tarjetas lleva tipo de dato (Anual, Mensual, Horario programado, Histórico propio, En directo, Encuesta, Cruce de fuentes) y periodo con fuente. Se calculan de `datos.json` en `cardMeta()` (último mes del INE, meses del informe de Renfe, semana GTFS…), no se escriben a mano.
+- Resumen arriba con cuatro cifras: viajes por habitante (Eurostat), viajes interurbanos del último mes y variación interanual (INE), capitales con tren directo desde Madrid (GTFS) y % de AVE y LD con menos de 5 min (Renfe). Usan las mismas funciones que su tarjeta (`countryStats`, `offerPeriod`, filas de `monthly`). «Ver la tarjeta» desplaza y pasa el foco a la tarjeta (sin tocar el hash de la ruta).
+- «Qué no dicen estos datos»: siete límites visibles en un `<details>`.
+- Prueba nueva en `analysis.ui`: 21 etiquetas, cada cifra del resumen aparece en su tarjeta, la puntualidad se recalcula desde `datos.json` en la prueba y el foco llega a la tarjeta. `analysis.ui` 12/12, `inicio/ui` 15/15, versiones, enlaces, build-en y mapa al día.
+
+Decisiones que hay que mantener:
+- Ninguna cifra del resumen tiene cálculo propio: si cambia la tarjeta, cambia el resumen.
+- El color de la etiqueta es secundario; el texto dice el tipo de dato.
+
+Siguiente (fase 5): reordenar en cuatro actos con pregunta y conclusión calculada, y una tarjeta principal abierta por acto. Validación: pruebas de conteo adaptadas, axe sin errores, conclusiones recalculadas desde `datos.json`. Después, la cuota mensual AV ÷ (AV + avión peninsular) dentro de «AV frente al avión» («reparto entre los dos modos») y los operadores presentes en las estaciones de cada capital (por estación, no por tren).

@@ -85,6 +85,21 @@ try{
  await check('Resize: el gráfico se adapta y conserva el foco del teclado',async()=>{
   const context=await contextFor(),page=await context.newPage();try{const panel=await open(page);let chart=panel.locator('[data-fa-chart="highspeed"]');await chart.focus();await page.setViewportSize({width:390,height:900});await page.waitForTimeout(300);chart=panel.locator('[data-fa-chart="highspeed"]');assert.equal(await chart.evaluate(e=>e.getRootNode().activeElement===e),true);assert.ok(await chart.locator('svg').evaluate(e=>e.viewBox.baseVal.width<400));await chart.press('Home');assert.ok((await chart.locator('[data-fa-readout]').textContent()).startsWith(data.eurostat.highspeed.find(p=>p[1]!==null)[0]));}finally{await context.close();}
  });
+ await check('Resumen: cuatro cifras iguales a su tarjeta, etiqueta de periodo y salto con foco',async()=>{
+  const context=await contextFor(),page=await context.newPage();try{const panel=await open(page);
+   assert.equal(await panel.locator('.fa-card .fa-meta').count(),21,'cada tarjeta lleva tipo de dato y periodo');
+   const items=panel.locator('.fa-summary__item');assert.equal(await items.count(),4);
+   const value=async i=>(await items.nth(i).locator('.fa-summary__value').textContent()).trim();
+   // Cada cifra del resumen aparece tal cual en la tarjeta a la que lleva.
+   for(const [i,id] of [[0,'inhabitant'],[1,'viajeros'],[2,'madrid'],[3,'monthly']])assert.ok((await card(panel,id).textContent()).includes(await value(i)),'resumen '+i+' = tarjeta '+id);
+   // Y la de puntualidad se recalcula aquí desde datos.json, sin pasar por la página.
+   const lastM=[...new Set(data.monthly.rows.map(r=>r.month))].sort().at(-1),av=data.monthly.rows.find(r=>r.month===lastM&&r.kind==='av');
+   assert.equal(await value(3),new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1}).format(100*av.onTime[0]/av.trains)+' %');
+   assert.ok(await panel.locator('.fa-limits li').count()>=5,'límites visibles');
+   await items.nth(3).getByRole('button',{name:'Ver la tarjeta'}).click();
+   assert.equal(await card(panel,'monthly').evaluate(e=>e.getRootNode().activeElement===e),true,'el foco pasa a la tarjeta');
+  }finally{await context.close();}
+ });
  await check('Carga fallida del módulo de datos y recuperación',async()=>{
   const context=await contextFor(),page=await context.newPage();let fail=true;await context.route(/\/inicio-analisis\/datos\.js/,r=>fail?r.fulfill({status:503,body:'Error de prueba'}):r.continue());
   try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),21);}finally{await context.close();}
