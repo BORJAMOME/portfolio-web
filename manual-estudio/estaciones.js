@@ -27,7 +27,16 @@ window.MEEstaciones = (function () {
     { k: 'lat', l: 'Latitud', w: 128, t: 'num' },
     { k: 'lon', l: 'Longitud', w: 140, t: 'num' },
     { k: 'calidad', l: 'Calidad', w: 196, t: 'q', tip: 'Revisión propia del fichero de Renfe: «Corregido» si se ha cambiado algún valor con una fuente que lo demuestra, «Revisar» si queda algo sin resolver. El detalle y el valor original, en Avisos.' },
-    { k: 'avisos', l: 'Avisos', w: 420, t: 'long' }
+    { k: 'avisos', l: 'Avisos', w: 420, t: 'long' },
+    { k: 'servicios', l: 'Servicios', w: 260, t: 'list', tip: 'Tipos de tren que paran en la estación (catálogo del manual: horarios oficiales de Renfe, OUIGO e iryo, semana del 7 al 13 de diciembre de 2026). El filtro selecciona las estaciones que tienen cualquiera de los servicios marcados. Ojo: «Cercanías = Sí» de Renfe parece indicar pertenencia a un núcleo; 72 estaciones lo tienen sin trenes de Cercanías esa semana.' },
+    { k: 'operadores', l: 'Operadores', w: 170, t: 'list', tip: 'Empresas con trenes que paran en la estación (catálogo del manual: horarios oficiales de Renfe, OUIGO e iryo, semana del 7 al 13 de diciembre de 2026).' },
+    { k: 'nucleo', l: 'Núcleo de Cercanías', w: 190, t: 'list', tip: 'Núcleo de Cercanías o Rodalies de sus líneas (catálogo del manual: horarios oficiales de Renfe, OUIGO e iryo, semana del 7 al 13 de diciembre de 2026).' },
+    { k: 'lineas', l: 'Líneas', w: 180, t: 'list', tip: 'Líneas de Cercanías, Rodalies y otras redes identificadas en la estación (catálogo del manual).' },
+    { k: 'paradas', l: 'Paradas al día', w: 156, t: 'int', tip: 'Paradas programadas de Renfe, OUIGO e iryo el miércoles 9 de diciembre de 2026 (día laborable de referencia del catálogo del manual). Es un día concreto, no una media.' },
+    { k: 'primero', l: 'Primer tren', w: 130, t: 'code', tip: 'Hora de la primera parada programada el día laborable de referencia.' },
+    { k: 'ultimo', l: 'Último tren', w: 130, t: 'code', tip: 'Hora de la última parada programada el día laborable de referencia. Las horas de 24:00 en adelante son de la madrugada siguiente (formato de los horarios GTFS).' },
+    { k: 'apertura', l: 'Año de apertura', w: 168, t: 'int', fmt: 'year', tip: 'Año de apertura documentado en el catálogo del manual. Solo está en 547 estaciones: vacío significa «sin documentar», no «desconocido» ni «nueva».' },
+    { k: 'vias', l: 'Vías con andén', w: 160, t: 'int', tip: 'Vías con andén documentadas en el catálogo del manual (651 estaciones). Vacío significa «sin documentar».' }
   ];
   var RN_W = 52;
   var EMPTY = '(Vacías)';
@@ -40,17 +49,22 @@ window.MEEstaciones = (function () {
   function colOf(k) { for (var i = 0; i < COLS.length; i++) if (COLS[i].k === k) return COLS[i]; return null; }
 
   /* ── valores ── */
+  function isNum(c) { return c.t === 'num' || c.t === 'int'; }
   function shown(c, v) {   // texto visible (y de la lista del filtro)
+    if (Array.isArray(v)) return v.join(', ');
     if (v === '' || v == null) return '';
+    if (c.t === 'int') return c.fmt === 'year' ? String(v) : nf.format(v);
     if (c.t === 'bool') return v === 'SI' ? 'Sí' : v === 'NO' ? 'No' : v;
     if (c.t === 'num') return cf.format(v);
     return String(v);
   }
-  function key(v) { return v === '' || v == null ? EMPTY : String(v); }
+  function key(v) { return v === '' || v == null || (Array.isArray(v) && !v.length) ? EMPTY : String(v); }
+  function keys(v) { return Array.isArray(v) ? (v.length ? v.map(String) : [EMPTY]) : [key(v)]; }   // listas: un valor por elemento
   function cmp(c, a, b) {
+    if (Array.isArray(a)) a = a.join(', '); if (Array.isArray(b)) b = b.join(', ');
     var ea = a === '' || a == null, eb = b === '' || b == null;
     if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1;   // vacías siempre al final, como en Excel
-    return c.t === 'num' ? a - b : coll.compare(String(a), String(b));
+    return isNum(c) && typeof a === 'number' ? a - b : coll.compare(String(a), String(b));
   }
 
   var BOTH = 'Corregido y revisar';
@@ -71,7 +85,7 @@ window.MEEstaciones = (function () {
     var idx = {}; D.cols.forEach(function (k, i) { idx[k] = i; });
     var ROWS = D.rows.map(function (r) {
       var o = {}; COLS.forEach(function (c) { o[c.k] = r[idx[c.k]]; });
-      o._s = norm(COLS.filter(function (c) { return c.t !== 'num'; }).map(function (c) { return o[c.k]; }).join(' '));
+      o._s = norm(COLS.filter(function (c) { return !isNum(c); }).map(function (c) { return shown(c, o[c.k]); }).join(' '));
       return o;
     });
     var list = [], pop = null, popCol = null, popBtn = null, alive = true;
@@ -91,13 +105,13 @@ window.MEEstaciones = (function () {
       '<div class="xs-grid" id="xsgrid" role="region" aria-label="Tabla de estaciones" tabindex="0">' +
       '<table class="xt"><caption class="sr">Estaciones de Renfe. Cada cabecera tiene un botón para ordenar y otro para filtrar.</caption><colgroup><col class="xc-rn">' + COLS.map(function (c) { return '<col data-cw="' + c.w + '">'; }).join('') + '</colgroup>' +
       '<thead><tr><th class="rn" scope="col"><span class="sr">Fila</span></th>' + COLS.map(function (c, i) {
-        return '<th scope="col" data-k="' + c.k + '" class="' + (c.t === 'num' ? 'is-num ' : '') + (i < 2 ? 'fz fz' + i : '') + '"' + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + '><div class="xh">' +
+        return '<th scope="col" data-k="' + c.k + '" class="' + (isNum(c) ? 'is-num ' : '') + (i < 2 ? 'fz fz' + i : '') + '"' + (c.tip ? ' title="' + esc(c.tip) + '"' : '') + '><div class="xh">' +
           '<button type="button" class="xh-s" data-sort="' + c.k + '"><span>' + esc(c.l) + '</span><svg class="xh-ar" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2.5 9 6.5H3z"/><path d="M6 9.5 3 5.5h6z" class="dn"/></svg></button>' +
           '<button type="button" class="xh-f" data-filter="' + c.k + '" aria-haspopup="dialog" aria-expanded="false" aria-label="Filtrar ' + esc(c.l) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg></button>' +
           '</div></th>';
       }).join('') + '</tr></thead><tbody id="xsbody"></tbody></table>' +
       '<p class="xs-none" id="xsnone" hidden>Ninguna estación coincide con la búsqueda y los filtros.</p></div>' +
-      '<p class="xs-src">Fuente: <a href="' + esc(D.source.url) + '" target="_blank" rel="noopener">' + esc(D.source.label) + ' ↗</a> · ' + esc(D.source.license) + (upd ? ' · actualizado el ' + upd : '') + '. Los valores se muestran como los publica Renfe (en mayúsculas), salvo las correcciones de la columna «Calidad», cada una con su motivo y el valor original en «Avisos». La comunidad autónoma no viene en el fichero: se calcula a partir de la provincia ya corregida.</p>' +
+      '<p class="xs-src">Fuente: <a href="' + esc(D.source.url) + '" target="_blank" rel="noopener">' + esc(D.source.label) + ' ↗</a> · ' + esc(D.source.license) + (upd ? ' · actualizado el ' + upd : '') + '. Los valores se muestran como los publica Renfe (en mayúsculas), salvo las correcciones de la columna «Calidad», cada una con su motivo y el valor original en «Avisos». La comunidad autónoma no viene en el fichero: se calcula a partir de la provincia ya corregida.' + (D.catalog ? ' Servicios, operadores, líneas, paradas, horarios, año de apertura y vías vienen del catálogo de estaciones del manual (' + nf.format(D.catalog.matched) + ' estaciones con el mismo código; ' + nf.format(D.catalog.missing) + ' en España no están en él y quedan vacías).' : '') + '</p>' +
       '</div>';
 
     var $ = function (s) { return view.querySelector(s); };
@@ -116,12 +130,16 @@ window.MEEstaciones = (function () {
     /* ── filtrado y orden ── */
     function pass(r, except) {
       if (state.q) { var ws = norm(state.q).trim().split(/\s+/); for (var i = 0; i < ws.length; i++) if (r._s.indexOf(ws[i]) < 0) return false; }
-      for (var k in state.f) { if (k === except) continue; if (state.f[k].indexOf(key(r[k])) < 0) return false; }
+      for (var k in state.f) { if (k === except) continue; var sel = state.f[k]; if (!keys(r[k]).some(function (x) { return sel.indexOf(x) > -1; })) return false; }
       return true;
     }
     function compute() {
       list = ROWS.filter(function (r) { return pass(r, null); });
-      if (state.sort) { var c = colOf(state.sort.k), d = state.sort.dir; list.sort(function (a, b) { return d * cmp(c, a[c.k], b[c.k]) || coll.compare(a.codigo, b.codigo); }); }
+      if (state.sort) { var c = colOf(state.sort.k), d = state.sort.dir; list.sort(function (a, b) {
+        var ea = key(a[c.k]) === EMPTY, eb = key(b[c.k]) === EMPTY;   // vacías al final en los dos sentidos, como en Excel
+        if (ea !== eb) return ea ? 1 : -1;
+        return d * cmp(c, a[c.k], b[c.k]) || coll.compare(a.codigo, b.codigo);
+      }); }
     }
     function nFilters() { return Object.keys(state.f).length + (state.q.trim() ? 1 : 0); }
     function draw() {
@@ -132,7 +150,7 @@ window.MEEstaciones = (function () {
         html += '<tr><th class="rn" scope="row">' + (i + 1) + '</th>';
         for (var j = 0; j < COLS.length; j++) {
           var c = COLS[j], txt = shown(c, r[c.k]);
-          html += '<td class="' + (c.t === 'num' ? 'is-num' : c.t === 'code' ? 'is-code' : c.t === 'bool' ? 'is-bool' + (r[c.k] === 'SI' ? ' yes' : '') : c.t === 'q' ? 'is-q q-' + (r[c.k] === 'Corregido' ? 'fix' : r[c.k] === 'Sin incidencias' ? 'ok' : 'rev') : c.t === 'long' ? 'is-long' : '') + (j < 2 ? ' fz fz' + j : '') + '"' + (txt.length > 18 ? ' title="' + esc(txt) + '"' : '') + '>' + esc(txt) + '</td>';
+          html += '<td class="' + (isNum(c) ? 'is-num' + (c.t === 'int' ? ' is-int' : '') : c.t === 'code' ? 'is-code' : c.t === 'bool' ? 'is-bool' + (r[c.k] === 'SI' ? ' yes' : '') : c.t === 'q' ? 'is-q q-' + (r[c.k] === 'Corregido' ? 'fix' : r[c.k] === 'Sin incidencias' ? 'ok' : 'rev') : c.t === 'long' ? 'is-long' : '') + (j < 2 ? ' fz fz' + j : '') + '"' + (txt.length > 18 ? ' title="' + esc(txt) + '"' : '') + '>' + esc(txt) + '</td>';
         }
         html += '</tr>';
       }
@@ -155,7 +173,7 @@ window.MEEstaciones = (function () {
     }
     function chips() {
       var html = Object.keys(state.f).map(function (k) {
-        var c = colOf(k), vals = state.f[k].map(function (v) { return v === EMPTY ? EMPTY : shown(c, c.t === 'num' ? Number(v) : v); });
+        var c = colOf(k), vals = state.f[k].map(function (v) { return v === EMPTY ? EMPTY : shown(c, isNum(c) ? Number(v) : v); });
         var txt = vals.length <= 3 ? vals.join(', ') : vals.slice(0, 2).join(', ') + ' y ' + (vals.length - 2) + ' más';
         return '<span class="xs-chip"><b>' + esc(c.l) + ':</b> ' + esc(txt) + '<button type="button" data-unf="' + k + '" aria-label="Quitar el filtro de ' + esc(c.l) + '">×</button></span>';
       });
@@ -176,12 +194,12 @@ window.MEEstaciones = (function () {
       popCol = k; popBtn = btn; btn.setAttribute('aria-expanded', 'true');
       // valores posibles con el resto de filtros aplicados (como Excel), más los ya elegidos en esta columna
       var counts = {}, raw = {};
-      ROWS.forEach(function (r) { if (!pass(r, k)) return; var kk = key(r[k]); counts[kk] = (counts[kk] || 0) + 1; raw[kk] = r[k]; });
-      (state.f[k] || []).forEach(function (v) { if (!(v in counts)) { counts[v] = 0; raw[v] = v === EMPTY ? '' : (c.t === 'num' ? Number(v) : v); } });
+      ROWS.forEach(function (r) { if (!pass(r, k)) return; keys(r[k]).forEach(function (kk) { counts[kk] = (counts[kk] || 0) + 1; raw[kk] = Array.isArray(r[k]) ? kk : r[k]; }); });
+      (state.f[k] || []).forEach(function (v) { if (!(v in counts)) { counts[v] = 0; raw[v] = v === EMPTY ? '' : (isNum(c) ? Number(v) : v); } });
       var vals = Object.keys(counts).sort(function (a, b) { return cmp(c, raw[a], raw[b]); });
       var sel = {}; vals.forEach(function (v) { sel[v] = !state.f[k] || state.f[k].indexOf(v) > -1; });
       var labels = {}; vals.forEach(function (v) { labels[v] = v === EMPTY ? EMPTY : shown(c, raw[v]); });
-      var az = c.t === 'num' ? ['De menor a mayor', 'De mayor a menor'] : ['De la A a la Z', 'De la Z a la A'];
+      var az = isNum(c) ? ['De menor a mayor', 'De mayor a menor'] : ['De la A a la Z', 'De la Z a la A'];
 
       pop = document.createElement('div');
       pop.className = 'xf'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Filtro de ' + c.l);
@@ -308,8 +326,9 @@ window.MEEstaciones = (function () {
       var rn = ri + 2;
       rows += '<row r="' + rn + '">' + COLS.map(function (c, i) {
         var v = r[c.k], ref = colL(i) + rn;
-        if (v === '' || v == null) return '';
+        if (v === '' || v == null || (Array.isArray(v) && !v.length)) return '';
         if (c.t === 'num') return cellNum(ref, v, 2);
+        if (c.t === 'int') return cellNum(ref, v, 0);
         return cellStr(ref, shown(c, v), c.t === 'code' ? 3 : 0);
       }).join('') + '</row>';
     });
@@ -323,12 +342,12 @@ window.MEEstaciones = (function () {
       '</worksheet>';
   }
   function sheet2(D, list) {
-    var f = Object.keys(state.f).map(function (k) { var c = colOf(k); return c.l + ': ' + state.f[k].map(function (v) { return v === EMPTY ? EMPTY : shown(c, c.t === 'num' ? Number(v) : v); }).join(', '); });
+    var f = Object.keys(state.f).map(function (k) { var c = colOf(k); return c.l + ': ' + state.f[k].map(function (v) { return v === EMPTY ? EMPTY : shown(c, isNum(c) ? Number(v) : v); }).join(', '); });
     if (state.q.trim()) f.unshift('Búsqueda: «' + state.q.trim() + '»');
     if (state.sort) { var sc = colOf(state.sort.k); f.push('Orden: ' + sc.l + (state.sort.dir === 1 ? ' (ascendente)' : ' (descendente)')); }
     var lines = [
       ['Fuente', D.source.label], ['Conjunto de datos', D.source.url], ['Fichero original', D.source.file], ['Licencia', D.source.license + ' (cita a Renfe como fuente)'],
-      ['Datos actualizados por Renfe', D.updated || ''], ['Columna calculada', 'Comunidad autónoma: se deduce de la provincia (nombres del INE); no viene en el fichero de Renfe'], ['Calidad y Avisos', 'Revisión propia: valores corregidos solo cuando una fuente lo demuestra (CartoCiudad del IGN o el propio fichero); el valor original de Renfe y lo que queda por revisar, en Avisos'], ['Descargado el', new Date().toLocaleString('es-ES')],
+      ['Datos actualizados por Renfe', D.updated || ''], ['Columna calculada', 'Comunidad autónoma: se deduce de la provincia (nombres del INE); no viene en el fichero de Renfe'], (D.catalog ? ['Columnas del manual', 'Servicios, Operadores, Núcleo de Cercanías, Líneas, Paradas al día, Primer y Último tren, Año de apertura y Vías con andén: catálogo de estaciones del Manual de ferrocarriles (' + D.catalog.matched + ' cruzadas por código; día laborable de referencia ' + D.catalog.weekday + ')'] : ['Columnas del manual', 'No disponibles']), ['Calidad y Avisos', 'Revisión propia: valores corregidos solo cuando una fuente lo demuestra (CartoCiudad del IGN o el propio fichero); el valor original de Renfe y lo que queda por revisar, en Avisos'], ['Descargado el', new Date().toLocaleString('es-ES')],
       ['Filas exportadas', list.length + ' de ' + D.rows.length], ['Filtros aplicados', f.length ? f.join(' · ') : 'Ninguno']
     ];
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
