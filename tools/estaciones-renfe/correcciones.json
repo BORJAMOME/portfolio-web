@@ -1,0 +1,22 @@
+{
+  "_leeme": "Correcciones manuales del listado de Renfe que aplica tools/estaciones-renfe/calidad.mjs. Cada una con motivo y fuente; el valor original queda en la columna Avisos. Solo lo que se puede demostrar.",
+  "22402": {
+    "pais": "PORTUGAL",
+    "poblacion": "VALENÇA",
+    "provincia": "",
+    "motivo": "Valença do Minho está en Portugal, al sur del Miño (coordenadas 42,025; -8,640; dirección «Avda. do Espanha»); Renfe la asigna a Tui (Pontevedra).",
+    "fuente": "coordenadas y dirección del propio fichero; CartoCiudad (IGN) no la encuentra en España"
+  },
+  "79316": {
+    "pais": "FRANCIA",
+    "poblacion": "CERBÈRE",
+    "provincia": "",
+    "motivo": "Cerbère está en Francia (coordenadas 42,442; 3,163; dirección «Rue Lamartine»); Renfe la asigna a Portbou (Girona).",
+    "fuente": "coordenadas y dirección del propio fichero; CartoCiudad (IGN) no la encuentra en España"
+  },
+  "97004": {
+    "provincia": "TARRAGONA",
+    "motivo": "las coordenadas (41,085; 1,149) están junto a PortAventura, en la costa de Tarragona, como las estaciones PortAventura y Caribe Park (Salou).",
+    "fuente": "coordenadas del propio fichero"
+  }
+}

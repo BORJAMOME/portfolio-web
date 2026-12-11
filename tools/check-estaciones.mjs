@@ -73,7 +73,7 @@ async function open(viewport) {
 }
 const rows = (page) => page.$$eval('.xt tbody tr', (trs) => trs.length);
 const colVals = (page, k) => page.$$eval('.xt tbody tr', (trs, i) => trs.map((tr) => tr.children[i].textContent), k);
-const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon'].indexOf(k);
+const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon', 'calidad', 'avisos'].indexOf(k);
 async function filter(page, k, search, opts = {}) {
   await page.click(`th[data-k="${k}"] .xh-f`);
   await page.waitForSelector('.xf');
@@ -157,7 +157,7 @@ await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja
   const file = join(mkdtempSync(join(tmpdir(), 'xs-')), dl.suggestedFilename()); await dl.saveAs(file);
   if (process.env.KEEP_XLSX) copyFileSync(file, join(process.env.KEEP_XLSX, dl.suggestedFilename()));
   const x = readXlsx(readFileSync(file));
-  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'Comunidad autónoma', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud'], 'cabecera');
+  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'Comunidad autónoma', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud', 'Calidad', 'Avisos'], 'cabecera');
   eq(x.s1.length - 1, n, 'filas exportadas');
   const codesUI = await colVals(c.page, IDX('codigo'));
   eq(x.s1.slice(1).map((r) => r[0]), codesUI, 'mismo orden y códigos (con ceros)');
@@ -167,7 +167,7 @@ await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja
     eq([r[1], r[3], r[4], r[11], r[12]], [d[C.estacion], d[C.provincia], d[C.ccaa] || undefined, d[C.lat], d[C.lon]], 'fila ' + r[0]);
     ok(typeof r[11] === 'number', 'latitud numérica');
   });
-  ok(/<autoFilter ref="A1:M\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
+  ok(/<autoFilter ref="A1:O\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
   const fuente = Object.fromEntries(x.s2.map((r) => [r[0], r[1]]));
   ok(/Provincia: MADRID/.test(fuente['Filtros aplicados']) && /Cercanías: Sí/.test(fuente['Filtros aplicados']), 'filtros en la hoja Fuente: ' + fuente['Filtros aplicados']);
   eq(fuente['Filas exportadas'], n + ' de ' + DATA.rows.length);
@@ -179,6 +179,23 @@ await step('comunidad autónoma: filtro Galicia y vacía solo fuera de España',
   eq(await rows(c.page), count((r) => ['CORUÑA, A', 'LUGO', 'OURENSE', 'PONTEVEDRA'].includes(r[C.provincia])), 'Galicia = sus 4 provincias');
   await c.page.click('.xs-chip button');
   ok(DATA.rows.every((r) => (r[C.ccaa] === '') === (r[C.pais] !== 'ESPAÑA')), 'vacía si y solo si no es España');
+});
+await step('calidad: correcciones con fuente y valor original en Avisos', async () => {
+  const by = Object.fromEntries(DATA.rows.map((r) => [r[C.codigo], r]));
+  eq([by['70108'][C.cp], by['70108'][C.calidad]], ['28822', 'Corregido'], 'Coslada');
+  eq(by['97015'][C.calidad], 'Corregido y revisar', 'PortAventura: corregida y sin dirección');
+  ok(/21820/.test(by['70108'][C.avisos]) && /CartoCiudad/.test(by['70108'][C.avisos]), 'Coslada: original y fuente en Avisos');
+  eq([by['97015'][C.provincia], by['97015'][C.ccaa]], ['TARRAGONA', 'Cataluña'], 'PortAventura');
+  eq([by['22402'][C.pais], by['22402'][C.ccaa]], ['PORTUGAL', ''], 'Valença');
+  ok(DATA.rows.every((r) => (r[C.calidad] === 'Sin incidencias') === !r[C.avisos]), 'Avisos vacío solo sin incidencias');
+  ok(DATA.rows.filter((r) => r[C.pais] === 'ESPAÑA').every((r) => r[C.ccaa]), 'toda estación en España con comunidad');
+  if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');
+  await c.page.click('.xs-qb[data-q^="Revisar"]');
+  eq(await rows(c.page), count((r) => /revisar/i.test(r[C.calidad])), 'atajo «para revisar»');
+  ok((await colVals(c.page, IDX('calidad'))).every((v) => /revisar/i.test(v)), 'solo pendientes de revisar');
+  eq((await c.page.textContent('.xs-qb[data-q^="Corregido"]')).trim(), count((r) => /^Corregido/.test(r[C.calidad])) + ' con correcciones', 'botón correcciones');
+  await shot(c.page, 'estaciones-calidad');
+  await c.page.click('#xsclear');
 });
 await step('orden: Latitud de mayor a menor', async () => {
   if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');
