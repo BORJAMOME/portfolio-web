@@ -52,6 +52,11 @@ export function revisar(rows, carto, manual) {
       }
     }
     const c = r.pais === 'ESPAÑA' ? carto[r.codigo] : null;
+    if (!r.provincia && r.pais === 'ESPAÑA') {   // las listas por servicio dejan a veces la provincia vacía
+      const p = c && c.found ? provRenfe(c.prov) : null;
+      if (p) { fix.push('Provincia completada (Renfe no la publica): ' + c.prov + ' según CartoCiudad (IGN) en las coordenadas de la estación.'); r.provincia = p; cuenta('provincia'); }
+      else { warn.push('Sin provincia: Renfe no la publica y CartoCiudad (IGN) no encuentra dirección en sus coordenadas.'); cuenta('provincia-sin'); }
+    }
     if (c && c.found) {
       const muniOk = sameMuni(r.poblacion, c.muni);
       if (!same(r.provincia, c.prov)) {

@@ -33,6 +33,7 @@ const BASE = `http://localhost:${server.address().port}/area-privada.html`;
 /* datos de referencia: el mismo archivo que carga la página */
 const DATA = (() => { const w = {}; new Function('window', readFileSync(join(ROOT, 'estaciones', 'renfe.js'), 'utf8'))(w); return w.RenfeEstaciones; })();
 const C = Object.fromEntries(DATA.cols.map((k, i) => [k, i]));
+const by = Object.fromEntries(DATA.rows.map((r) => [r[C.codigo], r]));
 const count = (fn) => DATA.rows.filter(fn).length;
 const fmt = (n) => new Intl.NumberFormat('es-ES').format(n);
 
@@ -73,7 +74,7 @@ async function open(viewport) {
 }
 const rows = (page) => page.$$eval('.xt tbody tr', (trs) => trs.length);
 const colVals = (page, k) => page.$$eval('.xt tbody tr', (trs, i) => trs.map((tr) => tr.children[i].textContent), k);
-const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon', 'calidad', 'avisos', 'servicios', 'operadores', 'nucleo', 'lineas', 'paradas', 'primero', 'ultimo', 'apertura', 'vias'].indexOf(k);
+const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon', 'calidad', 'avisos', 'origen', 'listas', 'nucleo', 'subidas', 'bajadas', 'servicios', 'operadores', 'lineas', 'paradas', 'primero', 'ultimo', 'apertura', 'vias'].indexOf(k);
 async function filter(page, k, search, opts = {}) {
   await page.click(`th[data-k="${k}"] .xh-f`);
   await page.waitForSelector('.xf');
@@ -110,7 +111,7 @@ function readXlsx(buf) {
 
 /* ══ Escritorio ══ */
 let c = await open();
-await step('carga: menú «Estaciones», 1.034 filas y recuento', async () => {
+await step('carga: menú «Estaciones», todas las filas y recuento', async () => {
   eq((await c.page.$eval('.tnb[data-v="estaciones"]', (a) => a.getAttribute('aria-current'))), 'page', 'pestaña activa');
   eq(await rows(c.page), DATA.rows.length, 'filas');
   eq((await c.page.textContent('#xscount')).trim(), fmt(DATA.rows.length) + ' estaciones');
@@ -157,7 +158,7 @@ await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja
   const file = join(mkdtempSync(join(tmpdir(), 'xs-')), dl.suggestedFilename()); await dl.saveAs(file);
   if (process.env.KEEP_XLSX) copyFileSync(file, join(process.env.KEEP_XLSX, dl.suggestedFilename()));
   const x = readXlsx(readFileSync(file));
-  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'Comunidad autónoma', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud', 'Calidad', 'Avisos', 'Servicios', 'Operadores', 'Núcleo de Cercanías', 'Líneas', 'Paradas al día', 'Primer tren', 'Último tren', 'Año de apertura', 'Vías con andén'], 'cabecera');
+  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'Comunidad autónoma', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud', 'Calidad', 'Avisos', 'Origen', 'Listas de Renfe', 'Núcleo de Cercanías', 'Subidas (2018)', 'Bajadas (2018)', 'Servicios', 'Operadores', 'Líneas', 'Paradas al día', 'Primer tren', 'Último tren', 'Año de apertura', 'Vías con andén'], 'cabecera');
   eq(x.s1.length - 1, n, 'filas exportadas');
   const codesUI = await colVals(c.page, IDX('codigo'));
   eq(x.s1.slice(1).map((r) => r[0]), codesUI, 'mismo orden y códigos (con ceros)');
@@ -166,9 +167,9 @@ await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja
     const d = byCode[r[0]];
     eq([r[1], r[3], r[4], r[11], r[12]], [d[C.estacion], d[C.provincia], d[C.ccaa] || undefined, d[C.lat], d[C.lon]], 'fila ' + r[0]);
     ok(typeof r[11] === 'number', 'latitud numérica');
-    eq([r[15] || '', r[19] === undefined ? '' : r[19]], [d[C.servicios].join(', '), d[C.paradas]], 'servicios y paradas ' + r[0]);
+    eq([r[20] || '', r[23] === undefined ? '' : r[23]], [d[C.servicios].join(', '), d[C.paradas]], 'servicios y paradas ' + r[0]);
   });
-  ok(/<autoFilter ref="A1:X\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
+  ok(/<autoFilter ref="A1:AB\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
   const fuente = Object.fromEntries(x.s2.map((r) => [r[0], r[1]]));
   ok(/Provincia: MADRID/.test(fuente['Filtros aplicados']) && /Cercanías: Sí/.test(fuente['Filtros aplicados']), 'filtros en la hoja Fuente: ' + fuente['Filtros aplicados']);
   eq(fuente['Filas exportadas'], n + ' de ' + DATA.rows.length);
@@ -182,7 +183,7 @@ await step('comunidad autónoma: filtro Galicia y vacía solo fuera de España',
   ok(DATA.rows.every((r) => (r[C.ccaa] === '') === (r[C.pais] !== 'ESPAÑA')), 'vacía si y solo si no es España');
 });
 await step('calidad: correcciones con fuente y valor original en Avisos', async () => {
-  const by = Object.fromEntries(DATA.rows.map((r) => [r[C.codigo], r]));
+
   eq([by['70108'][C.cp], by['70108'][C.calidad]], ['28822', 'Corregido'], 'Coslada');
   eq(by['97015'][C.calidad], 'Corregido y revisar', 'PortAventura: corregida y sin dirección');
   ok(/21820/.test(by['70108'][C.avisos]) && /CartoCiudad/.test(by['70108'][C.avisos]), 'Coslada: original y fuente en Avisos');
@@ -196,6 +197,28 @@ await step('calidad: correcciones con fuente y valor original en Avisos', async 
   ok((await colVals(c.page, IDX('calidad'))).every((v) => /revisar/i.test(v)), 'solo pendientes de revisar');
   eq((await c.page.textContent('.xs-qb[data-q^="Corregido"]')).trim(), count((r) => /^Corregido/.test(r[C.calidad])) + ' con correcciones', 'botón correcciones');
   await shot(c.page, 'estaciones-calidad');
+  await c.page.click('#xsclear');
+});
+await step('listas por servicio y viajeros: origen, núcleo y subidas de Cercanías', async () => {
+  if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');
+  const solo = count((r) => r[C.origen] === 'Solo en listas por servicio');
+  eq(solo, DATA.lists.added, 'filas añadidas desde las listas');
+  eq(count((r) => r[C.origen] === 'Listado completo'), DATA.rows.length - solo, 'resto del listado completo');
+  eq(by['18101'] && by['18101'][C.estacion], 'SOL', 'Sol (Cercanías Madrid) entra desde las listas');
+  ok(by['18101'][C.nucleo].includes('Madrid') && by['18101'][C.subidas] > 0, 'Sol: núcleo Madrid y subidas');
+  eq(count((r) => r[C.subidas] !== ''), DATA.lists.viajeros.matched, 'estaciones con viajeros');
+  ok(DATA.rows.every((r) => r[C.subidas] === '' || r[C.cercanias] === 'SI' || r[C.listas].length), 'viajeros solo en estaciones de las listas');
+  await filter(c.page, 'nucleo', null, { only: 'Madrid' });
+  const n = await rows(c.page), sum = DATA.rows.filter((r) => r[C.nucleo].includes('Madrid')).reduce((t, r) => t + (r[C.subidas] || 0), 0);
+  eq(n, count((r) => r[C.nucleo].includes('Madrid')), 'filtro núcleo Madrid');
+  const txt = await c.page.textContent('#xssum');
+  ok(txt.includes(fmt(n) + ' estaciones') && txt.includes(fmt(sum) + ' subidas en 2018') && txt.includes('Madrid, Comunidad de'), 'resumen ligado al filtro: ' + txt);
+  await c.page.click('#xsmap');
+  ok(await c.page.isVisible('#xsmapbox svg .m-sel'), 'mapa con lo filtrado resaltado');
+  ok((await c.page.getAttribute('#xsmapsvg', 'aria-label')).includes(fmt(n) + ' estaciones filtradas'), 'mapa con texto alternativo');
+  await shot(c.page, 'estaciones-mapa');
+  await c.page.click('#xsmap');
+  ok(!(await c.page.isVisible('#xsmapbox')), 'el mapa se oculta');
   await c.page.click('#xsclear');
 });
 await step('cruce con el catálogo: filtro de lista (OUIGO) y orden por paradas', async () => {
