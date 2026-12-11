@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "71344d7",
+ "huella": "1fe76f1",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 44,
   "funciones": 6,
-  "herramientas": 54,
-  "relaciones": 223,
+  "herramientas": 55,
+  "relaciones": 225,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2524,6 +2524,13 @@ export default {
      "nota": "añádela a un grupo en mapa.config.json",
      "hijos": [
       {
+       "id": "h:avisos",
+       "tipo": "herramienta",
+       "etiqueta": "avisos/",
+       "archivo": "tools/avisos/",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:claude-academy",
        "tipo": "herramienta",
        "etiqueta": "claude-academy/",
@@ -3976,6 +3983,12 @@ export default {
   },
   {
    "de": "w:checks",
+   "a": "h:avisos",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
    "a": "h:build-cabina-analisis",
    "tipo": "ejecuta",
    "detalle": []
@@ -4139,6 +4152,12 @@ export default {
   {
    "de": "w:incidencias-semanales",
    "a": "h:update-incidencias",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:retrasos-rt",
+   "a": "h:avisos",
    "tipo": "ejecuta",
    "detalle": []
   },
