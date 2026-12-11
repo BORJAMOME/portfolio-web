@@ -268,7 +268,7 @@ def build(root, cache, dates):
                 station = stations.get(code)
                 if not station:
                     continue
-                row = station_counts.setdefault(code, {'id': code, 'name': station['name'], 'trains': 0, 'av': 0, 'operators': set()})
+                row = station_counts.setdefault(code, {'id': code, 'name': station['name'], 'capital': capital_of.get(code), 'trains': 0, 'av': 0, 'operators': set()})
                 row['trains'] += 1; row['av'] += int(av); row['operators'].update(train['operator'] for train in group)
             pairs = {}
             for train in group:

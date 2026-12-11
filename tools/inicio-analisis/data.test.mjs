@@ -38,7 +38,9 @@ test('Edición publicada: 50 capitales, sentidos separados y desgloses contenido
  for(const date of data.offer.dates){const day=data.offer.days[date];assert.equal(day.madrid.length,49);assert.equal(new Set(day.madrid.map(r=>r.id)).size,49);
   for(const row of day.madrid){assert.equal(row.trains,row.inbound+row.outbound);assert.ok(row.av<=row.trains);if(row.fastest)assert.ok(row.outbound>0&&row.fastest.minutes>0);}
   for(const row of day.connections){assert.equal(row.trains,row.forward+row.reverse);assert.ok(row.av<=row.trains);}
-  for(const row of day.stations)assert.ok(row.av<=row.trains);
+  // Capital de cada estación (12 km, el mismo criterio que las conexiones): nula o una de las capitales con conexión.
+  const caps=new Set(day.connections.flatMap(c=>[c.a,c.b]));
+  for(const row of day.stations){assert.ok(row.av<=row.trains);assert.ok('capital' in row,'falta la capital de '+row.name);assert.ok(row.capital===null||caps.has(row.capital)||/^capital:\d{5}$/.test(row.capital),row.name);}
  }
 });
 test('Las cifras mensuales no suman dos veces Cercanías y sus núcleos',()=>{

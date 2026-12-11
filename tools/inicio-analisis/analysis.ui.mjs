@@ -140,7 +140,15 @@ try{
    const ops=new Map();Object.values(data.offer.days).forEach(d=>d.stations.forEach(s=>{const o=ops.get(s.id)||new Set();s.operators.forEach(x=>o.add(x));ops.set(s.id,o);}));
    const multi=[...ops.values()].filter(o=>o.size>1),every=new Set([...ops.values()].flatMap(o=>[...o])).size;
    const box=card(panel,'stations').locator('[data-fa-operators]');
-   assert.equal(await box.locator('tbody tr').count(),multi.length);
+   assert.equal(await box.locator('[aria-label="Estaciones con trenes de más de un operador"] tbody tr').count(),multi.length);
+   // Capital × operador: presencia por capital con el campo capital de cada estación (generador, 12 km).
+   const byCap=new Map();Object.values(data.offer.days).forEach(d=>d.stations.forEach(s=>{if(!s.capital)return;const c=byCap.get(s.capital)||new Set();s.operators.forEach(x=>c.add(x));byCap.set(s.capital,c);}));
+   assert.ok(byCap.size>0,'datos.json trae la capital de cada estación');
+   assert.equal(await box.locator('[aria-label="Estaciones de cada capital donde para cada operador"] tbody tr').count(),byCap.size);
+   const fullCaps=[...byCap.values()].filter(c=>c.size===every).length;
+   assert.ok((await box.textContent()).includes('De las '+byCap.size+' capitales con alguna estación con tren, '+fullCaps+' tienen trenes de los tres'),'capitales con los tres operadores');
+   assert.ok((await box.textContent()).includes('Otras '+(data.offer.capitals-byCap.size)+' no tienen'),'capitales sin estación');
+   assert.equal(await box.locator('[data-fa-export="operadores"]').count(),1);
    const t=await box.textContent();
    assert.ok(t.includes(multi.length+' de '+ops.size.toLocaleString('es-ES')+' estaciones'),'conteo de estaciones');
    assert.ok(t.includes(multi.filter(o=>o.size===every).length+' con los tres'),'estaciones con los tres');
