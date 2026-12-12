@@ -493,7 +493,7 @@
       var possible=capsP.size*(capsP.size-1)/2;
       if(possible)out.matrix=fmt(per.connections.length)+' de los '+fmt(possible)+' pares posibles entre '+fmt(capsP.size)+' capitales ('+pct(per.connections.length*100/possible)+') tienen al menos un tren directo.';
       var stl=per.stations.slice().sort(function(a,b){return b.trains-a.trains;}),stTot=stl.reduce(function(a,r){return a+r.trains;},0);
-      if(stl.length>10&&stTot)out.stations='Las 10 estaciones con más trenes reúnen el '+pct(stl.slice(0,10).reduce(function(a,r){return a+r.trains;},0)*100/stTot)+' de las paradas de las '+fmt(stl.length)+' estaciones; la primera, '+stl[0].name+', con '+fmt(round(stl[0].trains))+' trenes al día.';
+      if(stl.length>10&&stTot)out.stations='Las 10 estaciones con más trenes reúnen el '+pct(stl.slice(0,10).reduce(function(a,r){return a+r.trains;},0)*100/stTot)+' de las paradas de las '+fmt(stl.length)+' estaciones sin Cercanías; la primera, '+stl[0].name+', con '+fmt(round(stl[0].trains))+' trenes al día.';
       var cnl=per.connections.slice().sort(function(a,b){return b.trains-a.trains;});
       if(cnl.length>=10)out.connections='La conexión con más trenes directos es '+cnl[0].from+' – '+cnl[0].to+' ('+fmt(round(cnl[0].trains))+' al día, ida y vuelta); la décima, '+cnl[9].from+' – '+cnl[9].to+', tiene '+fmt(round(cnl[9].trains))+'.';
       var fast=new Map();offerDates.forEach(function(d){var o=data.offer.days[d];(o&&o.madrid||[]).forEach(function(r){if(r.fastest&&numeric(r.fastest.minutes)&&(!fast.has(r.name)||r.fastest.minutes<fast.get(r.name)))fast.set(r.name,r.fastest.minutes);});});
