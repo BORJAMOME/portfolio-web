@@ -108,6 +108,7 @@ jobs:
           cp .cache/rutas/renfe.zip .cache/inicio-analisis/renfe-gtfs.zip
           cp .cache/rutas/cercanias.zip .cache/inicio-analisis/cercanias-gtfs.zip
           cp .cache/rutas/iryo.zip .cache/inicio-analisis/iryo-gtfs.zip
+          python -X utf8 -m pip install --quiet truststore
           python -X utf8 tools/inicio-analisis/download.py --refresh --statistics-only
           node tools/inicio-analisis/prepare-ouigo.mjs
           # Si el informe oficial no responde se conserva la edición publicada;
