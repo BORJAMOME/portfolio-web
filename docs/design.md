@@ -52,11 +52,11 @@ La portada ya no incrusta el visor (#229); enlaza a él y a Cabina.
 
 ## Datos y actualización
 
-- Resumen y tarjetas se generan con herramientas (`tools/build-inicio-resumen.mjs`, `tools/inicio-analisis/`) y se sincronizan con `tools/sync-inicio.mjs`; nada se descarga ni se calcula al abrir la portada.
+- Los datos de las tarjetas y el resumen se generan con herramientas (`tools/build-inicio-resumen.mjs`, `tools/inicio-analisis/`), se sincronizan con `tools/sync-inicio.mjs` y se publican como JSON. La portada los pide al montarse (resumen y tabla de rutas), carga de forma diferida el módulo de tarjetas, refresca la tarjeta de retrasos cada 60 s mientras es visible y calcula en el navegador los títulos-mensaje a partir de `datos.json`.
 - Fuentes principales: INE, Eurostat, CNMC, GTFS de Renfe/OUIGO/iryo, informes de puntualidad de Renfe.
 
 ## Pendiente
 
-- Cifras que no cuadran entre documentos: `tools/inicio-analisis/README.md` habla de 14 tarjetas y un commit del 11/12 de 21. Hay que contarlas en el código y alinear los textos.
+- Cifras que no cuadran entre documentos: `tools/inicio-analisis/README.md` habla de 14 tarjetas. Son 21: `ferro-analysis.js` define 21 tarjetas con `card(` (21 llamadas, identificadores distintos).
 - `docs/inicio-renovacion.md` describe el estado del 3/12 (cinco magnitudes) y está desfasado frente a las fases del 11/12.
-- Siguiente tarea al cierre del 11/12: ver el commit `3fd4a79` («estado al cierre y siguiente tarea»); no la he leído en detalle.
+- Siguiente tarea: revisar la tarjeta de histórico de retrasos cuando haya 7 días cerrados (`docs/inicio-renovacion.md`, final).

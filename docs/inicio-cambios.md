@@ -4,13 +4,13 @@ Periodo: 3 al 11 de diciembre de 2026. Fuente: historial de git (clon superficia
 
 ## Resumen
 
-- 28 commits propios sobre Inicio en unas 20 PR (#205 a #252).
+- 23 commits no-merge entre el 3 y el 11/12 que tocan `ferro-home.js`, `ferro-analysis.js`, `ferro-stations.js` o `inicio-analisis/` (`git log --no-merges --since=2026-12-03 -- <esas rutas> | wc -l`). Criterio: sin fusiones y acotado por ruta; el commit `5f97cb9` cuenta como uno. No se ha contado el número de PR.
 - La portada pasa de una cabecera editorial con visor incrustado a una portada analítica: cuatro bloques con pregunta y conclusión calculada, tarjetas con tipo de dato, periodo y límites visibles, y tarjetas plegadas con datos.
 
 ## Por fecha
 
 ### 3 dic
-- `5f97cb9` (#205): base de la portada (223 líneas añadidas en `ferro-home.js`).
+- PR #205 (fusión 5f97cb9): base de la portada (223 líneas añadidas en `ferro-home.js`).
 
 ### 4 dic
 - `e98ede8`: rediseño editorial y herramientas coherentes (se retiran 140 líneas).
