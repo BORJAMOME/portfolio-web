@@ -18,7 +18,7 @@ py -m pip install -r tools/terreno/requirements.txt
 | `py tools/terreno/preparar_relieve.py --rehacer-mdt25` | Rehace las teselas z12 (MDT25) de los cuatro paisajes sin el rayado de las originales. **Ejecútalo antes que las zonas piloto**, porque estas se funden con las z12. |
 | `py tools/terreno/preparar_relieve.py --zona guadarrama-cercedilla` | MDT05 del WCS del IGN → teselas Terrarium z13–z14 y ortofoto PNOA recortada. |
 | `py tools/terreno/preparar_relieve.py --zona pajares-busdongo` | Lo mismo para Pajares. |
-| `py tools/terreno/preparar_relieve.py --zona guadarrama-cercedilla --fuente local --dem C:\descargas\MDT02-ETRS89-HU30-0508-1-COB2.TIF C:\descargas\MDT02-ETRS89-HU30-0508-2-COB2.TIF …` | Usa GeoTIFF descargados a mano (p. ej. MDT02). |
+| `py tools/terreno/preparar_relieve.py --zona guadarrama-cercedilla --fuente local --dem <ruta-al-MDT02-descargado> <ruta-al-MDT02-descargado> …` | Usa GeoTIFF descargados a mano (p. ej. MDT02). |
 | `--sin-ortofoto` | No descarga la ortofoto. |
 
 Después de cualquier cambio: `node tools/version-assets.mjs`.

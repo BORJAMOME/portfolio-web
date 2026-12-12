@@ -313,10 +313,6 @@ function loadLineCatalog() {
   }).then(AtlasLineIdentity.build).catch(error => { lineCatalog = undefined; console.warn(error); return null; });
   return lineCatalog;
 }
-function classOf(dim,p){
-  const d=CFG.classifications[dim];
-  return d.items.find(i=>(i.values||[i.id]).includes(String(p[d.prop])))||d.items.find(i=>i.id==="none"||i.id==="unknown");
-}
 async function sectionInfo(rendered, location) {
   const requestRevision=++infoRevision;
   const original = dataset.rail.features[rendered.id];

@@ -67,6 +67,12 @@
     var stars='';for(var i=0;i<12;i++){var a=i/12*Math.PI*2;stars+='<circle cx="'+(6+2.6*Math.cos(a)).toFixed(2)+'" cy="'+(4+2.6*Math.sin(a)).toFixed(2)+'" r=".45" fill="#FFCC00"></circle>';}
     return '<g class="fa-flag" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+')" aria-hidden="true"><rect width="12" height="8" fill="#003399"></rect>'+stars+'</g>';
   }
+  /* Descomposición LMDI-I del cambio en los minutos de retraso entre dos meses (ver renderDecomp). Pura: no toca el DOM. */
+  function decompose(a, b) {
+    if(!a||!b||![a.trains,a.meanAll,a.meanDelayed,b.trains,b.meanAll,b.meanDelayed].every(function(v){return numeric(v)&&v>0;}))return null;
+    var d0=a.trains*a.meanAll/60,d1=b.trains*b.meanAll/60,w=d0===d1?d0:(d1-d0)/(Math.log(d1)-Math.log(d0)),p0=a.meanAll/a.meanDelayed,p1=b.meanAll/b.meanDelayed;
+    return {d0:d0,d1:d1,volume:w*Math.log(b.trains/a.trains),frequency:w*Math.log(p1/p0),magnitude:w*Math.log(b.meanDelayed/a.meanDelayed),n0:a.trains,n1:b.trains,p0:100*p0,p1:100*p1,m0:a.meanDelayed,m1:b.meanDelayed};
+  }
   function yearly(points) {
     var groups={}; points.forEach(function (p) { var y=p[0].slice(0,4);(groups[y] || (groups[y]=[])).push(p); });
     return Object.keys(groups).sort().map(function (year) {var p=groups[year],complete=p.length===12&&new Set(p.map(function (r) {return r[0];})).size===12&&p.every(function (r) {return numeric(r[1]);});return [year,complete?p.reduce(function (a,r) {return a+r[1];},0):null];});
@@ -493,7 +499,7 @@
       var possible=capsP.size*(capsP.size-1)/2;
       if(possible)out.matrix=fmt(per.connections.length)+' de los '+fmt(possible)+' pares posibles entre '+fmt(capsP.size)+' capitales ('+pct(per.connections.length*100/possible)+') tienen al menos un tren directo.';
       var stl=per.stations.slice().sort(function(a,b){return b.trains-a.trains;}),stTot=stl.reduce(function(a,r){return a+r.trains;},0);
-      if(stl.length>10&&stTot)out.stations='Las 10 estaciones con más trenes reúnen el '+pct(stl.slice(0,10).reduce(function(a,r){return a+r.trains;},0)*100/stTot)+' de las paradas de las '+fmt(stl.length)+' estaciones; la primera, '+stl[0].name+', con '+fmt(round(stl[0].trains))+' trenes al día.';
+      if(stl.length>10&&stTot)out.stations='Las 10 estaciones con más trenes reúnen el '+pct(stl.slice(0,10).reduce(function(a,r){return a+r.trains;},0)*100/stTot)+' de las paradas de las '+fmt(stl.length)+' estaciones sin Cercanías; la primera, '+stl[0].name+', con '+fmt(round(stl[0].trains))+' trenes al día.';
       var cnl=per.connections.slice().sort(function(a,b){return b.trains-a.trains;});
       if(cnl.length>=10)out.connections='La conexión con más trenes directos es '+cnl[0].from+' – '+cnl[0].to+' ('+fmt(round(cnl[0].trains))+' al día, ida y vuelta); la décima, '+cnl[9].from+' – '+cnl[9].to+', tiene '+fmt(round(cnl[9].trains))+'.';
       var fast=new Map();offerDates.forEach(function(d){var o=data.offer.days[d];(o&&o.madrid||[]).forEach(function(r){if(r.fastest&&numeric(r.fastest.minutes)&&(!fast.has(r.name)||r.fastest.minutes<fast.get(r.name)))fast.set(r.name,r.fastest.minutes);});});
@@ -793,11 +799,6 @@
     /* ── Descomposición del cambio en los minutos de retraso entre el mes elegido y el anterior ──
        Minutos = circulaciones × retraso medio de todas = N × p × m, con p = parte con demora (derivada: media de todas ÷ media de las demoradas)
        y m = retraso medio de las demoradas. Reparto aditivo LMDI-I: los tres efectos suman exactamente la variación, sin residuo. */
-    function decompose(a, b) {
-      if(!a||!b||![a.trains,a.meanAll,a.meanDelayed,b.trains,b.meanAll,b.meanDelayed].every(function(v){return numeric(v)&&v>0;}))return null;
-      var d0=a.trains*a.meanAll/60,d1=b.trains*b.meanAll/60,w=d0===d1?d0:(d1-d0)/(Math.log(d1)-Math.log(d0)),p0=a.meanAll/a.meanDelayed,p1=b.meanAll/b.meanDelayed;
-      return {d0:d0,d1:d1,volume:w*Math.log(b.trains/a.trains),frequency:w*Math.log(p1/p0),magnitude:w*Math.log(b.meanDelayed/a.meanDelayed),n0:a.trains,n1:b.trains,p0:100*p0,p1:100*p1,m0:a.meanDelayed,m1:b.meanDelayed};
-    }
     function renderDecomp() {
       var slot=container.querySelector('[data-fa-decomp]');if(!slot)return;
       var cur=state.monthlyMonth,prev=monthsList[monthsList.indexOf(cur)-1],row=function(m,k){return data.monthly.rows.find(function(r){return r.month===m&&r.kind===k&&r.scope==='service';});};
@@ -1047,5 +1048,5 @@
     container.setAttribute('aria-busy','false');
     var controller={destroy:function(){alive=false;clearInterval(timer);cancelAnimationFrame(resizeFrame);if(observer)observer.disconnect();if(lazy)lazy.disconnect();if(resizeObserver)resizeObserver.disconnect();document.removeEventListener('visibilitychange',onVisibility);container.removeEventListener('change',onControl);container.removeEventListener('input',onControl);container.removeEventListener('click',onClick);container.removeEventListener('pointermove',onPointer);container.removeEventListener('pointerout',onOut);container.removeEventListener('pointerleave',onLeave);container.removeEventListener('keydown',onKey);container.removeEventListener('focusout',onBlur);urls.forEach(function(url){URL.revokeObjectURL(url);});delete container.__ferroAnalysis;}};container.__ferroAnalysis=controller;return controller;
   }
-  var api={mount:mount,yearly:yearly,quarterly:quarterly,currentRows:currentRows,aggregate:aggregate,isoWeek:isoWeek,historyRows:historyRows,historyTotals:historyTotals,historyRanking:historyRanking};global.FerroAnalysis=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  var api={mount:mount,decompose:decompose,yearly:yearly,quarterly:quarterly,currentRows:currentRows,aggregate:aggregate,isoWeek:isoWeek,historyRows:historyRows,historyTotals:historyTotals,historyRanking:historyRanking};global.FerroAnalysis=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

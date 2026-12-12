@@ -51,3 +51,34 @@ test('El cargador file:// y el JSON contienen la misma edición',()=>{
  const text=readFileSync(new URL('../../inicio-analisis/datos.js',import.meta.url),'utf8'),context={window:{}};runInNewContext(text,context);
  const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');assert.equal(hash(context.window.FerroAnalysisData),hash(data));
 });
+
+test('La descomposición del retraso reparte la variación exacta en tres efectos (LMDI)',()=>{
+ const cases=[
+  [{trains:100,meanAll:2,meanDelayed:8},{trains:120,meanAll:2.5,meanDelayed:9}],
+  [{trains:5000,meanAll:1.2,meanDelayed:7},{trains:4200,meanAll:0.9,meanDelayed:6.5}],
+  [{trains:300,meanAll:4,meanDelayed:10},{trains:300,meanAll:4,meanDelayed:10}]
+ ];
+ for(const [a,b] of cases){
+  const x=api.decompose(a,b);
+  assert.ok(Math.abs(x.volume+x.frequency+x.magnitude-(x.d1-x.d0))<1e-9,'los tres efectos suman la variación sin residuo');
+  assert.equal(x.d0,a.trains*a.meanAll/60);assert.equal(x.d1,b.trains*b.meanAll/60);
+ }
+});
+test('Un solo factor que cambia solo mueve su propio efecto',()=>{
+ const base={trains:100,meanAll:2,meanDelayed:8};
+ const volume=api.decompose(base,{...base,trains:200});
+ assert.ok(volume.volume>0);assert.ok(Math.abs(volume.frequency)<1e-12);assert.ok(Math.abs(volume.magnitude)<1e-12);
+ const duration=api.decompose(base,{trains:100,meanAll:4,meanDelayed:16});
+ assert.ok(Math.abs(duration.volume)<1e-12);assert.ok(duration.magnitude>0);
+ const same=api.decompose(base,base);
+ assert.equal(same.volume,0);assert.equal(same.frequency,0);assert.equal(same.magnitude,0);
+});
+test('La descomposición no inventa un resultado con datos ausentes, nulos o no finitos',()=>{
+ const ok={trains:100,meanAll:2,meanDelayed:8};
+ assert.equal(api.decompose(null,ok),null);
+ assert.equal(api.decompose(ok,undefined),null);
+ assert.equal(api.decompose(ok,{...ok,trains:0}),null);
+ assert.equal(api.decompose(ok,{...ok,meanDelayed:null}),null);
+ assert.equal(api.decompose(ok,{...ok,meanAll:NaN}),null);
+ assert.equal(api.decompose({...ok,meanAll:-1},ok),null);
+});

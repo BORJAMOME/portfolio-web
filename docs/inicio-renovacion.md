@@ -1,5 +1,22 @@
 # Inicio del Manual de ferrocarriles · diciembre de 2026
 
+## Estado actual (12/12/2026)
+
+- Portada con cabecera editorial y las cinco cifras del resumen (`ferro-home.js` pinta todas las entradas de `summary.metrics`).
+- Cinco magnitudes en `visor-ferroviario/capas/inicio-resumen.json`: `od`, `red`, `estaciones`, `viajeros` y `cuota`. El resumen del módulo de análisis (`fa-summary`, `ferro-analysis.js`) es distinto y tiene cuatro cifras.
+- Cuatro bloques con pregunta y conclusión calculada en `ferro-analysis.js` (`ACT_MAIN`; la conclusión se calcula en `renderConclusions`, no se escribe a mano).
+- 21 tarjetas de análisis (21 `card(` en `ferro-analysis.js`).
+- Cifras vigentes del JSON:
+  - Conexiones directas: 51.409 pares (referencia 9/12/2026, actualizado 6/12/2026).
+  - Red cartografiada: 19.690 km (referencia 13/11/2026).
+  - Estaciones con servicio: 1.441 (referencia 9/12/2026, actualizado 6/12/2026).
+  - Viajeros en ferrocarril: 661,6 millones (oct 2025 – sept 2026, actualizado 21/11/2026).
+  - Cuota de Renfe en AV: 62,3 % (2T 2026, actualizado 10/12/2026).
+- Actualización: `.github/workflows/rutas-semanal.yml` (lunes 04:23 UTC) regenera el resumen (`tools/build-inicio-resumen.mjs`) y las tarjetas (`tools/inicio-analisis/build.py`). `tools/sync-inicio.mjs` copia código y datos al manual; no lo ejecuta el workflow.
+- Detalle en `docs/inicio-auditoria-datos.md` y `docs/inicio-cambios.md`.
+
+*Lo que sigue es el registro de la renovación del 3/12/2026 y puede estar desfasado.*
+
 ## Resultado y dirección
 
 Se ha implementado **Atlas ejecutivo** en los dos motores. El grabado original ocupa la mitad visual de una cabecera compacta, sin texto superpuesto. Las cinco magnitudes aparecen a continuación y el visor ferroviario existente continúa la lectura sobre el territorio. Capítulos, Indicadores, Glosario, búsqueda y herramientas de lectura siguen en la navegación del manual.
@@ -101,7 +118,7 @@ Computer Use detuvo la comprobación adicional del **zoom nativo de Chrome** al 
 
 ## Fase 2 · mejoras analíticas y visuales (10/12/2026)
 
-Esta fase sustituye lo anterior donde no coincida. En concreto: la portada ya no incrusta el visor ni tiene el botón «Explorar el visor» (se quitaron el 9/12), y las cifras de la tabla de arriba son las del 2/12. El resumen se regenera cada semana. La edición del 10/12 da 51.409 pares y 1.441 estaciones, y mantiene 19.690 km, 661,6 M de viajes y 62,3 % de cuota.
+Esta fase sustituye lo anterior donde no coincida. En concreto: la portada ya no incrusta el visor ni tiene el botón «Explorar el visor» (se quitaron el 9/12), y las cifras de la tabla de arriba son las del 2/12. El resumen se regenera cada semana. La edición del 9/12/2026 da 51.409 pares y 1.441 estaciones, y mantiene 19.690 km, 661,6 M de viajes y 62,3 % de cuota.
 
 ### Terminado y cómo se comprobó
 

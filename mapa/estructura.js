@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "a228796",
+ "huella": "fc984c8",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -12,7 +12,7 @@ export default {
   "tablas": 46,
   "funciones": 7,
   "herramientas": 56,
-  "relaciones": 227,
+  "relaciones": 232,
   "sinExplicar": 0
  },
  "columnas": [
@@ -4116,6 +4116,30 @@ export default {
   },
   {
    "de": "w:checks",
+   "a": "h:incidencias-metro.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:incidencias-multifuente.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:incidencias-rail.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:incidencias-territorio.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
    "a": "h:incidencias.test",
    "tipo": "ejecuta",
    "detalle": []
@@ -4129,6 +4153,12 @@ export default {
   {
    "de": "w:checks",
    "a": "h:inicio",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:manual-estudio",
    "tipo": "ejecuta",
    "detalle": []
   },

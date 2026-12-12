@@ -71,7 +71,13 @@ jobs:
           node --max-old-space-size=6144 tools/build-cabina-analisis.mjs --check
       - name: Histórico de incidencias (deduplicación y cambio de año)
         if: ${{ !cancelled() }}
-        run: node --test tools/incidencias.test.mjs
+        run: node --test tools/incidencias.test.mjs tools/incidencias-metro.test.mjs tools/incidencias-multifuente.test.mjs tools/incidencias-rail.test.mjs tools/incidencias-territorio.test.mjs
+      - name: Publicador del manual (--prune con confirmación y copia previa)
+        if: ${{ !cancelled() }}
+        run: node --test tools/manual-estudio/publish.test.mjs
+      - name: Diseño del visor ferroviario (pruebas de test-diseno)
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-diseno.mjs
       - name: Cancelaciones y retrasos en tiempo real (reglas y cortes)
         if: ${{ !cancelled() }}
         run: node --test tools/rutas/retrasos.test.mjs

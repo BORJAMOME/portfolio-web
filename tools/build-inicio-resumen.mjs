@@ -159,7 +159,7 @@ export function buildSummary(previous = null) {
       // Desglose por ancho de vía de los mismos ejes (suma = total).
       detail:{gauges:cab.red.ancho.map(g => [g.id, g.km])}},
     {...trains, id:'estaciones', label:'Estaciones con servicio', value:counts.stations, unit:'estaciones',
-      contextShort:'Paradas comerciales programadas',
+      contextShort:'Incluye Cercanías y Rodalies',
       definition:'Estaciones con al menos una parada comercial programada para subir o bajar. Se cuenta una vez cada código de horario conciliado entre operadores.',
       detail:weekDetail('stations', 'estaciones')},
     {id:'viajeros', category:'Resultados sectoriales', label:'Viajeros en ferrocarril', value:annual.value, unit:'viajeros',
