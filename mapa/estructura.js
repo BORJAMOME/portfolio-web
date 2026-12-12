@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "a228796",
+ "huella": "7f5b014",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -12,7 +12,7 @@ export default {
   "tablas": 46,
   "funciones": 7,
   "herramientas": 56,
-  "relaciones": 227,
+  "relaciones": 231,
   "sinExplicar": 0
  },
  "columnas": [
@@ -4111,6 +4111,30 @@ export default {
   {
    "de": "w:checks",
    "a": "h:estaciones",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:incidencias-metro.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:incidencias-multifuente.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:incidencias-rail.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:incidencias-territorio.test",
    "tipo": "ejecuta",
    "detalle": []
   },
