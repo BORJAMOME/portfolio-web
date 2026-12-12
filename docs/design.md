@@ -20,7 +20,8 @@ Responder tres cosas antes de abrir el mapa: cuánto, de cuándo y dónde. Cada 
 | Zona | Contenido | Origen |
 | --- | --- | --- |
 | Cabecera | Titular, descripción y acciones (visor, Cabina); grabado original en la columna contigua. | `ferro-home.js`, `css/ferro-home.css` |
-| Resumen | Cuatro cifras con tipo de dato, periodo y límites. | `tools/build-inicio-resumen.mjs` |
+| Cabecera | Cinco magnitudes de `inicio-resumen.json` (`ferro-home.js` pinta todas las entradas). | `tools/build-inicio-resumen.mjs` |
+| Resumen del análisis | Cuatro cifras con tipo de dato, periodo y límites. | `ferro-analysis.js` (`fa-summary`) |
 | Cuatro bloques | Pregunta, conclusión calculada y tarjeta principal por bloque. | `ferro-home.js` |
 | Tarjetas plegadas | Series, comparaciones UE, reparto AV/avión, operadores por estación y por capital, puntualidad mensual con descomposición del cambio, conectividad entre capitales (con tabla de datos). | `ferro-analysis.js`, `inicio-analisis/datos.json` |
 | Estaciones | Catálogo de viajeros con fichas y conexiones, explorador a todo el ancho. | `ferro-stations.js` |

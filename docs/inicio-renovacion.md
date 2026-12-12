@@ -3,7 +3,7 @@
 ## Estado actual (12/12/2026)
 
 - Portada con cabecera editorial y las cinco cifras del resumen (`ferro-home.js` pinta todas las entradas de `summary.metrics`).
-- Cinco cifras en `visor-ferroviario/capas/inicio-resumen.json` (no cuatro): `od`, `red`, `estaciones`, `viajeros` y `cuota`.
+- Cinco magnitudes en `visor-ferroviario/capas/inicio-resumen.json`: `od`, `red`, `estaciones`, `viajeros` y `cuota`. El resumen del módulo de análisis (`fa-summary`, `ferro-analysis.js`) es distinto y tiene cuatro cifras.
 - Cuatro bloques con pregunta y conclusión calculada en `ferro-analysis.js` (`ACT_MAIN`; la conclusión se calcula en `renderConclusions`, no se escribe a mano).
 - 21 tarjetas de análisis (21 `card(` en `ferro-analysis.js`).
 - Cifras vigentes del JSON:
