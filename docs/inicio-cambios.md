@@ -1,6 +1,6 @@
 # Registro de cambios del Inicio del Manual de ferrocarriles
 
-Periodo: 3 al 11 de diciembre de 2026. Fuente: historial de git (clon superficial; los cambios anteriores al 3/12 no constan). Incluye los commits que tocan `ferro-home.js` o `inicio-analisis/`, o que llevan «Inicio» en el mensaje. No se han ejecutado pruebas para elaborarlo.
+Periodo: 3 al 11 de diciembre de 2026. Fuente: historial de git (clon superficial; los cambios anteriores al 3/12 no constan). Incluye los commits que tocan `ferro-home.js`, `ferro-analysis.js`, `ferro-stations.js` o `inicio-analisis/`, o que llevan «Inicio» en el mensaje. No se han ejecutado pruebas para elaborarlo.
 
 ## Resumen
 
