@@ -100,6 +100,15 @@ no se acumulan para inventar un histórico. El archivo local permite usar todas 
 estadísticas sin conexión; para la consulta actual enlaza al manual en línea,
 que aporta la sesión necesaria.
 
+## Certificado intermedio de www.ine.es
+
+Los CSV `ece-*` se descargan de `www.ine.es`, cuyo servidor envía solo su certificado y no el intermedio de la FNMT («AC Componentes
+Informáticos»). Los navegadores y Windows lo descargan por su cuenta; Python en Linux, como el runner de GitHub, no, y fallaba con
+`CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate`, lo que impedía publicar los datos semanales. `download.py`
+añade ese intermedio solo para ese host (`certs/fnmt-ac-componentes-informaticos.pem`; origen, huella SHA-256 y caducidad, el
+24-06-2028, en el comentario de `download.py`). Si el servidor pasa a otro intermedio, la descarga falla con un mensaje que lo
+indica: hay que actualizar ese archivo. `test_ssl.py` lo comprueba sin red, con un servidor local que envía solo la hoja.
+
 ## Actualización y comprobación
 
 ```sh
@@ -108,6 +117,7 @@ node tools/inicio-analisis/prepare-ouigo.mjs
 python tools/inicio-analisis/renfe_monthly.py --refresh-templates
 python tools/inicio-analisis/build.py --date=2026-12-05
 python tools/inicio-analisis/test_statistics.py
+python tools/inicio-analisis/test_ssl.py
 node --test tools/inicio-analisis/data.test.mjs
 deno test --allow-read supabase/functions/teleindicador/
 node tools/sync-inicio.mjs --manual=../manual-ferrocarriles
