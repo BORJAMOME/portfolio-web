@@ -1,7 +1,7 @@
 // Pruebas de las reglas de tools/rutas/retrasos.mjs (sin red): node --test tools/rutas/retrasos.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {epochOf,localDay,localMin,cerrarDia,validez,agregar,corteDe,obsDeFilas,capturasDeFilas} from './retrasos.mjs';
+import {epochOf,localDay,localMin,cerrarDia,validez,agregar,corteDe,obsDeFilas,capturasDeFilas,SIN_TRENES} from './retrasos.mjs';
 
 const DIA='2026-11-25';
 const prog={dia:DIA,trenes:{
@@ -42,7 +42,19 @@ test('un cancelado que se ve en circulación antes de salir sigue contando como 
 
 test('capturas de rt_capturas a minutos peninsulares, separadas por feed', ()=>{
   const c=capturasDeFilas([{feed:'ld',ts:'2026-11-25T09:00:00Z'},{feed:'cer',ts:'2026-11-25T09:05:00+00:00'}]);
-  assert.deepEqual(c,{ld:[600],cer:[605]});
+  assert.deepEqual(c,{ld:[600],cer:[605],vacias:{ld:[],cer:[]}});
+  const v=capturasDeFilas([{feed:'ld',ts:'2026-11-25T03:00:00Z',ok:false,motivo:SIN_TRENES},{feed:'ld',ts:'2026-11-25T03:05:00Z',ok:false,motivo:'descarga: HTTP 500'}]);
+  assert.deepEqual(v,{ld:[],cer:[],vacias:{ld:[240],cer:[]}});
+});
+
+test('una captura sin trenes cuenta solo si el programa no tenía ninguno en marcha', ()=>{
+  // Tren único 10:00 → 23:55: antes de las 10:00 un feed vacío es lo esperado; después, es un hueco.
+  const unico={dia:DIA,trenes:{A:{f:'ld',r:'renfe|AVE|60000|71801',dep:600,arr:1435}}};
+  const todas=[...Array(240)].map((_,i)=>240+i*5),de=(a,b)=>todas.filter(m=>m>=a&&m<b);
+  const cierra=(ld,vacias)=>cerrarDia(unico,{},{ld,cer:[],vacias:{ld:vacias,cer:[]}}).validez.ld;
+  assert.equal(cierra(de(600,1440),de(240,600)).valido,true);
+  assert.equal(cierra(de(600,1440),[]).valido,false);                                   // sin las vacías, hueco desde las 04:00
+  assert.equal(cierra(todas.filter(m=>m<720||m>=780),de(720,780)).valido,false);       // vacías con un tren en marcha: fallo
 });
 
 test('validez del día: 90 % de las capturas de 04:00 a 24:00 y huecos de 30 min como mucho', ()=>{
@@ -51,11 +63,6 @@ test('validez del día: 90 % de las capturas de 04:00 a 24:00 y huecos de 30 min
   assert.equal(validez(todas.filter(m=>m<600||m>640)).valido,false);         // hueco de 45 min
   assert.equal(validez(todas.filter((m,i)=>i%10)).valido,true);              // 216 de 240, huecos de 10 min
   assert.equal(validez(todas.filter((m,i)=>i%5)).valido,false);              // 192 de 240
-  // AV/LD/MD: desde las 05:00 (antes su feed no trae trenes en circulación)
-  const desde0525=todas.filter(m=>m>=325);
-  assert.equal(validez(desde0525,'ld').valido,true);assert.equal(validez(desde0525,'cer').valido,false);
-  assert.equal(validez(todas.filter(m=>m>=335),'ld').valido,false);          // 35 min sin trenes desde las 05:00
-  assert.equal(validez(todas.filter(m=>m>=300&&m%50),'ld').valido,false);    // justo por debajo del 90 %: 205 de 228
 });
 
 test('agregados: solo cuentan los días válidos de cada feed', ()=>{
