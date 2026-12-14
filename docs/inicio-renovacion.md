@@ -340,7 +340,7 @@ Después, CI verde en la PR. El JS publicado (`ferro-analysis.js?v=79ff4d2314`) 
   - «trenes con demora» es un recuento derivado.
 - **Colores.** En la descomposición, «+» es más retraso: rojo. Es al revés que `signClass`.
 
-**Siguiente tarea.** Revisar la tarjeta de evolución del histórico propio del tiempo real cuando tenga **7 días cerrados**.
+**Siguiente tarea.** Revisar la tarjeta de evolución del histórico propio del tiempo real cuando tenga **7 días válidos**.
 
 Criterio de validación:
 1. La tarjeta y el mapa de calor diario pintan los 7 días.
@@ -348,6 +348,6 @@ Criterio de validación:
 3. Una prueba en `analysis.ui` recalcula una cifra desde `visor-ferroviario/capas/retrasos/<mes>.json`.
 4. axe pasa sin errores.
 
-**Bloqueo.** Depende del tiempo. A 11/12/2026, `retrasos/2026-12.json` en `main` tiene un solo día cerrado (10/12). Si `retrasos-rt.yml` funciona a diario, habrá 7 días hacia el 17/12/2026. Si no hay más días para entonces, revisar primero ese workflow.
+**Bloqueo.** Depende del tiempo. Los días tienen que ser **válidos**, no solo cerrados (ver `visor-ferroviario/RUTAS_ESTADO.md`, 14-12-2026). Cerrados: 10, 12 y 13/12; el 11 se perdió en el cambio de captura. Válidos a 14/12: Cercanías 2 (12 y 13) y AV/LD/MD 1 (12). Cercanías llegaría a 7 con los días 14 a 18, hacia el 19/12; AV/LD/MD, no antes.
 
 Opcional, no pedido: ninguna mejora más de las propuestas A/B queda abierta.

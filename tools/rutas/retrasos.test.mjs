@@ -1,7 +1,7 @@
 // Pruebas de las reglas de tools/rutas/retrasos.mjs (sin red): node --test tools/rutas/retrasos.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {epochOf,localDay,localMin,cerrarDia,validez,agregar,corteDe,obsDeFilas,capturasDeFilas} from './retrasos.mjs';
+import {epochOf,localDay,localMin,cerrarDia,validez,agregar,corteDe,obsDeFilas,capturasDeFilas,SIN_TRENES} from './retrasos.mjs';
 
 const DIA='2026-11-25';
 const prog={dia:DIA,trenes:{
@@ -42,7 +42,19 @@ test('un cancelado que se ve en circulación antes de salir sigue contando como 
 
 test('capturas de rt_capturas a minutos peninsulares, separadas por feed', ()=>{
   const c=capturasDeFilas([{feed:'ld',ts:'2026-11-25T09:00:00Z'},{feed:'cer',ts:'2026-11-25T09:05:00+00:00'}]);
-  assert.deepEqual(c,{ld:[600],cer:[605]});
+  assert.deepEqual(c,{ld:[600],cer:[605],vacias:{ld:[],cer:[]}});
+  const v=capturasDeFilas([{feed:'ld',ts:'2026-11-25T03:00:00Z',ok:false,motivo:SIN_TRENES},{feed:'ld',ts:'2026-11-25T03:05:00Z',ok:false,motivo:'descarga: HTTP 500'}]);
+  assert.deepEqual(v,{ld:[],cer:[],vacias:{ld:[240],cer:[]}});
+});
+
+test('una captura sin trenes cuenta solo si el programa no tenía ninguno en marcha', ()=>{
+  // Tren único 10:00 → 23:55: antes de las 10:00 un feed vacío es lo esperado; después, es un hueco.
+  const unico={dia:DIA,trenes:{A:{f:'ld',r:'renfe|AVE|60000|71801',dep:600,arr:1435}}};
+  const todas=[...Array(240)].map((_,i)=>240+i*5),de=(a,b)=>todas.filter(m=>m>=a&&m<b);
+  const cierra=(ld,vacias)=>cerrarDia(unico,{},{ld,cer:[],vacias:{ld:vacias,cer:[]}}).validez.ld;
+  assert.equal(cierra(de(600,1440),de(240,600)).valido,true);
+  assert.equal(cierra(de(600,1440),[]).valido,false);                                   // sin las vacías, hueco desde las 04:00
+  assert.equal(cierra(todas.filter(m=>m<720||m>=780),de(720,780)).valido,false);       // vacías con un tren en marcha: fallo
 });
 
 test('validez del día: 90 % de las capturas de 04:00 a 24:00 y huecos de 30 min como mucho', ()=>{

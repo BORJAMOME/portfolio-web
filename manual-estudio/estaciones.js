@@ -28,15 +28,19 @@ window.MEEstaciones = (function () {
     { k: 'lon', l: 'Longitud', w: 140, t: 'num' },
     { k: 'calidad', l: 'Calidad', w: 196, t: 'q', tip: 'Revisión propia del fichero de Renfe: «Corregido» si se ha cambiado algún valor con una fuente que lo demuestra, «Revisar» si queda algo sin resolver. El detalle y el valor original, en Avisos.' },
     { k: 'avisos', l: 'Avisos', w: 420, t: 'long' },
-    { k: 'servicios', l: 'Servicios', w: 260, t: 'list', tip: 'Tipos de tren que paran en la estación (catálogo del manual: horarios oficiales de Renfe, OUIGO e iryo, semana del 7 al 13 de diciembre de 2026). El filtro selecciona las estaciones que tienen cualquiera de los servicios marcados. Ojo: «Cercanías = Sí» de Renfe parece indicar pertenencia a un núcleo; 72 estaciones lo tienen sin trenes de Cercanías esa semana.' },
+    { k: 'origen', l: 'Origen', w: 220, tip: 'De dónde sale la fila: el «listado completo» de Renfe o, si no está en él, sus listas por servicio (AV/LD/MD, FEVE y Cercanías por núcleo), que usan el mismo código. El listado completo no incluye muchas estaciones de Cercanías y de FEVE.' },
+    { k: 'listas', l: 'Listas de Renfe', w: 230, t: 'list', tip: 'Listas por servicio de data.renfe.com en las que aparece la estación: «AV, LD y MD» (Alta Velocidad, Larga y Media Distancia), «FEVE (ancho métrico)» y «Cercanías». Es la clasificación de Renfe; los trenes que paran de verdad están en «Servicios».' },
+    { k: 'nucleo', l: 'Núcleo de Cercanías', w: 224, t: 'list', tip: 'Núcleo según las listas de estaciones de Cercanías de Renfe (data.renfe.com).' },
+    { k: 'subidas', l: 'Subidas (2018)', w: 172, t: 'int', tip: 'Viajeros que suben al tren en la estación: suma de las franjas de media hora del conjunto «Volumen de viajeros por franja horaria» de Renfe (año 2018). Renfe no indica si es un día medio o laborable. Solo Cercanías: vacío no significa cero.' },
+    { k: 'bajadas', l: 'Bajadas (2018)', w: 172, t: 'int', tip: 'Viajeros que bajan del tren en la estación, misma fuente y mismas cautelas que «Subidas (2018)».' },
+    { k: 'servicios', l: 'Servicios', w: 260, t: 'list', tip: 'Tipos de tren que paran en la estación (catálogo del manual: horarios oficiales de Renfe, OUIGO e iryo, semana del 7 al 13 de diciembre de 2026). El filtro selecciona las estaciones que tienen cualquiera de los servicios marcados. Ojo: «Cercanías = Sí» de Renfe indica que la estación está en un núcleo, aunque esa semana no pararan trenes de Cercanías.' },
     { k: 'operadores', l: 'Operadores', w: 170, t: 'list', tip: 'Empresas con trenes que paran en la estación (catálogo del manual: horarios oficiales de Renfe, OUIGO e iryo, semana del 7 al 13 de diciembre de 2026).' },
-    { k: 'nucleo', l: 'Núcleo de Cercanías', w: 190, t: 'list', tip: 'Núcleo de Cercanías o Rodalies de sus líneas (catálogo del manual: horarios oficiales de Renfe, OUIGO e iryo, semana del 7 al 13 de diciembre de 2026).' },
     { k: 'lineas', l: 'Líneas', w: 180, t: 'list', tip: 'Líneas de Cercanías, Rodalies y otras redes identificadas en la estación (catálogo del manual).' },
     { k: 'paradas', l: 'Paradas al día', w: 156, t: 'int', tip: 'Paradas programadas de Renfe, OUIGO e iryo el miércoles 9 de diciembre de 2026 (día laborable de referencia del catálogo del manual). Es un día concreto, no una media.' },
     { k: 'primero', l: 'Primer tren', w: 130, t: 'code', tip: 'Hora de la primera parada programada el día laborable de referencia.' },
     { k: 'ultimo', l: 'Último tren', w: 130, t: 'code', tip: 'Hora de la última parada programada el día laborable de referencia. Las horas de 24:00 en adelante son de la madrugada siguiente (formato de los horarios GTFS).' },
-    { k: 'apertura', l: 'Año de apertura', w: 168, t: 'int', fmt: 'year', tip: 'Año de apertura documentado en el catálogo del manual. Solo está en 547 estaciones: vacío significa «sin documentar», no «desconocido» ni «nueva».' },
-    { k: 'vias', l: 'Vías con andén', w: 160, t: 'int', tip: 'Vías con andén documentadas en el catálogo del manual (651 estaciones). Vacío significa «sin documentar».' }
+    { k: 'apertura', l: 'Año de apertura', w: 168, t: 'int', fmt: 'year', tip: 'Año de apertura documentado en el catálogo del manual. Solo está en parte de las estaciones: vacío significa «sin documentar», no «nueva».' },
+    { k: 'vias', l: 'Vías con andén', w: 160, t: 'int', tip: 'Vías con andén documentadas en el catálogo del manual. Vacío significa «sin documentar».' }
   ];
   var RN_W = 52;
   var EMPTY = '(Vacías)';
@@ -68,6 +72,20 @@ window.MEEstaciones = (function () {
   }
 
   var BOTH = 'Corregido y revisar';
+  /* ── resumen de lo filtrado, como la barra de estado de Excel ── */
+  function summaryHTML(list) {
+    if (!list.length) return '';
+    var pct = function (n) { return Math.round(100 * n / list.length) + ' %'; };
+    var cer = list.filter(function (r) { return r.cercanias === 'SI'; }).length;
+    var sub = 0, conSub = 0; list.forEach(function (r) { if (r.subidas !== '' && r.subidas != null) { sub += r.subidas; conSub++; } });
+    var by = {}; list.forEach(function (r) { var k = r.ccaa || (r.pais && r.pais !== 'ESPAÑA' ? cap(r.pais) : 'Sin comunidad'); by[k] = (by[k] || 0) + 1; });
+    var top = Object.keys(by).sort(function (a, b) { return by[b] - by[a] || coll.compare(a, b); });
+    var parts = ['<span><b>' + nf.format(list.length) + '</b> estaciones</span>', '<span><b>' + pct(cer) + '</b> con Cercanías</span>'];
+    if (conSub) parts.push('<span><b>' + nf.format(sub) + '</b> subidas en 2018 <span class="xs-sumn">(' + nf.format(conSub) + ' con dato)</span></span>');
+    parts.push('<span>' + top.slice(0, 4).map(function (k) { return esc(k) + ' <b>' + nf.format(by[k]) + '</b>'; }).join(' · ') + (top.length > 4 ? ' · <span class="xs-sumn">' + (top.length - 4) + ' más</span>' : '') + '</span>');
+    return parts.join('');
+  }
+  function cap(s) { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
   /* resumen de calidad bajo el título, con atajos para filtrar */
   function qualityHTML(rows) {
     var n = function (v) { return rows.filter(function (r) { return r.calidad === v; }).length; };
@@ -94,14 +112,17 @@ window.MEEstaciones = (function () {
     view.innerHTML =
       '<div class="xs">' +
       '<div class="modehead"><div class="eyebrow">Estaciones</div><h1 class="th-title">Estaciones de Renfe</h1>' +
-      '<p class="th-sub">Las ' + nf.format(ROWS.length) + ' estaciones del listado oficial de Renfe, con su código, ubicación y si tienen Cercanías o ancho métrico. Filtra y ordena cada columna desde su cabecera, como en Excel, y descarga lo que estés viendo.</p>' + qualityHTML(ROWS) + '</div>' +
+      '<p class="th-sub">' + nf.format(ROWS.length) + ' estaciones de Renfe' + (D.lists && D.lists.added ? ' (las ' + nf.format(ROWS.length - D.lists.added) + ' del listado completo y ' + nf.format(D.lists.added) + ' que solo están en sus listas por servicio)' : '') + ', con su ubicación, servicios, oferta y viajeros. Filtra y ordena cada columna desde su cabecera, como en Excel, y descarga lo que estés viendo.</p>' + qualityHTML(ROWS) + '</div>' +
       '<div class="xs-bar">' +
       '<label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr">Buscar en todas las columnas</span><input id="xsq" type="search" placeholder="Buscar estación, población, código…" autocomplete="off"></label>' +
       '<p class="xs-count" id="xscount" role="status" aria-live="polite"></p>' +
       '<button class="btn" type="button" id="xsclear">Quitar filtros</button>' +
+      '<button class="btn" type="button" id="xsmap" aria-expanded="false" aria-controls="xsmapbox">Ver en el mapa</button>' +
       '<button class="btn solid" type="button" id="xsxl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span id="xsxlt">Descargar Excel</span></button>' +
       '</div>' +
       '<div class="xs-chips" id="xschips" aria-label="Filtros activos"></div>' +
+      '<p class="xs-sum" id="xssum"></p>' +
+      '<figure class="xs-map" id="xsmapbox" hidden><svg id="xsmapsvg" role="img"></svg><figcaption id="xsmapcap"></figcaption></figure>' +
       '<div class="xs-grid" id="xsgrid" role="region" aria-label="Tabla de estaciones" tabindex="0">' +
       '<table class="xt"><caption class="sr">Estaciones de Renfe. Cada cabecera tiene un botón para ordenar y otro para filtrar.</caption><colgroup><col class="xc-rn">' + COLS.map(function (c) { return '<col data-cw="' + c.w + '">'; }).join('') + '</colgroup>' +
       '<thead><tr><th class="rn" scope="col"><span class="sr">Fila</span></th>' + COLS.map(function (c, i) {
@@ -111,7 +132,7 @@ window.MEEstaciones = (function () {
           '</div></th>';
       }).join('') + '</tr></thead><tbody id="xsbody"></tbody></table>' +
       '<p class="xs-none" id="xsnone" hidden>Ninguna estación coincide con la búsqueda y los filtros.</p></div>' +
-      '<p class="xs-src">Fuente: <a href="' + esc(D.source.url) + '" target="_blank" rel="noopener">' + esc(D.source.label) + ' ↗</a> · ' + esc(D.source.license) + (upd ? ' · actualizado el ' + upd : '') + '. Los valores se muestran como los publica Renfe (en mayúsculas), salvo las correcciones de la columna «Calidad», cada una con su motivo y el valor original en «Avisos». La comunidad autónoma no viene en el fichero: se calcula a partir de la provincia ya corregida.' + (D.catalog ? ' Servicios, operadores, líneas, paradas, horarios, año de apertura y vías vienen del catálogo de estaciones del manual (' + nf.format(D.catalog.matched) + ' estaciones con el mismo código; ' + nf.format(D.catalog.missing) + ' en España no están en él y quedan vacías).' : '') + '</p>' +
+      '<p class="xs-src">Fuente: <a href="' + esc(D.source.url) + '" target="_blank" rel="noopener">' + esc(D.source.label) + ' ↗</a> · ' + esc(D.source.license) + (upd ? ' · actualizado el ' + upd : '') + '. Los valores se muestran como los publica Renfe (en mayúsculas), salvo las correcciones de la columna «Calidad», cada una con su motivo y el valor original en «Avisos». La comunidad autónoma no viene en el fichero: se calcula a partir de la provincia ya corregida.' + (D.lists ? ' Las listas por servicio y los viajeros de Cercanías (año ' + esc(D.lists.viajeros.year) + ') son otros conjuntos de data.renfe.com unidos por código.' : '') + (D.catalog ? ' Servicios, operadores, líneas, paradas, horarios, año de apertura y vías vienen del catálogo de estaciones del manual (' + nf.format(D.catalog.matched) + ' estaciones con el mismo código; ' + nf.format(D.catalog.missing) + ' en España no están en él y quedan vacías).' : '') + '</p>' +
       '</div>';
 
     var $ = function (s) { return view.querySelector(s); };
@@ -161,6 +182,8 @@ window.MEEstaciones = (function () {
       $('#xsclear').hidden = !nf2;
       var xl = $('#xsxl'); xl.disabled = !list.length;
       $('#xsxlt').textContent = nf2 ? 'Descargar Excel (' + nf.format(list.length) + ')' : 'Descargar Excel';
+      $('#xssum').innerHTML = summaryHTML(list);
+      if (!$('#xsmapbox').hidden) drawMap();
       // cabeceras: orden y filtro activos
       Array.prototype.forEach.call(view.querySelectorAll('thead th[data-k]'), function (th) {
         var k = th.getAttribute('data-k'), c = colOf(k), s = state.sort && state.sort.k === k ? state.sort.dir : 0, f = !!state.f[k];
@@ -272,6 +295,30 @@ window.MEEstaciones = (function () {
 
     /* ── eventos ── */
     q.addEventListener('input', function () { state.q = q.value; draw(); });
+    /* ── mapa de lo filtrado: todas las estaciones en gris y las filtradas en color (sin fondo: la red dibuja el país) ── */
+    // encuadre: península y alrededores; las estaciones lejanas (París, Lyon… de la lista AV/LD/MD) no se dibujan
+    function inFrame(r) { return r.lat > 35 && r.lat < 44.5 && r.lon > -10 && r.lon < 4.5; }
+    var FRAME = ROWS.filter(inFrame);
+    var proj = (function () {
+      var la = FRAME.map(function (r) { return r.lat; }), lo = FRAME.map(function (r) { return r.lon; });
+      var y0 = Math.min.apply(null, la), y1 = Math.max.apply(null, la), x0 = Math.min.apply(null, lo), x1 = Math.max.apply(null, lo);
+      var k = Math.cos((y0 + y1) / 2 * Math.PI / 180), W = 1000, pad = 12, s = (W - 2 * pad) / ((x1 - x0) * k), H = Math.round((y1 - y0) * s + 2 * pad);
+      return { W: W, H: H, x: function (v) { return (pad + (v - x0) * k * s).toFixed(1); }, y: function (v) { return (pad + (y1 - v) * s).toFixed(1); } };
+    })();
+    function dots(rows, r) { return rows.map(function (o) { return 'M' + proj.x(o.lon) + ' ' + proj.y(o.lat) + 'm-' + r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0-' + 2 * r + ' 0'; }).join(''); }
+    function drawMap() {
+      var svg = $('#xsmapsvg'), on = list.length < ROWS.length;
+      svg.setAttribute('viewBox', '0 0 ' + proj.W + ' ' + proj.H);
+      svg.setAttribute('aria-label', 'Mapa de puntos: ' + nf.format(list.length) + ' estaciones filtradas sobre las ' + nf.format(ROWS.length) + ' de la tabla, situadas por su latitud y longitud.');
+      var sel = list.filter(inFrame), out = list.length - sel.length;
+      svg.innerHTML = '<path class="m-all" d="' + dots(FRAME, 2.2) + '"/>' + (on ? '<path class="m-sel" d="' + dots(sel, 3.4) + '"/>' : '');
+      $('#xsmapcap').textContent = (on ? nf.format(list.length) + ' estaciones filtradas (en color) sobre el total (en gris).' : 'Todas las estaciones. Filtra la tabla para resaltar una selección.') + ' Cada punto es una estación situada por sus coordenadas: un punto aislado o fuera de su zona suele ser una coordenada mal puesta.' + (out ? ' ' + nf.format(out) + (out === 1 ? ' estación queda' : ' estaciones quedan') + ' fuera del encuadre (en Francia, lejos de la frontera).' : '');
+    }
+    $('#xsmap').addEventListener('click', function () {
+      var box = $('#xsmapbox'), open = box.hidden;
+      box.hidden = !open; this.setAttribute('aria-expanded', String(open)); this.textContent = open ? 'Ocultar mapa' : 'Ver en el mapa';
+      if (open) drawMap();
+    });
     $('#xsclear').addEventListener('click', function () { state.q = ''; state.f = {}; q.value = ''; draw(); q.focus(); });
     $('#xsxl').addEventListener('click', function () { exportXlsx(list, D); });
     $('#xschips').addEventListener('click', function (e) { var b = e.target.closest('[data-unf]'); if (!b) return; delete state.f[b.getAttribute('data-unf')]; draw(); q.focus(); });
@@ -347,7 +394,7 @@ window.MEEstaciones = (function () {
     if (state.sort) { var sc = colOf(state.sort.k); f.push('Orden: ' + sc.l + (state.sort.dir === 1 ? ' (ascendente)' : ' (descendente)')); }
     var lines = [
       ['Fuente', D.source.label], ['Conjunto de datos', D.source.url], ['Fichero original', D.source.file], ['Licencia', D.source.license + ' (cita a Renfe como fuente)'],
-      ['Datos actualizados por Renfe', D.updated || ''], ['Columna calculada', 'Comunidad autónoma: se deduce de la provincia (nombres del INE); no viene en el fichero de Renfe'], (D.catalog ? ['Columnas del manual', 'Servicios, Operadores, Núcleo de Cercanías, Líneas, Paradas al día, Primer y Último tren, Año de apertura y Vías con andén: catálogo de estaciones del Manual de ferrocarriles (' + D.catalog.matched + ' cruzadas por código; día laborable de referencia ' + D.catalog.weekday + ')'] : ['Columnas del manual', 'No disponibles']), ['Calidad y Avisos', 'Revisión propia: valores corregidos solo cuando una fuente lo demuestra (CartoCiudad del IGN o el propio fichero); el valor original de Renfe y lo que queda por revisar, en Avisos'], ['Descargado el', new Date().toLocaleString('es-ES')],
+      ['Datos actualizados por Renfe', D.updated || ''], ['Columna calculada', 'Comunidad autónoma: se deduce de la provincia (nombres del INE); no viene en el fichero de Renfe'], (D.lists ? ['Origen, Listas de Renfe y Núcleo', 'Listas de estaciones por servicio de data.renfe.com (AV/LD/MD, FEVE y Cercanías por núcleo), unidas por código; ' + D.lists.added + ' estaciones solo están en estas listas, no en el listado completo'] : ['Listas de Renfe', 'No disponibles']), (D.lists ? ['Subidas y Bajadas (2018)', D.lists.viajeros.title + ', año ' + D.lists.viajeros.year + ': suma de las franjas de media hora por estación; solo Cercanías (' + D.lists.viajeros.matched + ' estaciones)'] : ['Viajeros', 'No disponibles']), (D.catalog ? ['Columnas del manual', 'Servicios, Operadores, Núcleo de Cercanías, Líneas, Paradas al día, Primer y Último tren, Año de apertura y Vías con andén: catálogo de estaciones del Manual de ferrocarriles (' + D.catalog.matched + ' cruzadas por código; día laborable de referencia ' + D.catalog.weekday + ')'] : ['Columnas del manual', 'No disponibles']), ['Calidad y Avisos', 'Revisión propia: valores corregidos solo cuando una fuente lo demuestra (CartoCiudad del IGN o el propio fichero); el valor original de Renfe y lo que queda por revisar, en Avisos'], ['Descargado el', new Date().toLocaleString('es-ES')],
       ['Filas exportadas', list.length + ' de ' + D.rows.length], ['Filtros aplicados', f.length ? f.join(' · ') : 'Ninguno']
     ];
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
