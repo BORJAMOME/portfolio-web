@@ -1,6 +1,6 @@
 {
  "output": "servicios.json",
- "sha256": "412710e392ad2459b489c383fdff0e6fd93941d64f5d356dffba2ca746e4e1d2",
+ "sha256": "06bfa704a31301203c8aef45cc521210fa09404c62dbc8568770c1d38e5c9a93",
  "cutoff": "2026-12-14",
  "inputs": {
   "renfe-national": {
@@ -14,6 +14,6 @@
    "valid_to": "20270112"
   }
  },
- "variants": 1293,
+ "variants": 1288,
  "stations": 1296
 }
