@@ -37,6 +37,24 @@
    "prov": "Madrid",
    "date": "2026-12-11"
   },
+  "10007": {
+   "lat": 40.474347,
+   "lon": -3.845334,
+   "found": true,
+   "cp": "28221",
+   "muni": "Majadahonda",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "10010": {
+   "lat": 40.465299,
+   "lon": -3.807828,
+   "found": true,
+   "cp": "28023",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
   "10100": {
    "lat": 40.5222672,
    "lon": -3.8822477,
@@ -496,6 +514,42 @@
    "prov": "Gipuzkoa",
    "date": "2026-12-11"
   },
+  "11406": {
+   "lat": 43.068438,
+   "lon": -2.162583,
+   "found": true,
+   "cp": "20249",
+   "muni": "Itsasondo",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11407": {
+   "lat": 43.085738,
+   "lon": -2.140867,
+   "found": true,
+   "cp": "20250",
+   "muni": "Legorreta",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11408": {
+   "lat": 43.094043,
+   "lon": -2.125586,
+   "found": true,
+   "cp": "20267",
+   "muni": "Ikaztegieta",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11409": {
+   "lat": 43.101758,
+   "lon": -2.097122,
+   "found": true,
+   "cp": "20260",
+   "muni": "Alegia",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
   "11500": {
    "lat": 43.1354472,
    "lon": -2.0790886,
@@ -511,6 +565,15 @@
    "found": true,
    "cp": "20400",
    "muni": "Tolosa",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11502": {
+   "lat": 43.162515,
+   "lon": -2.070541,
+   "found": true,
+   "cp": "20270",
+   "muni": "Anoeta",
    "prov": "Gipuzkoa",
    "date": "2026-12-11"
   },
@@ -532,6 +595,24 @@
    "prov": "Gipuzkoa",
    "date": "2026-12-11"
   },
+  "11505": {
+   "lat": 43.222209,
+   "lon": -2.015183,
+   "found": true,
+   "cp": "20140",
+   "muni": "Andoain",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11506": {
+   "lat": 43.247514,
+   "lon": -1.988444,
+   "found": true,
+   "cp": "20130",
+   "muni": "Urnieta",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
   "11507": {
    "lat": 43.2664779,
    "lon": -1.9726232,
@@ -541,11 +622,65 @@
    "prov": "Gipuzkoa",
    "date": "2026-12-11"
   },
+  "11508": {
+   "lat": 43.272525,
+   "lon": -1.963748,
+   "found": true,
+   "cp": "20120",
+   "muni": "Hernani",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11509": {
+   "lat": 43.299077,
+   "lon": -1.956187,
+   "found": true,
+   "cp": "20014",
+   "muni": "Donostia/San Sebastián",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11510": {
+   "lat": 43.304632,
+   "lon": -1.963606,
+   "found": true,
+   "cp": "20014",
+   "muni": "Donostia/San Sebastián",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
   "11511": {
    "lat": 43.3176961,
    "lon": -1.9767172,
    "found": true,
    "cp": "20012",
+   "muni": "Donostia/San Sebastián",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11512": {
+   "lat": 43.321736,
+   "lon": -1.974092,
+   "found": true,
+   "cp": "20001",
+   "muni": "Donostia/San Sebastián",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11513": {
+   "lat": 43.32031,
+   "lon": -1.959835,
+   "found": true,
+   "cp": "20013",
+   "muni": "Donostia/San Sebastián",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11514": {
+   "lat": 43.319364,
+   "lon": -1.937041,
+   "found": true,
+   "cp": "20017",
    "muni": "Donostia/San Sebastián",
    "prov": "Gipuzkoa",
    "date": "2026-12-11"
@@ -565,6 +700,24 @@
    "found": true,
    "cp": "20100",
    "muni": "Lezo",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11518": {
+   "lat": 43.330401,
+   "lon": -1.816779,
+   "found": true,
+   "cp": "20303",
+   "muni": "Irun",
+   "prov": "Gipuzkoa",
+   "date": "2026-12-11"
+  },
+  "11522": {
+   "lat": 43.320025,
+   "lon": -1.951797,
+   "found": true,
+   "cp": "20015",
+   "muni": "Donostia/San Sebastián",
    "prov": "Gipuzkoa",
    "date": "2026-12-11"
   },
@@ -721,12 +874,192 @@
    "prov": "Segovia",
    "date": "2026-12-11"
   },
+  "13100": {
+   "lat": 42.994624,
+   "lon": -3.015809,
+   "found": true,
+   "cp": "48460",
+   "muni": "Urduña/Orduña",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13101": {
+   "lat": 43.049155,
+   "lon": -3.001748,
+   "found": true,
+   "cp": "01470",
+   "muni": "Amurrio",
+   "prov": "Araba/Álava",
+   "date": "2026-12-11"
+  },
+  "13102": {
+   "lat": 43.074147,
+   "lon": -2.999397,
+   "found": true,
+   "cp": "01470",
+   "muni": "Amurrio",
+   "prov": "Araba/Álava",
+   "date": "2026-12-11"
+  },
+  "13103": {
+   "lat": 43.093579,
+   "lon": -2.999671,
+   "found": true,
+   "cp": "01408",
+   "muni": "Ayala/Aiara",
+   "prov": "Araba/Álava",
+   "date": "2026-12-11"
+  },
+  "13104": {
+   "lat": 43.132826,
+   "lon": -2.969878,
+   "found": true,
+   "cp": "01400",
+   "muni": "Laudio/Llodio",
+   "prov": "Araba/Álava",
+   "date": "2026-12-11"
+  },
   "13106": {
    "lat": 43.1423514,
    "lon": -2.9606511,
    "found": true,
    "cp": "01400",
    "muni": "Laudio/Llodio",
+   "prov": "Araba/Álava",
+   "date": "2026-12-11"
+  },
+  "13107": {
+   "lat": 43.145122,
+   "lon": -2.94342,
+   "found": true,
+   "cp": "01400",
+   "muni": "Laudio/Llodio",
+   "prov": "Araba/Álava",
+   "date": "2026-12-11"
+  },
+  "13108": {
+   "lat": 43.163173,
+   "lon": -2.927623,
+   "found": true,
+   "cp": "48498",
+   "muni": "Arrankudiaga-Zollo",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13109": {
+   "lat": 43.16988,
+   "lon": -2.91828,
+   "found": true,
+   "cp": "48498",
+   "muni": "Arrankudiaga-Zollo",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13110": {
+   "lat": 43.179033,
+   "lon": -2.902692,
+   "found": true,
+   "cp": "48490",
+   "muni": "Ugao-Miraballes",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13111": {
+   "lat": 43.21006,
+   "lon": -2.88857,
+   "found": true,
+   "cp": "48480",
+   "muni": "Arrigorriaga",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13112": {
+   "lat": 43.223386,
+   "lon": -2.882221,
+   "found": true,
+   "cp": "48970",
+   "muni": "Basauri",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13113": {
+   "lat": 43.236921,
+   "lon": -2.889554,
+   "found": true,
+   "cp": "48970",
+   "muni": "Basauri",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13114": {
+   "lat": 43.242449,
+   "lon": -2.916527,
+   "found": true,
+   "cp": "48480",
+   "muni": "Arrigorriaga",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13115": {
+   "lat": 43.176987,
+   "lon": -2.909108,
+   "found": true,
+   "cp": "48498",
+   "muni": "Arrankudiaga-Zollo",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13116": {
+   "lat": 43.035792,
+   "lon": -3.003896,
+   "found": true,
+   "cp": "01470",
+   "muni": "Amurrio",
+   "prov": "Araba/Álava",
+   "date": "2026-12-11"
+  },
+  "13117": {
+   "lat": 43.15357,
+   "lon": -2.938221,
+   "found": true,
+   "cp": "48498",
+   "muni": "Arakaldo",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13118": {
+   "lat": 43.225606,
+   "lon": -2.886924,
+   "found": true,
+   "cp": "48970",
+   "muni": "Basauri",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13119": {
+   "lat": 43.24018,
+   "lon": -2.924057,
+   "found": true,
+   "cp": "48003",
+   "muni": "Bilbao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13120": {
+   "lat": 43.250372,
+   "lon": -2.923051,
+   "found": true,
+   "cp": "48003",
+   "muni": "Bilbao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13121": {
+   "lat": 43.05771,
+   "lon": -2.996331,
+   "found": true,
+   "cp": "01470",
+   "muni": "Amurrio",
    "prov": "Araba/Álava",
    "date": "2026-12-11"
   },
@@ -739,12 +1072,201 @@
    "prov": "Bizkaia",
    "date": "2026-12-11"
   },
+  "13205": {
+   "lat": 43.256002,
+   "lon": -2.932707,
+   "found": true,
+   "cp": "48003",
+   "muni": "Bilbao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
   "13206": {
    "lat": 43.2547065,
    "lon": -2.9436598,
    "found": true,
    "cp": "48002",
    "muni": "Bilbao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13207": {
+   "lat": 43.258205,
+   "lon": -2.945869,
+   "found": true,
+   "cp": "48010",
+   "muni": "Bilbao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13208": {
+   "lat": 43.261638,
+   "lon": -2.948773,
+   "found": true,
+   "cp": "48013",
+   "muni": "Bilbao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13303": {
+   "lat": 43.264345,
+   "lon": -2.955073,
+   "found": true,
+   "cp": "48013",
+   "muni": "Bilbao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13304": {
+   "lat": 43.277769,
+   "lon": -2.972302,
+   "found": true,
+   "cp": "48013",
+   "muni": "Bilbao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13305": {
+   "lat": 43.287708,
+   "lon": -2.97542,
+   "found": true,
+   "cp": "48903",
+   "muni": "Barakaldo",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13400": {
+   "lat": 43.3000166,
+   "lon": -2.983836,
+   "found": true,
+   "cp": "48901",
+   "muni": "Barakaldo",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13401": {
+   "lat": 43.30842,
+   "lon": -2.993968,
+   "found": true,
+   "cp": "48910",
+   "muni": "Sestao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13402": {
+   "lat": 43.312743,
+   "lon": -3.004712,
+   "found": true,
+   "cp": "48910",
+   "muni": "Sestao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13403": {
+   "lat": 43.318625,
+   "lon": -3.014985,
+   "found": true,
+   "cp": "48920",
+   "muni": "Portugalete",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13404": {
+   "lat": 43.326331,
+   "lon": -3.023458,
+   "found": true,
+   "cp": "48920",
+   "muni": "Santurtzi",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13405": {
+   "lat": 43.328755,
+   "lon": -3.030183,
+   "found": true,
+   "cp": "48980",
+   "muni": "Santurtzi",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13501": {
+   "lat": 43.304116,
+   "lon": -3.010176,
+   "found": true,
+   "cp": "48910",
+   "muni": "Sestao",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13502": {
+   "lat": 43.302793,
+   "lon": -3.017333,
+   "found": true,
+   "cp": "48510",
+   "muni": "Valle de Trápaga-Trapagaran",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13503": {
+   "lat": 43.301466,
+   "lon": -3.028746,
+   "found": true,
+   "cp": "48510",
+   "muni": "Valle de Trápaga-Trapagaran",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13504": {
+   "lat": 43.311499,
+   "lon": -3.060417,
+   "found": true,
+   "cp": "48530",
+   "muni": "Ortuella",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13505": {
+   "lat": 43.31579,
+   "lon": -3.09131,
+   "found": true,
+   "cp": "48500",
+   "muni": "Abanto y Ciérvana-Abanto Zierbena",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13506": {
+   "lat": 43.321406,
+   "lon": -3.112384,
+   "found": true,
+   "cp": "48550",
+   "muni": "Muskiz",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13507": {
+   "lat": 43.307526,
+   "lon": -3.041078,
+   "found": true,
+   "cp": "48530",
+   "muni": "Ortuella",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13508": {
+   "lat": 43.319311,
+   "lon": -3.067437,
+   "found": true,
+   "cp": "48530",
+   "muni": "Ortuella",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "13509": {
+   "lat": 43.308612,
+   "lon": -3.05369,
+   "found": true,
+   "cp": "48530",
+   "muni": "Ortuella",
    "prov": "Bizkaia",
    "date": "2026-12-11"
   },
@@ -877,12 +1399,57 @@
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
+  "14203": {
+   "lat": 43.05833,
+   "lon": -4.084054,
+   "found": true,
+   "cp": "39490",
+   "muni": "Santiurde de Reinosa",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14204": {
+   "lat": 43.0823,
+   "lon": -4.073829,
+   "found": true,
+   "cp": "39491",
+   "muni": "Pesquera",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
   "14206": {
    "lat": 43.1287054,
    "lon": -4.053473,
    "found": true,
    "cp": "39420",
    "muni": "Bárcena de Pie de Concha",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14207": {
+   "lat": 43.145511,
+   "lon": -4.039036,
+   "found": true,
+   "cp": "39430",
+   "muni": "Molledo",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14208": {
+   "lat": 43.170121,
+   "lon": -4.045069,
+   "found": true,
+   "cp": "39450",
+   "muni": "Molledo",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14209": {
+   "lat": 43.1930555,
+   "lon": -4.0539379,
+   "found": true,
+   "cp": "39450",
+   "muni": "Arenas de Iguña",
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
@@ -895,6 +1462,24 @@
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
+  "14211": {
+   "lat": 43.298604,
+   "lon": -4.073236,
+   "found": true,
+   "cp": "39409",
+   "muni": "San Felices de Buelna",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14212": {
+   "lat": 43.324497,
+   "lon": -4.054008,
+   "found": true,
+   "cp": "39315",
+   "muni": "Torrelavega",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
   "14213": {
    "lat": 43.3276776,
    "lon": -4.0426871,
@@ -904,12 +1489,57 @@
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
+  "14214": {
+   "lat": 43.341713,
+   "lon": -4.026634,
+   "found": true,
+   "cp": "39300",
+   "muni": "Torrelavega",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14215": {
+   "lat": 43.347705,
+   "lon": -3.99101,
+   "found": true,
+   "cp": "39479",
+   "muni": "Piélagos",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
   "14216": {
    "lat": 43.3531069,
    "lon": -3.9496471,
    "found": true,
    "cp": "39470",
    "muni": "Piélagos",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14217": {
+   "lat": 43.37672,
+   "lon": -3.89421,
+   "found": true,
+   "cp": "39612",
+   "muni": "Piélagos",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14218": {
+   "lat": 43.391504,
+   "lon": -3.859458,
+   "found": true,
+   "cp": "39610",
+   "muni": "El Astillero",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14219": {
+   "lat": 43.410441,
+   "lon": -3.841633,
+   "found": true,
+   "cp": "39613",
+   "muni": "El Astillero",
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
@@ -937,6 +1567,69 @@
    "found": true,
    "cp": "39011",
    "muni": "Santander",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14231": {
+   "lat": 43.444727,
+   "lon": -3.847197,
+   "found": true,
+   "cp": "39011",
+   "muni": "Santander",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14232": {
+   "lat": 43.265804,
+   "lon": -4.067629,
+   "found": true,
+   "cp": "39400",
+   "muni": "Los Corrales de Buelna",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14233": {
+   "lat": 43.000769,
+   "lon": -4.134507,
+   "found": true,
+   "cp": "39200",
+   "muni": "Reinosa",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14234": {
+   "lat": 43.122883,
+   "lon": -4.082437,
+   "found": true,
+   "cp": "39420",
+   "muni": "Bárcena de Pie de Concha",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14235": {
+   "lat": 43.185086,
+   "lon": -4.050081,
+   "found": true,
+   "cp": "39450",
+   "muni": "Arenas de Iguña",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14236": {
+   "lat": 43.36063,
+   "lon": -3.964785,
+   "found": true,
+   "cp": "39479",
+   "muni": "Piélagos",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "14237": {
+   "lat": 43.421714,
+   "lon": -3.844141,
+   "found": true,
+   "cp": "39600",
+   "muni": "Camargo",
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
@@ -1102,11 +1795,29 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "15119": {
+   "lat": 43.096144,
+   "lon": -5.798524,
+   "found": true,
+   "cp": "33629",
+   "muni": "Lena",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
   "15120": {
    "lat": 43.1100681,
    "lon": -5.8164466,
    "found": true,
    "cp": "33620",
+   "muni": "Lena",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15121": {
+   "lat": 43.130103,
+   "lon": -5.815789,
+   "found": true,
+   "cp": "33637",
    "muni": "Lena",
    "prov": "Asturias",
    "date": "2026-12-11"
@@ -1120,9 +1831,27 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "15123": {
+   "lat": 43.183842,
+   "lon": -5.814652,
+   "found": true,
+   "cp": "33695",
+   "muni": "Lena",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
   "15200": {
    "lat": 43.2046962,
    "lon": -5.7926422,
+   "found": true,
+   "cp": "33640",
+   "muni": "Mieres",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15202": {
+   "lat": 43.220897,
+   "lon": -5.785576,
    "found": true,
    "cp": "33640",
    "muni": "Mieres",
@@ -1138,12 +1867,75 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "15205": {
+   "lat": 43.267258,
+   "lon": -5.805951,
+   "found": true,
+   "cp": "33650",
+   "muni": "Mieres",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15206": {
+   "lat": 43.277052,
+   "lon": -5.812251,
+   "found": true,
+   "cp": "33682",
+   "muni": "Mieres",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15207": {
+   "lat": 43.296118,
+   "lon": -5.818875,
+   "found": true,
+   "cp": "33669",
+   "muni": "Oviedo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15208": {
+   "lat": 43.306407,
+   "lon": -5.85579,
+   "found": true,
+   "cp": "33696",
+   "muni": "Ribera de Arriba",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15209": {
+   "lat": 43.313263,
+   "lon": -5.869354,
+   "found": true,
+   "cp": "33171",
+   "muni": "Oviedo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15210": {
+   "lat": 43.329339,
+   "lon": -5.872649,
+   "found": true,
+   "cp": "33170",
+   "muni": "Oviedo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
   "15211": {
    "lat": 43.3663577,
    "lon": -5.854838,
    "found": true,
    "cp": "33003",
    "muni": "Oviedo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15212": {
+   "lat": 43.404267,
+   "lon": -5.811847,
+   "found": true,
+   "cp": "33420",
+   "muni": "Siero",
    "prov": "Asturias",
    "date": "2026-12-11"
   },
@@ -1165,6 +1957,60 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "15300": {
+   "lat": 43.442298,
+   "lon": -5.815972,
+   "found": true,
+   "cp": "33690",
+   "muni": "Llanera",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15301": {
+   "lat": 43.461507,
+   "lon": -5.826395,
+   "found": true,
+   "cp": "33422",
+   "muni": "Llanera",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15302": {
+   "lat": 43.504836,
+   "lon": -5.781918,
+   "found": true,
+   "cp": "33697",
+   "muni": "Gijón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15303": {
+   "lat": 43.520827,
+   "lon": -5.746368,
+   "found": true,
+   "cp": "33691",
+   "muni": "Gijón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15305": {
+   "lat": 43.474155,
+   "lon": -5.800039,
+   "found": true,
+   "cp": "33422",
+   "muni": "Llanera",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "15400": {
+   "lat": 43.541561,
+   "lon": -5.722783,
+   "found": true,
+   "cp": "33691",
+   "muni": "Gijón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
   "15401": {
    "lat": 43.5353848,
    "lon": -5.6971507,
@@ -1183,6 +2029,123 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "16001": {
+   "lat": 43.317361,
+   "lon": -5.812635,
+   "found": true,
+   "cp": "33919",
+   "muni": "Oviedo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16002": {
+   "lat": 43.331016,
+   "lon": -5.776871,
+   "found": true,
+   "cp": "33910",
+   "muni": "Oviedo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16005": {
+   "lat": 43.321329,
+   "lon": -5.720867,
+   "found": true,
+   "cp": "33929",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16006": {
+   "lat": 43.317814,
+   "lon": -5.710915,
+   "found": true,
+   "cp": "33920",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16008": {
+   "lat": 43.3048,
+   "lon": -5.69277,
+   "found": true,
+   "cp": "33930",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16009": {
+   "lat": 43.291852,
+   "lon": -5.679471,
+   "found": true,
+   "cp": "33900",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16010": {
+   "lat": 43.289447,
+   "lon": -5.668314,
+   "found": true,
+   "cp": "33900",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16011": {
+   "lat": 43.287207,
+   "lon": -5.644622,
+   "found": true,
+   "cp": "33940",
+   "muni": "San Martín del Rey Aurelio",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16301": {
+   "lat": 43.476033,
+   "lon": -5.861619,
+   "found": true,
+   "cp": "33470",
+   "muni": "Llanera",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16302": {
+   "lat": 43.507328,
+   "lon": -5.869244,
+   "found": true,
+   "cp": "33470",
+   "muni": "Corvera de Asturias",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16400": {
+   "lat": 43.523338,
+   "lon": -5.870194,
+   "found": true,
+   "cp": "33470",
+   "muni": "Corvera de Asturias",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16401": {
+   "lat": 43.540043,
+   "lon": -5.902234,
+   "found": true,
+   "cp": "33403",
+   "muni": "Avilés",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16402": {
+   "lat": 43.547083,
+   "lon": -5.904691,
+   "found": true,
+   "cp": "33403",
+   "muni": "Avilés",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
   "16403": {
    "lat": 43.561339,
    "lon": -5.9228329,
@@ -1192,11 +2155,74 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "16405": {
+   "lat": 43.587884,
+   "lon": -5.93136,
+   "found": true,
+   "cp": "33417",
+   "muni": "Castrillón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "16408": {
+   "lat": 43.536767,
+   "lon": -5.885097,
+   "found": true,
+   "cp": "33404",
+   "muni": "Corvera de Asturias",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
   "17000": {
    "lat": 40.4711789,
    "lon": -3.6829524,
    "found": true,
    "cp": "28036",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "17001": {
+   "lat": 40.5024656,
+   "lon": -3.6817503,
+   "found": true,
+   "cp": "28034",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "17003": {
+   "lat": 40.558808,
+   "lon": -3.713966,
+   "found": true,
+   "cp": "28760",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "17004": {
+   "lat": 40.598596,
+   "lon": -3.7156,
+   "found": true,
+   "cp": "28760",
+   "muni": "Tres Cantos",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "17005": {
+   "lat": 40.645211,
+   "lon": -3.776617,
+   "found": true,
+   "cp": "28770",
+   "muni": "Colmenar Viejo",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "17009": {
+   "lat": 40.543818,
+   "lon": -3.700217,
+   "found": true,
+   "cp": "28049",
    "muni": "Madrid",
    "prov": "Madrid",
    "date": "2026-12-11"
@@ -1225,6 +2251,69 @@
    "found": true,
    "cp": "28046",
    "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "18003": {
+   "lat": 40.395419,
+   "lon": -3.678137,
+   "found": true,
+   "cp": "28045",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "18004": {
+   "lat": 40.400381,
+   "lon": -3.692712,
+   "found": true,
+   "cp": "28045",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "18005": {
+   "lat": 40.402516,
+   "lon": -3.711374,
+   "found": true,
+   "cp": "28005",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "18101": {
+   "lat": 40.416856,
+   "lon": -3.702904,
+   "found": true,
+   "cp": "28013",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "19001": {
+   "lat": 40.55412,
+   "lon": -3.683267,
+   "found": true,
+   "cp": "28049",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "19002": {
+   "lat": 40.547425,
+   "lon": -3.654149,
+   "found": true,
+   "cp": "28100",
+   "muni": "Alcobendas",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "19003": {
+   "lat": 40.546744,
+   "lon": -3.635149,
+   "found": true,
+   "cp": "28701",
+   "muni": "San Sebastián de los Reyes",
    "prov": "Madrid",
    "date": "2026-12-11"
   },
@@ -2137,6 +3226,24 @@
    "prov": "Zamora",
    "date": "2026-12-11"
   },
+  "31205": {
+   "lat": 42.06069,
+   "lon": -7.1324361,
+   "found": true,
+   "cp": "32540",
+   "muni": "A Gudiña",
+   "prov": "Ourense",
+   "date": "2026-12-11"
+  },
+  "31215": {
+   "lat": 42.3326562,
+   "lon": -7.8609025,
+   "found": true,
+   "cp": "32005",
+   "muni": "Ourense",
+   "prov": "Ourense",
+   "date": "2026-12-11"
+  },
   "31303": {
    "lat": 42.411401,
    "lon": -8.028967,
@@ -2290,6 +3397,24 @@
    "prov": "Salamanca",
    "date": "2026-12-11"
   },
+  "33013": {
+   "lat": 40.6087348,
+   "lon": -6.530465,
+   "found": true,
+   "cp": "37500",
+   "muni": "Ciudad Rodrigo",
+   "prov": "Salamanca",
+   "date": "2026-12-11"
+  },
+  "33016": {
+   "lat": 40.5985473,
+   "lon": -6.8245499,
+   "found": true,
+   "cp": "37480",
+   "muni": "Fuentes de Oñoro",
+   "prov": "Salamanca",
+   "date": "2026-12-11"
+  },
   "34002": {
    "lat": 40.73912,
    "lon": -4.75075,
@@ -2398,6 +3523,33 @@
    "prov": "Toledo",
    "date": "2026-12-11"
   },
+  "35009": {
+   "lat": 40.3409732,
+   "lon": -3.7482259,
+   "found": true,
+   "cp": "28916",
+   "muni": "Leganés",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35010": {
+   "lat": 40.296725,
+   "lon": -3.792477,
+   "found": true,
+   "cp": "28945",
+   "muni": "Fuenlabrada",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35011": {
+   "lat": 40.312544,
+   "lon": -3.783546,
+   "found": true,
+   "cp": "28914",
+   "muni": "Leganés",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
   "35012": {
    "lat": 40.2558101,
    "lon": -3.8287055,
@@ -2413,6 +3565,15 @@
    "found": true,
    "cp": "45500",
    "muni": "Torrijos",
+   "prov": "Toledo",
+   "date": "2026-12-11"
+  },
+  "35107": {
+   "lat": 39.9495218,
+   "lon": -4.4875523,
+   "found": true,
+   "cp": "45540",
+   "muni": "Erustes",
    "prov": "Toledo",
    "date": "2026-12-11"
   },
@@ -2519,6 +3680,186 @@
    "cp": "10500",
    "muni": "Valencia de Alcántara",
    "prov": "Cáceres",
+   "date": "2026-12-11"
+  },
+  "35600": {
+   "lat": 40.385738,
+   "lon": -3.760807,
+   "found": true,
+   "cp": "28047",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35601": {
+   "lat": 40.38367,
+   "lon": -3.768496,
+   "found": true,
+   "cp": "28044",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35602": {
+   "lat": 40.381009,
+   "lon": -3.780187,
+   "found": true,
+   "cp": "28044",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35603": {
+   "lat": 40.377714,
+   "lon": -3.791574,
+   "found": true,
+   "cp": "28024",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35604": {
+   "lat": 40.356574,
+   "lon": -3.815577,
+   "found": true,
+   "cp": "28925",
+   "muni": "Alcorcón",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35605": {
+   "lat": 40.350199,
+   "lon": -3.831678,
+   "found": true,
+   "cp": "28922",
+   "muni": "Alcorcón",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35606": {
+   "lat": 40.328724,
+   "lon": -3.863478,
+   "found": true,
+   "cp": "28932",
+   "muni": "Móstoles",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35607": {
+   "lat": 40.330971,
+   "lon": -3.882441,
+   "found": true,
+   "cp": "28935",
+   "muni": "Móstoles",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35608": {
+   "lat": 40.399006,
+   "lon": -3.744225,
+   "found": true,
+   "cp": "28047",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35609": {
+   "lat": 40.404609,
+   "lon": -3.702592,
+   "found": true,
+   "cp": "28012",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35610": {
+   "lat": 40.341869,
+   "lon": -3.842311,
+   "found": true,
+   "cp": "28922",
+   "muni": "Alcorcón",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35701": {
+   "lat": 40.395735,
+   "lon": -3.677847,
+   "found": true,
+   "cp": "28045",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35702": {
+   "lat": 40.379224,
+   "lon": -3.698976,
+   "found": true,
+   "cp": "28026",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35703": {
+   "lat": 40.367081,
+   "lon": -3.704244,
+   "found": true,
+   "cp": "28041",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "35704": {
+   "lat": 40.350418,
+   "lon": -3.705122,
+   "found": true,
+   "cp": "28041",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "37001": {
+   "lat": 40.341622,
+   "lon": -3.712565,
+   "found": true,
+   "cp": "28021",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "37002": {
+   "lat": 40.309974,
+   "lon": -3.733989,
+   "found": true,
+   "cp": "28904",
+   "muni": "Getafe",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "37010": {
+   "lat": 40.323041,
+   "lon": -3.727278,
+   "found": true,
+   "cp": "28903",
+   "muni": "Getafe",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "37011": {
+   "lat": 40.288252,
+   "lon": -3.737529,
+   "found": true,
+   "cp": "28906",
+   "muni": "Getafe",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "37012": {
+   "lat": 40.241032,
+   "lon": -3.769312,
+   "found": true,
+   "cp": "28981",
+   "muni": "Parla",
+   "prov": "Madrid",
    "date": "2026-12-11"
   },
   "37200": {
@@ -2644,6 +3985,12 @@
    "prov": "Badajoz",
    "date": "2026-12-11"
   },
+  "37600": {
+   "lat": 38.9364087,
+   "lon": -6.407883,
+   "found": false,
+   "date": "2026-12-11"
+  },
   "37603": {
    "lat": 38.913539,
    "lon": -6.598577,
@@ -2687,6 +4034,15 @@
    "cp": "06870",
    "muni": "La Garrovilla",
    "prov": "Badajoz",
+   "date": "2026-12-11"
+  },
+  "37700": {
+   "lat": 38.6914111,
+   "lon": -4.1116111,
+   "found": true,
+   "cp": "13500",
+   "muni": "Puertollano",
+   "prov": "Ciudad Real",
    "date": "2026-12-11"
   },
   "37704": {
@@ -2803,6 +4159,15 @@
    "prov": "Sevilla",
    "date": "2026-12-11"
   },
+  "40121": {
+   "lat": 37.635451,
+   "lon": -5.730791,
+   "found": true,
+   "cp": "41359",
+   "muni": "Villanueva del Río y Minas",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
   "40122": {
    "lat": 37.6093044,
    "lon": -5.7316939,
@@ -2908,6 +4273,42 @@
    "prov": "Huelva",
    "date": "2026-12-11"
   },
+  "43000": {
+   "lat": 37.433065,
+   "lon": -5.980647,
+   "found": true,
+   "cp": "41015",
+   "muni": "Sevilla",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "43002": {
+   "lat": 37.4177,
+   "lon": -6.040853,
+   "found": true,
+   "cp": "41900",
+   "muni": "Camas",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "43003": {
+   "lat": 37.407108,
+   "lon": -6.148173,
+   "found": true,
+   "cp": "41808",
+   "muni": "Villanueva del Ariscal",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "43004": {
+   "lat": 37.38146,
+   "lon": -6.193934,
+   "found": true,
+   "cp": "41800",
+   "muni": "Sanlúcar la Mayor",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
   "43005": {
    "lat": 37.3568512,
    "lon": -6.2082011,
@@ -2975,6 +4376,24 @@
    "cp": "21610",
    "muni": "San Juan del Puerto",
    "prov": "Huelva",
+   "date": "2026-12-11"
+  },
+  "43026": {
+   "lat": 37.426725,
+   "lon": -6.056528,
+   "found": true,
+   "cp": "41907",
+   "muni": "Valencina de la Concepción",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "43027": {
+   "lat": 37.410329,
+   "lon": -6.099111,
+   "found": true,
+   "cp": "41909",
+   "muni": "Salteras",
+   "prov": "Sevilla",
    "date": "2026-12-11"
   },
   "50002": {
@@ -3148,6 +4567,15 @@
    "prov": "Sevilla",
    "date": "2026-12-11"
   },
+  "50602": {
+   "lat": 37.581398,
+   "lon": -5.669961,
+   "found": true,
+   "cp": "41339",
+   "muni": "Carmona",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
   "50700": {
    "lat": 37.5899718,
    "lon": -5.7261208,
@@ -3157,12 +4585,84 @@
    "prov": "Sevilla",
    "date": "2026-12-11"
   },
+  "50701": {
+   "lat": 37.57491,
+   "lon": -5.803297,
+   "found": true,
+   "cp": "41320",
+   "muni": "Cantillana",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "50702": {
+   "lat": 37.546291,
+   "lon": -5.866773,
+   "found": true,
+   "cp": "41310",
+   "muni": "Brenes",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "50703": {
+   "lat": 37.480071,
+   "lon": -5.940088,
+   "found": true,
+   "cp": "41300",
+   "muni": "La Rinconada",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "50704": {
+   "lat": 37.486352,
+   "lon": -5.93312,
+   "found": true,
+   "cp": "41300",
+   "muni": "La Rinconada",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
   "51003": {
    "lat": 37.3924955,
    "lon": -5.9749269,
    "found": true,
    "cp": "41008",
    "muni": "Sevilla",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "51009": {
+   "lat": 37.403741,
+   "lon": -5.936357,
+   "found": true,
+   "cp": "41020",
+   "muni": "Sevilla",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "51010": {
+   "lat": 37.370836,
+   "lon": -5.939391,
+   "found": true,
+   "cp": "41006",
+   "muni": "Sevilla",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "51050": {
+   "lat": 37.407502,
+   "lon": -6.010021,
+   "found": true,
+   "cp": "41092",
+   "muni": "Sevilla",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "51051": {
+   "lat": 37.417316,
+   "lon": -6.007502,
+   "found": true,
+   "cp": "41970",
+   "muni": "Santiponce",
    "prov": "Sevilla",
    "date": "2026-12-11"
   },
@@ -3198,6 +4698,24 @@
    "lon": -5.9641924,
    "found": true,
    "cp": "41703",
+   "muni": "Sevilla",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "51112": {
+   "lat": 37.278454,
+   "lon": -5.91074,
+   "found": true,
+   "cp": "41702",
+   "muni": "Dos Hermanas",
+   "prov": "Sevilla",
+   "date": "2026-12-11"
+  },
+  "51113": {
+   "lat": 37.332922,
+   "lon": -5.96409,
+   "found": true,
+   "cp": "41014",
    "muni": "Sevilla",
    "prov": "Sevilla",
    "date": "2026-12-11"
@@ -3265,6 +4783,15 @@
    "prov": "Cádiz",
    "date": "2026-12-11"
   },
+  "51402": {
+   "lat": 36.4757355,
+   "lon": -6.1934067,
+   "found": true,
+   "cp": "11100",
+   "muni": "San Fernando",
+   "prov": "Cádiz",
+   "date": "2026-12-11"
+  },
   "51404": {
    "lat": 36.5135317,
    "lon": -6.2770128,
@@ -3292,12 +4819,57 @@
    "prov": "Cádiz",
    "date": "2026-12-11"
   },
+  "51407": {
+   "lat": 36.486436,
+   "lon": -6.264546,
+   "found": true,
+   "cp": "11011",
+   "muni": "Cádiz",
+   "prov": "Cádiz",
+   "date": "2026-12-11"
+  },
   "51409": {
    "lat": 36.5029461,
    "lon": -6.2720644,
    "found": true,
    "cp": "11011",
    "muni": "Cádiz",
+   "prov": "Cádiz",
+   "date": "2026-12-11"
+  },
+  "51414": {
+   "lat": 36.5210056,
+   "lon": -6.2801328,
+   "found": true,
+   "cp": "11007",
+   "muni": "Cádiz",
+   "prov": "Cádiz",
+   "date": "2026-12-11"
+  },
+  "51415": {
+   "lat": 36.544106,
+   "lon": -6.198661,
+   "found": true,
+   "cp": "11519",
+   "muni": "Puerto Real",
+   "prov": "Cádiz",
+   "date": "2026-12-11"
+  },
+  "51416": {
+   "lat": 36.5307956,
+   "lon": -6.2040894,
+   "found": true,
+   "cp": "11519",
+   "muni": "Puerto Real",
+   "prov": "Cádiz",
+   "date": "2026-12-11"
+  },
+  "51417": {
+   "lat": 36.5814195,
+   "lon": -6.2034911,
+   "found": true,
+   "cp": "11500",
+   "muni": "El Puerto de Santa María",
    "prov": "Cádiz",
    "date": "2026-12-11"
   },
@@ -3337,11 +4909,200 @@
    "prov": "Málaga",
    "date": "2026-12-11"
   },
+  "54406": {
+   "lat": 36.765619,
+   "lon": -4.7111214,
+   "found": true,
+   "cp": "29560",
+   "muni": "Pizarra",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54407": {
+   "lat": 36.733092,
+   "lon": -4.664725,
+   "found": true,
+   "cp": "29580",
+   "muni": "Cártama",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54408": {
+   "lat": 36.7334013,
+   "lon": -4.6093394,
+   "found": true,
+   "cp": "29580",
+   "muni": "Cártama",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54410": {
+   "lat": 36.705011,
+   "lon": -4.545516,
+   "found": true,
+   "cp": "29590",
+   "muni": "Málaga",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54412": {
+   "lat": 36.6988637,
+   "lon": -4.4778853,
+   "found": true,
+   "cp": "29006",
+   "muni": "Málaga",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
   "54413": {
    "lat": 36.7113388,
    "lon": -4.4313888,
    "found": true,
    "cp": "29002",
+   "muni": "Málaga",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54501": {
+   "lat": 36.6962281,
+   "lon": -4.4652369,
+   "found": true,
+   "cp": "29004",
+   "muni": "Málaga",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54503": {
+   "lat": 36.6921154,
+   "lon": -4.4831263,
+   "found": true,
+   "cp": "29004",
+   "muni": "Málaga",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54505": {
+   "lat": 36.6760678,
+   "lon": -4.4879567,
+   "found": true,
+   "cp": "29004",
+   "muni": "Málaga",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54508": {
+   "lat": 36.6401889,
+   "lon": -4.4952547,
+   "found": true,
+   "cp": "29620",
+   "muni": "Torremolinos",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54509": {
+   "lat": 36.6253108,
+   "lon": -4.4966871,
+   "found": true,
+   "cp": "29620",
+   "muni": "Torremolinos",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54510": {
+   "lat": 36.6101783,
+   "lon": -4.5146208,
+   "found": true,
+   "cp": "29620",
+   "muni": "Torremolinos",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54511": {
+   "lat": 36.599091,
+   "lon": -4.536341,
+   "found": true,
+   "cp": "29631",
+   "muni": "Benalmádena",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54512": {
+   "lat": 36.5798535,
+   "lon": -4.573148,
+   "found": true,
+   "cp": "29630",
+   "muni": "Benalmádena",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54513": {
+   "lat": 36.570308,
+   "lon": -4.594023,
+   "found": true,
+   "cp": "29640",
+   "muni": "Fuengirola",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54514": {
+   "lat": 36.5636,
+   "lon": -4.60966,
+   "found": true,
+   "cp": "29640",
+   "muni": "Fuengirola",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54515": {
+   "lat": 36.5515902,
+   "lon": -4.6166673,
+   "found": true,
+   "cp": "29640",
+   "muni": "Fuengirola",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54516": {
+   "lat": 36.546263,
+   "lon": -4.6203322,
+   "found": true,
+   "cp": "29640",
+   "muni": "Fuengirola",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54517": {
+   "lat": 36.71965,
+   "lon": -4.420019,
+   "found": true,
+   "cp": "29015",
+   "muni": "Málaga",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54518": {
+   "lat": 36.6452816,
+   "lon": -4.4848827,
+   "found": true,
+   "cp": "29620",
+   "muni": "Torremolinos",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54519": {
+   "lat": 36.6138194,
+   "lon": -4.5089797,
+   "found": true,
+   "cp": "29620",
+   "muni": "Torremolinos",
+   "prov": "Málaga",
+   "date": "2026-12-11"
+  },
+  "54520": {
+   "lat": 36.6560328,
+   "lon": -4.4800137,
+   "found": true,
+   "cp": "29004",
    "muni": "Málaga",
    "prov": "Málaga",
    "date": "2026-12-11"
@@ -3589,6 +5350,78 @@
    "prov": "Madrid",
    "date": "2026-12-11"
   },
+  "60100": {
+   "lat": 40.3555397,
+   "lon": -3.6832514,
+   "found": true,
+   "cp": "28021",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "60101": {
+   "lat": 40.3320318,
+   "lon": -3.6963666,
+   "found": true,
+   "cp": "28021",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "60102": {
+   "lat": 40.3055338,
+   "lon": -3.7073714,
+   "found": true,
+   "cp": "28906",
+   "muni": "Getafe",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "60103": {
+   "lat": 40.2429829,
+   "lon": -3.7036534,
+   "found": true,
+   "cp": "28320",
+   "muni": "Pinto",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "60104": {
+   "lat": 40.1958184,
+   "lon": -3.6646737,
+   "found": true,
+   "cp": "28343",
+   "muni": "Valdemoro",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "60105": {
+   "lat": 40.1590641,
+   "lon": -3.610221,
+   "found": true,
+   "cp": "28350",
+   "muni": "Ciempozuelos",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "60107": {
+   "lat": 40.3419854,
+   "lon": -3.683232,
+   "found": true,
+   "cp": "28021",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "60109": {
+   "lat": 40.3184029,
+   "lon": -3.7092335,
+   "found": true,
+   "cp": "28906",
+   "muni": "Getafe",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
   "60200": {
    "lat": 40.0350257,
    "lon": -3.6182534,
@@ -3674,6 +5507,15 @@
    "cp": "13630",
    "muni": "Socuéllamos",
    "prov": "Ciudad Real",
+   "date": "2026-12-11"
+  },
+  "60420": {
+   "lat": 40.99943,
+   "lon": 0.9131,
+   "found": true,
+   "cp": "43890",
+   "muni": "Vandellòs i l\"Hospitalet de l\"Infant",
+   "prov": "Tarragona",
    "date": "2026-12-11"
   },
   "60500": {
@@ -3820,6 +5662,15 @@
    "prov": "Albacete",
    "date": "2026-12-11"
   },
+  "61009": {
+   "lat": 38.2692997,
+   "lon": -1.6799747,
+   "found": true,
+   "cp": "30420",
+   "muni": "Calasparra",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
   "61012": {
    "lat": 38.246609,
    "lon": -1.421702,
@@ -3953,6 +5804,42 @@
    "cp": "03008",
    "muni": "Alacant/Alicante",
    "prov": "Alacant/Alicante",
+   "date": "2026-12-11"
+  },
+  "64003": {
+   "lat": 38.8758648,
+   "lon": -0.7573129,
+   "found": true,
+   "cp": "46640",
+   "muni": "Moixent/Mogente",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "64004": {
+   "lat": 38.908988,
+   "lon": -0.689953,
+   "found": true,
+   "cp": "46691",
+   "muni": "Vallada",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "64005": {
+   "lat": 38.941764,
+   "lon": -0.642235,
+   "found": true,
+   "cp": "46692",
+   "muni": "Montesa",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "64006": {
+   "lat": 38.9692953,
+   "lon": -0.5866583,
+   "found": true,
+   "cp": "46690",
+   "muni": "l\"Alcúdia de Crespins",
+   "prov": "València/Valencia",
    "date": "2026-12-11"
   },
   "64007": {
@@ -4339,6 +6226,42 @@
    "prov": "Tarragona",
    "date": "2026-12-11"
   },
+  "65407": {
+   "lat": 40.9958894,
+   "lon": 0.9207072,
+   "found": true,
+   "cp": "43890",
+   "muni": "Vandellòs i l\"Hospitalet de l\"Infant",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "65408": {
+   "lat": 41.0449873,
+   "lon": 0.9906773,
+   "found": true,
+   "cp": "43892",
+   "muni": "Mont-roig del Camp",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "65409": {
+   "lat": 41.069347,
+   "lon": 1.0529506,
+   "found": true,
+   "cp": "43850",
+   "muni": "Cambrils",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "65410": {
+   "lat": 41.0774589,
+   "lon": 1.1291961,
+   "found": true,
+   "cp": "43840",
+   "muni": "Salou",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
   "65411": {
    "lat": 41.0884798,
    "lon": 1.14605195,
@@ -4364,6 +6287,291 @@
    "cp": "43850",
    "muni": "Cambrils",
    "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "66001": {
+   "lat": 40.0016342,
+   "lon": -3.5736938,
+   "found": true,
+   "cp": "45340",
+   "muni": "Ontígola",
+   "prov": "Toledo",
+   "date": "2026-12-11"
+  },
+  "66002": {
+   "lat": 39.9646427,
+   "lon": -3.48602,
+   "found": true,
+   "cp": "45300",
+   "muni": "Ocaña",
+   "prov": "Toledo",
+   "date": "2026-12-11"
+  },
+  "66003": {
+   "lat": 39.9725107,
+   "lon": -3.4426771,
+   "found": true,
+   "cp": "45350",
+   "muni": "Noblejas",
+   "prov": "Toledo",
+   "date": "2026-12-11"
+  },
+  "66004": {
+   "lat": 39.9662691,
+   "lon": -3.367264,
+   "found": true,
+   "cp": "45360",
+   "muni": "Villarrubia de Santiago",
+   "prov": "Toledo",
+   "date": "2026-12-11"
+  },
+  "66005": {
+   "lat": 39.9729183,
+   "lon": -3.1809388,
+   "found": true,
+   "cp": "45370",
+   "muni": "Santa Cruz de la Zarza",
+   "prov": "Toledo",
+   "date": "2026-12-11"
+  },
+  "66006": {
+   "lat": 40.0064667,
+   "lon": -3.0097245,
+   "found": true,
+   "cp": "16400",
+   "muni": "Tarancón",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66011": {
+   "lat": 40.147094,
+   "lon": -2.6816134,
+   "found": true,
+   "cp": "16500",
+   "muni": "Huete",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66013": {
+   "lat": 40.1371299,
+   "lon": -2.5068958,
+   "found": true,
+   "cp": "16541",
+   "muni": "Huete",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66014": {
+   "lat": 40.1554631,
+   "lon": -2.408532,
+   "found": true,
+   "cp": "16542",
+   "muni": "Villar y Velasco",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66016": {
+   "lat": 40.102932,
+   "lon": -2.220969,
+   "found": true,
+   "cp": "16190",
+   "muni": "Chillarón de Cuenca",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66100": {
+   "lat": 40.0673622,
+   "lon": -2.1364895,
+   "found": true,
+   "cp": "16004",
+   "muni": "Cuenca",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66103": {
+   "lat": 39.9538744,
+   "lon": -1.8896024,
+   "found": true,
+   "cp": "16340",
+   "muni": "Cañada del Hoyo",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66104": {
+   "lat": 39.9005164,
+   "lon": -1.8076325,
+   "found": true,
+   "cp": "16350",
+   "muni": "Carboneras de Guadazaón",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66105": {
+   "lat": 39.838605,
+   "lon": -1.8123037,
+   "found": true,
+   "cp": "16360",
+   "muni": "Arguisuelas",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66108": {
+   "lat": 39.7509195,
+   "lon": -1.6818789,
+   "found": true,
+   "cp": "16373",
+   "muni": "Cardenete",
+   "prov": "Cuenca",
+   "date": "2026-12-11"
+  },
+  "66109": {
+   "lat": 39.7468661,
+   "lon": -1.6108998,
+   "found": false,
+   "date": "2026-12-11"
+  },
+  "66112": {
+   "lat": 39.6448311,
+   "lon": -1.40283,
+   "found": true,
+   "cp": "46330",
+   "muni": "Camporrobles",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66113": {
+   "lat": 39.6194064,
+   "lon": -1.2841209,
+   "found": true,
+   "cp": "46313",
+   "muni": "Utiel",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66200": {
+   "lat": 39.5713077,
+   "lon": -1.2031789,
+   "found": true,
+   "cp": "46300",
+   "muni": "Utiel",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66201": {
+   "lat": 39.5228311,
+   "lon": -1.1505117,
+   "found": true,
+   "cp": "46390",
+   "muni": "Requena",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66202": {
+   "lat": 39.4914373,
+   "lon": -1.1048262,
+   "found": true,
+   "cp": "46340",
+   "muni": "Requena",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66203": {
+   "lat": 39.4774601,
+   "lon": -1.0111342,
+   "found": true,
+   "cp": "46391",
+   "muni": "Requena",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66204": {
+   "lat": 39.4572872,
+   "lon": -0.9023037,
+   "found": true,
+   "cp": "46392",
+   "muni": "Siete Aguas",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66205": {
+   "lat": 39.454073,
+   "lon": -0.870661,
+   "found": true,
+   "cp": "46392",
+   "muni": "Siete Aguas",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66206": {
+   "lat": 39.4273336,
+   "lon": -0.7875467,
+   "found": true,
+   "cp": "46360",
+   "muni": "Buñol",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66207": {
+   "lat": 39.4706442,
+   "lon": -0.7232841,
+   "found": true,
+   "cp": "46370",
+   "muni": "Chiva",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66208": {
+   "lat": 39.4902567,
+   "lon": -0.6876734,
+   "found": true,
+   "cp": "46380",
+   "muni": "Cheste",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66209": {
+   "lat": 39.4857211,
+   "lon": -0.5673002,
+   "found": true,
+   "cp": "46393",
+   "muni": "Loriguilla",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66210": {
+   "lat": 39.495419,
+   "lon": -0.624782,
+   "found": true,
+   "cp": "46380",
+   "muni": "Cheste",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66211": {
+   "lat": 39.4614203,
+   "lon": -0.4612243,
+   "found": true,
+   "cp": "46960",
+   "muni": "Aldaia",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66212": {
+   "lat": 39.4527445,
+   "lon": -0.4058084,
+   "found": true,
+   "cp": "46014",
+   "muni": "València",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "66214": {
+   "lat": 39.4597864,
+   "lon": -0.4473898,
+   "found": true,
+   "cp": "46950",
+   "muni": "Alaquàs",
+   "prov": "València/Valencia",
    "date": "2026-12-11"
   },
   "67004": {
@@ -4552,6 +6760,15 @@
    "prov": "Teruel",
    "date": "2026-12-11"
   },
+  "67202": {
+   "lat": 40.2732626,
+   "lon": -0.9845119,
+   "found": true,
+   "cp": "44450",
+   "muni": "La Puebla de Valverde",
+   "prov": "Teruel",
+   "date": "2026-12-11"
+  },
   "67203": {
    "lat": 40.213424,
    "lon": -0.944674,
@@ -4597,6 +6814,42 @@
    "prov": "Castelló/Castellón",
    "date": "2026-12-11"
   },
+  "67211": {
+   "lat": 39.94733,
+   "lon": -0.572027,
+   "found": true,
+   "cp": "12440",
+   "muni": "Caudiel",
+   "prov": "Castelló/Castellón",
+   "date": "2026-12-11"
+  },
+  "67212": {
+   "lat": 39.9151971,
+   "lon": -0.5693862,
+   "found": true,
+   "cp": "12450",
+   "muni": "Jérica",
+   "prov": "Castelló/Castellón",
+   "date": "2026-12-11"
+  },
+  "67213": {
+   "lat": 39.8744595,
+   "lon": -0.5058987,
+   "found": true,
+   "cp": "12470",
+   "muni": "Navajas",
+   "prov": "Castelló/Castellón",
+   "date": "2026-12-11"
+  },
+  "67214": {
+   "lat": 39.8548087,
+   "lon": -0.4941752,
+   "found": true,
+   "cp": "12400",
+   "muni": "Segorbe",
+   "prov": "Castelló/Castellón",
+   "date": "2026-12-11"
+  },
   "67215": {
    "lat": 39.8471755,
    "lon": -0.4823544,
@@ -4604,6 +6857,42 @@
    "cp": "12400",
    "muni": "Segorbe",
    "prov": "Castelló/Castellón",
+   "date": "2026-12-11"
+  },
+  "67216": {
+   "lat": 39.7460335,
+   "lon": -0.3672437,
+   "found": true,
+   "cp": "46148",
+   "muni": "Algímia d\"Alfara",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "67217": {
+   "lat": 39.8120247,
+   "lon": -0.4306676,
+   "found": true,
+   "cp": "12480",
+   "muni": "Soneja",
+   "prov": "Castelló/Castellón",
+   "date": "2026-12-11"
+  },
+  "67221": {
+   "lat": 39.7063846,
+   "lon": -0.3482865,
+   "found": true,
+   "cp": "46590",
+   "muni": "Estivella",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "67223": {
+   "lat": 39.6793275,
+   "lon": -0.3202243,
+   "found": true,
+   "cp": "46149",
+   "muni": "Gilet",
+   "prov": "València/Valencia",
    "date": "2026-12-11"
   },
   "69001": {
@@ -4703,6 +6992,96 @@
    "cp": "03804",
    "muni": "Alcoi/Alcoy",
    "prov": "Alacant/Alicante",
+   "date": "2026-12-11"
+  },
+  "69101": {
+   "lat": 39.3008731,
+   "lon": -0.3929023,
+   "found": true,
+   "cp": "46439",
+   "muni": "Sollana",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "69102": {
+   "lat": 39.2773128,
+   "lon": -0.3764178,
+   "found": true,
+   "cp": "46430",
+   "muni": "Sollana",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "69103": {
+   "lat": 39.205606,
+   "lon": -0.307813,
+   "found": true,
+   "cp": "46410",
+   "muni": "Sueca",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "69104": {
+   "lat": 39.177862,
+   "lon": -0.263263,
+   "found": true,
+   "cp": "46400",
+   "muni": "Cullera",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "69105": {
+   "lat": 39.0789696,
+   "lon": -0.2262717,
+   "found": true,
+   "cp": "46760",
+   "muni": "Tavernes de la Valldigna",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "69107": {
+   "lat": 39.0262924,
+   "lon": -0.2146258,
+   "found": true,
+   "cp": "46770",
+   "muni": "Xeraco",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "69110": {
+   "lat": 38.9703239,
+   "lon": -0.1799097,
+   "found": true,
+   "cp": "46701",
+   "muni": "Gandia",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "69111": {
+   "lat": 38.983932,
+   "lon": -0.168872,
+   "found": true,
+   "cp": "46730",
+   "muni": "Gandia",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "69200": {
+   "lat": 39.4639487,
+   "lon": -0.420941,
+   "found": true,
+   "cp": "46950",
+   "muni": "Xirivella",
+   "prov": "València/Valencia",
+   "date": "2026-12-11"
+  },
+  "70001": {
+   "lat": 40.382264,
+   "lon": -3.624931,
+   "found": true,
+   "cp": "28031",
+   "muni": "Madrid",
+   "prov": "Madrid",
    "date": "2026-12-11"
   },
   "70002": {
@@ -5302,6 +7681,15 @@
    "prov": "Tarragona",
    "date": "2026-12-11"
   },
+  "71301": {
+   "lat": 41.095923,
+   "lon": 0.7476965,
+   "found": true,
+   "cp": "43777",
+   "muni": "Els Guiamets",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
   "71302": {
    "lat": 41.1020902,
    "lon": 0.78036099,
@@ -5410,12 +7798,120 @@
    "prov": "Tarragona",
    "date": "2026-12-11"
   },
+  "71601": {
+   "lat": 41.1895998,
+   "lon": 1.5745238,
+   "found": true,
+   "cp": "43820",
+   "muni": "Calafell",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "71602": {
+   "lat": 41.1925946,
+   "lon": 1.6061204,
+   "found": true,
+   "cp": "43882",
+   "muni": "Calafell",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "71603": {
+   "lat": 41.1949866,
+   "lon": 1.631522,
+   "found": true,
+   "cp": "43881",
+   "muni": "Cunit",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "71604": {
+   "lat": 41.2043089,
+   "lon": 1.6759281,
+   "found": true,
+   "cp": "08880",
+   "muni": "Cubelles",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
   "71700": {
    "lat": 41.2203207,
    "lon": 1.73077249,
    "found": true,
    "cp": "08800",
    "muni": "Vilanova i la Geltrú",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "71701": {
+   "lat": 41.2390256,
+   "lon": 1.8100849,
+   "found": true,
+   "cp": "08870",
+   "muni": "Sitges",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "71703": {
+   "lat": 41.2545489,
+   "lon": 1.9023463,
+   "found": true,
+   "cp": "08871",
+   "muni": "Sitges",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "71704": {
+   "lat": 41.2672389,
+   "lon": 1.9569472,
+   "found": true,
+   "cp": "08860",
+   "muni": "Castelldefels",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "71705": {
+   "lat": 41.2787584,
+   "lon": 1.9786173,
+   "found": true,
+   "cp": "08860",
+   "muni": "Castelldefels",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "71706": {
+   "lat": 41.3032321,
+   "lon": 2.0098046,
+   "found": true,
+   "cp": "08850",
+   "muni": "Gavà",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "71707": {
+   "lat": 41.3314058,
+   "lon": 2.0906231,
+   "found": true,
+   "cp": "08820",
+   "muni": "El Prat de Llobregat",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "71708": {
+   "lat": 41.355564,
+   "lon": 2.1152487,
+   "found": true,
+   "cp": "08907",
+   "muni": "L\"Hospitalet de Llobregat",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "71709": {
+   "lat": 41.3095952,
+   "lon": 2.0274562,
+   "found": true,
+   "cp": "08840",
+   "muni": "Viladecans",
    "prov": "Barcelona",
    "date": "2026-12-11"
   },
@@ -5437,6 +7933,15 @@
    "prov": "Barcelona",
    "date": "2026-12-11"
   },
+  "72100": {
+   "lat": 41.1839275,
+   "lon": 1.4401676,
+   "found": true,
+   "cp": "43883",
+   "muni": "Roda de Berà",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
   "72101": {
    "lat": 41.1864204,
    "lon": 1.45520767,
@@ -5444,6 +7949,180 @@
    "cp": "43883",
    "muni": "Roda de Berà",
    "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "72201": {
+   "lat": 41.2182587,
+   "lon": 1.5359795,
+   "found": true,
+   "cp": "43700",
+   "muni": "El Vendrell",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "72202": {
+   "lat": 41.2738229,
+   "lon": 1.6001033,
+   "found": true,
+   "cp": "43720",
+   "muni": "L\"Arboç",
+   "prov": "Tarragona",
+   "date": "2026-12-11"
+  },
+  "72203": {
+   "lat": 41.3146746,
+   "lon": 1.6599427,
+   "found": true,
+   "cp": "08730",
+   "muni": "Santa Margarida i els Monjos",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72204": {
+   "lat": 41.3422231,
+   "lon": 1.7067992,
+   "found": true,
+   "cp": "08720",
+   "muni": "Vilafranca del Penedès",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72205": {
+   "lat": 41.3639003,
+   "lon": 1.7341398,
+   "found": false,
+   "date": "2026-12-11"
+  },
+  "72206": {
+   "lat": 41.3957338,
+   "lon": 1.7694788,
+   "found": true,
+   "cp": "08739",
+   "muni": "Subirats",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72207": {
+   "lat": 41.4203322,
+   "lon": 1.7938898,
+   "found": true,
+   "cp": "08770",
+   "muni": "Sant Sadurní d\"Anoia",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72208": {
+   "lat": 41.4482158,
+   "lon": 1.8647788,
+   "found": true,
+   "cp": "08790",
+   "muni": "Gelida",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72209": {
+   "lat": 41.4794339,
+   "lon": 1.9266805,
+   "found": true,
+   "cp": "08760",
+   "muni": "Martorell",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72210": {
+   "lat": 41.4732577,
+   "lon": 1.9679072,
+   "found": true,
+   "cp": "08755",
+   "muni": "Castellbisbal",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72211": {
+   "lat": 41.4354,
+   "lon": 2.002539,
+   "found": true,
+   "cp": "08754",
+   "muni": "El Papiol",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72300": {
+   "lat": 41.4106681,
+   "lon": 2.0200844,
+   "found": true,
+   "cp": "08750",
+   "muni": "Molins de Rei",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72301": {
+   "lat": 41.383674,
+   "lon": 2.0470732,
+   "found": true,
+   "cp": "08980",
+   "muni": "Sant Feliu de Llobregat",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72302": {
+   "lat": 41.3693,
+   "lon": 2.059313,
+   "found": true,
+   "cp": "08970",
+   "muni": "Sant Joan Despí",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72303": {
+   "lat": 41.3580326,
+   "lon": 2.0694776,
+   "found": true,
+   "cp": "08940",
+   "muni": "Cornellà de Llobregat",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72305": {
+   "lat": 41.364207,
+   "lon": 2.09866,
+   "found": true,
+   "cp": "08906",
+   "muni": "L\"Hospitalet de Llobregat",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72400": {
+   "lat": 41.3038736,
+   "lon": 2.0724734,
+   "found": false,
+   "date": "2026-12-11"
+  },
+  "72501": {
+   "lat": 41.475602,
+   "lon": 2.0359923,
+   "found": true,
+   "cp": "08191",
+   "muni": "Rubí",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72502": {
+   "lat": 41.4811671,
+   "lon": 2.0793256,
+   "found": true,
+   "cp": "08173",
+   "muni": "Sant Cugat del Vallès",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "72503": {
+   "lat": 41.4960945,
+   "lon": 2.1150336,
+   "found": true,
+   "cp": "08290",
+   "muni": "Cerdanyola del Vallès",
+   "prov": "Barcelona",
    "date": "2026-12-11"
   },
   "73001": {
@@ -5572,12 +8251,30 @@
    "prov": "Huesca",
    "date": "2026-12-11"
   },
+  "74202": {
+   "lat": 42.2051817,
+   "lon": -0.5609244,
+   "found": true,
+   "cp": "22810",
+   "muni": "La Sotonera",
+   "prov": "Huesca",
+   "date": "2026-12-11"
+  },
   "74204": {
    "lat": 42.27561,
    "lon": -0.682569,
    "found": true,
    "cp": "22800",
    "muni": "Ayerbe",
+   "prov": "Huesca",
+   "date": "2026-12-11"
+  },
+  "74205": {
+   "lat": 42.3169651,
+   "lon": -0.7274176,
+   "found": true,
+   "cp": "22808",
+   "muni": "Las Peñas de Riglos",
    "prov": "Huesca",
    "date": "2026-12-11"
   },
@@ -5836,12 +8533,255 @@
    "prov": "Tarragona",
    "date": "2026-12-11"
   },
+  "77002": {
+   "lat": 41.496746,
+   "lon": 2.181925,
+   "found": true,
+   "cp": "08110",
+   "muni": "Montcada i Reixac",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77003": {
+   "lat": 41.5219473,
+   "lon": 2.1950199,
+   "found": true,
+   "cp": "08130",
+   "muni": "Santa Perpètua de Mogoda",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77004": {
+   "lat": 41.5372765,
+   "lon": 2.2058264,
+   "found": true,
+   "cp": "08100",
+   "muni": "Mollet del Vallès",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77005": {
+   "lat": 41.5561401,
+   "lon": 2.2266276,
+   "found": true,
+   "cp": "08150",
+   "muni": "Parets del Vallès",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77006": {
+   "lat": 41.6113434,
+   "lon": 2.2772799,
+   "found": true,
+   "cp": "08403",
+   "muni": "Granollers",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77100": {
+   "lat": 41.6289563,
+   "lon": 2.2952142,
+   "found": true,
+   "cp": "08520",
+   "muni": "Les Franqueses del Vallès",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77102": {
+   "lat": 41.686099,
+   "lon": 2.2888386,
+   "found": true,
+   "cp": "08530",
+   "muni": "La Garriga",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77103": {
+   "lat": 41.724218,
+   "lon": 2.2716195,
+   "found": true,
+   "cp": "08590",
+   "muni": "Figaró-Montmany",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77104": {
+   "lat": 41.76036,
+   "lon": 2.2491296,
+   "found": true,
+   "cp": "08592",
+   "muni": "Sant Martí de Centelles",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77105": {
+   "lat": 41.7994546,
+   "lon": 2.2226634,
+   "found": true,
+   "cp": "08540",
+   "muni": "Centelles",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77106": {
+   "lat": 41.8144863,
+   "lon": 2.2329795,
+   "found": true,
+   "cp": "08550",
+   "muni": "Balenyà",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77107": {
+   "lat": 41.8417065,
+   "lon": 2.2473584,
+   "found": true,
+   "cp": "08554",
+   "muni": "Seva",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77109": {
+   "lat": 41.9310634,
+   "lon": 2.2489051,
+   "found": true,
+   "cp": "08500",
+   "muni": "Vic",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77110": {
+   "lat": 41.9998791,
+   "lon": 2.2693136,
+   "found": true,
+   "cp": "08560",
+   "muni": "Manlleu",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77111": {
+   "lat": 42.0519852,
+   "lon": 2.2599796,
+   "found": true,
+   "cp": "08570",
+   "muni": "Torelló",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77112": {
+   "lat": 42.0646475,
+   "lon": 2.2419078,
+   "found": true,
+   "cp": "08571",
+   "muni": "Sant Vicenç de Torelló",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77113": {
+   "lat": 42.104825,
+   "lon": 2.217712,
+   "found": true,
+   "cp": "08580",
+   "muni": "Sant Quirze de Besora",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77114": {
+   "lat": 42.1300831,
+   "lon": 2.2039106,
+   "found": true,
+   "cp": "17532",
+   "muni": "Montesquiu",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "77200": {
+   "lat": 42.1960343,
+   "lon": 2.1958647,
+   "found": true,
+   "cp": "17500",
+   "muni": "Ripoll",
+   "prov": "Girona",
+   "date": "2026-12-11"
+  },
+  "77301": {
+   "lat": 42.2216131,
+   "lon": 2.1657572,
+   "found": true,
+   "cp": "17530",
+   "muni": "Campdevànol",
+   "prov": "Girona",
+   "date": "2026-12-11"
+  },
+  "77303": {
+   "lat": 42.298685,
+   "lon": 2.1653593,
+   "found": true,
+   "cp": "17534",
+   "muni": "Ribes de Freser",
+   "prov": "Girona",
+   "date": "2026-12-11"
+  },
+  "77304": {
+   "lat": 42.3143913,
+   "lon": 2.0998317,
+   "found": true,
+   "cp": "17535",
+   "muni": "Planoles",
+   "prov": "Girona",
+   "date": "2026-12-11"
+  },
+  "77305": {
+   "lat": 42.3207829,
+   "lon": 2.0151426,
+   "found": true,
+   "cp": "17536",
+   "muni": "Toses",
+   "prov": "Girona",
+   "date": "2026-12-11"
+  },
+  "77306": {
+   "lat": 42.3445934,
+   "lon": 1.9559514,
+   "found": true,
+   "cp": "17537",
+   "muni": "Alp",
+   "prov": "Girona",
+   "date": "2026-12-11"
+  },
+  "77307": {
+   "lat": 42.3768775,
+   "lon": 1.8968278,
+   "found": true,
+   "cp": "17538",
+   "muni": "Fontanals de Cerdanya",
+   "prov": "Girona",
+   "date": "2026-12-11"
+  },
+  "77309": {
+   "lat": 42.429518,
+   "lon": 1.9246499,
+   "found": true,
+   "cp": "17520",
+   "muni": "Puigcerdà",
+   "prov": "Girona",
+   "date": "2026-12-11"
+  },
   "78005": {
    "lat": 41.76551,
    "lon": -0.822204,
    "found": true,
    "cp": "50830",
    "muni": "Villanueva de Gállego",
+   "prov": "Zaragoza",
+   "date": "2026-12-11"
+  },
+  "78100": {
+   "lat": 41.8772888,
+   "lon": -0.7641418,
+   "found": true,
+   "cp": "50810",
+   "muni": "Zuera",
    "prov": "Zaragoza",
    "date": "2026-12-11"
   },
@@ -6043,12 +8983,183 @@
    "prov": "Barcelona",
    "date": "2026-12-11"
   },
+  "78605": {
+   "lat": 41.628645,
+   "lon": 1.8681931,
+   "found": true,
+   "cp": "08296",
+   "muni": "Castellbell i el Vilar",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78606": {
+   "lat": 41.6025004,
+   "lon": 1.8930548,
+   "found": true,
+   "cp": "08233",
+   "muni": "Vacarisses",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78607": {
+   "lat": 41.586984,
+   "lon": 1.917034,
+   "found": true,
+   "cp": "08233",
+   "muni": "Vacarisses",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78609": {
+   "lat": 41.5650666,
+   "lon": 1.9534516,
+   "found": true,
+   "cp": "08232",
+   "muni": "Viladecavalls",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78610": {
+   "lat": 41.5694331,
+   "lon": 1.9734433,
+   "found": true,
+   "cp": "08232",
+   "muni": "Viladecavalls",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
   "78700": {
    "lat": 41.5697825,
    "lon": 2.01435428,
    "found": true,
    "cp": "08221",
    "muni": "Terrassa",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78703": {
+   "lat": 41.5289702,
+   "lon": 2.1050239,
+   "found": true,
+   "cp": "08203",
+   "muni": "Sabadell",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78704": {
+   "lat": 41.5456011,
+   "lon": 2.1164539,
+   "found": true,
+   "cp": "08203",
+   "muni": "Sabadell",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78705": {
+   "lat": 41.5131445,
+   "lon": 2.1183542,
+   "found": true,
+   "cp": "08210",
+   "muni": "Barberà del Vallès",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78706": {
+   "lat": 41.4931904,
+   "lon": 2.146393,
+   "found": true,
+   "cp": "08290",
+   "muni": "Cerdanyola del Vallès",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78707": {
+   "lat": 41.483927,
+   "lon": 2.185392,
+   "found": true,
+   "cp": "08110",
+   "muni": "Montcada i Reixac",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78708": {
+   "lat": 41.4837509,
+   "lon": 2.1855549,
+   "found": true,
+   "cp": "08110",
+   "muni": "Montcada i Reixac",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78709": {
+   "lat": 41.5620267,
+   "lon": 2.0970025,
+   "found": true,
+   "cp": "08207",
+   "muni": "Sabadell",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78710": {
+   "lat": 41.5661808,
+   "lon": 2.0386845,
+   "found": true,
+   "cp": "08227",
+   "muni": "Terrassa",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78800": {
+   "lat": 41.470733,
+   "lon": 2.1793281,
+   "found": true,
+   "cp": "08110",
+   "muni": "Montcada i Reixac",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78801": {
+   "lat": 41.4603746,
+   "lon": 2.181518,
+   "found": true,
+   "cp": "08033",
+   "muni": "Barcelona",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78802": {
+   "lat": 41.4317406,
+   "lon": 2.1824497,
+   "found": true,
+   "cp": "08016",
+   "muni": "Barcelona",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78804": {
+   "lat": 41.3924353,
+   "lon": 2.1804163,
+   "found": true,
+   "cp": "08013",
+   "muni": "Barcelona",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78805": {
+   "lat": 41.3867713,
+   "lon": 2.16631,
+   "found": true,
+   "cp": "08007",
+   "muni": "Barcelona",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "78806": {
+   "lat": 41.424371,
+   "lon": 2.188854,
+   "found": true,
+   "cp": "08027",
+   "muni": "Barcelona",
    "prov": "Barcelona",
    "date": "2026-12-11"
   },
@@ -6061,6 +9172,33 @@
    "prov": "Barcelona",
    "date": "2026-12-11"
   },
+  "79005": {
+   "lat": 41.484248,
+   "lon": 2.188077,
+   "found": true,
+   "cp": "08110",
+   "muni": "Montcada i Reixac",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79006": {
+   "lat": 41.5334106,
+   "lon": 2.217228,
+   "found": true,
+   "cp": "08100",
+   "muni": "Mollet del Vallès",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79007": {
+   "lat": 41.5502523,
+   "lon": 2.2464562,
+   "found": true,
+   "cp": "08160",
+   "muni": "Montmeló",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
   "79009": {
    "lat": 41.4092979,
    "lon": 2.18719759,
@@ -6070,12 +9208,48 @@
    "prov": "Barcelona",
    "date": "2026-12-11"
   },
+  "79011": {
+   "lat": 41.5103531,
+   "lon": 2.1994129,
+   "found": true,
+   "cp": "08120",
+   "muni": "La Llagosta",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
   "79100": {
    "lat": 41.5997447,
    "lon": 2.29126962,
    "found": true,
    "cp": "08402",
    "muni": "Granollers",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79101": {
+   "lat": 41.6356234,
+   "lon": 2.3589649,
+   "found": true,
+   "cp": "08440",
+   "muni": "Cardedeu",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79102": {
+   "lat": 41.638723,
+   "lon": 2.4057269,
+   "found": true,
+   "cp": "08450",
+   "muni": "Llinars del Vallès",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79103": {
+   "lat": 41.6714084,
+   "lon": 2.4536742,
+   "found": true,
+   "cp": "08460",
+   "muni": "Santa Maria de Palautordera",
    "prov": "Barcelona",
    "date": "2026-12-11"
   },
@@ -6113,6 +9287,15 @@
    "cp": "17450",
    "muni": "Hostalric",
    "prov": "Girona",
+   "date": "2026-12-11"
+  },
+  "79109": {
+   "lat": 41.6169899,
+   "lon": 2.2945361,
+   "found": true,
+   "cp": "08521",
+   "muni": "Les Franqueses del Vallès",
+   "prov": "Barcelona",
    "date": "2026-12-11"
   },
   "79200": {
@@ -6292,6 +9475,168 @@
    "prov": "Barcelona",
    "date": "2026-12-11"
   },
+  "79403": {
+   "lat": 41.4245427,
+   "lon": 2.2303097,
+   "found": true,
+   "cp": "08930",
+   "muni": "Sant Adrià de Besòs",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79404": {
+   "lat": 41.4458407,
+   "lon": 2.2488907,
+   "found": true,
+   "cp": "08912",
+   "muni": "Badalona",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79405": {
+   "lat": 41.4631131,
+   "lon": 2.2719603,
+   "found": true,
+   "cp": "08390",
+   "muni": "Montgat",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79406": {
+   "lat": 41.4688828,
+   "lon": 2.2867775,
+   "found": true,
+   "cp": "08390",
+   "muni": "Montgat",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79407": {
+   "lat": 41.477027,
+   "lon": 2.310429,
+   "found": true,
+   "cp": "08320",
+   "muni": "El Masnou",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79408": {
+   "lat": 41.4788285,
+   "lon": 2.3200155,
+   "found": true,
+   "cp": "08320",
+   "muni": "El Masnou",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79409": {
+   "lat": 41.487645,
+   "lon": 2.3540806,
+   "found": true,
+   "cp": "08330",
+   "muni": "Premià de Mar",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79410": {
+   "lat": 41.5005719,
+   "lon": 2.3897035,
+   "found": true,
+   "cp": "08340",
+   "muni": "Vilassar de Mar",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79412": {
+   "lat": 41.506864,
+   "lon": 2.4013433,
+   "found": true,
+   "cp": "08340",
+   "muni": "Vilassar de Mar",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79500": {
+   "lat": 41.533679,
+   "lon": 2.4454458,
+   "found": true,
+   "cp": "08301",
+   "muni": "Mataró",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79501": {
+   "lat": 41.5552239,
+   "lon": 2.4982668,
+   "found": true,
+   "cp": "08392",
+   "muni": "Sant Andreu de Llavaneres",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79502": {
+   "lat": 41.5685224,
+   "lon": 2.5271529,
+   "found": true,
+   "cp": "08393",
+   "muni": "Caldes d\"Estrac",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79600": {
+   "lat": 41.5776847,
+   "lon": 2.5492036,
+   "found": true,
+   "cp": "08350",
+   "muni": "Arenys de Mar",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79601": {
+   "lat": 41.5865608,
+   "lon": 2.5811047,
+   "found": true,
+   "cp": "08360",
+   "muni": "Canet de Mar",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79602": {
+   "lat": 41.6016378,
+   "lon": 2.6240904,
+   "found": true,
+   "cp": "08395",
+   "muni": "Sant Pol de Mar",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79603": {
+   "lat": 41.6147387,
+   "lon": 2.6656214,
+   "found": true,
+   "cp": "08370",
+   "muni": "Calella",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79604": {
+   "lat": 41.6222525,
+   "lon": 2.6929077,
+   "found": true,
+   "cp": "08397",
+   "muni": "Pineda de Mar",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79605": {
+   "lat": 41.6386953,
+   "lon": 2.7343186,
+   "found": true,
+   "cp": "08380",
+   "muni": "Malgrat de Mar",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
   "79606": {
    "lat": 41.6736157,
    "lon": 2.7692697,
@@ -6299,6 +9644,24 @@
    "cp": "17300",
    "muni": "Blanes",
    "prov": "Girona",
+   "date": "2026-12-11"
+  },
+  "79607": {
+   "lat": 41.7072202,
+   "lon": 2.719419,
+   "found": true,
+   "cp": "08490",
+   "muni": "Tordera",
+   "prov": "Barcelona",
+   "date": "2026-12-11"
+  },
+  "79608": {
+   "lat": 41.630364,
+   "lon": 2.716376,
+   "found": true,
+   "cp": "08398",
+   "muni": "Santa Susanna",
+   "prov": "Barcelona",
    "date": "2026-12-11"
   },
   "80001": {
@@ -6583,6 +9946,15 @@
    "prov": "Ciudad Real",
    "date": "2026-12-11"
   },
+  "95100": {
+   "lat": 40.40027,
+   "lon": -3.69247,
+   "found": true,
+   "cp": "28045",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
   "97001": {
    "lat": 42.344684,
    "lon": 1.955856,
@@ -6648,6 +10020,33 @@
    "lon": -3.6948037,
    "found": true,
    "cp": "28034",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "98003": {
+   "lat": 40.484729,
+   "lon": -3.662833,
+   "found": true,
+   "cp": "28050",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "98304": {
+   "lat": 40.48207,
+   "lon": -3.616414,
+   "found": true,
+   "cp": "28055",
+   "muni": "Madrid",
+   "prov": "Madrid",
+   "date": "2026-12-11"
+  },
+  "98305": {
+   "lat": 40.491691,
+   "lon": -3.593988,
+   "found": true,
+   "cp": "28042",
    "muni": "Madrid",
    "prov": "Madrid",
    "date": "2026-12-11"
@@ -6890,6 +10289,24 @@
    "cp": "18300",
    "muni": "Loja",
    "prov": "Granada",
+   "date": "2026-12-11"
+  },
+  "05013": {
+   "lat": 37.174921,
+   "lon": -4.149528,
+   "found": true,
+   "cp": "18300",
+   "muni": "Loja",
+   "prov": "Granada",
+   "date": "2026-12-11"
+  },
+  "05019": {
+   "lat": 37.0281836,
+   "lon": -4.5609649,
+   "found": true,
+   "cp": "29200",
+   "muni": "Antequera",
+   "prov": "Málaga",
    "date": "2026-12-11"
   },
   "05102": {
@@ -7366,6 +10783,222 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "05203": {
+   "lat": 43.528549,
+   "lon": -5.694869,
+   "found": true,
+   "cp": "33211",
+   "muni": "Gijón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05204": {
+   "lat": 43.53124,
+   "lon": -5.706781,
+   "found": true,
+   "cp": "33211",
+   "muni": "Gijón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05207": {
+   "lat": 43.555102,
+   "lon": -5.723539,
+   "found": true,
+   "cp": "33492",
+   "muni": "Carreño",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05208": {
+   "lat": 43.565927,
+   "lon": -5.728723,
+   "found": true,
+   "cp": "33492",
+   "muni": "Carreño",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05209": {
+   "lat": 43.580864,
+   "lon": -5.754112,
+   "found": true,
+   "cp": "33491",
+   "muni": "Carreño",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05210": {
+   "lat": 43.586487,
+   "lon": -5.767938,
+   "found": true,
+   "cp": "33430",
+   "muni": "Carreño",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05211": {
+   "lat": 43.584718,
+   "lon": -5.772722,
+   "found": true,
+   "cp": "33430",
+   "muni": "Carreño",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05213": {
+   "lat": 43.580531,
+   "lon": -5.797681,
+   "found": true,
+   "cp": "33430",
+   "muni": "Carreño",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05215": {
+   "lat": 43.568952,
+   "lon": -5.825339,
+   "found": true,
+   "cp": "33439",
+   "muni": "Carreño",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05216": {
+   "lat": 43.552295,
+   "lon": -5.865382,
+   "found": true,
+   "cp": "33468",
+   "muni": "Corvera de Asturias",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05217": {
+   "lat": 43.551782,
+   "lon": -5.87176,
+   "found": true,
+   "cp": "33460",
+   "muni": "Corvera de Asturias",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05218": {
+   "lat": 43.551308,
+   "lon": -5.877217,
+   "found": true,
+   "cp": "33460",
+   "muni": "Corvera de Asturias",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05219": {
+   "lat": 43.55433,
+   "lon": -5.896553,
+   "found": true,
+   "cp": "33460",
+   "muni": "Avilés",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05220": {
+   "lat": 43.575551,
+   "lon": -5.929532,
+   "found": true,
+   "cp": "33401",
+   "muni": "Avilés",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05221": {
+   "lat": 43.554627,
+   "lon": -5.917472,
+   "found": true,
+   "cp": "33402",
+   "muni": "Avilés",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05224": {
+   "lat": 43.576334,
+   "lon": -5.939915,
+   "found": true,
+   "cp": "33405",
+   "muni": "Castrillón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05225": {
+   "lat": 43.57039,
+   "lon": -5.956633,
+   "found": true,
+   "cp": "33405",
+   "muni": "Castrillón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05227": {
+   "lat": 43.556554,
+   "lon": -5.975562,
+   "found": true,
+   "cp": "33450",
+   "muni": "Castrillón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05229": {
+   "lat": 43.551162,
+   "lon": -5.99556,
+   "found": true,
+   "cp": "33450",
+   "muni": "Castrillón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05231": {
+   "lat": 43.540979,
+   "lon": -6.028002,
+   "found": true,
+   "cp": "33458",
+   "muni": "Soto del Barco",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05232": {
+   "lat": 43.535248,
+   "lon": -6.070541,
+   "found": true,
+   "cp": "33126",
+   "muni": "Soto del Barco",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05233": {
+   "lat": 43.529073,
+   "lon": -6.071324,
+   "found": true,
+   "cp": "33126",
+   "muni": "Soto del Barco",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05235": {
+   "lat": 43.502742,
+   "lon": -6.074331,
+   "found": true,
+   "cp": "33127",
+   "muni": "Soto del Barco",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05237": {
+   "lat": 43.491163,
+   "lon": -6.093979,
+   "found": true,
+   "cp": "33127",
+   "muni": "Pravia",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
   "05239": {
    "lat": 43.503799,
    "lon": -6.0918391,
@@ -7807,6 +11440,384 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "05327": {
+   "lat": 43.51648,
+   "lon": -6.082047,
+   "found": true,
+   "cp": "33129",
+   "muni": "Pravia",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05329": {
+   "lat": 43.552084,
+   "lon": -6.087238,
+   "found": true,
+   "cp": "33130",
+   "muni": "Muros de Nalón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05361": {
+   "lat": 43.274489,
+   "lon": -5.828259,
+   "found": true,
+   "cp": "33682",
+   "muni": "Mieres",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05369": {
+   "lat": 43.250317,
+   "lon": -5.780093,
+   "found": true,
+   "cp": "33600",
+   "muni": "Mieres",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05371": {
+   "lat": 43.228221,
+   "lon": -5.782781,
+   "found": true,
+   "cp": "33611",
+   "muni": "Mieres",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05373": {
+   "lat": 43.213827,
+   "lon": -5.783955,
+   "found": true,
+   "cp": "33683",
+   "muni": "Mieres",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05375": {
+   "lat": 43.200623,
+   "lon": -5.787895,
+   "found": true,
+   "cp": "33612",
+   "muni": "Mieres",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05376": {
+   "lat": 43.195974,
+   "lon": -5.777523,
+   "found": true,
+   "cp": "33612",
+   "muni": "Mieres",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05377": {
+   "lat": 43.17612,
+   "lon": -5.75485,
+   "found": true,
+   "cp": "33684",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05379": {
+   "lat": 43.171343,
+   "lon": -5.742092,
+   "found": true,
+   "cp": "33670",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05380": {
+   "lat": 43.168876,
+   "lon": -5.696715,
+   "found": true,
+   "cp": "33685",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05381": {
+   "lat": 43.166568,
+   "lon": -5.722204,
+   "found": true,
+   "cp": "33679",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05382": {
+   "lat": 43.164306,
+   "lon": -5.676593,
+   "found": true,
+   "cp": "33685",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05383": {
+   "lat": 43.166008,
+   "lon": -5.684312,
+   "found": true,
+   "cp": "33685",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05384": {
+   "lat": 43.16478,
+   "lon": -5.646112,
+   "found": true,
+   "cp": "33686",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05385": {
+   "lat": 43.16079,
+   "lon": -5.624916,
+   "found": true,
+   "cp": "33686",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05387": {
+   "lat": 43.151098,
+   "lon": -5.600266,
+   "found": true,
+   "cp": "33686",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05389": {
+   "lat": 43.124085,
+   "lon": -5.56619,
+   "found": true,
+   "cp": "33680",
+   "muni": "Aller",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05403": {
+   "lat": 43.527123,
+   "lon": -5.690694,
+   "found": true,
+   "cp": "33211",
+   "muni": "Gijón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05405": {
+   "lat": 43.507289,
+   "lon": -5.726564,
+   "found": true,
+   "cp": "33211",
+   "muni": "Gijón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05407": {
+   "lat": 43.48652,
+   "lon": -5.7197,
+   "found": true,
+   "cp": "33392",
+   "muni": "Gijón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05409": {
+   "lat": 43.466311,
+   "lon": -5.725976,
+   "found": true,
+   "cp": "33392",
+   "muni": "Gijón",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05410": {
+   "lat": 43.370778,
+   "lon": -5.69338,
+   "found": true,
+   "cp": "33937",
+   "muni": "Siero",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05411": {
+   "lat": 43.434794,
+   "lon": -5.709945,
+   "found": true,
+   "cp": "33189",
+   "muni": "Siero",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05412": {
+   "lat": 43.448069,
+   "lon": -5.717261,
+   "found": true,
+   "cp": "33189",
+   "muni": "Siero",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05413": {
+   "lat": 43.393985,
+   "lon": -5.703607,
+   "found": true,
+   "cp": "33180",
+   "muni": "Noreña",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05415": {
+   "lat": 43.363481,
+   "lon": -5.680614,
+   "found": true,
+   "cp": "33937",
+   "muni": "Siero",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05416": {
+   "lat": 43.358494,
+   "lon": -5.658477,
+   "found": true,
+   "cp": "33938",
+   "muni": "Siero",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05417": {
+   "lat": 43.350754,
+   "lon": -5.634353,
+   "found": true,
+   "cp": "33936",
+   "muni": "Siero",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05420": {
+   "lat": 43.339403,
+   "lon": -5.63081,
+   "found": true,
+   "cp": "33936",
+   "muni": "Siero",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05421": {
+   "lat": 43.328069,
+   "lon": -5.643052,
+   "found": true,
+   "cp": "33935",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05425": {
+   "lat": 43.310493,
+   "lon": -5.685638,
+   "found": true,
+   "cp": "33939",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05429": {
+   "lat": 43.298761,
+   "lon": -5.683358,
+   "found": true,
+   "cp": "33930",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05431": {
+   "lat": 43.290721,
+   "lon": -5.667903,
+   "found": true,
+   "cp": "33909",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05432": {
+   "lat": 43.289134,
+   "lon": -5.6529,
+   "found": true,
+   "cp": "33947",
+   "muni": "San Martín del Rey Aurelio",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05433": {
+   "lat": 43.28953,
+   "lon": -5.640808,
+   "found": true,
+   "cp": "33947",
+   "muni": "San Martín del Rey Aurelio",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05435": {
+   "lat": 43.28774,
+   "lon": -5.62637,
+   "found": true,
+   "cp": "33947",
+   "muni": "San Martín del Rey Aurelio",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05436": {
+   "lat": 43.278378,
+   "lon": -5.615305,
+   "found": true,
+   "cp": "33958",
+   "muni": "San Martín del Rey Aurelio",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05437": {
+   "lat": 43.275948,
+   "lon": -5.604916,
+   "found": true,
+   "cp": "33950",
+   "muni": "San Martín del Rey Aurelio",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05439": {
+   "lat": 43.270874,
+   "lon": -5.590321,
+   "found": true,
+   "cp": "33960",
+   "muni": "San Martín del Rey Aurelio",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05441": {
+   "lat": 43.259888,
+   "lon": -5.575991,
+   "found": true,
+   "cp": "33970",
+   "muni": "Laviana",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
+  "05443": {
+   "lat": 43.250796,
+   "lon": -5.564669,
+   "found": true,
+   "cp": "33989",
+   "muni": "Laviana",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
   "05451": {
    "lat": 43.2601901,
    "lon": -2.9263839,
@@ -7960,6 +11971,15 @@
    "prov": "Bizkaia",
    "date": "2026-12-11"
   },
+  "05480": {
+   "lat": 43.199986,
+   "lon": -3.150469,
+   "found": true,
+   "cp": "48860",
+   "muni": "Zalla",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
   "05481": {
    "lat": 43.2034521,
    "lon": -3.1705687,
@@ -7984,6 +12004,15 @@
    "found": true,
    "cp": "48860",
    "muni": "Zalla",
+   "prov": "Bizkaia",
+   "date": "2026-12-11"
+  },
+  "05485": {
+   "lat": 43.190141,
+   "lon": -3.19737,
+   "found": true,
+   "cp": "48800",
+   "muni": "Balmaseda",
    "prov": "Bizkaia",
    "date": "2026-12-11"
   },
@@ -8275,6 +12304,15 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "05552": {
+   "lat": 43.4579299,
+   "lon": -5.0584164,
+   "found": true,
+   "cp": "33560",
+   "muni": "Ribadesella",
+   "prov": "Asturias",
+   "date": "2026-12-11"
+  },
   "05553": {
    "lat": 43.45945,
    "lon": -5.0545,
@@ -8410,9 +12448,117 @@
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
+  "05603": {
+   "lat": 43.455249,
+   "lon": -3.841491,
+   "found": true,
+   "cp": "39011",
+   "muni": "Santander",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05604": {
+   "lat": 43.453465,
+   "lon": -3.85579,
+   "found": true,
+   "cp": "39011",
+   "muni": "Santander",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05605": {
+   "lat": 43.440838,
+   "lon": -3.899563,
+   "found": true,
+   "cp": "39100",
+   "muni": "Santa Cruz de Bezana",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05607": {
+   "lat": 43.435207,
+   "lon": -3.918223,
+   "found": true,
+   "cp": "39100",
+   "muni": "Santa Cruz de Bezana",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05609": {
+   "lat": 43.431638,
+   "lon": -3.946311,
+   "found": true,
+   "cp": "39478",
+   "muni": "Piélagos",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05611": {
+   "lat": 43.424963,
+   "lon": -3.960571,
+   "found": true,
+   "cp": "39310",
+   "muni": "Miengo",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05613": {
+   "lat": 43.409638,
+   "lon": -3.988686,
+   "found": true,
+   "cp": "39318",
+   "muni": "Miengo",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05615": {
+   "lat": 43.398343,
+   "lon": -4.010047,
+   "found": true,
+   "cp": "39318",
+   "muni": "Polanco",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05617": {
+   "lat": 43.391427,
+   "lon": -4.028048,
+   "found": true,
+   "cp": "39312",
+   "muni": "Polanco",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05619": {
+   "lat": 43.37424,
+   "lon": -4.04187,
+   "found": true,
+   "cp": "39300",
+   "muni": "Torrelavega",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05620": {
+   "lat": 43.351883,
+   "lon": -4.056965,
+   "found": true,
+   "cp": "39300",
+   "muni": "Torrelavega",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
   "05621": {
    "lat": 43.3510014,
    "lon": -4.0511789,
+   "found": true,
+   "cp": "39300",
+   "muni": "Torrelavega",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05622": {
+   "lat": 43.356546,
+   "lon": -4.070291,
    "found": true,
    "cp": "39300",
    "muni": "Torrelavega",
@@ -8425,6 +12571,60 @@
    "found": true,
    "cp": "39530",
    "muni": "Reocín",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05625": {
+   "lat": 43.359022,
+   "lon": -4.11179,
+   "found": true,
+   "cp": "39590",
+   "muni": "Reocín",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05627": {
+   "lat": 43.361127,
+   "lon": -4.149519,
+   "found": true,
+   "cp": "39539",
+   "muni": "Alfoz de Lloredo",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05629": {
+   "lat": 43.340837,
+   "lon": -4.155632,
+   "found": true,
+   "cp": "39590",
+   "muni": "Reocín",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05631": {
+   "lat": 43.338983,
+   "lon": -4.174643,
+   "found": true,
+   "cp": "39591",
+   "muni": "Cabezón de la Sal",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05633": {
+   "lat": 43.323142,
+   "lon": -4.193685,
+   "found": true,
+   "cp": "39509",
+   "muni": "Cabezón de la Sal",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05635": {
+   "lat": 43.315339,
+   "lon": -4.215413,
+   "found": true,
+   "cp": "39500",
+   "muni": "Cabezón de la Sal",
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
@@ -8527,6 +12727,24 @@
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
+  "05658": {
+   "lat": 43.397277,
+   "lon": -3.814936,
+   "found": true,
+   "cp": "39610",
+   "muni": "El Astillero",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05659": {
+   "lat": 43.393758,
+   "lon": -3.803777,
+   "found": true,
+   "cp": "39619",
+   "muni": "Medio Cudeyo",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
   "05661": {
    "lat": 43.4008996,
    "lon": -3.7666376,
@@ -8542,6 +12760,42 @@
    "found": true,
    "cp": "39719",
    "muni": "Marina de Cudeyo",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05665": {
+   "lat": 43.387236,
+   "lon": -3.731327,
+   "found": true,
+   "cp": "39710",
+   "muni": "Medio Cudeyo",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05667": {
+   "lat": 43.376478,
+   "lon": -3.718128,
+   "found": true,
+   "cp": "39724",
+   "muni": "Medio Cudeyo",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05669": {
+   "lat": 43.350672,
+   "lon": -3.707074,
+   "found": true,
+   "cp": "39720",
+   "muni": "Riotuerto",
+   "prov": "Cantabria",
+   "date": "2026-12-11"
+  },
+  "05671": {
+   "lat": 43.344991,
+   "lon": -3.742572,
+   "found": true,
+   "cp": "39727",
+   "muni": "Liérganes",
    "prov": "Cantabria",
    "date": "2026-12-11"
   },
@@ -8950,12 +13204,39 @@
    "prov": "León",
    "date": "2026-12-11"
   },
+  "05762": {
+   "lat": 42.809817,
+   "lon": -5.180063,
+   "found": true,
+   "cp": "24879",
+   "muni": "La Ercina",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
   "05763": {
    "lat": 42.808848,
    "lon": -5.2138924,
    "found": true,
    "cp": "24870",
    "muni": "La Ercina",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05764": {
+   "lat": 42.812364,
+   "lon": -5.283128,
+   "found": true,
+   "cp": "24877",
+   "muni": "La Ercina",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05765": {
+   "lat": 42.838561,
+   "lon": -5.318151,
+   "found": true,
+   "cp": "24860",
+   "muni": "Vegaquemada",
    "prov": "León",
    "date": "2026-12-11"
   },
@@ -8977,12 +13258,75 @@
    "prov": "León",
    "date": "2026-12-11"
   },
+  "05768": {
+   "lat": 42.854774,
+   "lon": -5.442816,
+   "found": true,
+   "cp": "24849",
+   "muni": "Valdepiélago",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05769": {
+   "lat": 42.84966,
+   "lon": -5.486957,
+   "found": true,
+   "cp": "24839",
+   "muni": "Matallana de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
   "05770": {
    "lat": 42.841149,
    "lon": -5.5218718,
    "found": true,
    "cp": "24830",
    "muni": "Matallana de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05771": {
+   "lat": 42.806349,
+   "lon": -5.508186,
+   "found": true,
+   "cp": "24820",
+   "muni": "Matallana de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05772": {
+   "lat": 42.791013,
+   "lon": -5.506954,
+   "found": true,
+   "cp": "24820",
+   "muni": "Garrafe de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05773": {
+   "lat": 42.754603,
+   "lon": -5.51641,
+   "found": true,
+   "cp": "24891",
+   "muni": "Garrafe de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05774": {
+   "lat": 42.734502,
+   "lon": -5.52421,
+   "found": true,
+   "cp": "24891",
+   "muni": "Garrafe de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05775": {
+   "lat": 42.707132,
+   "lon": -5.533764,
+   "found": true,
+   "cp": "24890",
+   "muni": "Garrafe de Torío",
    "prov": "León",
    "date": "2026-12-11"
   },
@@ -8995,12 +13339,75 @@
    "prov": "León",
    "date": "2026-12-11"
   },
+  "05777": {
+   "lat": 42.646886,
+   "lon": -5.554037,
+   "found": true,
+   "cp": "24193",
+   "muni": "Villaquilambre",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
   "05778": {
    "lat": 42.6024918,
    "lon": -5.5749341,
    "found": true,
    "cp": "24002",
    "muni": "León",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05784": {
+   "lat": 42.61262,
+   "lon": -5.56985,
+   "found": true,
+   "cp": "24008",
+   "muni": "León",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05785": {
+   "lat": 42.657554,
+   "lon": -5.549298,
+   "found": true,
+   "cp": "24193",
+   "muni": "Villaquilambre",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05786": {
+   "lat": 42.771532,
+   "lon": -5.51194,
+   "found": true,
+   "cp": "24820",
+   "muni": "Garrafe de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05787": {
+   "lat": 42.833441,
+   "lon": -5.523002,
+   "found": true,
+   "cp": "24839",
+   "muni": "Matallana de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05788": {
+   "lat": 42.840726,
+   "lon": -5.507317,
+   "found": true,
+   "cp": "24839",
+   "muni": "Matallana de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05789": {
+   "lat": 42.855941,
+   "lon": -5.42872,
+   "found": true,
+   "cp": "24849",
+   "muni": "La Vecilla",
    "prov": "León",
    "date": "2026-12-11"
   },
@@ -9013,12 +13420,75 @@
    "prov": "León",
    "date": "2026-12-11"
   },
+  "05793": {
+   "lat": 42.858578,
+   "lon": -5.339745,
+   "found": true,
+   "cp": "24852",
+   "muni": "Vegaquemada",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05794": {
+   "lat": 42.638109,
+   "lon": -5.556996,
+   "found": true,
+   "cp": "24193",
+   "muni": "Villaquilambre",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05795": {
+   "lat": 42.859568,
+   "lon": -5.389983,
+   "found": true,
+   "cp": "24847",
+   "muni": "Valdepiélago",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05796": {
+   "lat": 42.629111,
+   "lon": -5.561338,
+   "found": true,
+   "cp": "24193",
+   "muni": "Villaquilambre",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05797": {
+   "lat": 42.864964,
+   "lon": -5.403234,
+   "found": true,
+   "cp": "24847",
+   "muni": "Valdepiélago",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05798": {
+   "lat": 42.820148,
+   "lon": -5.302187,
+   "found": true,
+   "cp": "24860",
+   "muni": "Vegaquemada",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
   "05799": {
    "lat": 42.7797744,
    "lon": -5.0055719,
    "found": true,
    "cp": "24893",
    "muni": "Prado de la Guzpeña",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05801": {
+   "lat": 42.6093765,
+   "lon": -5.5717606,
+   "found": true,
+   "cp": "24008",
+   "muni": "León",
    "prov": "León",
    "date": "2026-12-11"
   },
@@ -9029,6 +13499,168 @@
    "cp": "24008",
    "muni": "León",
    "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05805": {
+   "lat": 42.85859,
+   "lon": -5.339461,
+   "found": true,
+   "cp": "24852",
+   "muni": "Vegaquemada",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05807": {
+   "lat": 42.718707,
+   "lon": -5.529982,
+   "found": true,
+   "cp": "24891",
+   "muni": "Garrafe de Torío",
+   "prov": "León",
+   "date": "2026-12-11"
+  },
+  "05951": {
+   "lat": 37.603575,
+   "lon": -0.977029,
+   "found": true,
+   "cp": "30202",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05952": {
+   "lat": 37.605212,
+   "lon": -0.960726,
+   "found": true,
+   "cp": "30392",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05953": {
+   "lat": 37.607888,
+   "lon": -0.953643,
+   "found": true,
+   "cp": "30392",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05955": {
+   "lat": 37.609294,
+   "lon": -0.944179,
+   "found": true,
+   "cp": "30399",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05957": {
+   "lat": 37.609711,
+   "lon": -0.931837,
+   "found": true,
+   "cp": "30351",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05959": {
+   "lat": 37.609929,
+   "lon": -0.914841,
+   "found": true,
+   "cp": "30351",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05961": {
+   "lat": 37.613793,
+   "lon": -0.891342,
+   "found": true,
+   "cp": "30369",
+   "muni": "La Unión",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05963": {
+   "lat": 37.615486,
+   "lon": -0.881663,
+   "found": true,
+   "cp": "30360",
+   "muni": "La Unión",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05965": {
+   "lat": 37.615673,
+   "lon": -0.875217,
+   "found": true,
+   "cp": "30360",
+   "muni": "La Unión",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05967": {
+   "lat": 37.61985,
+   "lon": -0.864864,
+   "found": true,
+   "cp": "30360",
+   "muni": "La Unión",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05969": {
+   "lat": 37.626055,
+   "lon": -0.83621,
+   "found": true,
+   "cp": "30381",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05971": {
+   "lat": 37.627603,
+   "lon": -0.829591,
+   "found": true,
+   "cp": "30381",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05973": {
+   "lat": 37.646924,
+   "lon": -0.791485,
+   "found": true,
+   "cp": "30383",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05975": {
+   "lat": 37.649354,
+   "lon": -0.787864,
+   "found": true,
+   "cp": "30383",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "05977": {
+   "lat": 37.651839,
+   "lon": -0.796983,
+   "found": true,
+   "cp": "30383",
+   "muni": "Cartagena",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "06001": {
+   "lat": 37.8846557,
+   "lon": -1.347129,
+   "found": true,
+   "cp": "30892",
+   "muni": "Librilla",
+   "prov": "Murcia",
    "date": "2026-12-11"
   },
   "06002": {
@@ -9049,6 +13681,24 @@
    "prov": "Murcia",
    "date": "2026-12-11"
   },
+  "06004": {
+   "lat": 37.703913,
+   "lon": -1.595604,
+   "found": true,
+   "cp": "30816",
+   "muni": "Lorca",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "06005": {
+   "lat": 37.680714,
+   "lon": -1.685644,
+   "found": true,
+   "cp": "30800",
+   "muni": "Lorca",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
   "06006": {
    "lat": 37.6721129,
    "lon": -1.6962305,
@@ -9058,9 +13708,63 @@
    "prov": "Murcia",
    "date": "2026-12-11"
   },
+  "06007": {
+   "lat": 37.58099,
+   "lon": -1.731906,
+   "found": true,
+   "cp": "30891",
+   "muni": "Puerto Lumbreras",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "06008": {
+   "lat": 37.964247,
+   "lon": -1.216971,
+   "found": true,
+   "cp": "30820",
+   "muni": "Alcantarilla",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "06100": {
+   "lat": 37.47474,
+   "lon": -1.779549,
+   "found": true,
+   "cp": "30893",
+   "muni": "Lorca",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "07001": {
+   "lat": 37.399982,
+   "lon": -1.75019,
+   "found": true,
+   "cp": "04640",
+   "muni": "Pulpí",
+   "prov": "Almería",
+   "date": "2026-12-11"
+  },
+  "07003": {
+   "lat": 37.392451,
+   "lon": -1.693058,
+   "found": true,
+   "cp": "04648",
+   "muni": "Pulpí",
+   "prov": "Almería",
+   "date": "2026-12-11"
+  },
   "07004": {
    "lat": 37.409865,
    "lon": -1.5725342,
+   "found": true,
+   "cp": "30880",
+   "muni": "Águilas",
+   "prov": "Murcia",
+   "date": "2026-12-11"
+  },
+  "07007": {
+   "lat": 37.411862,
+   "lon": -1.58588,
    "found": true,
    "cp": "30880",
    "muni": "Águilas",
