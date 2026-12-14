@@ -221,6 +221,24 @@ await step('listas por servicio y viajeros: origen, núcleo y subidas de Cercan�
   ok(!(await c.page.isVisible('#xsmapbox')), 'el mapa se oculta');
   await c.page.click('#xsclear');
 });
+await step('visor: lo filtrado se abre en el visor ferroviario y se puede quitar', async () => {
+  if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');
+  await filter(c.page, 'provincia', null, { only: 'SORIA' });
+  const n = await rows(c.page);
+  const [v] = await Promise.all([c.page.waitForEvent('popup'), c.page.click('#xsvisor')]);
+  await v.waitForFunction((k) => window.AtlasSeleccion && window.AtlasSeleccion.count() === k, n, { timeout: 90000 });
+  const chip = v.locator('#active-chips .chip', { hasText: 'Selección del Manual' });
+  await chip.waitFor({ timeout: 30000 });
+  ok((await chip.textContent()).includes('(' + fmt(n) + ')'), 'etiqueta con el recuento');
+  await v.waitForFunction(() => window.AtlasSeleccion.fitted, null, { timeout: 120000 });
+  await v.waitForTimeout(2000);
+  await shot(v, 'estaciones-visor');
+  await chip.locator('.chip-remove').click();
+  eq(await v.evaluate(() => window.AtlasSeleccion.count()), 0, 'se quita');
+  ok(!v.url().includes('?estaciones'), 'la URL deja de pedir la selección');
+  await v.close();
+  await c.page.click('#xsclear');
+});
 await step('cruce con el catálogo: filtro de lista (OUIGO) y orden por paradas', async () => {
   if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');
   eq(count((r) => r[C.servicios].length || r[C.operadores].length), DATA.catalog.matched, 'estaciones cruzadas');

@@ -75,6 +75,8 @@ function activeChips(){
   const base=basemapController?.state();
   if(base&&base!=="terracotta")chips.push({label:"Fondo "+window.AtlasBasemap.label(base),title:"Mapa base",remove:()=>basemapController.set("terracotta")});
   if(terrainEnabled)chips.push({label:"Vista 3D",title:"Vista del mapa",remove:()=>setTerrain(false)});
+  const picked=window.AtlasSeleccion?.count()||0;
+  if(picked)chips.push({label:"Selección del Manual ("+number.format(picked)+")",title:"Estaciones filtradas en la tabla del Manual",remove:()=>window.AtlasSeleccion.remove()});
   return chips;
 }
 function renderChips(){
@@ -775,6 +777,7 @@ if(map)map.on("load",async()=>{
     AtlasPopulation.init({map,showInfo,onChange:()=>{renderLegend();writeHash();}});
     AtlasTransport.init({map,dataset,showInfo,onChange:()=>{renderLegend();writeHash();}});
     window.AtlasRoute?.init({map,dataset,showInfo,onChange:writeHash,openStation:stationInfo});
+    window.AtlasSeleccion?.init({map,padding,onChange:renderChips});
     applyFilters();
     map.on("moveend",updateStationCount);
     map.on("idle",updateStationCount);
