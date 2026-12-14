@@ -51,6 +51,11 @@ test('validez del día: 90 % de las capturas de 04:00 a 24:00 y huecos de 30 min
   assert.equal(validez(todas.filter(m=>m<600||m>640)).valido,false);         // hueco de 45 min
   assert.equal(validez(todas.filter((m,i)=>i%10)).valido,true);              // 216 de 240, huecos de 10 min
   assert.equal(validez(todas.filter((m,i)=>i%5)).valido,false);              // 192 de 240
+  // AV/LD/MD: desde las 05:00 (antes su feed no trae trenes en circulación)
+  const desde0525=todas.filter(m=>m>=325);
+  assert.equal(validez(desde0525,'ld').valido,true);assert.equal(validez(desde0525,'cer').valido,false);
+  assert.equal(validez(todas.filter(m=>m>=335),'ld').valido,false);          // 35 min sin trenes desde las 05:00
+  assert.equal(validez(todas.filter(m=>m>=300&&m%50),'ld').valido,false);    // justo por debajo del 90 %: 205 de 228
 });
 
 test('agregados: solo cuentan los días válidos de cada feed', ()=>{

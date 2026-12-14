@@ -83,7 +83,7 @@ async function open(viewport, fixture) {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto(BASE + '#/estudio/retrasos');
-  await page.waitForSelector(fixture ? '.xt tbody tr' : '.xr-empty', { timeout: 15000 });
+  await page.waitForSelector(fixture || REAL.seguimiento.validos ? '.xt tbody tr' : '.xr-empty', { timeout: 15000 });
   return { ctx, page, errors };
 }
 const rows = (page) => page.$$eval('.xt tbody tr', (trs) => trs.length);
@@ -118,6 +118,13 @@ let c = await open();
 await step('índice real: ' + (REAL.seguimiento.validos ? REAL.seguimiento.validos + ' días válidos' : 'sin días válidos → aviso y ninguna cifra'), async () => {
   eq(await c.page.$eval('.tnb[data-v="retrasos"]', (a) => a.getAttribute('aria-current')), 'page', 'pestaña activa');
   if (!REAL.seguimiento.validos) { ok(await c.page.isVisible('.xr-empty'), 'aviso de sin días válidos'); eq(await c.page.$$eval('.xt', (t) => t.length), 0, 'sin tabla'); }
+  else {   // programados de «Todo el seguimiento» = suma de las series del índice publicado
+    await c.page.click('#xrall');
+    const col = (await c.page.$$eval('thead th[data-k]', (ths) => ths.map((t) => t.dataset.k))).indexOf('prog') + 1;
+    const shown = (await c.page.$$eval('.xt tbody tr', (trs, i) => trs.map((tr) => +tr.children[i].textContent.replace(/\./g, '')), col)).reduce((a, b) => a + b, 0);
+    eq(shown, Object.values(REAL.series).flat().reduce((t, f) => t + f[1], 0), 'programados reales');
+    await shot(c.page, 'retrasos-real');
+  }
   eq(c.errors, [], 'errores JS');
 });
 await c.ctx.close();
