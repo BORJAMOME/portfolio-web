@@ -1,13 +1,13 @@
 {
-  "updated": "2026-12-05",
+  "updated": "2026-12-14",
   "offerDates": [
-    "2026-12-07",
-    "2026-12-08",
-    "2026-12-09",
-    "2026-12-10",
-    "2026-12-11",
-    "2026-12-12",
-    "2026-12-13"
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-19",
+    "2026-12-20"
   ],
   "inputs": [
     {
@@ -20,13 +20,31 @@
       "id": "euro-highspeed",
       "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/rail_if_line_sp?lang=EN&freq=A&geo=ES&unit=KM&sinceTimePeriod=1990",
       "file": "euro-highspeed.json",
-      "sha256": "497715f3b9a93ab5fce1b80c0ac0170901a4b530b0151d27879e33380301d5fe"
+      "sha256": "02fa112ca45343d30a0868dd92de1a263c200c68ba00afd546a70134fd602945"
+    },
+    {
+      "id": "euro-highspeed-all",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/rail_if_line_sp?lang=EN&freq=A&unit=KM&tra_infr=RL_DHSPD&sinceTimePeriod=1990",
+      "file": "euro-highspeed-all.json",
+      "sha256": "4ca90ff996b251cb50611113dc097f3e914f48ee4f5da3dfb9c79af2c7e31e91"
+    },
+    {
+      "id": "euro-modal",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/tran_hv_psmod?lang=EN&freq=A&unit=PC&vehicle=TRN&geo=ES&geo=EU27_2020&sinceTimePeriod=2000",
+      "file": "euro-modal.json",
+      "sha256": "60bed442cb02af0a064133beec34174cc7317b68826a30a38dd93d3634f7d83e"
     },
     {
       "id": "euro-population",
       "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_pjan?lang=EN&freq=A&age=TOTAL&sex=T&unit=NR&sinceTimePeriod=2000",
       "file": "euro-population.json",
-      "sha256": "5045aa43a3623354433a57e23d939f773f590f8f6d63b546bf065709e6ac6340"
+      "sha256": "b13a6cebaaa81bbb463b650827874d109fd6ec7812629491bd506ef528964454"
+    },
+    {
+      "id": "euro-air-pairs",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/avia_par_es?lang=EN&freq=A&unit=PAS&tra_meas=PAS_CRD&sinceTimePeriod=2015&airp_pr=ES_LEMD_ES_LEBL&airp_pr=ES_LEMD_ES_LEVC&airp_pr=ES_LEMD_ES_LEAL&airp_pr=ES_LEMD_ES_LEZL&airp_pr=ES_LEMD_ES_LEMG&airp_pr=ES_LEMD_ES_LEGR",
+      "file": "euro-air-pairs.json",
+      "sha256": "18bb50bf37d171e796e995522a235e7e9e409e74a270f620ddecb19508ceb987"
     },
     {
       "id": "ece-modes",
@@ -50,13 +68,13 @@
       "id": "renfe-gtfs",
       "url": "https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip",
       "file": "renfe-gtfs.zip",
-      "sha256": "d2b82081af04fdae90ba43a9f2bd642eb18dcdc27f31db7b336d56202d7059f5"
+      "sha256": "d9949ee69769aa241163931b418c01c4945b597937614fc5ee2d9c951009981e"
     },
     {
       "id": "cercanias-gtfs",
       "url": "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip",
       "file": "cercanias-gtfs.zip",
-      "sha256": "bc8a6179bdbee209f5bd38676e55340c1653c3be21e53387c3d0819b998845a5"
+      "sha256": "34a5f7f346ec2c361d1d71be6848850d31c17b677e7675b387e912a86c1fd010"
     },
     {
       "id": "iryo-gtfs",
@@ -68,49 +86,43 @@
       "id": "ine-TV1102",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1102?nult=400",
       "file": "ine-TV1102.json",
-      "sha256": "adad15d184b47cf289e764dd8015017edb186d317fda735838f4b877cfc7e10f"
+      "sha256": "cf1285ee25bd0d294e2e809786c139c21e1ec9081f89b9734835543e5a1203b5"
     },
     {
       "id": "ine-TV1316",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1316?nult=400",
       "file": "ine-TV1316.json",
-      "sha256": "54e2b68affdbe9f69a522be7af59d3b42204e83c1fa6085322581752c32de8e8"
+      "sha256": "f7302ef578c797aaa46a09502a3c2e56c51dac5067dde47a57bb7b19c8869204"
     },
     {
       "id": "ine-TV1311",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1311?nult=400",
       "file": "ine-TV1311.json",
-      "sha256": "f3c1f68953836cb6b6b8b7ff399ce07502176744cd785fc635bd8188762f0c88"
+      "sha256": "41e1dcadc8e8c15d1275a0f7026cf80694463c755a302a4341e80a0d66cb9ec8"
     },
     {
       "id": "ine-TV1100",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1100?nult=400",
       "file": "ine-TV1100.json",
-      "sha256": "28d3d363f093cf92f120c8a42b71b103322103991f6f64787ed2bd926b5c453f"
+      "sha256": "05fa47e8c30aa4efabcc4c4f1d3519495c1e98c84fdc03167ce54904dd2726bc"
     },
     {
       "id": "ine-TV1099",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1099?nult=400",
       "file": "ine-TV1099.json",
-      "sha256": "5f128a930e5d6d997b53e737558c9c720a62b3da9e54d710da9dfb47b9e3c7e7"
+      "sha256": "abe21b9fef9014797370d060af29b5d7219c7535bcae541f273af4d6274043a7"
     },
     {
       "id": "ine-TV1324",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1324?nult=400",
       "file": "ine-TV1324.json",
-      "sha256": "13c301007d6db05e109122c379e5a1165adc8e76e7e7ff065f07636f0e9cfee8"
+      "sha256": "a61336192316d04edaed8fbfddf2d275dfa08cd944a7295e1db0e621611dc895"
     },
     {
       "id": "ine-TV1098",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1098?nult=400",
       "file": "ine-TV1098.json",
-      "sha256": "54ab1dee44a00d9983dba17f3007a90354058d22d5a8994aedf7d81518c91c36"
-    },
-    {
-      "id": "euro-air-pairs",
-      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/avia_par_es?lang=EN&freq=A&unit=PAS&tra_meas=PAS_CRD&sinceTimePeriod=2015&airp_pr=ES_LEMD_ES_LEBL&airp_pr=ES_LEMD_ES_LEVC&airp_pr=ES_LEMD_ES_LEAL&airp_pr=ES_LEMD_ES_LEZL&airp_pr=ES_LEMD_ES_LEMG&airp_pr=ES_LEMD_ES_LEGR",
-      "file": "euro-air-pairs.json",
-      "sha256": "18bb50bf37d171e796e995522a235e7e9e409e74a270f620ddecb19508ceb987"
+      "sha256": "94877b3eff03f3208d25c91f593531503a6468af81077fcce63a3f510a976e27"
     }
   ],
   "reports": {
