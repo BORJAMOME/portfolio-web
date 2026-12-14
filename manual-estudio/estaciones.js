@@ -118,6 +118,7 @@ window.MEEstaciones = (function () {
       '<p class="xs-count" id="xscount" role="status" aria-live="polite"></p>' +
       '<button class="btn" type="button" id="xsclear">Quitar filtros</button>' +
       '<button class="btn" type="button" id="xsmap" aria-expanded="false" aria-controls="xsmapbox">Ver en el mapa</button>' +
+      '<a class="btn" id="xsvisor" href="./visor-ferroviario/index.html?estaciones" target="_blank" rel="noopener">Abrir en el visor ↗</a>' +
       '<button class="btn solid" type="button" id="xsxl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span id="xsxlt">Descargar Excel</span></button>' +
       '</div>' +
       '<div class="xs-chips" id="xschips" aria-label="Filtros activos"></div>' +
@@ -318,6 +319,11 @@ window.MEEstaciones = (function () {
       var box = $('#xsmapbox'), open = box.hidden;
       box.hidden = !open; this.setAttribute('aria-expanded', String(open)); this.textContent = open ? 'Ocultar mapa' : 'Ver en el mapa';
       if (open) drawMap();
+    });
+    /* lo filtrado viaja al visor por localStorage (mismo origen): es demasiado largo para la URL */
+    $('#xsvisor').addEventListener('click', function (e) {
+      try { localStorage.setItem('bm_estaciones_sel', JSON.stringify({ points: list.map(function (r) { return [r.lon, r.lat, r.estacion, r.codigo]; }) })); }
+      catch (err) { e.preventDefault(); this.textContent = 'No se ha podido guardar la selección'; }
     });
     $('#xsclear').addEventListener('click', function () { state.q = ''; state.f = {}; q.value = ''; draw(); q.focus(); });
     $('#xsxl').addEventListener('click', function () { exportXlsx(list, D); });

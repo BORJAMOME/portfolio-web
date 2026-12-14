@@ -118,6 +118,9 @@ th.is-f .xh-f svg{fill:currentColor}
 .xs-sum b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .xs-sumn { color: var(--text-secondary-color, var(--muted)); }
 
+/* enlace al visor con aspecto de botón */
+a.btn#xsvisor { text-decoration: none; display: inline-flex; align-items: center; }
+
 /* mapa de puntos de lo filtrado */
 .xs-map { margin: 0 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
 .xs-map svg { display: block; width: 100%; height: auto; max-height: 68vh; }
