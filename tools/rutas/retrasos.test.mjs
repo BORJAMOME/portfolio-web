@@ -1,7 +1,7 @@
 // Pruebas de las reglas de tools/rutas/retrasos.mjs (sin red): node --test tools/rutas/retrasos.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {epochOf,localDay,localMin,anotar,cerrarDia,validez,agregar,corteDe} from './retrasos.mjs';
+import {epochOf,localDay,localMin,cerrarDia,validez,agregar,corteDe,obsDeFilas,capturasDeFilas} from './retrasos.mjs';
 
 const DIA='2026-11-25';
 const prog={dia:DIA,trenes:{
@@ -10,7 +10,6 @@ const prog={dia:DIA,trenes:{
   C:{f:'ld',r:'renfe|AVE|60000|71801',dep:840,arr:1020},
   D:{f:'ld',r:'renfe|AVE|60000|71801',dep:960,arr:1140,doc:1},
   S:{f:'ld',r:'renfe|AVE|60000|51003',dep:600,arr:760,sup:1}}};
-const ent=(id,rel,delay)=>({tripUpdate:{trip:{tripId:id,scheduleRelationship:rel},...(delay!==undefined?{delay}:{})}});
 const at=m=>epochOf(DIA,m);
 
 test('hora peninsular: invierno, verano y trenes que pasan de medianoche', ()=>{
@@ -20,29 +19,30 @@ test('hora peninsular: invierno, verano y trenes que pasan de medianoche', ()=>{
   assert.equal(localDay(epochOf(DIA,1439)),DIA);assert.equal(localMin(epochOf(DIA,615)),615);
 });
 
-test('visto, cancelado, contradictorio, sin dato y suprimido por corte', ()=>{
-  const obs={dia:DIA,capturas:{},t:{}};
-  // A: circula con 20 min de retraso al final. B: solo cancelado. C: cancelado y a la vez circulando (Renfe lo hace a menudo).
-  // D: nunca aparece. S: dentro de un corte.
-  for(const m of [590,605,640,700,760]){
-    anotar(obs,prog,'ld',{entity:[ent('A','SCHEDULED',m<700?120:1200),ent('B','CANCELED'),ent('C','CANCELED'),ent('C','SCHEDULED',60)]},at(m+250));
-  }
-  const D=cerrarDia(prog,obs);
+test('visto, cancelado, contradictorio, sin dato y suprimido por corte (contadores de Supabase)', ()=>{
+  // Filas como las devuelve rt_obs. A: circula; su último retraso, 20 min. B: solo cancelado. C: cancelado y a la vez
+  // circulando (Renfe lo hace a menudo). E: solo se ve antes de salir (no cuenta como visto). D: no aparece. S: en un corte.
+  const iso=m=>new Date(at(m)).toISOString();
+  const obs=obsDeFilas([
+    {viaje:'A',sched:5,canc:0,ult_sched:iso(760),ult_retraso:1200},
+    {viaje:'B',sched:0,canc:6,ult_sched:null,ult_retraso:null},
+    {viaje:'C',sched:5,canc:5,ult_sched:iso(900),ult_retraso:60},
+    {viaje:'E',sched:3,canc:0,ult_sched:iso(500),ult_retraso:0}]);
+  const prog2={...prog,trenes:{...prog.trenes,E:{f:'ld',r:'renfe|AVE|60000|71801',dep:600,arr:780}}};
+  const D=cerrarDia(prog2,obs,{ld:[],cer:[]});
   // [prog, vistos, canc, contra, ret5, ret15, sup, doc]: D cruza un corte documentado sin aplicar, cuenta y se anota en doc.
-  assert.deepEqual(D.rutas['renfe|AVE|60000|71801'],[4,2,1,1,1,1,0,1]);
+  assert.deepEqual(D.rutas['renfe|AVE|60000|71801'],[5,2,1,1,1,1,0,1]);
   assert.deepEqual(D.rutas['renfe|AVE|60000|51003'],[0,0,0,0,0,0,1,0]);
 });
 
-test('una captura sin ningún tren en circulación no cuenta (feed degradado)', ()=>{
-  const obs={dia:DIA,capturas:{},t:{}};
-  assert.equal(anotar(obs,prog,'ld',{entity:[ent('B','CANCELED')]},at(700)),false);
-  assert.equal(obs.capturas.ld,undefined);
+test('un cancelado que se ve en circulación antes de salir sigue contando como cancelado', ()=>{
+  const obs=obsDeFilas([{viaje:'A',sched:4,canc:3,ult_sched:new Date(at(590)).toISOString(),ult_retraso:0}]);
+  assert.deepEqual(cerrarDia(prog,obs,{ld:[],cer:[]}).rutas['renfe|AVE|60000|71801'].slice(0,4),[4,0,1,0]);
 });
 
-test('retrasos imposibles del feed no se usan', ()=>{
-  const obs={dia:DIA,capturas:{},t:{}};
-  for(const m of [610,620])anotar(obs,prog,'ld',{entity:[ent('A','SCHEDULED',-11220)]},at(m));
-  assert.equal(obs.t.A[3],null);
+test('capturas de rt_capturas a minutos peninsulares, separadas por feed', ()=>{
+  const c=capturasDeFilas([{feed:'ld',ts:'2026-11-25T09:00:00Z'},{feed:'cer',ts:'2026-11-25T09:05:00+00:00'}]);
+  assert.deepEqual(c,{ld:[600],cer:[605]});
 });
 
 test('validez del día: 90 % de las capturas de 04:00 a 24:00 y huecos de 30 min como mucho', ()=>{
