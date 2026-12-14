@@ -170,8 +170,11 @@
   /* ── selectores ────────────────────────────────────────── */
   /* segmento: {id, len, ancho, titular, gestor, tipo, prestaciones, corredores:[], estado, electrificacion, vias} */
   function segmentPasses(seg, groups, except) {
-    for (const [key, group] of Object.entries(groups)) {
-      if (key === except) continue;
+    for (const key in groups) {
+      const group = groups[key];
+      // Un grupo en «Todos» no restringe: se salta antes de calcular el valor (con 60.000 tramos y un recuento por
+      // grupo, calcularlo siempre costaba segundos de carga). Mismo resultado que matchGroup con mode 'all'.
+      if (key === except || !group || group.mode !== 'sel') continue;
       let value;
       if (key === 'corredor') value = seg.corredores || [];
       else if (key === 'entidad') value = [seg.titular, seg.gestor].filter(Boolean);
