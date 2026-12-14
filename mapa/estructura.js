@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "76bb87a",
+ "huella": "be2ca21",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 46,
   "funciones": 7,
-  "herramientas": 57,
-  "relaciones": 228,
+  "herramientas": 58,
+  "relaciones": 229,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2501,6 +2501,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:check-retrasos",
+       "tipo": "herramienta",
+       "etiqueta": "check-retrasos.mjs",
+       "archivo": "tools/check-retrasos.mjs",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:check-taxonomia",
        "tipo": "herramienta",
        "etiqueta": "check-taxonomia.mjs",
@@ -4112,6 +4119,12 @@ export default {
   {
    "de": "w:checks",
    "a": "h:check-links",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:check-retrasos",
    "tipo": "ejecuta",
    "detalle": []
   },

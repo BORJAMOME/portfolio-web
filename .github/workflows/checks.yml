@@ -81,6 +81,9 @@ jobs:
       - name: Índice de avisos al día con los meses y la referencia
         if: ${{ !cancelled() }}
         run: node tools/avisos/indice.mjs --check
+      - name: Retrasos de AV/LD/MD · índice de la tabla del manual y cuentas por periodo
+        if: ${{ !cancelled() }}
+        run: node --test tools/rutas/retrasos-indice.test.mjs && node tools/rutas/retrasos-indice.mjs --check
       - name: Buscador ferroviario, horarios y actualización segura
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs
@@ -200,6 +203,9 @@ jobs:
       - name: Manual de ferrocarriles · Avisos (cuentas por periodo contra el índice, filtros, Excel, CSP real y axe)
         if: ${{ !cancelled() }}
         run: node tools/check-avisos.mjs
+      - name: Manual de ferrocarriles · Retrasos (cifras contra un recálculo propio, día no válido, filtros, Excel, CSP real y axe)
+        if: ${{ !cancelled() }}
+        run: node tools/check-retrasos.mjs
       - name: Portada de Inicio (cifras, enlaces, temas, anchos, ampliación y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/ui.mjs --out "$RUNNER_TEMP/evidencia-inicio"

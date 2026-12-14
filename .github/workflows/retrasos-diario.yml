@@ -41,6 +41,7 @@ jobs:
             /visor-ferroviario/capas/cortes.json
             /visor-ferroviario/capas/retrasos.json
             /visor-ferroviario/capas/retrasos/
+            /visor-ferroviario/capas/rutas.json
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -57,6 +58,9 @@ jobs:
 
       - name: Cerrar los días terminados con la captura de Supabase
         run: node tools/rutas/retrasos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Índice de la tabla «Retrasos» del manual (AV/LD/MD por ruta y día válido)
+        run: node tools/rutas/retrasos-indice.mjs
 
       - name: Guardar los programas
         if: always()

@@ -345,8 +345,8 @@ window.MEAvisos = (function () {
   function colL(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
   function cs(ref, v, st) { return '<c r="' + ref + '" t="inlineStr"' + (st ? ' s="' + st + '"' : '') + '><is><t xml:space="preserve">' + xml(v) + '</t></is></c>'; }
   function cn(ref, v) { return '<c r="' + ref + '"><v>' + v + '</v></c>'; }
-  function files(list, I, COLS) {
-    var XC = COLS.map(function (c) { return c.k === 'duracion' ? { k: 'horas', l: 'Duración (horas)', w: 120, num: function (r) { return r.activo ? null : Math.round(r.horas * 100) / 100; } } : c.k === 'versiones' ? { k: c.k, l: c.l, w: c.w, num: function (r) { return r.versiones; } } : c; });
+  // Libro genérico: hoja de datos (cabecera fija, autofiltro) + hoja «Fuente». XC: columnas con l, w y num(r) o d(r).
+  function book(sheet, XC, list, lines) {
     var n = list.length + 1, last = colL(XC.length - 1);
     var rows = '<row r="1">' + XC.map(function (c, i) { return cs(colL(i) + '1', c.l, 1); }).join('') + '</row>';
     list.forEach(function (r, ri) {
@@ -357,18 +357,28 @@ window.MEAvisos = (function () {
       '<sheetViews><sheetView workbookViewId="0" tabSelected="1"><pane ySplit="1" xSplit="2" topLeftCell="C2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>' +
       '<cols>' + XC.map(function (c, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + Math.max(8, Math.round(c.w / 7)) + '" customWidth="1"/>'; }).join('') + '</cols>' +
       '<sheetData>' + rows + '</sheetData><autoFilter ref="A1:' + last + n + '"/></worksheet>';
-    var f = Object.keys(state.f).map(function (k) { var c = COLS.filter(function (x) { return x.k === k; })[0]; return c.l + ': ' + state.f[k].join(', '); });
-    if (state.q.trim()) f.unshift('Búsqueda: «' + state.q.trim() + '»');
+    var s2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="100" customWidth="1"/></cols><sheetData>' +
+      lines.map(function (l, i) { return '<row r="' + (i + 1) + '">' + cs('A' + (i + 1), l[0], 1) + cs('B' + (i + 1), l[1], 0) + '</row>'; }).join('') + '</sheetData></worksheet>';
+    return pkg(sheet, last, n, s1, s2);
+  }
+  function filtros(COLS, st) {
+    var f = Object.keys(st.f).map(function (k) { var c = COLS.filter(function (x) { return x.k === k; })[0]; return c.l + ': ' + st.f[k].join(', '); });
+    if (st.q.trim()) f.unshift('Búsqueda: «' + st.q.trim() + '»');
+    return f.length ? f.join(' · ') : 'Ninguno';
+  }
+  function files(list, I, COLS) {
+    var XC = COLS.map(function (c) { return c.k === 'duracion' ? { k: 'horas', l: 'Duración (horas)', w: 120, num: function (r) { return r.activo ? null : Math.round(r.horas * 100) / 100; } } : c.k === 'versiones' ? { k: c.k, l: c.l, w: c.w, num: function (r) { return r.versiones; } } : c; });
     var lines = [['Fuente', I.fuente.label], ['Conjunto de datos', I.fuente.catalogo], ['Feed', I.fuente.url], ['Licencia', I.fuente.licence],
       ['Elaboración propia', 'Registro cada 5 minutos, fin, tipo, causa y territorio: tools/avisos/ (borjamora.es)'], ['Datos cerrados hasta', I.seguimiento.hasta || ''],
       ['No aditivo', 'Un aviso de línea cuenta en cada municipio, provincia y comunidad de la línea'], ['Descargado el', new Date().toLocaleString('es-ES')],
-      ['Filas exportadas', list.length + ' de ' + I.filas.length], ['Filtros aplicados', f.length ? f.join(' · ') : 'Ninguno']];
-    var s2 = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="100" customWidth="1"/></cols><sheetData>' +
-      lines.map(function (l, i) { return '<row r="' + (i + 1) + '">' + cs('A' + (i + 1), l[0], 1) + cs('B' + (i + 1), l[1], 0) + '</row>'; }).join('') + '</sheetData></worksheet>';
+      ['Filas exportadas', list.length + ' de ' + I.filas.length], ['Filtros aplicados', filtros(COLS, state)]];
+    return book('Avisos', XC, list, lines);
+  }
+  function pkg(sheet, last, n, s1, s2) {
     return [
       ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
       ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Avisos" sheetId="1" r:id="rId1"/><sheet name="Fuente" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Avisos!$A$1:$' + last + '$' + n + '</definedName></definedNames></workbook>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + sheet + '" sheetId="1" r:id="rId1"/><sheet name="Fuente" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">' + sheet + '!$A$1:$' + last + '$' + n + '</definedName></definedNames></workbook>'],
       ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
       ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6E5E0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FF87867E"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
       ['xl/worksheets/sheet1.xml', s1], ['xl/worksheets/sheet2.xml', s2]
@@ -383,5 +393,5 @@ window.MEAvisos = (function () {
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
 
-  return { mount: mount, _files: files };
+  return { mount: mount, _files: files, _book: book, _filtros: filtros };
 })();
