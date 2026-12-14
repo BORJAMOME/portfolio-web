@@ -27,7 +27,8 @@
    · sin dato: el resto. NO es un tren cancelado: el feed de Renfe solo informa de una parte de los trenes (≈ 60 % en
      AV/LD/MD; los números 3xxxx casi nunca salen). Por eso nunca se calcula «previsto − visto».
    Un día cuenta para un feed solo si tiene ≥ 90 % de las capturas esperadas entre las 04:00 y las 24:00 y ningún hueco de más
-   de 30 min; una captura sin ningún tren SCHEDULED (el feed a veces solo trae cancelados durante horas) no cuenta.
+   de 30 min. Una captura sin ningún tren SCHEDULED (el feed a veces solo trae cancelados durante horas) no cuenta, salvo que
+   a esa hora el programa del día no tuviera ningún tren de ese feed en marcha (de madrugada no es un fallo de captura).
 
    Estado de trabajo (no versionado): .cache/rt/prog-AAAA-MM-DD.json. En GitHub Actions se conserva entre ejecuciones con
    actions/cache. Salida versionada: visor-ferroviario/capas/retrasos/AAAA-MM.json (un vector por ruta y
@@ -117,12 +118,16 @@ async function supa(tabla,query){
 }
 async function capturaDe(day){
   const obs=await supa('rt_obs','dia=eq.'+day+'&select=feed,viaje,sched,canc,ult_sched,ult_retraso&order=feed,viaje');
-  const caps=await supa('rt_capturas','dia=eq.'+day+'&ok=is.true&select=feed,ts&order=ts');
+  const caps=await supa('rt_capturas','dia=eq.'+day+'&select=feed,ts,ok,motivo&order=ts');
   return {obs:obsDeFilas(obs),capturas:capturasDeFilas(caps)};
 }
 // rt_obs → {viaje: {s, c, u (ms de la última captura en circulación), r}}; rt_capturas → {ld:[minuto peninsular], cer:[…]}
 export const obsDeFilas=filas=>Object.fromEntries(filas.map(f=>[f.viaje,{s:f.sched,c:f.canc,u:f.ult_sched?Date.parse(f.ult_sched):null,r:f.ult_retraso}]));
-export function capturasDeFilas(filas){const c={ld:[],cer:[]};for(const f of filas)(c[f.feed]??=[]).push(localMin(Date.parse(f.ts)));return c;}
+// Buenas en ld y cer; en vacias, las que leyeron bien un feed sin ningún tren en circulación. El resto (errores) no cuenta.
+export const SIN_TRENES='ningún tren en circulación';   // motivo que anota supabase/functions/retrasos-captura
+export function capturasDeFilas(filas){const c={ld:[],cer:[],vacias:{ld:[],cer:[]}};
+  for(const f of filas){const l=f.ok!==false?c:f.motivo===SIN_TRENES?c.vacias:null;if(l)l[f.feed].push(localMin(Date.parse(f.ts)));}
+  return c;}
 
 /* ── cierre de un día: vector por ruta ── */
 export function validez(caps){
@@ -130,7 +135,13 @@ export function validez(caps){
   let hueco=m[0]-DESDE_MIN;for(let i=1;i<m.length;i++)hueco=Math.max(hueco,m[i]-m[i-1]);hueco=Math.max(hueco,1440-m.at(-1));
   return {n:m.length,hueco,valido:hueco<=MAX_HUECO};
 }
+// Capturas vacías que valen: las de un momento en el que el programa no tenía ningún tren de ese feed en marcha.
+export function sinTrenPrevisto(minutos,trenes,feed){
+  const t=Object.values(trenes).filter(p=>p.f===feed&&!p.sup);
+  return (minutos||[]).filter(m=>!t.some(p=>p.dep<=m&&p.arr>=m));
+}
 export function cerrarDia(prog,obs,capturas){
+  const valida=feed=>validez([...capturas[feed],...sinTrenPrevisto(capturas.vacias?.[feed],prog.trenes,feed)]);
   const rutas={};
   for(const [id,p] of Object.entries(prog.trenes)){const v=rutas[p.r]??=[0,0,0,0,0,0,0,0];
     if(p.sup){v[6]++;continue;}
@@ -139,7 +150,7 @@ export function cerrarDia(prog,obs,capturas){
     if(x.c>=2&&!tras)v[2]++;
     else if(x.s>=2&&tras){v[1]++;if(x.c>=2)v[3]++;if(x.r!=null){if(x.r>=300)v[4]++;if(x.r>=900)v[5]++;}}
   }
-  return {validez:{ld:validez(capturas.ld),cer:validez(capturas.cer)},rutas};
+  return {validez:{ld:valida('ld'),cer:valida('cer')},rutas};
 }
 async function cierre(){
   const hoy=localDay(Date.now());let n=0;
@@ -178,7 +189,7 @@ function agrega(){
       contradictorio:'marcado como cancelado y visto en circulación después de salir; cuenta como visto (el feed no dice a qué fecha se refiere la cancelación)',retraso:'último retraso informado mientras se ve el tren',
       sin_dato:'programado y nunca visto: el feed solo informa de una parte de los trenes; no es una cancelación',
       corte:'sup: tren que cruza un corte de capas/cortes.json con aplicar=true, fuera de los programados; doc: programado que cruza un corte documentado con aplicar=false',
-      dia_valido:'≥ '+MIN_CAPTURAS+' de las '+ESPERADAS+' capturas esperadas entre las 04:00 y las 24:00 y ningún hueco de más de '+MAX_HUECO+' min'},
+      dia_valido:'≥ '+MIN_CAPTURAS+' de las '+ESPERADAS+' capturas esperadas entre las 04:00 y las 24:00 y ningún hueco de más de '+MAX_HUECO+' min; una captura sin trenes en circulación cuenta solo si el programa no tenía ninguno en marcha a esa hora'},
     sin_tiempo_real:['iryo','ouigo'],...(a||{primero:null,ultimo:null,cobertura:{},rutas:{}})};
   writeJson(path.join(V,'retrasos.json'),out);
   console.log('Escrito visor-ferroviario/capas/retrasos.json ·',a?a.primero+' – '+a.ultimo+' · '+Object.keys(a.rutas).length+' rutas':'sin días cerrados');
