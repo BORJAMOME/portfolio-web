@@ -323,3 +323,15 @@ Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.js
   - una captura lanzada con pg_net anota 70 viajes de AV/LD/MD y 117 de Cercanías;
   - con la clave pública se puede leer, pero ni llamar a `rt_anotar` ni insertar;
   - el análisis de seguridad de Supabase no señala nada de estas tablas tras fijar el `search_path` de `rt_dia`.
+
+## Validez del día: la madrugada sin trenes (14-12-2026)
+
+**Problema.** AV/LD/MD no tenía ningún día válido: una captura sin ningún tren en circulación se descartaba como fallo, y antes de las 05:00 no hay trenes. El 12-12 quedaba un hueco de 65 min y el 13-12 uno de 85.
+
+**Cambio.** Esa captura cuenta si el programa del día no tenía ningún tren de ese feed en marcha a esa hora. Los errores de descarga y de formato siguen sin contar, y el umbral de 30 min no cambia.
+
+**Recalculado.** Solo la validez del 12 y el 13; los vectores por ruta no cambian. El programa se rehízo con el GTFS local del 10-12, porque el de cada día ya no se conserva; la regla antigua, con esas capturas, reproduce las cifras publicadas.
+- 12-12: válido (hueco de 20 min).
+- 13-12: **sigue sin validez** en AV/LD/MD (hueco de 40 min). Había entre 1 y 3 trenes en marcha sin aparecer en el feed hasta las 05:25.
+
+**Pendiente de decidir.** Tratar también como esperada la captura vacía con menos de 5 trenes en marcha (Renfe solo informa de una parte). Es un umbral elegido mirando tres días.
