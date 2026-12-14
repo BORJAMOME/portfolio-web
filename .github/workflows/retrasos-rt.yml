@@ -53,7 +53,9 @@ jobs:
       - name: Avisos · cerrar los días terminados
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: node tools/avisos/avisos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          node tools/avisos/avisos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar el estado
         if: always()

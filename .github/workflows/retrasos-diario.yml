@@ -56,7 +56,9 @@ jobs:
         run: node --max-old-space-size=6144 tools/rutas/retrasos.mjs programa
 
       - name: Cerrar los días terminados con la captura de Supabase
-        run: node tools/rutas/retrasos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          node tools/rutas/retrasos.mjs cierre | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar los programas
         if: always()

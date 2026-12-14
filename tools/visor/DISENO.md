@@ -1,7 +1,6 @@
 # Diseño cartográfico del visor
 
-Implementación del acuerdo del 29 de noviembre de 2026. Referencia:
-[Decisiones aprobadas](https://chatgpt.com/space/page_9e2583ddce7c81918ddee55e279b36df).
+Implementación del acuerdo del 29 de noviembre de 2026. Referencia: Decisiones aprobadas.
 
 ## Territorio y vistas
 

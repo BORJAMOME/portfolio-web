@@ -1,6 +1,6 @@
 # Tarjetas de análisis en el inicio
 
-El componente común `ferro-analysis.js` monta 14 tarjetas debajo del catálogo de
+El componente común `ferro-analysis.js` monta 21 tarjetas debajo del catálogo de
 estaciones. La edición de datos se publica en `inicio-analisis/datos.json` y en un
 cargador equivalente `datos.js` para abrir el manual desde disco. Ambos motores
 usan el mismo código y los mismos datos, sincronizados por `tools/sync-inicio.mjs`.

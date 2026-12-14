@@ -1,6 +1,6 @@
 # Arquitectura de datos de los filtros del atlas ferroviario
 
-Diseño, versión 2 del 26-11-2026. Todavía no está implementado.
+Diseño, versión 2 del 26-11-2026. Implementado en visor-ferroviario/taxonomia.js, tools/visor/build-ejes.mjs y tools/visor/build-cercanias.mjs; este documento conserva el diseño original.
 Incorpora el dossier «Red ferroviaria de España: filtros, oferta oficial y arquitectura de datos» (26-11-2026), el tema 5 del *Manual de ferrocarriles* (copia de estudio) y la revisión de la versión 1.
 
 Marcas de verificación: **[V]** fuente oficial, **[P]** prensa o terceros, **[D]** deducción propia, **[C]** calculado con código sobre el repositorio.

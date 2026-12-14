@@ -222,7 +222,7 @@ export function pruneSummary(stale) {
 /* Publica. Con --prune, ANTES de escribir nada: lee la base, enseña lo que se borraría, guarda una copia completa
    de esos documentos en <origen>/.publicaciones/ y pide confirmación (para borrar capítulos completos hace falta
    además --borrar-capitulos y, con terminal, escribir BORRAR). La copia se restaura con --restaurar <archivo>. */
-async function publish(rows, { prune, env, log, src, confirm, allowTopics }) {
+export async function publish(rows, { prune, env, log, src, confirm, allowTopics }) {
   const { url, headers } = await login(env);
   let stale = [];
   if (prune) {

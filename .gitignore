@@ -26,6 +26,7 @@ supabase/.temp/
 .claude/*
 # …salvo las reglas por ruta, que documentan el repo (Claude Code las carga según el archivo que se toca)
 !.claude/rules/
+!.claude/agents/
 
 # Archivos del sistema operativo y logs
 .DS_Store

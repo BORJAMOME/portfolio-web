@@ -2,7 +2,7 @@
 
 Municipios actualizados el **1 de diciembre de 2026** en `visor-ferroviario/`.
 Provincias, comunidades e infraestructuras conservan su corte del 20 de noviembre
-de 2026. El modo de análisis se documenta en [CRUCES_FUENTES.md](CRUCES_FUENTES.md).
+de 2026. El modo de análisis se documenta en [CRUCES_FUENTES.md](../../visor-ferroviario/CRUCES_FUENTES.md).
 
 ## Población
 
