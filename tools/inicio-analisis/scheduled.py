@@ -6,7 +6,7 @@ import json
 import math
 import re
 import zipfile
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 REGIONAL_CAT = {'R11', 'R13', 'R14', 'R15', 'R16', 'R17'}
 FAMILY = {'AVE': 'Alta velocidad', 'AVE EUROMED': 'Alta velocidad', 'AVLO': 'Alta velocidad',
@@ -89,18 +89,23 @@ def reference_week(cache, today, weeks=6):
 
 def connections(calls, capital_of):
     """Un tren cuenta una vez por par ordenado, aunque pare dos veces en una capital."""
+    return {pair: span[0] for pair, span in connection_spans(calls, capital_of).items()}
+
+
+def connection_spans(calls, capital_of):
+    """Como connections, pero con la posición de subida y de bajada: (minutos, i, j)."""
     pairs = {}
     for i, start in enumerate(calls):
         a = capital_of.get(start['code'])
         if not a or not start['board'] or start['dep'] is None:
             continue
-        for end in calls[i + 1:]:
+        for j, end in enumerate(calls[i + 1:], i + 1):
             b = capital_of.get(end['code'])
             if not b or a == b or not end['alight'] or end['arr'] is None:
                 continue
             duration = end['arr'] - start['dep']
-            if duration > 0 and ((a, b) not in pairs or duration < pairs[a, b]):
-                pairs[a, b] = duration
+            if duration > 0 and ((a, b) not in pairs or duration < pairs[a, b][0]):
+                pairs[a, b] = duration, i, j
     return pairs
 
 
@@ -252,6 +257,8 @@ def build(root, cache, dates):
         if meters(station['coord'], cap['coordinates']) <= 12000:
             capital_of[code] = cap['id']
     by_day = {}
+    # Paradas intermedias de cada conexión entre capitales en la semana: patrón más frecuente (orden de pair[0] a pair[1]).
+    via_counts = defaultdict(Counter)
     for date in dates:
         unique = deduplicate(trains, date)
         station_counts, pair_counts, fastest = {}, defaultdict(lambda: [0, 0, 0, 0]), {}
@@ -272,11 +279,13 @@ def build(root, cache, dates):
                 row['trains'] += 1; row['av'] += int(av); row['operators'].update(train['operator'] for train in group)
             pairs = {}
             for train in group:
-                for pair, duration in connections(train['calls'], capital_of).items():
+                for pair, (duration, i, j) in connection_spans(train['calls'], capital_of).items():
                     if pair not in pairs or duration < pairs[pair][0]:
-                        pairs[pair] = duration, train
-            for (a, b), (duration, train) in pairs.items():
+                        pairs[pair] = duration, train, i, j
+            for (a, b), (duration, train, i, j) in pairs.items():
                 pair = tuple(sorted([a, b]))
+                names = [stations[c['code']]['name'] for c in train['calls'][i + 1:j] if c['code'] in stations]
+                via_counts[pair][tuple(names if a == pair[0] else names[::-1])] += 1
                 counts = pair_counts[pair]
                 counts[0] += 1; counts[1] += int(av); counts[2 if a == pair[0] else 3] += 1
                 if (a, b) not in fastest or duration < fastest[a, b]['minutes']:
@@ -298,7 +307,12 @@ def build(root, cache, dates):
                         'madrid': sorted(from_madrid, key=lambda r: (r['fastest']['minutes'] if r['fastest'] else math.inf, r['name'])),
                         'trains': len(unique), 'hours': dict(sorted(hours.items()))}
         print(date, len(unique), 'circulaciones deduplicadas', flush=True)
-    return {'dates': dates, 'capitals': len(caps), 'days': by_day}, live
+    via = {}
+    for (a, b), patterns in via_counts.items():
+        stops, n = patterns.most_common(1)[0]
+        via['|'.join(sorted([cap_names[a], cap_names[b]]))] = {'from': cap_names[a], 'stops': list(stops), 'trains': n,
+                                                                 'total': sum(patterns.values()), 'patterns': len(patterns)}
+    return {'dates': dates, 'capitals': len(caps), 'days': by_day, 'via': via}, live
 
 
 def summarize_week(offer):
