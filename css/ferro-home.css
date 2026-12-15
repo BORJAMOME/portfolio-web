@@ -1564,3 +1564,130 @@
 .fa-wf__value { text-align: end; color: var(--fh-ink); font: 600 var(--text-caption)/1.35 var(--sans); font-variant-numeric: tabular-nums; }
 @media (max-width: 34rem) { .fa-wf__row { grid-template-columns: 1fr 5rem; } .fa-wf__track { grid-column: 1 / -1; grid-row: 2; } }
 @media (forced-colors: active) { .fa-wf__bar { background: CanvasText; } }
+
+/* Filtro por operador de «Conexiones directas» (dic 2026): segmentado encima de las tablas de la ficha. */
+.ferro-home__od-filter{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-block:var(--spacing-8) var(--spacing-12);padding:2px;border:1px solid var(--fh-rule);border-radius:var(--radius-card);background:var(--fh-field,#fff)}
+.ferro-home__od-filter button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 8px;border:0;border-radius:calc(var(--radius-card) - 2px);background:transparent;color:var(--fh-muted);font:inherit;font-size:.75rem;text-align:start;cursor:pointer}
+.ferro-home__od-filter button span{color:var(--fh-ink);font-size:.875rem;font-variant-numeric:tabular-nums}
+.ferro-home__od-filter button:hover{background:var(--accent-soft)}
+.ferro-home__od-filter button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent)}
+.ferro-home__od-filter button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (forced-colors:active){.ferro-home__od-filter button[aria-pressed="true"]{outline:2px solid Highlight}}
+
+/* Fichas técnicas · rediseño (dic 2026): tarjeta blanca sobre el fondo, cifras agrupadas en un panel,
+   fotos de los turísticos, avisos de la fuente y ficha completa plegada en cada serie. */
+.ferro-home__train{background:var(--fh-field,#fff);box-shadow:0 1px 2px rgb(0 0 0 / .04)}
+.ferro-home__train-image--photo{block-size:clamp(9rem,16cqi,12rem)}
+.ferro-home__train-image--photo img{position:static;transform:none;inline-size:100%;block-size:100%;height:100%;max-inline-size:100%;object-fit:cover}
+.ferro-home__train--noimage .ferro-home__train-body{border-block-start:4px solid var(--fh-ink)}
+.ferro-home__train-heading .ferro-home__category{display:inline-flex;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:.6875rem;letter-spacing:.04em;text-transform:uppercase}
+.ferro-home__train-description{min-block-size:0;margin-block-end:var(--spacing-16)}
+.ferro-home__train-kpis{display:grid;gap:var(--spacing-8);padding:var(--spacing-16);border:1px solid var(--fh-rule);border-radius:var(--radius-card);background:color-mix(in srgb,var(--fh-ink) 3%,var(--fh-field,#fff))}
+.ferro-home__kpi-title{margin:0;color:var(--fh-muted);font-size:.6875rem;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.ferro-home__kpi-title:not(:first-child){margin-block-start:var(--spacing-8);padding-block-start:var(--spacing-12);border-block-start:1px solid var(--fh-rule)}
+.ferro-home__train-kpis .ferro-home__train-metrics{margin:0;padding:0;border:0;gap:var(--spacing-12)}
+.ferro-home__train-kpis .ferro-home__train-metrics dd{font-size:clamp(1.5rem,2.6cqi,2.125rem)}
+.ferro-home__train-kpis .ferro-home__train-offer{margin:0;padding:0;background:none}
+.ferro-home__train-about{padding-block-start:var(--spacing-4)}
+.ferro-home__train-about>div{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:var(--spacing-12)}
+@media (max-width:560px){.ferro-home__train-about>div{grid-template-columns:minmax(0,1fr);gap:2px}}
+.ferro-home__members{display:grid;gap:var(--spacing-12);margin:0 0 var(--spacing-16);padding:0;list-style:none}
+.ferro-home__member{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr);gap:var(--spacing-12);padding:var(--spacing-12);border:1px solid var(--fh-rule);border-radius:var(--radius-control);background:var(--fh-field,#fff)}
+.ferro-home__member img{inline-size:100%;block-size:100%;max-block-size:7rem;object-fit:cover;border-radius:calc(var(--radius-control) - 2px)}
+.ferro-home__member h5{margin:0 0 var(--spacing-4);color:var(--fh-ink);font:500 var(--text-ui)/1.35 var(--sans)}
+.ferro-home__member dl{display:grid;gap:2px;margin:0}
+.ferro-home__member dl>div{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:var(--spacing-8)}
+.ferro-home__member dt{color:var(--fh-muted)}
+.ferro-home__member dd{margin:0}
+.ferro-home__member .ferro-home__train-note{margin-block-start:var(--spacing-4)}
+@media (max-width:560px){.ferro-home__member{grid-template-columns:minmax(0,1fr)}}
+.ferro-home__series-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr))}
+.ferro-home__series-key{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ferro-home__series-key dd{font-size:.9375rem}
+.ferro-home__series-group{display:inline-block;margin-inline-end:var(--spacing-8);padding:0 6px;border:1px solid var(--fh-rule);border-radius:4px;color:var(--fh-ink);font-size:.6875rem;font-weight:500;letter-spacing:.02em}
+.ferro-home__series-warn{margin:0 0 var(--spacing-12);padding:var(--spacing-8) var(--spacing-12);border-inline-start:2px solid var(--fh-warn,#9a6700);border-radius:0 var(--radius-control) var(--radius-control) 0;background:rgb(154 103 0 / .07);font-size:.75rem;line-height:1.5}
+.ferro-home__series-warn p{margin:0 0 2px;color:var(--fh-ink);font-weight:500}
+.ferro-home__series-warn ul{margin:0;padding-inline-start:1.1em}
+.ferro-home__series-full>summary{cursor:pointer;color:var(--accent-ink);font-size:.8125rem;font-weight:500}
+.ferro-home__series-full>summary:hover{text-decoration:underline;text-underline-offset:.2em}
+.ferro-home__series-full[open]>summary{margin-block-end:var(--spacing-8)}
+.ferro-home__train-heading{background:transparent}
+.ferro-home__series-tag--revisada{color:var(--fh-ink)}
+
+/* Estaciones (dic 2026): KPI en blanco como los filtros, con barra de proporción y nota compacta;
+   iconos de red en «Conexiones y otros transportes cercanos». */
+.station-kpi{background:var(--fh-field,#fff);gap:6px}
+.station-kpi dd{display:grid;gap:6px}
+.station-kpi small{margin:0;font-size:.6875rem;line-height:1.35;overflow-wrap:anywhere}
+.station-kpi__bar{display:block;block-size:4px;border-radius:999px;background:color-mix(in srgb,var(--fh-ink) 8%,transparent);overflow:hidden}
+.station-kpi__bar i{display:block;block-size:100%;inline-size:0;border-radius:inherit;background:var(--accent-ink);transition:inline-size .3s ease}
+@media (prefers-reduced-motion:reduce){.station-kpi__bar i{transition:none}}
+@media (forced-colors:active){.station-kpi__bar{border:1px solid CanvasText}.station-kpi__bar i{background:Highlight}}
+.station-sheet__connections li{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:var(--spacing-12);align-items:start}
+.station-sheet__connections li > span{grid-column:2}
+.station-transport{inline-size:28px;block-size:28px;flex:none}
+.station-transport--mode{padding:3px;border:1px solid var(--fh-rule);border-radius:8px;color:var(--fh-ink);background:var(--fh-field,#fff)}
+
+/* Estaciones: los separadores de la ficha llegan a los dos bordes del panel
+   (antes empezaban 20 px dentro) y las filas de conexiones no se cortan entre columnas. */
+.station-sheet__destinations,.station-sheet__connections{margin-inline:calc(-1 * var(--spacing-20,1.25rem));padding-inline:var(--spacing-20,1.25rem)}
+.station-sheet__connections ul{column-gap:0}
+.station-sheet__connections li{padding-inline-end:var(--spacing-16)}
+
+/* Viajeros: índice explicado, meses sin publicar y columnas para trimestres y años. */
+.fa-heat__explain{max-inline-size:72ch}
+.fa-heat__pending{font-size:.625rem;color:var(--fh-muted);letter-spacing:.02em}
+.fa-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end;gap:clamp(2px,.4vw,6px);block-size:clamp(200px,28vw,300px);margin:0 0 var(--spacing-24);padding-block-end:1.5rem;border-block-end:1px solid var(--fh-rule);font-variant-numeric:tabular-nums}
+.fa-cols__col{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;block-size:100%;min-inline-size:0;cursor:default}
+.fa-cols__bar{display:block;inline-size:100%;max-inline-size:56px;block-size:var(--h,0%);background:color-mix(in srgb,var(--accent-ink) 22%,transparent);border:1px solid var(--accent-ink);border-block-end:0;border-radius:2px 2px 0 0}
+.fa-cols__col.is-max .fa-cols__bar,.fa-cols__col.is-last .fa-cols__bar{background:var(--accent-ink)}
+.fa-cols__col:hover .fa-cols__bar{background:color-mix(in srgb,var(--accent-ink) 45%,transparent)}
+.fa-cols__val{font-size:.6875rem;color:var(--fh-muted);margin-block-end:2px;white-space:nowrap}
+.fa-cols__lab{position:absolute;inset-block-start:calc(100% + 4px);font-size:.6875rem;color:var(--fh-muted);white-space:nowrap}
+.fa-cols--values .fa-cols__val{color:var(--fh-ink)}
+@media (max-width:640px){.fa-cols--values .fa-cols__val{writing-mode:vertical-rl;transform:rotate(180deg)}}
+.fa-growth{gap:6px;font-size:.875rem}
+.fa-growth__track{block-size:20px}
+
+/* Mapa de conectividad: zoom, paradas en el tooltip y nombres largos sin aplastar la etiqueta. */
+.fa-net-wrap{position:relative}
+.fa-net__zoom{position:absolute;z-index:2;inset-block-start:var(--spacing-8);inset-inline-end:var(--spacing-8);display:flex;gap:4px}
+.fa-net__zoombtn{min-inline-size:32px;block-size:32px;padding:0 8px;border:1px solid var(--fh-rule);border-radius:6px;background:var(--fh-field,#fff);color:var(--fh-ink);font:inherit;font-size:1rem;line-height:1;cursor:pointer}
+.fa-net__zoombtn--text{font-size:.75rem}
+.fa-net__zoombtn:hover:not(:disabled){border-color:var(--fh-ink)}
+.fa-net__zoombtn:disabled{opacity:.45;cursor:default}
+.fa-net__zoombtn:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.fa-net{touch-action:pan-y}
+.fa-net-wrap.is-zoomed .fa-net{cursor:grab;touch-action:none}
+.fa-net.is-dragging{cursor:grabbing}
+.fa-net__label{font-size:calc(var(--fa-label,11px) / var(--fa-zoom,1))}
+.fa-net-wrap.is-zoomed .fa-net__link,.fa-net-wrap.is-zoomed .fa-net__node{vector-effect:non-scaling-stroke}
+.fa-net__hit:hover + .fa-net__link,.fa-net__link:has(+ .fa-net__hit:hover){stroke-opacity:.9}
+.fa-tip__table th{white-space:nowrap;vertical-align:top}
+.fa-tip__table td{white-space:normal;overflow-wrap:anywhere;min-inline-size:6rem}
+.fa-tip__stops{margin:4px 0 0;padding:0 0 0 14px;border-inline-start:2px solid var(--accent-ink);list-style:none;font-size:.75rem;line-height:1.5;color:var(--fh-copy)}
+.fa-tip__stops li{position:relative}
+.fa-tip__stops li::before{content:"";position:absolute;inset-inline-start:-19px;inset-block-start:.5em;inline-size:8px;block-size:8px;border:2px solid var(--accent-ink);border-radius:50%;background:var(--surface-card,#fff)}
+.fa-tip__stops li.is-end{font-weight:600;color:var(--fh-ink)}
+.fa-tip__stops li.is-end::before{background:var(--accent-ink)}
+.fa-net__node{transform-box:fill-box;transform-origin:center;transform:scale(calc(1 / var(--fa-zoom,1)))}
+
+/* Matriz O-D: modo «solo conexión» y vista a pantalla completa. */
+.fa-od__on{background:var(--accent-ink)}
+.fa-heat__scale i.fa-od__on{background:var(--accent-ink)}
+.fa-od__open{align-self:end}
+.fa-od-dialog{inline-size:calc(100vw - 32px);max-inline-size:none;block-size:calc(100vh - 32px);max-block-size:none;margin:16px;padding:0;border:1px solid var(--fh-rule);border-radius:10px;background:var(--fh-field,#fff);color:var(--fh-copy);overflow:hidden}
+.fa-od-dialog::backdrop{background:rgb(0 0 0 / .45)}
+.fa-od-dialog__head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--spacing-8) var(--spacing-24);padding:12px 16px;border-block-end:1px solid var(--fh-rule)}
+.fa-od-dialog__head h4{margin:0;font-size:1rem;color:var(--fh-ink)}
+.fa-od-dialog__head .fa-heat__legend{margin:0;flex:1 1 20rem}
+.fa-od-dialog__body{display:grid;place-items:center;block-size:calc(100% - 64px);overflow:auto;padding:8px 16px 16px}
+.fa-od-dialog .fa-od--all{table-layout:fixed;min-inline-size:0;inline-size:auto;font-size:clamp(.55rem,calc(var(--od-cell) * .45),.75rem)}
+.fa-od-dialog .fa-od--all td{inline-size:var(--od-cell);block-size:var(--od-cell);min-inline-size:var(--od-cell)}
+.fa-od-dialog .fa-od--all thead th{inline-size:var(--od-cell);background:var(--fh-field,#fff)}
+.fa-od-dialog .fa-od--all thead th > span{max-block-size:7rem}
+.fa-od-dialog .fa-od--all .fa-od__corner,.fa-od-dialog .fa-od--all tbody th{inline-size:140px;max-inline-size:140px;background:var(--fh-field,#fff)}
+.fa-od-dialog .fa-od--all{line-height:1}
+.fa-od-dialog .fa-od--all thead th{padding:2px 0}
+.fa-od-dialog .fa-od--all thead th > span{max-block-size:6.5rem}
+.fa-od-dialog .fa-od--all td,.fa-od-dialog .fa-od--all thead th{inline-size:var(--od-cell-w,var(--od-cell));min-inline-size:var(--od-cell-w,var(--od-cell))}

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {loadRed} from './rutas/red.mjs';
 
 const script = fileURLToPath(import.meta.url);
 const visor = path.resolve(path.dirname(script), '../visor-ferroviario');
@@ -32,10 +33,11 @@ export function countConnections(stations, activity, day) {
   return countMask(codes, stationCode, activity, [index]);
 }
 // Recuento para un conjunto de días de la semana tipo: una estación o un par cuenta si tiene servicio en alguno.
-function countMask(codes, stationCode, activity, indexes) {
+function countMask(codes, stationCode, activity, indexes, keep = null) {
   const bits = indexes.reduce((m, i) => m | (1 << i), 0);
   const served = new Set(), pairs = new Set();
-  for (const route of Object.values(activity.rutas)) {
+  for (const [id, route] of Object.entries(activity.rutas)) {
+    if (keep && !keep.has(id)) continue;
     for (const [i, calls] of route.calls) {
       const code = stationCode(i);
       if (code && indexes.some(k => calls[k] > 0)) served.add(code);
@@ -50,11 +52,31 @@ function countMask(codes, stationCode, activity, indexes) {
   return {stations:served.size, pairs:pairs.size};
 }
 // Los siete días de la semana tipo y la semana entera (unión), con la misma regla que el laborable de referencia.
-export function weekCounts(stations, activity) {
+// keep: ids de ruta que se cuentan (p. ej. las de un operador); sin él, todas.
+export function weekCounts(stations, activity, keep = null) {
   const codes = stations.map(st => st.ca && st.ca !== 'Fuera de España' ? aliases.get(st.k) ?? st.k : null);
   const stationCode = i => codes[i];
-  const days = activity.referencia.map((date, i) => ({date, ...countMask(codes, stationCode, activity, [i])}));
-  return {days, week:countMask(codes, stationCode, activity, [0, 1, 2, 3, 4, 5, 6])};
+  const days = activity.referencia.map((date, i) => ({date, ...countMask(codes, stationCode, activity, [i], keep)}));
+  return {days, week:countMask(codes, stationCode, activity, [0, 1, 2, 3, 4, 5, 6], keep)};
+}
+// Operadores de la ficha de «Conexiones directas». Un par que ofrecen dos operadores cuenta en los dos:
+// la suma de operadores supera el total, que cuenta cada par una sola vez.
+export const OPERATORS = ['Renfe', 'OUIGO', 'iryo'];
+
+// Qué hay dentro de «Sin dato de ancho» de la red cartografiada: mismos ejes y misma regla de km que Cabina
+// (build-cabina.mjs). Separa el «estrecho sin medida» del IGN (dato válido, sin milímetros) del hueco real
+// (sin valor de ancho) y reparte el grupo por titular y por tipo de red.
+export function unknownGauge() {
+  const {rail, F, CFG} = loadRed(visor);
+  const unique = [...new Map(rail.map(f => [f.properties.id, f])).values()];
+  const km = f => f.properties.attr !== 0 ? (Number(f.properties.length_m) || 0) / 1000 : 0;
+  const group = v => (CFG.classifications.gauge.items.find(i => (i.values || [i.id]).includes(v)) || {id:'unknown'}).id;
+  const sel = unique.filter(f => km(f) > 0 && group(F.value(f, 'gauge')) === 'unknown');
+  const by = key => { const t = new Map(); for (const f of sel) { const k = key(f) || 'none'; t.set(k, (t.get(k) || 0) + km(f)); }
+    return [...t].sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v)]); };
+  return {km:Math.round(sel.reduce((a, f) => a + km(f), 0)), tramos:sel.length,
+    cause:by(f => F.value(f, 'gauge') === 'narrow' ? 'narrow' : 'missing'),
+    net:by(f => f.properties.net), kind:by(f => f.properties.kind)};
 }
 
 export function annualPassengers(series) {
@@ -127,6 +149,17 @@ export function buildSummary(previous = null) {
   assert.equal(week.days[activity.referencia.indexOf(day)].stations, counts.stations, 'Recuento semanal incoherente');
   const prevDetail = id => previous?.metrics?.find(m => m.id === id)?.detail;
   const weekDetail = (key, id) => withHistory({reference:day, days:week.days.map(d => [d.date, d[key]]), week:week.week[key]}, prevDetail(id), activity.referencia[0]);
+  const operatorDetail = () => Object.fromEntries(OPERATORS.map(op => {
+    const keep = new Set(routes.rutas.filter(r => r.op === op).map(r => r.id));
+    assert(keep.size, 'Sin rutas de ' + op);
+    const w = weekCounts(oferta.estaciones, activity, keep), ref = activity.referencia.indexOf(day);
+    // Pares del laborable de referencia por tipo de servicio (familia de la tabla de rutas) dentro del operador.
+    const types = [...new Set(routes.rutas.filter(r => r.op === op).map(r => r.fam))].map(fam => {
+      const ids = new Set(routes.rutas.filter(r => r.op === op && r.fam === fam).map(r => r.id));
+      return [fam, weekCounts(oferta.estaciones, activity, ids).days[ref].pairs];
+    }).sort((a, b) => b[1] - a[1]);
+    return [op, {...withHistory({reference:day, days:w.days.map(d => [d.date, d.pairs]), week:w.week.pairs}, prevDetail('od')?.operators?.[op], activity.referencia[0]), types}];
+  }));
   const trains = {
     category:'Oferta programada', reference:day, referenceShort:shortDate(day) + ' · laborable',
     updated:oferta.generado, scopeShort:'Estaciones españolas · Renfe, OUIGO e iryo',
@@ -147,7 +180,7 @@ export function buildSummary(previous = null) {
     {...trains, id:'od', label:'Conexiones directas', value:counts.pairs, unit:'pares origen–destino',
       contextShort:'Sin transbordos · cada sentido cuenta por separado',
       definition:'Pares de estaciones distintas entre las que un mismo tren permite subir en origen y bajar en destino. Cada sentido cuenta una vez, aunque lo ofrezcan varios trenes u operadores.',
-      detail:weekDetail('pairs', 'od')},
+      detail:{...weekDetail('pairs', 'od'), operators:operatorDetail()}},
     {id:'red', category:'Inventario', label:'Red cartografiada', value:cab.red.km, unit:'km',
       definition:'Suma de la longitud de los ejes IGN con atributos, una vez por identificador de tramo. Se redondea una vez, al kilómetro.',
       universe:'Ejes RailwayLink del IGN de toda España, incluidas las islas y las redes urbanas presentes.',
@@ -157,7 +190,7 @@ export function buildSummary(previous = null) {
       coverage:'Excluye ejes sin atributos y geometrías adicionales de Hermes. La longitud de ejes difiere del inventario oficial de líneas y de los kilómetros de vías físicas. La colección incluye distintos estados y titularidades y su cobertura de todas las redes españolas no está acreditada.',
       destination:'atlas',
       // Desglose por ancho de vía de los mismos ejes (suma = total).
-      detail:{gauges:cab.red.ancho.map(g => [g.id, g.km])}},
+      detail:{gauges:cab.red.ancho.map(g => [g.id, g.km]), unknown:unknownGauge()}},
     {...trains, id:'estaciones', label:'Estaciones con servicio', value:counts.stations, unit:'estaciones',
       contextShort:'Paradas comerciales programadas',
       definition:'Estaciones con al menos una parada comercial programada para subir o bajar. Se cuenta una vez cada código de horario conciliado entre operadores.',

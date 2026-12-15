@@ -38,6 +38,41 @@
     }
     return '<figure class="station-media"><div class="station-media__picture station-media__picture--map">' + mapHTML(station, data) + '</div><figcaption>Mapa de ubicación · ' + esc(station.location[1].toFixed(4) + ', ' + station.location[0].toFixed(4)) + '</figcaption></figure>';
   }
+  // Pictogramas propios (24 × 24, trazo) por modo y marca de cada red cuando se puede identificar por el prefijo
+  // de sus líneas o la provincia. Son marcas simplificadas para reconocer la red, no los logotipos oficiales.
+  var MODE_ICONS = {
+    'Autobús': '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 3v8M16 3v8"/><circle cx="8" cy="14.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="1.1" fill="currentColor" stroke="none"/><path d="M6.5 18v2.5M17.5 18v2.5"/>',
+    'Tranvía': '<path d="M9 3h6M12 3v3"/><rect x="5" y="6" width="14" height="12" rx="3"/><path d="M5 12h14"/><circle cx="9" cy="15" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1" fill="currentColor" stroke="none"/><path d="M8 18l-2 3M16 18l2 3"/>',
+    'Ferrocarril': '<rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 10h14M12 3v7"/><circle cx="9" cy="13.5" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r="1" fill="currentColor" stroke="none"/><path d="M8 17l-3 4M16 17l3 4M7 20h10"/>',
+    'Funicular': '<path d="M3 20L21 6"/><rect x="7" y="9" width="9" height="7" rx="1.5" transform="rotate(-38 11.5 12.5)"/>',
+    'Metro': '<circle cx="12" cy="12" r="9"/><path d="M8 16V8l4 5 4-5v8"/>'
+  };
+  var NETWORKS = [
+    {test: function (l, s) { return /^metro-\d|^metro-r$/i.test(l) || (s.province === 'Madrid' && !l); }, mode: 'Metro', name: 'Metro de Madrid', mark: 'madrid'},
+    {test: function (l) { return /^light-ml/i.test(l); }, name: 'Metro Ligero', mark: 'text', bg: '#0067b1', txt: 'ML'},
+    {test: function (l, s) { return /^tmb-metro/i.test(l) || (s.province === 'Barcelona' && (!l || /^L\d/i.test(l))); }, mode: 'Metro', name: 'Metro de Barcelona', mark: 'text', bg: '#e2001a', txt: 'M'},
+    {test: function (l) { return /^fgc-/i.test(l); }, name: 'FGC', mark: 'text', bg: '#97d700', fg: '#1d1d1b', txt: 'FGC'},
+    {test: function (l) { return /^tram-barcelona/i.test(l); }, name: 'Tram de Barcelona', mark: 'text', bg: '#00a99d', txt: 'T'},
+    {test: function (l) { return /^ets-/i.test(l); }, name: 'Euskotren', mark: 'text', bg: '#7ab51d', txt: 'E'},
+    {test: function (l, s) { return /^metro-bilbao/i.test(l) || (s.province === 'Bizkaia' && (!l || /^L\d/i.test(l))); }, mode: 'Metro', name: 'Metro Bilbao', mark: 'text', bg: '#ef3e33', txt: 'MB'},
+    {test: function (l) { return /^sfm-/i.test(l); }, name: 'SFM Mallorca', mark: 'text', bg: '#1d70b7', txt: 'SFM'},
+    {test: function (l) { return /^fgv-valencia/i.test(l); }, name: 'Metrovalencia', mark: 'text', bg: '#e4002b', txt: 'MV'},
+    {test: function (l) { return /^fgv-alicante/i.test(l); }, name: 'TRAM d’Alacant', mark: 'text', bg: '#e4002b', txt: 'TA'},
+    {test: function (l) { return /^malaga-metro/i.test(l); }, name: 'Metro de Málaga', mark: 'text', bg: '#d2232a', txt: 'M'},
+    {test: function (l) { return /^granada-metro/i.test(l); }, name: 'Metro de Granada', mark: 'text', bg: '#7ab51d', txt: 'M'},
+    {test: function (l, s) { return s.province === 'Sevilla' && !l; }, mode: 'Metro', name: 'Metro de Sevilla', mark: 'text', bg: '#007a3d', txt: 'M'}
+  ];
+  function networkOf(link, station) {
+    var first = (link.lines || [])[0] || '';
+    for (var i = 0; i < NETWORKS.length; i++) { var n = NETWORKS[i]; if ((!n.mode || n.mode === link.mode) && n.test(first, station)) return n; }
+    return null;
+  }
+  function transportIcon(link, station) {
+    var n = networkOf(link, station);
+    if (n && n.mark === 'madrid') return '<svg class="station-transport" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5L22.5 12 12 22.5 1.5 12z" fill="#e30613"/><rect x="3.5" y="9.6" width="17" height="4.8" fill="#1c3f94"/><text x="12" y="13.55" text-anchor="middle" fill="#fff" font-size="4.2" font-weight="700" font-family="Arial, sans-serif">METRO</text></svg>';
+    if (n) return '<svg class="station-transport" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="' + n.bg + '"/><text x="12" y="' + (n.txt.length > 2 ? 15 : 16.2) + '" text-anchor="middle" fill="' + (n.fg || '#fff') + '" font-size="' + (n.txt.length > 2 ? 7.5 : n.txt.length > 1 ? 9.5 : 12) + '" font-weight="700" font-family="Arial, sans-serif">' + esc(n.txt) + '</text></svg>';
+    return '<svg class="station-transport station-transport--mode" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (MODE_ICONS[link.mode] || MODE_ICONS.Ferrocarril) + '</svg>';
+  }
   function metres(a, b) { var k = Math.cos((a[1] + b[1]) / 2 * Math.PI / 180); return Math.hypot((a[0] - b[0]) * k, a[1] - b[1]) * 111320; }
   // Enlace al visor con la estación ya seleccionada (visor-ferroviario/ruta.js · restoreStation).
   function viewerLink(base, station) {
@@ -162,12 +197,16 @@
         '<a class="station-sheet__map-link" href="https://www.openstreetmap.org/?mlat=' + s.location[1] + '&amp;mlon=' + s.location[0] + '#map=16/' + s.location[1] + '/' + s.location[0] + '" target="_blank" rel="noopener">Ver ubicación en el mapa <span aria-hidden="true">↗</span></a></div></details>' +
         '<section class="station-sheet__destinations" aria-labelledby="station-destinations-title"><h4 id="station-destinations-title">Todos los destinos directos <span>(' + number.format(s.destinations.length) + ') · pasa el cursor o el foco por un destino para ver el recorrido</span></h4><label class="station-field">Buscar entre los destinos<input type="search" data-station-destination-search placeholder="Nombre de la estación" autocomplete="off"></label><ul class="station-destinations" data-station-destinations>' + destinationsHTML(s, '') + '</ul></section>' +
         '<section class="station-sheet__connections" aria-labelledby="station-connections-title"><h4 id="station-connections-title">Conexiones y otros transportes cercanos</h4>' +
-        (s.nearby.length ? '<ul>' + s.nearby.map(function (link) { return '<li><div><span class="station-sheet__connection-mode">' + esc(link.mode) + '</span><strong>' + esc(link.name) + '</strong>' + (link.lines && link.lines.length ? '<span>' + link.lines.map(lineLabel).map(esc).join(' · ') + '</span>' : '') + '</div><span>' + (link.distance < 30 ? 'Mismo entorno' : 'A unos ' + number.format(link.distance) + ' m') + '</span></li>'; }).join('') + '</ul>' : '<p>No hay otros intercambiadores verificados en el entorno inmediato de esta estación.</p>') + '</section>' +
+        (s.nearby.length ? '<ul>' + s.nearby.map(function (link) { var net = networkOf(link, s); return '<li>' + transportIcon(link, s) + '<div><span class="station-sheet__connection-mode">' + esc(net ? (net.name.toLowerCase().indexOf(link.mode.toLowerCase()) === 0 ? net.name : link.mode + ' · ' + net.name) : link.mode) + '</span><strong>' + esc(link.name) + '</strong>' + (link.lines && link.lines.length ? '<span>' + link.lines.map(lineLabel).map(esc).join(' · ') + '</span>' : '') + '</div><span>' + (link.distance < 30 ? 'Mismo entorno' : 'A unos ' + number.format(link.distance) + ' m') + '</span></li>'; }).join('') + '</ul>' : '<p>No hay otros intercambiadores verificados en el entorno inmediato de esta estación.</p>') + '</section>' +
         '</div></article>';
     }
     // KPI de la selección: todo se recalcula con los filtros activos.
     var pct = new Intl.NumberFormat('es-ES', {minimumFractionDigits:1, maximumFractionDigits:1});
-    function kpi(value, label, note) { return '<div class="station-kpi"><dt>' + esc(label) + '</dt><dd>' + esc(value) + (note ? '<small>' + esc(note) + '</small>' : '') + '</dd></div>'; }
+    // Tarjeta KPI: cifra, barra de proporción (share de 0 a 1, con su texto para lectores de pantalla) y nota breve.
+    function kpi(value, label, note, share, shareLabel) {
+      var bar = share == null ? '' : '<span class="station-kpi__bar" role="img" aria-label="' + esc(shareLabel || pct.format(share * 100) + ' %') + '"><i data-share="' + Math.round(Math.max(0, Math.min(1, share)) * 100) + '"></i></span>';
+      return '<div class="station-kpi"><dt>' + esc(label) + '</dt><dd><span class="station-kpi__value">' + esc(value) + '</span>' + bar + (note ? '<small>' + esc(note) + '</small>' : '') + '</dd></div>';
+    }
     function renderKpis() {
       var rows = filtered.map(function (r) { return r.station; }), n = rows.length, reach = new Set(), ops = {}, places = new Set(), provinces = new Set(), linked = 0, top = null;
       rows.forEach(function (s) {
@@ -180,19 +219,46 @@
       var mainOp = Object.keys(ops).sort(function (a, b) { return ops[b] - ops[a] || a.localeCompare(b, 'es'); })[0];
       var mean = n ? rows.reduce(function (a, s) { return a + s.destinations.length; }, 0) / n : 0;
       container.querySelector('[data-station-kpis]').innerHTML =
-        kpi(number.format(n), 'Estaciones en la selección', 'de ' + number.format(stations.length) + ' del catálogo') +
-        kpi(pct.format(stations.length ? n * 100 / stations.length : 0) + ' %', 'Del total de estaciones', places.size + (places.size === 1 ? ' comunidad' : ' comunidades') + ' · ' + provinces.size + (provinces.size === 1 ? ' provincia' : ' provincias')) +
-        kpi(number.format(reach.size), 'Destinos directos posibles', 'estaciones distintas sin transbordo') +
-        kpi(number.format(Math.round(mean)), 'Destinos por estación', top ? 'máximo: ' + top.name + ' (' + number.format(top.destinations.length) + ')' : '—') +
-        kpi(String(Object.keys(ops).length), Object.keys(ops).length === 1 ? 'Operador' : 'Operadores', mainOp ? 'más presente: ' + mainOp + ' (' + number.format(ops[mainOp]) + ')' : '—') +
-        kpi(pct.format(n ? linked * 100 / n : 0) + ' %', 'Con intercambio cercano', number.format(linked) + ' con otro transporte identificado cerca');
+        kpi(number.format(n), 'Estaciones en la selección', 'de ' + number.format(stations.length) + ' del catálogo', stations.length ? n / stations.length : 0, pct.format(stations.length ? n * 100 / stations.length : 0) + ' % del catálogo') +
+        kpi(pct.format(stations.length ? n * 100 / stations.length : 0) + ' %', 'Del total de estaciones', places.size + (places.size === 1 ? ' comunidad' : ' comunidades') + ' · ' + provinces.size + (provinces.size === 1 ? ' provincia' : ' provincias'), stations.length ? n / stations.length : 0) +
+        kpi(number.format(reach.size), 'Destinos directos posibles', 'estaciones distintas sin transbordo · ' + pct.format(stations.length ? reach.size * 100 / stations.length : 0) + ' % del catálogo', stations.length ? reach.size / stations.length : 0) +
+        kpi(number.format(Math.round(mean)), 'Destinos por estación', top ? 'máximo: ' + top.name + ' (' + number.format(top.destinations.length) + ')' : '—', top && top.destinations.length ? mean / top.destinations.length : 0, 'media frente al máximo de la selección') +
+        kpi(String(Object.keys(ops).length), Object.keys(ops).length === 1 ? 'Operador' : 'Operadores', mainOp ? 'más presente: ' + mainOp + ' (' + number.format(ops[mainOp]) + ')' : '—', mainOp && n ? ops[mainOp] / n : 0, mainOp ? pct.format(n ? ops[mainOp] * 100 / n : 0) + ' % de las estaciones con ' + mainOp : '') +
+        kpi(pct.format(n ? linked * 100 / n : 0) + ' %', 'Con intercambio cercano', number.format(linked) + ' con otro transporte cerca', n ? linked / n : 0);
+      container.querySelectorAll('.station-kpi__bar i').forEach(function (i) { i.style.inlineSize = i.dataset.share + '%'; });
+    }
+    // Filtros dinámicos (facetas): cada desplegable solo ofrece valores que dan resultados con el resto de filtros activos.
+    var FACETS = {
+      community: function (s) { return [s.community]; }, province: function (s) { return [s.province]; },
+      operator: function (s) { return s.operators; }, service: function (s) { return s.services; },
+      destination: function (s) { return s.destinations.map(String); }
+    };
+    var ANY = {community: 'Todas las comunidades', province: 'Todas las provincias', operator: 'Todos los operadores', service: 'Todos los servicios', destination: 'Cualquier destino'};
+    function matches(row, q, skip) {
+      var s = row.station;
+      return (!q || row.search.includes(q)) && (skip === 'community' || !state.community || s.community === state.community) && (skip === 'province' || !state.province || s.province === state.province) &&
+        (skip === 'operator' || !state.operator || s.operators.includes(state.operator)) && (skip === 'service' || !state.service || s.services.includes(state.service)) &&
+        (skip === 'destination' || !state.destination || s.destinations.includes(Number(state.destination)));
+    }
+    function refreshFacets(q) {
+      var cleared = false;
+      Object.keys(FACETS).forEach(function (key) {
+        var seen = new Set();
+        indexed.forEach(function (row) { if (matches(row, q, key)) FACETS[key](row.station).forEach(function (v) { if (v) seen.add(v); }); });
+        if (state[key] && !seen.has(state[key])) { state[key] = ''; cleared = true; }
+        var select = container.querySelector('[data-station-filter="' + key + '"]');
+        var html = key === 'destination'
+          ? '<option value="">' + ANY[key] + '</option>' + Array.from(seen).map(Number).sort(function (a, b) { return stations[a].name.localeCompare(stations[b].name, 'es'); }).map(function (i) { return '<option value="' + i + '">' + esc(stations[i].name + (stations[i].province ? ' · ' + stations[i].province : '')) + '</option>'; }).join('')
+          : options(unique(Array.from(seen)), ANY[key]);
+        if (select.__html !== html) { select.innerHTML = html; select.__html = html; }
+        select.value = state[key];
+      });
+      return cleared;
     }
     function filter() {
       var q = norm(state.query);
-      filtered = indexed.filter(function (row) {
-        var s = row.station;
-        return (!q || row.search.includes(q)) && (!state.community || s.community === state.community) && (!state.province || s.province === state.province) && (!state.operator || s.operators.includes(state.operator)) && (!state.service || s.services.includes(state.service)) && (!state.destination || s.destinations.includes(Number(state.destination)));
-      });
+      if (refreshFacets(q)) refreshFacets(q);
+      filtered = indexed.filter(function (row) { return matches(row, q, null); });
       filtered.sort(function (a, b) { return (state.sort === 'destinations' ? b.station.destinations.length - a.station.destinations.length : 0) || a.station.name.localeCompare(b.station.name, 'es'); });
       state.page = 0;
       if (!filtered.some(function (r) { return r.index === state.selected; })) state.selected = filtered.length ? filtered[0].index : null;
@@ -203,10 +269,6 @@
       if (event.type === 'change' && input.tagName !== 'SELECT' || event.type === 'input' && input.tagName === 'SELECT') return;
       if (input.matches('[data-station-filter]')) {
         state[input.dataset.stationFilter] = input.value;
-        if (input.dataset.stationFilter === 'community') {
-          state.province = '';
-          container.querySelector('[data-station-filter="province"]').innerHTML = options(unique(stations.filter(function (s) { return !state.community || s.community === state.community; }).map(function (s) { return s.province; })), 'Todas las provincias');
-        }
         filter();
       } else if (input.matches('[data-station-destination-search]')) {
         detail.querySelector('[data-station-destinations]').innerHTML = destinationsHTML(stations[state.selected], input.value);
@@ -215,7 +277,6 @@
     function reset() {
       state.query = state.community = state.province = state.operator = state.service = state.destination = '';
       container.querySelectorAll('[data-station-filter]').forEach(function (input) { if (input.dataset.stationFilter !== 'sort') input.value = ''; });
-      container.querySelector('[data-station-filter="province"]').innerHTML = options(unique(stations.map(function (s) { return s.province; })), 'Todas las provincias');
     }
     function onClick(event) {
       var button = event.target.closest('button');

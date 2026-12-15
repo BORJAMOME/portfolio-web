@@ -1,6 +1,6 @@
 import datetime as dt
 import unittest
-from scheduled import connections, deduplicate
+from scheduled import connection_spans, connections, deduplicate
 from statistics import jsonstat, number
 from ciudades_tren import cities_rail
 
@@ -34,6 +34,10 @@ class Data(unittest.TestCase):
         self.assertNotIn(('C', 'A'), connections(calls, caps))
         calls[0]['arr'] = 90
         self.assertEqual(connections(calls, caps)['A', 'C'], 50)  # salida, no llegada al origen
+
+    def test_spans_give_boarding_and_alighting_positions(self):
+        calls = [call('a', 100), call('x', 110), call('y', 120), call('c', 150)]
+        self.assertEqual(connection_spans(calls, {'a': 'A', 'c': 'C'}), {('A', 'C'): (50, 0, 3)})
 
     def test_same_capital_is_not_two_trains(self):
         calls = [call('a', 100), call('a2', 110), call('b', 130)]
