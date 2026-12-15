@@ -741,6 +741,8 @@
 .ferro-home__train-image[data-train-art="intercity"] { --train-art-scale: 3.0829; --train-art-offset: 50.6156%; }
 .ferro-home__train-image[data-train-art="regional"] { --train-art-scale: 2.7595; --train-art-offset: 50.2759%; }
 .ferro-home__train-image[data-train-art="cercanias"] { --train-art-scale: 3.201; --train-art-offset: 50.6215%; }
+/* Turísticos: ilustración ya recortada al tren (sin lienzo transparente que compensar). */
+.ferro-home__train-image[data-train-art="turisticos"] { --train-art-scale: .7632; --train-art-offset: 50%; }
 .ferro-home__train-body { padding: var(--card-padding); }
 .ferro-home__train-heading {
   display: flex;
@@ -1577,8 +1579,6 @@
 /* Fichas técnicas · rediseño (dic 2026): tarjeta blanca sobre el fondo, cifras agrupadas en un panel,
    fotos de los turísticos, avisos de la fuente y ficha completa plegada en cada serie. */
 .ferro-home__train{background:var(--fh-field,#fff);box-shadow:0 1px 2px rgb(0 0 0 / .04)}
-.ferro-home__train-image--photo{block-size:clamp(9rem,16cqi,12rem)}
-.ferro-home__train-image--photo img{position:static;transform:none;inline-size:100%;block-size:100%;height:100%;max-inline-size:100%;object-fit:cover}
 .ferro-home__train--noimage .ferro-home__train-body{border-block-start:4px solid var(--fh-ink)}
 .ferro-home__train-heading .ferro-home__category{display:inline-flex;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:.6875rem;letter-spacing:.04em;text-transform:uppercase}
 .ferro-home__train-description{min-block-size:0;margin-block-end:var(--spacing-16)}
@@ -1592,15 +1592,15 @@
 .ferro-home__train-about>div{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:var(--spacing-12)}
 @media (max-width:560px){.ferro-home__train-about>div{grid-template-columns:minmax(0,1fr);gap:2px}}
 .ferro-home__members{display:grid;gap:var(--spacing-12);margin:0 0 var(--spacing-16);padding:0;list-style:none}
-.ferro-home__member{display:grid;grid-template-columns:minmax(0,9rem) minmax(0,1fr);gap:var(--spacing-12);padding:var(--spacing-12);border:1px solid var(--fh-rule);border-radius:var(--radius-control);background:var(--fh-field,#fff)}
-.ferro-home__member img{inline-size:100%;block-size:100%;max-block-size:7rem;object-fit:cover;border-radius:calc(var(--radius-control) - 2px)}
+.ferro-home__member{display:grid;gap:var(--spacing-12);padding:var(--spacing-12);border:1px solid var(--fh-rule);border-radius:var(--radius-control);background:var(--fh-field,#fff)}
+.ferro-home__member-art{position:relative;block-size:clamp(3.5rem,9cqi,5rem);overflow:hidden;border-block-end:1px solid var(--line);margin:calc(-1 * var(--spacing-12)) calc(-1 * var(--spacing-12)) 0;padding:0}
+.ferro-home__member-art img{position:absolute;inset-inline-end:12px;inset-block-start:50%;transform:translateY(-50%);display:block;inline-size:auto;max-inline-size:none;max-width:none;block-size:76%;height:76%}
 .ferro-home__member h5{margin:0 0 var(--spacing-4);color:var(--fh-ink);font:500 var(--text-ui)/1.35 var(--sans)}
 .ferro-home__member dl{display:grid;gap:2px;margin:0}
 .ferro-home__member dl>div{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:var(--spacing-8)}
 .ferro-home__member dt{color:var(--fh-muted)}
 .ferro-home__member dd{margin:0}
 .ferro-home__member .ferro-home__train-note{margin-block-start:var(--spacing-4)}
-@media (max-width:560px){.ferro-home__member{grid-template-columns:minmax(0,1fr)}}
 .ferro-home__series-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr))}
 .ferro-home__series-key{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ferro-home__series-key dd{font-size:.9375rem}

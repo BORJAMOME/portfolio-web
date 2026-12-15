@@ -296,7 +296,7 @@
       sources: [['Renfe · nuestros trenes', renfe]]
     },
     {
-      id: 'turisticos', name: 'Trenes turísticos', family: 'Turismo de lujo', model: '4 trenes · red de ancho métrico y Andalucía', offer: false, logo: false, image: 'turisticos/transcantabrico.jpg',
+      id: 'turisticos', name: 'Trenes turísticos', family: 'Turismo de lujo', model: '4 trenes · red de ancho métrico y Andalucía', offer: false, logo: false, art: 'turisticos/transcantabrico-transparent.png', artName: 'Transcantábrico Gran Lujo',
       about: {includes: 'Transcantábrico Gran Lujo, Costa Verde Express, El Expreso de La Robla y Al Ándalus.', differs: 'Cruceros en tren de varios días: el billete incluye alojamiento a bordo, comidas, visitas y autocar de apoyo.', scope: 'Cornisa cantábrica y León por la antigua red de Feve; Al Ándalus, por Andalucía.'},
       description: 'Hoteles sobre raíles para viajes de varios días. Pocas plazas, precio por paquete y temporada: no se miden en trenes al día.',
       metrics: [['4', 'trenes'], ['64', 'plazas máx. (Al Ándalus)'], ['2–6', 'días por crucero']],
@@ -306,10 +306,10 @@
       seatNote: 'Las 56 plazas de La Robla salen de multiplicar 4 coches × 7 compartimentos × 2 literas; Renfe no publica la cifra. Del Transcantábrico y del Costa Verde Express no publica la capacidad.',
       technical: [['Operación', 'Renfe Trenes Turísticos de Lujo (antigua Feve)'], ['Producto', 'Paquete con alojamiento, comidas, visitas y autocar']],
       members: [
-        {name: 'Transcantábrico Gran Lujo', image: 'turisticos/transcantabrico.jpg', facts: [['Desde', 'Hace más de 30 años · el más veterano de España'], ['Coches salón', 'Pullman originales de 1923'], ['Alojamiento', 'Suites Gran Lujo (salón, dormitorio y baño) y Junior'], ['Ruta', 'Cornisa cantábrica']], src: renfe + 'tren-transcantabrico'},
-        {name: 'Costa Verde Express', image: 'turisticos/costa-verde-express.jpg', facts: [['Duración', '6 días y 5 noches'], ['Coches salón', '4, uno con bar y pista de baile; coche pub y restaurante'], ['Alojamiento', 'Suites Gran Clase con baño'], ['Ruta', 'País Vasco, Cantabria, Asturias y Galicia']], src: renfe + 'costa-verde-express'},
-        {name: 'El Expreso de La Robla', image: 'turisticos/expreso-la-robla.jpg', facts: [['Duración', '4 días (3 noches) o 2 días'], ['Composición', '3 coches salón y 4 coches cama de 7 compartimentos'], ['Alojamiento', 'Literas con baño en cada compartimento'], ['Rutas', 'Bilbao–León (línea de La Robla), Gijón–Santiago y Gijón–Ribadeo']], src: renfe + 'expreso-de-la-robla'},
-        {name: 'Al Ándalus', image: 'turisticos/al-andalus.jpg', facts: [['Capacidad', '64 plazas en 32 suites (12 estándar y 20 superiores)'], ['Composición', '4 coches salón (1928 y 1930) y 7 coches suite'], ['Origen', '5 coches suite construidos en Francia a finales de los años 20'], ['Ruta', 'Andalucía']], src: renfe + 'tren-al-andalus'}
+        {name: 'Transcantábrico Gran Lujo', image: 'turisticos/transcantabrico-transparent.png', facts: [['Desde', 'Hace más de 30 años · el más veterano de España'], ['Coches salón', 'Pullman originales de 1923'], ['Alojamiento', 'Suites Gran Lujo (salón, dormitorio y baño) y Junior'], ['Ruta', 'Cornisa cantábrica']], src: renfe + 'tren-transcantabrico'},
+        {name: 'Costa Verde Express', image: 'turisticos/costa-verde-express-transparent.png', facts: [['Duración', '6 días y 5 noches'], ['Coches salón', '4, uno con bar y pista de baile; coche pub y restaurante'], ['Alojamiento', 'Suites Gran Clase con baño'], ['Ruta', 'País Vasco, Cantabria, Asturias y Galicia']], src: renfe + 'costa-verde-express'},
+        {name: 'El Expreso de La Robla', image: 'turisticos/expreso-la-robla-transparent.png', facts: [['Duración', '4 días (3 noches) o 2 días'], ['Composición', '3 coches salón y 4 coches cama de 7 compartimentos'], ['Alojamiento', 'Literas con baño en cada compartimento'], ['Rutas', 'Bilbao–León (línea de La Robla), Gijón–Santiago y Gijón–Ribadeo']], src: renfe + 'expreso-de-la-robla'},
+        {name: 'Al Ándalus', image: 'turisticos/al-andalus-transparent.png', facts: [['Capacidad', '64 plazas en 32 suites (12 estándar y 20 superiores)'], ['Composición', '4 coches salón (1928 y 1930) y 7 coches suite'], ['Origen', '5 coches suite construidos en Francia a finales de los años 20'], ['Ruta', 'Andalucía']], src: renfe + 'tren-al-andalus'}
       ],
       sources: [['Renfe · nuestros trenes', renfe]]
     }
@@ -546,7 +546,7 @@
   function membersHTML(train, assetBase) {
     if (!train.members) return '';
     return '<h4>Los trenes</h4><ul class="ferro-home__members">' + train.members.map(function (m) {
-      return '<li class="ferro-home__member"><img src="' + esc(assetBase + '/' + m.image) + '" alt="' + esc(m.name) + ', fotografía de Renfe" loading="lazy" decoding="async">' +
+      return '<li class="ferro-home__member"><div class="ferro-home__member-art"><img src="' + esc(assetBase + '/' + m.image) + '" alt="' + esc(m.name) + ', ilustración a partir de la imagen de Renfe" loading="lazy" decoding="async"></div>' +
         '<div><h5>' + esc(m.name) + '</h5><dl>' + m.facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' +
         '<p class="ferro-home__train-note"><a href="' + esc(m.src) + '" target="_blank" rel="noopener">Ficha de Renfe</a></p></div></li>';
     }).join('') + '</ul>';
@@ -556,8 +556,8 @@
     var assetBase = options.trainAssetsUrl || 'img/manuales/trenes-renfe';
     var logoExtension = train.id === 'avant' ? 'png' : 'svg';
     var metrics = train.metrics || [[train.coaches, train.coachUnit], [train.seats, train.seatUnit], [train.speed, train.speedUnit]];
-    var image = train.image === false ? '' : train.image
-      ? '<div class="ferro-home__train-image ferro-home__train-image--photo"><img src="' + esc(assetBase + '/' + train.image) + '" alt="' + esc(train.name) + ', fotografía de Renfe" loading="lazy" decoding="async"></div>'
+    var image = train.image === false ? '' : train.art
+      ? '<div class="ferro-home__train-image" data-train-art="' + train.id + '"><img src="' + esc(assetBase + '/' + train.art) + '" alt="' + esc(train.artName || train.name) + ', ilustración a partir de la imagen de Renfe" loading="lazy" decoding="async"></div>'
       : '<div class="ferro-home__train-image" data-train-art="' + train.id + '"><img src="' + esc(assetBase + '/' + train.id + '-transparent.png') + '" alt="Nueva librea de ' + esc(train.name) + ', a partir de la imagen de Renfe" loading="lazy" decoding="async"></div>';
     var logo = train.logo === false ? '' : '<img class="ferro-home__train-logo' + (logoExtension === 'png' ? ' ferro-home__train-logo--raster' : '') + '" data-train-logo="' + train.id + '" src="' + esc(assetBase + '/logo-' + train.id + '.' + logoExtension) + '" alt="" aria-hidden="true" loading="lazy" decoding="async">';
     var offer = train.offer === false ? '' : '<p class="ferro-home__kpi-title">Oferta de la categoría · semana tipo</p><dl class="ferro-home__train-offer" data-fleet="' + train.id + '"><div><dt>rutas</dt><dd>—</dd></div><div><dt>trenes en un laborable</dt><dd>—</dd></div>' + (train.id === 'cercanias' ? '<div><dt>líneas · núcleos</dt><dd>—</dd></div>' : '') + '</dl>';

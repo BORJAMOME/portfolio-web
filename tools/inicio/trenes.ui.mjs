@@ -57,12 +57,12 @@ try {
             assert.ok(!(await fleet.innerText()).includes('Fuentes de esta ficha'));
             for (const card of await fleet.locator('.ferro-home__train').all()) {
               await card.scrollIntoViewIfNeeded();
-              // Ilustraciones propias (> 2000 px) en las comerciales; foto de Renfe en Turísticos; Mercancías sin imagen ni logotipo.
+              // Ilustraciones (> 2000 px) en las comerciales; en Turísticos, recortes de unos 950 px de las de Renfe; Mercancías sin imagen ni logotipo.
               const art = card.locator('.ferro-home__train-image img');
               if (await art.count()) {
                 await art.evaluate(img => img.decode());
-                const photo = await card.locator('.ferro-home__train-image--photo').count();
-                assert.equal(await art.evaluate((img, min) => img.complete && img.naturalWidth > min, photo ? 600 : 2000), true);
+                const small = await card.locator('[data-train-art="turisticos"]').count();
+                assert.equal(await art.evaluate((img, min) => img.complete && img.naturalWidth > min, small ? 900 : 2000), true);
               }
               const logo = card.locator('.ferro-home__train-logo');
               if (await logo.count()) {
@@ -126,7 +126,7 @@ try {
       for (const img of await page.locator('.ferro-home__train-image img').all()) {
         await img.scrollIntoViewIfNeeded();
         await img.evaluate(e => e.decode());
-        assert.ok(await img.evaluate(e => e.naturalWidth > (e.closest('.ferro-home__train-image--photo') ? 600 : 2000)));
+        assert.ok(await img.evaluate(e => e.naturalWidth > (e.closest('[data-train-art="turisticos"]') ? 900 : 2000)));
       }
       for (const logo of await page.locator('.ferro-home__train-logo').all()) {
         await logo.scrollIntoViewIfNeeded();
