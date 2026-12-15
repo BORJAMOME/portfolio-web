@@ -44,21 +44,28 @@ try {
             await page.goto(preview.base + (mode === 'local' ? '/index.html' : '/portfolio/area-privada.html#/estudio'));
             const fleet = page.locator('.ferro-home__fleet');
             await fleet.waitFor();
-            assert.deepEqual(await fleet.locator('.ferro-home__train h3').allTextContents(), ['AVE', 'Avlo', 'Avant', 'Intercity', 'Regional', 'Cercanías']);
+            assert.deepEqual(await fleet.locator('.ferro-home__train h3').allTextContents(), ['AVE', 'Avlo', 'Avant', 'Intercity', 'Regional', 'Cercanías', 'Mercancías', 'Trenes turísticos']);
             // Series de la flota: las 38 filas del conjunto abierto, una vez cada una, más las series nuevas.
             const apiIds = await fleet.locator('.ferro-home__series-id').allTextContents();
             const ids = apiIds.map(t => t.match(/_id (\d+)/)?.[1]).filter(Boolean).map(Number);
             assert.deepEqual([...ids].sort((a, b) => a - b), Array.from({ length: 38 }, (_, i) => i + 1));
-            assert.equal(await fleet.locator('.ferro-home__train-fleetline').count(), 6);
+            // Línea de flota en las seis comerciales y en Mercancías; Turísticos no tiene series del conjunto abierto.
+            assert.equal(await fleet.locator('.ferro-home__train-fleetline').count(), 7);
             assert.equal(await fleet.evaluate(e => e.nextElementSibling.classList.contains('ferro-home__stations')), true, 'El catálogo de estaciones debe seguir a los trenes');
             assert.equal(await fleet.evaluate(e => e.previousElementSibling.classList.contains('ferro-home__metrics')), true);
             assert.equal(await fleet.locator('.ferro-home__train-sources').count(), 0);
             assert.ok(!(await fleet.innerText()).includes('Fuentes de esta ficha'));
             for (const card of await fleet.locator('.ferro-home__train').all()) {
               await card.scrollIntoViewIfNeeded();
-              await card.locator('.ferro-home__train-image img').evaluate(img => img.decode());
-              assert.equal(await card.locator('.ferro-home__train-image img').evaluate(img => img.complete && img.naturalWidth > 2000), true);
+              // Ilustraciones propias (> 2000 px) en las comerciales; foto de Renfe en Turísticos; Mercancías sin imagen ni logotipo.
+              const art = card.locator('.ferro-home__train-image img');
+              if (await art.count()) {
+                await art.evaluate(img => img.decode());
+                const photo = await card.locator('.ferro-home__train-image--photo').count();
+                assert.equal(await art.evaluate((img, min) => img.complete && img.naturalWidth > min, photo ? 600 : 2000), true);
+              }
               const logo = card.locator('.ferro-home__train-logo');
+              if (await logo.count()) {
               await logo.evaluate(img => img.decode());
               assert.ok(await logo.evaluate(img => img.complete && img.naturalWidth > 0));
               assert.ok(await card.locator('.ferro-home__train-heading').evaluate(e => {
@@ -66,24 +73,25 @@ try {
                 const logo = e.querySelector('img').getBoundingClientRect();
                 return logo.left >= title.right + 8 && logo.right <= e.getBoundingClientRect().right + 1;
               }), 'El logotipo debe quedar a la derecha del título sin solaparse');
+              }
               // La apertura y el cierre funcionan con teclado sin perder el foco.
-              const summary = card.locator('summary');
+              const summary = card.locator('.ferro-home__train-details > summary');
               await summary.focus();
               await summary.press('Enter');
-              assert.equal(await card.locator('details').evaluate(e => e.open), true);
-              assert.ok(await card.locator('table:not(.ferro-home__fares)').isVisible());
-              assert.ok(await card.locator('table:not(.ferro-home__fares) caption').isVisible());
-              assert.ok(await card.locator('table:not(.ferro-home__fares) tbody th[scope="row"]').count() >= 2);
+              assert.equal(await card.locator('.ferro-home__train-details').evaluate(e => e.open), true);
+              assert.ok(await card.locator('.ferro-home__train-details table:not(.ferro-home__fares)').isVisible());
+              assert.ok(await card.locator('.ferro-home__train-details table:not(.ferro-home__fares) caption').isVisible());
+              assert.ok(await card.locator('.ferro-home__train-details table:not(.ferro-home__fares) tbody th[scope="row"]').count() >= 2);
               assert.equal(await summary.evaluate(e => e.getRootNode().activeElement === e), true);
               assert.notEqual(await summary.evaluate(e => getComputedStyle(e).outlineStyle), 'none');
               const overflow = await card.evaluate(e => [e, ...e.querySelectorAll('p,dl,table,summary')].filter(n => n.scrollWidth > n.clientWidth + 2).map(n => n.className || n.tagName));
               assert.deepEqual(overflow, [], 'Desbordamiento dentro de una ficha');
               await summary.press('Enter');
-              assert.equal(await card.locator('details').evaluate(e => e.open), false);
+              assert.equal(await card.locator('.ferro-home__train-details').evaluate(e => e.open), false);
             }
             // Todas abiertas: verifica la lectura de la tabla y los enlaces en la anchura real.
             await fleet.locator('details').evaluateAll(nodes => nodes.forEach(e => { e.open = true; }));
-            assert.equal(await fleet.locator('table:not(.ferro-home__fares):visible').count(), 6);
+            assert.equal(await fleet.locator('.ferro-home__train-details table:not(.ferro-home__fares):visible').count(), 8);
             // Qué incluye cada tipo de plaza: solo en las fichas de alta velocidad (AVE, Avlo y Avant).
             assert.equal(await fleet.locator('table.ferro-home__fares:visible').count(), 3);
             const badLinks = await fleet.locator('a').evaluateAll(nodes => nodes.filter(a => a.protocol !== 'https:' || !a.rel.includes('noopener')).map(a => a.href));
@@ -114,11 +122,11 @@ try {
     const page = await browser.newPage();
     try {
       await page.goto(pathToFileURL(resolve(manual, 'index.html')).href);
-      assert.equal(await page.locator('.ferro-home__train').count(), 6);
+      assert.equal(await page.locator('.ferro-home__train').count(), 8);
       for (const img of await page.locator('.ferro-home__train-image img').all()) {
         await img.scrollIntoViewIfNeeded();
         await img.evaluate(e => e.decode());
-        assert.ok(await img.evaluate(e => e.naturalWidth > 2000));
+        assert.ok(await img.evaluate(e => e.naturalWidth > (e.closest('.ferro-home__train-image--photo') ? 600 : 2000)));
       }
       for (const logo of await page.locator('.ferro-home__train-logo').all()) {
         await logo.scrollIntoViewIfNeeded();
@@ -127,14 +135,14 @@ try {
       }
     } finally { await page.close(); }
   });
-  await check('Fallo de indicadores · las seis fichas siguen disponibles', async () => {
+  await check('Fallo de indicadores · las ocho fichas siguen disponibles', async () => {
     const context = await browser.newContext();
     await context.route(/inicio-resumen\.json/, r => r.fulfill({ status: 503, body: 'Error de prueba' }));
     const page = await context.newPage();
     try {
       await page.goto(preview.base + '/portfolio/area-privada.html#/estudio');
       await page.getByRole('button', { name: 'Reintentar', exact: true }).waitFor();
-      assert.equal(await page.locator('.ferro-home__train').count(), 6);
+      assert.equal(await page.locator('.ferro-home__train').count(), 8);
       await page.locator('.ferro-home__train summary').first().click();
       assert.ok(await page.locator('.ferro-home__train table').first().isVisible());
     } finally { await context.close(); }
