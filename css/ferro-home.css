@@ -636,8 +636,8 @@
 .tl-board th span { display: block; font-size: .62rem; opacity: .7; }
 .tl-board td { overflow: hidden; padding: .3rem .5rem; border-block-start: 1px solid #1b2028; white-space: nowrap; text-overflow: ellipsis; }
 .tl-c-hora { inline-size: 3.6rem; }
-.tl-c-tren { inline-size: 7.5rem; }
-.tl-c-obs { inline-size: 7rem; }
+.tl-c-tren { inline-size: 8.25rem; }
+.tl-c-obs { inline-size: 8.5rem; }
 .tl-led { color: #ffd23f; text-shadow: 0 0 6px rgb(255 210 63 / .45); }
 .tl-led--dim { color: #8b94a0; text-shadow: none; }
 .tl-led--late { color: #ff8a3d; text-shadow: 0 0 6px rgb(255 138 61 / .4); }
@@ -648,7 +648,7 @@
 @container tl (max-width: 34rem) {
   .tl-c-tren { inline-size: 0; }
   .tl-board :is(th, td):nth-child(3) { display: none; }
-  .tl-c-obs { inline-size: 5.8rem; }
+  .tl-c-obs { inline-size: 6.75rem; }
   .tl-long { display: none; }
   .tl-short { display: inline; }
   .tl-toolbar { border-radius: 1rem; }
@@ -1566,9 +1566,7 @@
 .ferro-home__train-about>div{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:var(--spacing-12)}
 @media (max-width:560px){.ferro-home__train-about>div{grid-template-columns:minmax(0,1fr);gap:2px}}
 .ferro-home__members{display:grid;gap:var(--spacing-12);margin:0 0 var(--spacing-16);padding:0;list-style:none}
-.ferro-home__member{display:grid;gap:var(--spacing-12);padding:var(--spacing-12);border:1px solid var(--fh-rule);border-radius:var(--radius-control);background:var(--fh-field,#fff)}
-.ferro-home__member-art{position:relative;block-size:clamp(3.5rem,9cqi,5rem);overflow:hidden;border-block-end:1px solid var(--line);margin:calc(-1 * var(--spacing-12)) calc(-1 * var(--spacing-12)) 0;padding:0}
-.ferro-home__member-art img{position:absolute;inset-inline-end:12px;inset-block-start:50%;transform:translateY(-50%);display:block;inline-size:auto;max-inline-size:none;max-width:none;block-size:76%;height:76%}
+.ferro-home__member{--series-pad:var(--spacing-12);display:block;padding:var(--spacing-12);border:1px solid var(--fh-rule);border-radius:var(--radius-control);background:var(--fh-field,#fff)}
 .ferro-home__member h5{margin:0 0 var(--spacing-4);color:var(--fh-ink);font:500 var(--text-ui)/1.35 var(--sans)}
 .ferro-home__member dl{display:grid;gap:2px;margin:0}
 .ferro-home__member dl>div{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:var(--spacing-8)}
@@ -1702,3 +1700,7 @@
 @media (prefers-reduced-motion: reduce){.ferro-home__flip-inner{transition:none}.ferro-home__flip:not(.is-held):hover .ferro-home__flip-inner{transition-delay:0s}}
 @media print{.ferro-home__flip-inner{transform:none!important}.ferro-home__flip-back,.ferro-home__flip-toggle{display:none}}
 @media (forced-colors: active){.ferro-home__flip-back{background:Canvas;color:CanvasText}.ferro-home__flip-art img{mix-blend-mode:normal}.ferro-home__flip-toggle{border-color:ButtonText}}
+
+/* Turísticos: la misma flashcard; el nombre largo del tren usa un rótulo algo menor. */
+.ferro-home__flip-code--name{font-size:clamp(1.375rem,1.05rem + 1vw,1.75rem);letter-spacing:-.025em;line-height:1.1}
+.ferro-home__member .ferro-home__flip-front{padding-block-end:var(--spacing-4)}
