@@ -21,6 +21,9 @@ for (const id of ['ave', 'avlo', 'avant', 'intercity', 'regional', 'cercanias'])
 for (const name of ['al-andalus', 'costa-verde-express', 'expreso-la-robla', 'transcantabrico']) {
   shared.push(['img/manuales/trenes-renfe/turisticos/' + name + '-transparent.png', 'visuales/trenes-renfe/turisticos/' + name + '-transparent.png']);
 }
+for (const name of ['s100', 's102-112', 's103', 's104', 's106', 's114', 's120', 's121', 's130', 's730', 's446', 's447', 's450-451', 'r448', 'r449', 'r470', 'r592', 'r594', 'r599', 'civia']) {
+  shared.push(['img/manuales/trenes-renfe/series/' + name + '.png', 'visuales/trenes-renfe/series/' + name + '.png']);
+}
 for (const [source, target] of shared) {
   const content = readFileSync(resolve(root, source));
   const dest = resolve(manual, target);

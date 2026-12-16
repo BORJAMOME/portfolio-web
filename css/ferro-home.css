@@ -1691,3 +1691,40 @@
 .fa-od-dialog .fa-od--all thead th{padding:2px 0}
 .fa-od-dialog .fa-od--all thead th > span{max-block-size:6.5rem}
 .fa-od-dialog .fa-od--all td,.fa-od-dialog .fa-od--all thead th{inline-size:var(--od-cell-w,var(--od-cell));min-inline-size:var(--od-cell-w,var(--od-cell))}
+
+/* Series · flashcard: anverso con los datos, reverso con la ilustración de Renfe.
+   El reverso es una lámina clara también en modo oscuro: la ilustración tiene fondo blanco
+   y se funde con multiply, sin recortar el dibujo ni inventar transparencias. */
+.ferro-home__series-card{--series-pad:var(--spacing-16)}
+.ferro-home__series--outside .ferro-home__series-card{--series-pad:var(--card-padding)}
+.ferro-home__flip{margin:calc(-1 * var(--series-pad)) calc(-1 * var(--series-pad)) 0;perspective:1400px;cursor:pointer}
+.ferro-home__flip-inner{display:grid;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.22,.8,.24,1)}
+.ferro-home__flip-face{grid-area:1/1;min-inline-size:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.ferro-home__flip-front{padding:var(--series-pad) var(--series-pad) 0}
+.ferro-home__flip-front .ferro-home__series-key{margin-block-end:0}
+.ferro-home__flip-back{position:relative;display:flex;flex-direction:column;gap:var(--spacing-12);margin:0;padding:var(--series-pad) var(--series-pad) var(--spacing-12);overflow:hidden;transform:rotateY(180deg);border-radius:var(--radius-control) var(--radius-control) 0 0;color:#1d1d1f;
+  background:radial-gradient(120% 140% at 88% -10%,#fff 0%,#f7f6f3 48%,#ecebe6 100%);box-shadow:inset 0 -1px 0 rgba(0,0,0,.06)}
+.ferro-home__flip.is-flipped .ferro-home__flip-inner{transform:rotateY(180deg)}
+@media (hover: hover) and (pointer: fine){
+  .ferro-home__flip:not(.is-held):hover .ferro-home__flip-inner{transform:rotateY(180deg);transition-delay:.12s}
+}
+.ferro-home__flip-title{display:grid;gap:4px;margin:0}
+.ferro-home__flip-kicker{color:#5f5f64;font:600 .6875rem/1 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.ferro-home__flip-code{color:#1d1d1f;font:300 clamp(1.75rem,1.2rem + 1.6vw,2.375rem)/1 var(--sans);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.ferro-home__flip-maker{color:#5f5f64;font-size:.8125rem;line-height:1.35}
+/* El tren entero a lo ancho de la lámina, apoyado en un carril con sombra de contacto;
+   el borde izquierdo de la ilustración (ya cortado en el original) se funde. */
+.ferro-home__flip-art{position:relative;margin:auto calc(-1 * var(--series-pad));padding:0 var(--spacing-12) 7px 0}
+.ferro-home__flip-art img{position:relative;z-index:1;display:block;inline-size:100%;max-inline-size:none;block-size:auto;mix-blend-mode:multiply;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%);mask-image:linear-gradient(90deg,transparent 0,#000 12%)}
+.ferro-home__flip-art::before{content:"";position:absolute;inset-inline:0 var(--spacing-8);inset-block-end:5px;block-size:2px;background:linear-gradient(90deg,transparent,#bdbab3 18%,#bdbab3 92%,transparent)}
+.ferro-home__flip-art::after{content:"";position:absolute;inset-inline:14% 4%;inset-block-end:0;block-size:12px;background:radial-gradient(50% 50% at 50% 50%,rgba(29,29,31,.16),transparent 72%)}
+.ferro-home__flip-back figcaption{color:#5f5f64;font-size:.6875rem;line-height:1.3}
+.ferro-home__flip-toggle{display:inline-flex;align-items:center;gap:6px;min-block-size:28px;margin-block-start:var(--spacing-12);padding:3px 12px;border:1px solid var(--fh-rule);border-radius:999px;background:transparent;color:var(--fh-ink);font:500 .75rem/1.2 var(--sans);cursor:pointer}
+.ferro-home__flip-toggle:hover{border-color:var(--fh-muted)}
+.ferro-home__flip-toggle:focus-visible{outline:2px solid var(--fh-ink);outline-offset:2px}
+.ferro-home__flip-toggle span[aria-hidden]{font-size:.875rem;line-height:1}
+.ferro-home__series-card.has-art .ferro-home__series-full,.ferro-home__series-card.has-art .ferro-home__series-warn{margin-block-start:var(--spacing-12)}
+@media (prefers-reduced-motion: reduce){.ferro-home__flip-inner{transition:none}.ferro-home__flip:not(.is-held):hover .ferro-home__flip-inner{transition-delay:0s}}
+@media print{.ferro-home__flip-inner{transform:none!important}.ferro-home__flip-back,.ferro-home__flip-toggle{display:none}}
+@media (forced-colors: active){.ferro-home__flip-back{background:Canvas;color:CanvasText}.ferro-home__flip-art img{mix-blend-mode:normal}.ferro-home__flip-toggle{border-color:ButtonText}}

@@ -473,6 +473,19 @@
     mercancias: [38, 's251']
   };
   var seriesOutside = [37];
+  // Ilustraciones de Renfe por serie (img/manuales/trenes-renfe/series/): reverso de cada ficha.
+  // [archivo, rótulo, nota]. Solo las series con ilustración facilitada; el resto no gira.
+  var seriesArt = {
+    1: ['s100', 'S-100'], 2: ['s102-112', 'S-102', 'Ilustración común a las series 102 y 112'], 3: ['s102-112', 'S-112', 'Ilustración común a las series 102 y 112'],
+    4: ['s103', 'S-103'], s106: ['s106', 'S-106'], 9: ['s104', 'S-104'], 10: ['s114', 'S-114'], 11: ['s121', 'S-121'],
+    6: ['s120', 'S-120'], 7: ['s130', 'S-130'], 8: ['s730', 'S-730'],
+    12: ['r448', 'R-448'], 13: ['r449', 'R-449'], 14: ['r470', 'R-470'], 15: ['r592', 'R-592', 'Ilustración común a las R-592 y 592.2'], 16: ['r592', 'R-592', 'Ilustración común a las R-592 y 592.2'],
+    17: ['r594', 'R-594'], 19: ['r599', 'R-599'],
+    20: ['civia', 'S-462', 'Ilustración común a la familia Civia'], 21: ['civia', 'S-463', 'Ilustración común a la familia Civia'],
+    22: ['civia', 'S-464', 'Ilustración común a la familia Civia'], 23: ['civia', 'S-465', 'Ilustración común a la familia Civia'],
+    25: ['s446', 'S-446'], 26: ['s447', 'S-447'], 27: ['s450-451', 'S-450', 'Ilustración común a las series 450 y 451'], 28: ['s450-451', 'S-451', 'Ilustración común a las series 450 y 451']
+  };
+  var seriesArtBase = 'img/manuales/trenes-renfe';
   var seriesNotes = {
     intercity: 'Alvia se integra en Intercity con la nueva organización de Renfe; el conjunto de 2020 conserva el nombre Alvia.',
     cercanias: 'Incluye el ancho métrico (antigua Feve, series 24 y 29–36 del conjunto). Las nuevas series 412 y 413 de CAF para Asturias y Cantabria están en pruebas desde diciembre de 2026, con servicio previsto en 2027; aún no se añaden.'
@@ -514,10 +527,18 @@
     var full = [3, 5, 6, 7, 8, 9, 11].map(function (i) { return [seriesLabels[i] + ' (2020)', shown(i)]; }).filter(function (r) { return r[1] !== '—'; })
       .concat(sh && sh.full ? sh.full : []).concat(sh && sh.pmr ? [['Accesibilidad', sh.pmr]] : []);
     var group = sh ? '<span class="ferro-home__series-group">' + esc(sheetGroups[sh.group]) + '</span>' : '';
-    return '<li class="ferro-home__series-card' + (status === 'baja' ? ' is-retired' : '') + '">' +
-      '<div class="ferro-home__series-head"><h5>' + esc(row[1]) + '</h5>' + tag + '</div>' +
+    var face = '<div class="ferro-home__series-head"><h5>' + esc(row[1]) + '</h5>' + tag + '</div>' +
       '<p class="ferro-home__series-meta">' + group + esc(shown(2)) + ' · ' + esc(shown(12)) + ' · <span class="ferro-home__series-id">' + esc(origin) + '</span></p>' +
-      '<dl class="ferro-home__series-key">' + key.map(function (k) { return '<div><dt>' + esc(k[0]) + '</dt><dd>' + esc(k[1]) + '</dd></div>'; }).join('') + '</dl>' +
+      '<dl class="ferro-home__series-key">' + key.map(function (k) { return '<div><dt>' + esc(k[0]) + '</dt><dd>' + esc(k[1]) + '</dd></div>'; }).join('') + '</dl>';
+    // Flashcard: anverso con los datos y reverso con la ilustración; gira al pasar el ratón o al pulsar.
+    var art = seriesArt[s.id];
+    if (art) face = '<div class="ferro-home__flip" data-series-flip><div class="ferro-home__flip-inner">' +
+      '<div class="ferro-home__flip-face ferro-home__flip-front">' + face + '</div>' +
+      '<figure class="ferro-home__flip-face ferro-home__flip-back"><p class="ferro-home__flip-title"><span class="ferro-home__flip-kicker">Serie</span><span class="ferro-home__flip-code">' + esc(art[1]) + '</span><span class="ferro-home__flip-maker">' + esc(shown(12)) + '</span></p>' +
+      '<div class="ferro-home__flip-art"><img src="' + esc(seriesArtBase + '/series/' + art[0] + '.png') + '" alt="Serie ' + esc(art[1].replace(/^[SR]-/, '')) + ', ilustración de Renfe" loading="lazy" decoding="async"></div>' +
+      '<figcaption>' + esc(art[2] || 'Ilustración de Renfe') + '</figcaption></figure></div></div>' +
+      '<button type="button" class="ferro-home__flip-toggle" data-series-flip-toggle><span aria-hidden="true">↻</span> <span data-flip-label>Ver el tren</span></button>';
+    return '<li class="ferro-home__series-card' + (status === 'baja' ? ' is-retired' : '') + (art ? ' has-art' : '') + '">' + face +
       (sh && sh.warn ? '<div class="ferro-home__series-warn"><p>Cifras que no cuadran en la fuente</p><ul>' + sh.warn.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
       '<details class="ferro-home__series-full"><summary>Ficha técnica completa</summary><dl class="ferro-home__series-specs">' + full.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></details>' +
       (upd && upd.note ? '<p class="ferro-home__series-update">' + esc(upd.note) + (upd.set ? ' Valor en la API: ' + Object.keys(upd.set).map(function (i) { return seriesLabels[i].toLowerCase() + ' ' + esc(seriesValue(+i, row[i], s.id)); }).join(', ') + '.' : '') + ' Fuente: ' + upd.src.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '.</p>' : '') +
@@ -582,6 +603,7 @@
       '</div></article>';
   }
   function renderTrains(options) {
+    seriesArtBase = (options && options.trainAssetsUrl) || 'img/manuales/trenes-renfe';
     return '<section class="ferro-home__fleet" aria-labelledby="ferro-fleet-title"><div class="ferro-home__section-head">' +
       '<h2 id="ferro-fleet-title">Fichas técnicas · Renfe</h2>' +
       '<p>Coches, plazas y prestaciones para entender qué hay detrás de cada servicio.</p></div>' +
@@ -702,6 +724,26 @@
       slot.setAttribute('aria-busy', 'false');
       fillFleet(container, summary.fleet);
     }
+    // Flashcards de las series: el botón fija el reverso; un clic en la tarjeta invierte lo que se ve
+    // (también si el giro venía del ratón encima) y deja el ratón sin efecto hasta que sale.
+    function setFlip(flip, on) {
+      flip.classList.toggle('is-flipped', on);
+      var label = flip.parentNode.querySelector('[data-flip-label]');
+      if (label) label.textContent = on ? 'Ver los datos' : 'Ver el tren';
+    }
+    container.addEventListener('click', function (event) {
+      if (!event.target.closest) return;
+      var toggle = event.target.closest('[data-series-flip-toggle]');
+      var flip = toggle ? toggle.parentNode.querySelector('[data-series-flip]') : event.target.closest('[data-series-flip]');
+      if (!flip) return;
+      var showing = flip.classList.contains('is-flipped') || (!toggle && !flip.classList.contains('is-held') && flip.matches(':hover') && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+      if (!toggle) flip.classList.add('is-held');
+      setFlip(flip, !showing);
+    });
+    container.addEventListener('mouseout', function (event) {
+      var flip = event.target.closest && event.target.closest('[data-series-flip]');
+      if (flip && !flip.contains(event.relatedTarget)) flip.classList.remove('is-held');
+    });
     // Enlaces de las fichas a otras secciones: desplazan sin tocar la ruta del hash (#/…) del área privada.
     container.addEventListener('click', function (event) {
       var a = event.target.closest && event.target.closest('[data-home-jump]');

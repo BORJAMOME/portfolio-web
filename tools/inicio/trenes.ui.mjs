@@ -94,6 +94,16 @@ try {
             assert.equal(await fleet.locator('.ferro-home__train-details table:not(.ferro-home__fares):visible').count(), 8);
             // Qué incluye cada tipo de plaza: solo en las fichas de alta velocidad (AVE, Avlo y Avant).
             assert.equal(await fleet.locator('table.ferro-home__fares:visible').count(), 3);
+            // Flashcards: 27 fichas de serie con ilustración de Renfe; cargan y giran con el botón.
+            const flips = fleet.locator('.ferro-home__series-card.has-art');
+            assert.equal(await flips.count(), 27);
+            assert.ok(await fleet.locator('.ferro-home__flip-art img').evaluateAll(imgs => Promise.all(imgs.map(i => { i.loading = 'eager'; return i.decode().then(() => i.naturalWidth > 800); })).then(r => r.every(Boolean))), 'Ilustraciones de serie');
+            const flipToggle = flips.first().locator('[data-series-flip-toggle]');
+            await flipToggle.click();
+            assert.equal(await flips.first().locator('[data-series-flip]').evaluate(e => e.classList.contains('is-flipped')), true);
+            assert.equal(await flipToggle.textContent(), '↻ Ver los datos');
+            await flipToggle.click();
+            assert.equal(await flips.first().locator('[data-series-flip]').evaluate(e => e.classList.contains('is-flipped')), false);
             const badLinks = await fleet.locator('a').evaluateAll(nodes => nodes.filter(a => a.protocol !== 'https:' || !a.rel.includes('noopener')).map(a => a.href));
             assert.deepEqual(badLinks, []);
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'Desbordamiento de página');
