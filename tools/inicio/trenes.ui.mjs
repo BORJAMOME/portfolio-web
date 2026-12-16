@@ -98,6 +98,8 @@ try {
             const flips = fleet.locator('.ferro-home__series-card.has-art');
             assert.equal(await flips.count(), 27);
             assert.ok(await fleet.locator('.ferro-home__flip-art img').evaluateAll(imgs => Promise.all(imgs.map(i => { i.loading = 'eager'; return i.decode().then(() => i.naturalWidth > 800); })).then(r => r.every(Boolean))), 'Ilustraciones de serie');
+            // Turísticos: los cuatro trenes con la misma flashcard.
+            assert.equal(await fleet.locator('.ferro-home__member [data-series-flip]').count(), 4);
             const flipToggle = flips.first().locator('[data-series-flip-toggle]');
             await flipToggle.click();
             assert.equal(await flips.first().locator('[data-series-flip]').evaluate(e => e.classList.contains('is-flipped')), true);
