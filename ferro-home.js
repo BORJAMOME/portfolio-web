@@ -482,6 +482,7 @@
     17: ['r594', 'R-594'], 19: ['r599', 'R-599'],
     20: ['civia', 'S-462', 'Ilustración común a la familia Civia'], 21: ['civia', 'S-463', 'Ilustración común a la familia Civia'],
     22: ['civia', 'S-464', 'Ilustración común a la familia Civia'], 23: ['civia', 'S-465', 'Ilustración común a la familia Civia'],
+    38: ['s253', 'S-253'], s251: ['s251', 'S-251'],
     25: ['s446', 'S-446'], 26: ['s447', 'S-447'], 27: ['s450-451', 'S-450', 'Ilustración común a las series 450 y 451'], 28: ['s450-451', 'S-451', 'Ilustración común a las series 450 y 451']
   };
   var seriesArtBase = 'img/manuales/trenes-renfe';

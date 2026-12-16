@@ -95,9 +95,9 @@ try {
             assert.equal(await fleet.locator('.ferro-home__train-details table:not(.ferro-home__fares):visible').count(), 8);
             // Qué incluye cada tipo de plaza: solo en las fichas de alta velocidad (AVE, Avlo y Avant).
             assert.equal(await fleet.locator('table.ferro-home__fares:visible').count(), 3);
-            // Flashcards: 27 fichas de serie con ilustración de Renfe; cargan y giran con el botón.
+            // Flashcards: 29 fichas de serie con ilustración de Renfe; cargan y giran con el botón.
             const flips = fleet.locator('.ferro-home__series-card.has-art');
-            assert.equal(await flips.count(), 27);
+            assert.equal(await flips.count(), 29);
             assert.ok(await fleet.locator('.ferro-home__flip-art img').evaluateAll(imgs => Promise.all(imgs.map(i => { i.loading = 'eager'; return i.decode().then(() => i.naturalWidth > 800); })).then(r => r.every(Boolean))), 'Ilustraciones de serie');
             // Turísticos: los cuatro trenes con la misma flashcard.
             assert.equal(await fleet.locator('.ferro-home__member [data-series-flip]').count(), 4);
