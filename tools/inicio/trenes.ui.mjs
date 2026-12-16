@@ -45,10 +45,11 @@ try {
             const fleet = page.locator('.ferro-home__fleet');
             await fleet.waitFor();
             assert.deepEqual(await fleet.locator('.ferro-home__train h3').allTextContents(), ['AVE', 'Avlo', 'Avant', 'Intercity', 'Regional', 'Cercanías', 'Mercancías', 'Trenes turísticos']);
-            // Series de la flota: las 38 filas del conjunto abierto, una vez cada una, más las series nuevas.
+            // Series de la flota: las filas del conjunto abierto, una vez cada una, más las series nuevas.
+            // Trenhotel (_id 37) no se muestra: sin servicio desde 2020.
             const apiIds = await fleet.locator('.ferro-home__series-id').allTextContents();
             const ids = apiIds.map(t => t.match(/_id (\d+)/)?.[1]).filter(Boolean).map(Number);
-            assert.deepEqual([...ids].sort((a, b) => a - b), Array.from({ length: 38 }, (_, i) => i + 1));
+            assert.deepEqual([...ids].sort((a, b) => a - b), Array.from({ length: 38 }, (_, i) => i + 1).filter(i => i !== 37));
             // Línea de flota en las seis comerciales y en Mercancías; Turísticos no tiene series del conjunto abierto.
             assert.equal(await fleet.locator('.ferro-home__train-fleetline').count(), 7);
             assert.equal(await fleet.evaluate(e => e.nextElementSibling.classList.contains('ferro-home__stations')), true, 'El catálogo de estaciones debe seguir a los trenes');
