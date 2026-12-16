@@ -567,9 +567,16 @@
   function membersHTML(train, assetBase) {
     if (!train.members) return '';
     return '<h4>Los trenes</h4><ul class="ferro-home__members">' + train.members.map(function (m) {
-      return '<li class="ferro-home__member"><div class="ferro-home__member-art"><img src="' + esc(assetBase + '/' + m.image) + '" alt="' + esc(m.name) + ', ilustración a partir de la imagen de Renfe" loading="lazy" decoding="async"></div>' +
-        '<div><h5>' + esc(m.name) + '</h5><dl>' + m.facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl>' +
-        '<p class="ferro-home__train-note"><a href="' + esc(m.src) + '" target="_blank" rel="noopener">Ficha de Renfe</a></p></div></li>';
+      // Misma flashcard que las series: datos delante, ilustración detrás.
+      var route = m.facts.filter(function (f) { return /^Rutas?$/.test(f[0]); })[0];
+      return '<li class="ferro-home__member">' +
+        '<div class="ferro-home__flip" data-series-flip><div class="ferro-home__flip-inner">' +
+        '<div class="ferro-home__flip-face ferro-home__flip-front"><h5>' + esc(m.name) + '</h5><dl>' + m.facts.map(function (f) { return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') + '</dl></div>' +
+        '<figure class="ferro-home__flip-face ferro-home__flip-back"><p class="ferro-home__flip-title"><span class="ferro-home__flip-kicker">Tren turístico</span><span class="ferro-home__flip-code ferro-home__flip-code--name">' + esc(m.name) + '</span>' + (route ? '<span class="ferro-home__flip-maker">' + esc(route[1]) + '</span>' : '') + '</p>' +
+        '<div class="ferro-home__flip-art"><img src="' + esc(assetBase + '/' + m.image) + '" alt="' + esc(m.name) + ', ilustración a partir de la imagen de Renfe" loading="lazy" decoding="async"></div>' +
+        '<figcaption>Ilustración de Renfe</figcaption></figure></div></div>' +
+        '<button type="button" class="ferro-home__flip-toggle" data-series-flip-toggle><span aria-hidden="true">↻</span> <span data-flip-label>Ver el tren</span></button>' +
+        '<p class="ferro-home__train-note"><a href="' + esc(m.src) + '" target="_blank" rel="noopener">Ficha de Renfe</a></p></li>';
     }).join('') + '</ul>';
   }
   // Tarjeta de categoría. Jerarquía: qué es → cifras para analizar (tren de referencia y oferta) → contexto → detalle plegado.
