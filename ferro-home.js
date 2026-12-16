@@ -472,7 +472,6 @@
     cercanias: ['s453', 20, 21, 22, 23, 25, 26, 27, 28, 16, 24, 29, 30, 31, 32, 33, 34, 35, 36],
     mercancias: [38, 's251']
   };
-  var seriesOutside = [37];
   // Ilustraciones de Renfe por serie (img/manuales/trenes-renfe/series/): reverso de cada ficha.
   // [archivo, rótulo, nota]. Solo las series con ilustración facilitada; el resto no gira.
   var seriesArt = {
@@ -483,6 +482,7 @@
     17: ['r594', 'R-594'], 19: ['r599', 'R-599'],
     20: ['civia', 'S-462', 'Ilustración común a la familia Civia'], 21: ['civia', 'S-463', 'Ilustración común a la familia Civia'],
     22: ['civia', 'S-464', 'Ilustración común a la familia Civia'], 23: ['civia', 'S-465', 'Ilustración común a la familia Civia'],
+    38: ['s253', 'S-253'], s251: ['s251', 'S-251'],
     25: ['s446', 'S-446'], 26: ['s447', 'S-447'], 27: ['s450-451', 'S-450', 'Ilustración común a las series 450 y 451'], 28: ['s450-451', 'S-451', 'Ilustración común a las series 450 y 451']
   };
   var seriesArtBase = 'img/manuales/trenes-renfe';
@@ -616,10 +616,7 @@
       '<p>Coches, plazas y prestaciones para entender qué hay detrás de cada servicio.</p></div>' +
       '<div class="ferro-home__fleet-context"><p>AVE, Avlo, Avant, Intercity, Regional y Cercanías son <strong>categorías comerciales</strong> de Renfe que pueden utilizar distintas series; Mercancías y Turísticos completan la flota. Cada ficha toma una configuración de referencia: coches, plazas y velocidad son de esa serie, no de toda la marca, mientras que rutas y trenes cuentan toda la categoría. Dentro de cada ficha, las series llevan el grupo en que las clasifica Renfe (alta velocidad y larga distancia, ancho variable, cercanías y regional, mercancías) y, delante, los seis datos que más pesan al analizar la oferta: plazas, composición, velocidad, unidades, antigüedad y por qué red pueden circular.</p>' +
       '</div>' +
-      '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div>' +
-      '<section class="ferro-home__series ferro-home__series--outside" aria-labelledby="ferro-series-outside"><h3 id="ferro-series-outside">Sin servicio hoy</h3>' +
-      '<p class="ferro-home__train-note">Series del conjunto abierto que no prestan hoy ningún servicio de Renfe.</p>' +
-      '<ul class="ferro-home__series-list">' + seriesOutside.map(seriesCardHTML).join('') + '</ul></section></section>';
+      '<div class="ferro-home__trains">' + trains.map(function (train) { return trainHTML(train, options || {}); }).join('') + '</div></section>';
   }
   function fillFleet(container, fleet) {
     if (!fleet) return;

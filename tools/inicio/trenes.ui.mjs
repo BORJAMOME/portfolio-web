@@ -45,10 +45,11 @@ try {
             const fleet = page.locator('.ferro-home__fleet');
             await fleet.waitFor();
             assert.deepEqual(await fleet.locator('.ferro-home__train h3').allTextContents(), ['AVE', 'Avlo', 'Avant', 'Intercity', 'Regional', 'Cercanías', 'Mercancías', 'Trenes turísticos']);
-            // Series de la flota: las 38 filas del conjunto abierto, una vez cada una, más las series nuevas.
+            // Series de la flota: las filas del conjunto abierto, una vez cada una, más las series nuevas.
+            // Trenhotel (_id 37) no se muestra: sin servicio desde 2020.
             const apiIds = await fleet.locator('.ferro-home__series-id').allTextContents();
             const ids = apiIds.map(t => t.match(/_id (\d+)/)?.[1]).filter(Boolean).map(Number);
-            assert.deepEqual([...ids].sort((a, b) => a - b), Array.from({ length: 38 }, (_, i) => i + 1));
+            assert.deepEqual([...ids].sort((a, b) => a - b), Array.from({ length: 38 }, (_, i) => i + 1).filter(i => i !== 37));
             // Línea de flota en las seis comerciales y en Mercancías; Turísticos no tiene series del conjunto abierto.
             assert.equal(await fleet.locator('.ferro-home__train-fleetline').count(), 7);
             assert.equal(await fleet.evaluate(e => e.nextElementSibling.classList.contains('ferro-home__stations')), true, 'El catálogo de estaciones debe seguir a los trenes');
@@ -94,10 +95,12 @@ try {
             assert.equal(await fleet.locator('.ferro-home__train-details table:not(.ferro-home__fares):visible').count(), 8);
             // Qué incluye cada tipo de plaza: solo en las fichas de alta velocidad (AVE, Avlo y Avant).
             assert.equal(await fleet.locator('table.ferro-home__fares:visible').count(), 3);
-            // Flashcards: 27 fichas de serie con ilustración de Renfe; cargan y giran con el botón.
+            // Flashcards: 29 fichas de serie con ilustración de Renfe; cargan y giran con el botón.
             const flips = fleet.locator('.ferro-home__series-card.has-art');
-            assert.equal(await flips.count(), 27);
+            assert.equal(await flips.count(), 29);
             assert.ok(await fleet.locator('.ferro-home__flip-art img').evaluateAll(imgs => Promise.all(imgs.map(i => { i.loading = 'eager'; return i.decode().then(() => i.naturalWidth > 800); })).then(r => r.every(Boolean))), 'Ilustraciones de serie');
+            // Turísticos: los cuatro trenes con la misma flashcard.
+            assert.equal(await fleet.locator('.ferro-home__member [data-series-flip]').count(), 4);
             const flipToggle = flips.first().locator('[data-series-flip-toggle]');
             await flipToggle.click();
             assert.equal(await flips.first().locator('[data-series-flip]').evaluate(e => e.classList.contains('is-flipped')), true);
