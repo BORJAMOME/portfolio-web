@@ -195,6 +195,7 @@
       composition: '8 coches con tracción distribuida; sin cabezas motrices independientes. Uno de los coches es cafetería.',
       classes: 'Estándar y Confort en la oferta actual. El reparto técnico de referencia conserva las denominaciones originales Club, Preferente y Turista.',
       seatRows: [['Coche 1 · Club', '37'], ['Coches 2–3 · Preferente', '103 en conjunto'], ['Coche 4 · Cafetería', 'Sin plazas de viajero en este reparto'], ['Coches 5–8 · Turista', '264 en conjunto']],
+      plan: [{cars: [{n: ['1'], k: 'a', l: 'Club', s: 37, f: [2, 1]}, {n: ['2', '3'], k: 'b', l: 'Preferente', s: 103, f: [2, 1]}, {n: ['4'], k: 'caf', l: 'Cafetería'}, {n: ['5', '6', '7', '8'], k: 't', l: 'Turista', s: 264, f: [2, 2]}]}],
       seatNote: 'Configuración original de 404 plazas: 37 + 103 + 264. Incluye dos plazas adaptadas en Turista. Las reformas pueden modificar el reparto; no equivale al plano de un billete actual.',
       fares: {cols: ['Básico', 'Elige Estándar', 'Elige Confort', 'Prémium'], rows: [
         ['Asiento', 'Estándar (2+2)', 'Estándar (2+2)', 'XL Confort (2+1)', 'XL Confort (2+1)'],
@@ -204,9 +205,7 @@
         ['Cambios', 'Extra 10 €', '1.º gratis', '1.º gratis', 'Ilimitados'],
         ['Anulación', 'No', '70 %', '70 %', 'Hasta 100 %'],
         ['Sala Club', 'No', 'No', 'No', 'Incluida'],
-        ['Mascota ≤ 10 kg', 'Extra 10 €', 'Extra 10 €', 'Extra 10 €', 'Incluida']],
-        note: 'Billetes de AVE y Larga Distancia para viajar hasta el 24 de enero de 2027; desde el 25 de enero Renfe cambia condiciones y extras. Equipaje de mano: hasta 3 bultos que no superen 25 kg ni 290 cm en total (máximo 85 × 55 × 35 cm cada uno). En el S-106 la disposición es 3+2 (Estándar) y 2+2 (Confort). Con todos los asientos: butaca reclinable, luz de lectura, enchufe y wifi PlayRenfe.',
-        sources: [['Renfe · todos los billetes', 'https://www.renfe.com/es/es/viajar/prepara-tu-viaje/billetes-ave-y-largadistancia/todos-los-billetes.html'], ['Renfe · equipaje', 'https://www.renfe.com/es/es/viajar/informacion-util/equipajes']]},
+        ['Mascota ≤ 10 kg', 'Extra 10 €', 'Extra 10 €', 'Extra 10 €', 'Incluida']]},
       technical: [['Velocidad comercial de referencia', '300 km/h (Nertus)'], ['Longitud', '200 m'], ['Ancho de vía', '1.435 mm · fijo'], ['Alimentación y potencia', '25 kV CA · 8.800 kW'], ['Accesibilidad', '2 plazas para silla de ruedas y aseo adaptado']],
       sources: [['Renfe · S-103', renfe + 's-103'], ['Siemens · reparto original (p. 109)', 'https://adfersit.pt/site/revista-fer-xxi/ferxxi28.pdf#page=111'], ['Nertus · velocidad comercial', 'https://www.nertus.es/es/node/2'], ['Renfe · tipos de asiento', seatTypes]]
     },
@@ -218,14 +217,13 @@
       composition: '12 coches de viajeros entre dos cabezas motrices. Las motrices no se cuentan como coches de viajeros.',
       classes: 'Clase única. La ficha técnica de Renfe describe la versión Avlo como monoclase.',
       seatRows: [['Clase única · tren completo', '581'], ['Reparto por coche', 'No publicado en la ficha consultada']],
+      plan: [{heads: true, cars: [{n: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'], k: 't', l: 'Clase única', s: 581, f: [2, 2]}]}],
       seatNote: '581 corresponde a la versión Avlo de alta capacidad del S-106. Otras series y configuraciones pueden prestar el mismo servicio. La velocidad efectiva depende de la línea y de la autorización de circulación.',
       fares: {cols: ['Clase única'], rows: [
         ['Asiento', 'Estándar · clase única'],
         ['Equipaje incluido', '1 bolso o mochila (36 × 27 × 25 cm) + 1 maleta de cabina (55 × 35 × 25 cm)'],
         ['Equipaje adicional', 'De pago: 1 pieza de hasta 85 × 60 × 35 cm'],
-        ['Cambios y extras', 'De pago, aparte de la tarifa básica']],
-        note: 'Política de equipaje más restrictiva que AVE. Consultado en renfe.com el 10 de diciembre de 2026.',
-        sources: [['Renfe · equipaje (Avlo)', 'https://www.renfe.com/es/es/viajar/informacion-util/equipajes']]},
+        ['Cambios y extras', 'De pago, aparte de la tarifa básica']]},
       technical: [['Longitud', '202 m'], ['Ancho de vía', '1.435 mm fijo o 1.435/1.668 mm variable, según versión'], ['Tracción', 'Eléctrica · dos cabezas motrices'], ['Accesibilidad', 'Coche accesible con 2 plazas y aseo PMR']],
       sources: [['Renfe · S-106', renfe + 's-106']]
     },
@@ -237,6 +235,7 @@
       composition: '4 coches autopropulsados. La ficha técnica admite hasta tres unidades acopladas.',
       classes: 'El servicio Avant se comercializa en clase única. El reparto por coche procede de la configuración técnica publicada del S-104.',
       seatRows: [['Coche 1', '31'], ['Coche 2', '67 + 1 PMR'], ['Coche 3', '74'], ['Coche 4', '64']],
+      plan: [{cars: [{n: ['1'], k: 'b', l: 'Antigua Preferente', s: 31, f: [2, 1]}, {n: ['2'], k: 't', l: 'Clase única', s: 67, pmr: 1, f: [2, 2]}, {n: ['3'], k: 't', l: 'Clase única', s: 74, f: [2, 2]}, {n: ['4'], k: 't', l: 'Clase única', s: 64, f: [2, 2]}]}],
       seatNote: '236 asientos + 1 plaza PMR = 237. La ficha original utiliza las denominaciones Preferente y Turista para este reparto; no son las clases de venta actuales de Avant.',
       fares: {cols: ['Clase única'], rows: [
         ['Asiento', 'Clase única'],
@@ -255,6 +254,7 @@
       composition: '11 coches Talgo: 3 Preferente, 1 cafetería y 7 Turista, entre dos cabezas motrices.',
       classes: 'Estándar y Confort en la oferta actual. Renfe publica el reparto técnico como Turista y Preferente.',
       seatRows: [['3 coches Preferente', '63 en conjunto, incluida 1 PMR'], ['7 coches Turista', '236 en conjunto'], ['1 coche Cafetería', 'Sin plazas de viajero en este reparto']],
+      plan: [{heads: true, cars: [{n: ['1', '2', '3'], k: 'b', l: 'Preferente', s: 62, pmr: 1, f: [2, 1]}, {n: ['4'], k: 'caf', l: 'Cafetería'}, {n: ['5', '6', '7', '8', '9', '10', '11'], k: 't', l: 'Turista', s: 236, f: [2, 2]}]}],
       seatNote: '63 + 236 = 299 plazas por tren. El reparto por cada coche individual no se detalla en la fuente. Alvia se integra en Intercity con la nueva organización de Renfe.',
       technical: [['Velocidad máxima técnica en ancho ibérico', '220 km/h según la tabla técnica de Renfe'], ['Longitud', '184,158 m'], ['Ancho de vía', 'Variable · 1.435/1.668 mm'], ['Alimentación', '25 kV CA / 3 kV CC'], ['Potencia', '4.800 kW CA / 4.000 kW CC']],
       sources: [['Renfe · S-130', renfe + 's-130'], ['Renfe · tipos de asiento', seatTypes]]
@@ -267,6 +267,7 @@
       composition: '5 coches articulados: A1–A4–A3–A5–A2. A3 es el coche central accesible.',
       classes: 'Clase única, con asientos reclinables, mesas y enchufes.',
       seatRows: [['A1 · Extremo', '60'], ['A4 · Intermedio', '56'], ['A3 · Central accesible', '28 + 1 PMR'], ['A5 · Intermedio', '56'], ['A2 · Extremo', '60']],
+      plan: [{cars: [{n: ['A1'], k: 't', l: 'Extremo', s: 60, f: [2, 2]}, {n: ['A4'], k: 't', l: 'Intermedio', s: 56, f: [2, 2]}, {n: ['A3'], k: 't', l: 'Central accesible', s: 28, pmr: 1, f: [2, 2]}, {n: ['A5'], k: 't', l: 'Intermedio', s: 56, f: [2, 2]}, {n: ['A2'], k: 't', l: 'Extremo', s: 60, f: [2, 2]}]}],
       seatNote: 'El reparto detallado suma 260 asientos + 1 PMR; no se añaden los dos estrapontines citados por Renfe. El resumen de esa misma página indica 258 + 1 PMR: aquí se usa el desglose por coche, sin ocultar la discrepancia.',
       technical: [['Ancho de vía', '1.668 mm · ibérico'], ['Alimentación y potencia', '3 kV CC · 2.400 kW'], ['Composición múltiple', 'Hasta 3 unidades · 15 coches'], ['Accesibilidad', 'Coche central de piso bajo y aseo adaptado']],
       sources: [['Renfe · S-449 y reparto por coche', renfe + 'r449']]
@@ -279,18 +280,20 @@
       composition: 'Civia de 5 coches. La familia también dispone de composiciones de distinta longitud.',
       classes: 'Clase única. La capacidad total incluye viajeros sentados y de pie.',
       seatRows: [['Plazas sentadas · tren completo', '277'], ['Plazas de pie · tren completo', '720'], ['Capacidad total de referencia', '997']],
+      plan: [{cars: [{n: ['1', '2', '3', '4', '5'], k: 't', l: 'Clase única', s: 277, stand: 720, f: [2, 2]}]}],
       seatNote: 'Referencia de 4 viajeros de pie por m². Renfe también cita 757 plazas con 480 de pie, por lo que 997 no debe tratarse como una capacidad universal. No se publica aquí un reparto individual por coche.',
       technical: [['Ancho de vía', '1.668 mm · ibérico'], ['Alimentación', '3 kV CC'], ['Accesibilidad', 'Coche intermedio de piso bajo y aseo'], ['Frenado', 'Regenerativo y reostático']],
       sources: [['Renfe · Civia S-465', 'https://www.renfe.com/es/es/cercanias/cercanias-madrid/rodajes/unidad-465'], ['Rodalies · datos Civia', 'https://rodalies.gencat.cat/es/sobre-rodalies/tipus_de_trens/servei_rodalia_barcelona/civia/']]
     },
     {
-      id: 'mercancias', name: 'Mercancías', family: 'Transporte de carga', model: 'S-253 · Bombardier Traxx', offer: false, logo: false, image: false,
+      id: 'mercancias', name: 'Mercancías', family: 'Transporte de carga', model: 'S-253 · Bombardier Traxx', offer: false, logo: false, art: 'mercancias-transparent.png', artName: 'Locomotora S-253 de Renfe Mercancías',
       about: {includes: 'Locomotoras de Renfe Mercancías: la S-253, la más moderna, y la veterana S-251.', differs: 'No llevan viajeros: lo que cuenta es la potencia, la carga que arrastran en rampa y la disponibilidad de la flota.', scope: 'Red de ancho ibérico electrificada a 3 kV; sector abierto a la competencia.'},
       description: 'Locomotoras eléctricas para trenes de carga. La S-253 renovó el parque en 2008: más potencia, más carga por tren y menos averías.',
       metrics: [['100', 'locomotoras S-253'], ['5.400', 'kW por locomotora'], ['140', 'km/h máx.']],
       composition: 'Locomotora aislada de cuatro ejes (S-253) que arrastra composiciones de vagones; puede circular en mando múltiple.',
       classes: 'Sin plazas de viajero.',
       seatRows: [['Disponibilidad prevista', '95 % (25 % el material anterior)'], ['Kilómetros entre incidencias', '250.000 (33.000 antes)'], ['Carga en la misma rampa', '+30 % frente a la flota anterior']],
+      plan: [{note: 'La locomotora no lleva carga: remolca vagones. Cuántos y de qué tipo depende de cada tren, así que los cuatro del dibujo son un ejemplo.', cars: [{n: ['Loc.'], k: 'loco', l: 'Locomotora S-253', t: '4 ejes motores · 5.400 kW · 18,9 m'}, {n: ['V1', 'V2', 'V3', 'V4'], k: 'vagon', l: 'Vagones de carga', t: 'Sin plazas · composición variable'}]}],
       seatNote: 'Objetivos de la compra de 2006 según Renfe, no mediciones publicadas de la explotación actual.',
       technical: [['Ancho de vía', '1.668 mm · preparada para bogies UIC'], ['Alimentación', '3 kV CC · monotensión'], ['Tracción', 'IGBT · control Mitrac'], ['Familia', 'Bombardier Traxx, 3.ª generación']],
       sources: [['Renfe · nuestros trenes', renfe]]
@@ -303,6 +306,7 @@
       composition: 'Coches salón, restaurante y pub, coches suite o de literas y furgones de energía. El tren duerme detenido en estación.',
       classes: 'Suites y compartimentos, no asientos. Cada tren tiene sus propios tipos de alojamiento.',
       seatRows: [['Al Ándalus', '32 suites · 64 plazas'], ['El Expreso de La Robla', '28 compartimentos de 2 literas · 56 plazas (cálculo)'], ['Transcantábrico Gran Lujo', 'Suites Gran Lujo y Junior · plazas no publicadas'], ['Costa Verde Express', 'Suites Gran Clase · plazas no publicadas']],
+      plan: [{name: 'Al Ándalus', cars: [{n: ['S1', 'S2', 'S3', 'S4'], k: 'caf', l: 'Coches salón', t: '4 coches · zona común'}, {n: ['1', '2', '3', '4', '5', '6', '7'], k: 'cama', l: 'Coches suite', rooms: 32, t: '7 coches · 32 suites · 64 plazas'}]}, {name: 'El Expreso de La Robla', cars: [{n: ['S1', 'S2', 'S3'], k: 'caf', l: 'Coches salón', t: '3 coches · zona común'}, {n: ['1', '2', '3', '4'], k: 'cama', l: 'Coches cama', rooms: 28, t: '4 coches · 7 compartimentos de 2 literas en cada uno'}], note: 'Solo se dibujan los dos trenes cuya composición publica Renfe. Cada recuadro es una suite o un compartimento. El orden de los coches y el reparto de las suites de Al Ándalus son orientativos.'}],
       seatNote: 'Las 56 plazas de La Robla salen de multiplicar 4 coches × 7 compartimentos × 2 literas; Renfe no publica la cifra. Del Transcantábrico y del Costa Verde Express no publica la capacidad.',
       technical: [['Operación', 'Renfe Trenes Turísticos de Lujo (antigua Feve)'], ['Producto', 'Paquete con alojamiento, comidas, visitas y autocar']],
       members: [
@@ -321,7 +325,6 @@
   // unidades construidas. El formato se normaliza al pintar (seriesValue).
   // Revisión a 11 de diciembre de 2026 en seriesUpdates y seriesNew; criterios en
   // docs/renfe-fichas-tecnicas.md. Lo no contrastado conserva el dato de 2020 y lo dice.
-  var seriesSource = 'https://data.renfe.com/dataset/fichas-nuestros-trenes';
   var seriesRows = [
     [1, 'AVE Serie 100', 'Pasajeros - Alta Velocidad', '1,435 m', '300 Km/h', '8 asíncronos', '8800 KW', '25 KV', '329,6 T', '200,15 m', '347', 'LZB - ASFA', 'Alstom', '22'],
     [2, 'AVE Serie 102', 'Pasajeros - Alta Velocidad', '1,435 m', '330 Km/h', '8 asíncronos', '8800 KW', '25 KV', '322 T', '200 m', '334', 'ERTMS - LZB - ASFA', 'Talgo - Bombardier', '16'],
@@ -365,97 +368,69 @@
   var seriesDiesel = [15, 16, 17, 18, 19, 29, 30, 31, 32];
   var renfeTrains = 'https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes';
   // Cambios contrastados entre abril de 2020 y el 11 de diciembre de 2026. set sustituye el valor
-  // mostrado (el de la API queda en la nota); status: actualizada (cambia un valor), novedad
-  // (hecho nuevo sin cambiar valores), renovacion o baja.
+  // mostrado de la API.
   var seriesUpdates = {
-    1: {status: 'actualizada', set: {10: '329 / 332', 13: '22'}, note: 'La ficha vigente de Renfe da 329 plazas (332 tras añadir tres en Club) y 22 unidades en servicio de las 24 construidas; el conjunto abierto indicaba 347 plazas.', src: [['Renfe · S-100', renfeTrains + '/s-100']]},
-    3: {status: 'actualizada', set: {13: '25'}, note: 'Renfe ha remodelado 5 de las 30 unidades construidas para Avlo (serie 112M); quedan 25 en AVE.', src: [['Renfe · nuestros trenes', renfeTrains]]},
-    5: {status: 'actualizada', set: {13: '5'}, note: 'En 2020 había 3 unidades remodeladas; Renfe cita ahora 5, en clase única y sin cafetería.', src: [['Renfe · nuestros trenes', renfeTrains]]},
-    25: {status: 'renovacion', note: 'Los Stadler de gran capacidad empezaron a sustituir flota en Madrid el 31 de agosto de 2026. El calendario de bajas por serie no es oficial: un documento sindical sitúa la retirada de las series 446 y 450 entre 2026 y 2031.', src: [['La Moncloa · 31/08/2026', 'https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/transportes-movilidad-sostenible/paginas/2026/310826-transportes-trenes-cercanias-madrid.aspx']]},
-    27: {status: 'renovacion', note: 'Afectada por la renovación de Cercanías Madrid iniciada el 31 de agosto de 2026; su retirada (2026–2031) solo consta en un documento sindical, no en una fuente oficial.', src: [['La Moncloa · 31/08/2026', 'https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/transportes-movilidad-sostenible/paginas/2026/310826-transportes-trenes-cercanias-madrid.aspx']]},
-    37: {status: 'baja', set: {13: 'Sin servicio'}, note: 'Renfe suspendió los Trenhotel en marzo de 2020 y no los ha recuperado; no figura entre los seis servicios de la nueva organización de Renfe.', src: [['Trenhotel · historia del servicio', 'https://en.wikipedia.org/wiki/Trenhotel'], ['Renfe · nueva organización', 'https://trenes.renfe.com/']]},
-    38: {status: 'novedad', note: 'Renfe Mercancías adjudicó a Alstom la instalación de ERTMS Baseline 3 en 28 locomotoras de la serie. No consta una cifra oficial de unidades en servicio a diciembre de 2026.', src: [['Eurailpress · ERTMS en la 253', 'https://eurailpress.de/en/railimpacts/train-operators/detail/news/ertms-for-class-253-locomotives.html']]}
+    1: {set: {10: '329 / 332', 13: '22'}},
+    3: {set: {13: '25'}},
+    5: {set: {13: '5'}}
   };
   // Series nuevas, posteriores al conjunto de 2020. Sin _id: no están en la API.
   var seriesNew = {
-    s106: {row: ['nueva', 'Serie 106 · Talgo Avril', 'Pasajeros - Alta Velocidad (AVE y Avlo)', '1.435 mm fijo (15) · 1.435/1.668 mm variable (15)', '330 km/h', '', '8.000 kW a 25 kV · 6.500 kW a 3 kV · 4.300 kW a 1,5 kV', '25 kV CA · 3 kV CC · 1,5 kV CC', '325 t (ancho fijo)', '202 m', '507 / 581', 'ERTMS · ASFA', 'Talgo', '30'],
-      status: 'nueva', note: 'En servicio desde mayo de 2024: 2 cabezas motrices y 12 coches, con 507 plazas como AVE o 581 como Avlo; 30 unidades, 15 de ancho fijo y 15 de ancho variable. En julio de 2026 Renfe y Talgo acordaron pasar a ancho variable las 15 unidades de ancho fijo. Tras detectar fisuras en bogies, Renfe retiró en septiembre de 2026 seis de las doce de ancho fijo que circulaban (dato de prensa). Motores: no publicado en la ficha de Renfe; señalización según fuentes secundarias.',
-      src: [['Renfe · S-106', renfeTrains + '/s-106'], ['Acuerdo Renfe–Talgo', 'https://vialibre-ffe.com/noticias.asp?not=49146&cs=empr']]},
-    s453: {row: ['nueva', 'Serie 453 · Stadler T100 y T200', 'Pasajeros - Cercanías (Madrid)', '1.668 mm', '', '', '', '3 kV CC', '', '100 m (T100) · 200 m (T200)', '916 / 1.883', '', 'Stadler', '79'],
-      status: 'nueva', note: '79 trenes contratados; los 2 primeros entraron en servicio el 31 de agosto de 2026 en la C-7. Capacidad total: 916 viajeros la T100 y 1.883 la T200. Coches de uno y dos pisos: 4 en la T100 y 8 en la T200, el tren de composición única más grande de Renfe. Las plazas son capacidad total con viajeros de pie; las sentadas no se han publicado. Renfe prevé 9 T100 y 8 T200 en 2026. Ancho y tensión son los de la red de Cercanías Madrid por la que circula; velocidad, motores, potencia, masa y señalización no constan en la fuente oficial.',
-      src: [['La Moncloa · 31/08/2026', 'https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/transportes-movilidad-sostenible/paginas/2026/310826-transportes-trenes-cercanias-madrid.aspx']]}
+    s106: {row: ['nueva', 'Serie 106 · Talgo Avril', 'Pasajeros - Alta Velocidad (AVE y Avlo)', '1.435 mm fijo (15) · 1.435/1.668 mm variable (15)', '330 km/h', '', '8.000 kW a 25 kV · 6.500 kW a 3 kV · 4.300 kW a 1,5 kV', '25 kV CA · 3 kV CC · 1,5 kV CC', '325 t (ancho fijo)', '202 m', '507 / 581', 'ERTMS · ASFA', 'Talgo', '30']},
+    s453: {row: ['nueva', 'Serie 453 · Stadler T100 y T200', 'Pasajeros - Cercanías (Madrid)', '1.668 mm', '', '', '', '3 kV CC', '', '100 m (T100) · 200 m (T200)', '916 / 1.883', '', 'Stadler', '79']}
   };
-  seriesNew.s251 = {row: ['nueva', 'Mercancías S-251', 'Mercancías', '1.668 mm', '140 km/h', '', '', '3 kV CC', '', '', '', 'ASFA', 'Mitsubishi (MELCO) · CAF · Macosa', ''],
-    status: 'nueva', note: 'No figura en el conjunto abierto de 2020. Deriva de la EF66 de los ferrocarriles nacionales japoneses; se recibió entre 1982 y 1984. La velocidad máxima se limitó de 160 a 140 km/h por problemas de estabilidad del bogie central. Renfe no publica en su ficha cuántas siguen en servicio.',
-    src: [['Renfe · nuestros trenes', renfeTrains]]};
+  seriesNew.s251 = {row: ['nueva', 'Mercancías S-251', 'Mercancías', '1.668 mm', '140 km/h', '', '', '3 kV CC', '', '', '', 'ASFA', 'Mitsubishi (MELCO) · CAF · Macosa', '']};
   // Ficha de Renfe («Nuestros trenes», consultada el 15 de diciembre de 2026) con lo que importa al analizar la
   // oferta: capacidad, composición y acoplamiento (una doble composición duplica las plazas), velocidad, flota,
   // antigüedad e interoperabilidad (ancho y tensión dicen por dónde puede circular). El resto va en «full».
-  // «warn» recoge cifras que no cuadran dentro de la propia fuente o con el conjunto abierto: se muestran, no se corrigen.
+  // Las cifras que no cuadran entre fuentes están en docs/renfe-fichas-tecnicas.md; en la ficha no se muestran.
   // group: agrupación de la web de Renfe (av, variable, cercanias, mercancias).
   var sheets = {
     1: {group: 'av', since: '1992', comp: '8 coches + 2 cabezas motrices', mult: 'Doble composición (16 coches)', seats: '329 (332 tras la reforma de Club)', speed: '300 km/h', units: '22 en servicio', gauge: '1.435 mm · 25 kV CA y 3 kV CC', pmr: 'Aseo adaptado; apoyabrazos abatibles',
-      full: [['Potencia', '8.800 kW a 25 kV · 5.400 kW a 3 kV'], ['Motores', '8 trifásicos síncronos autopilotados de 1.100 kW'], ['Masa', '392,6 t en vacío · 421,5 t con carga normal'], ['Longitud', '200,15 m'], ['Carga por eje', '17,2 t'], ['Señalización', 'LZB y ASFA'], ['Constructor', 'Alstom'], ['Clases', 'Preferente, Turista y cafetería']],
-      warn: ['La ficha da 8 motores síncronos; el conjunto abierto de 2020, 8 asíncronos.']},
-    2: {group: 'av', since: '2005', comp: '12 coches Talgo + 2 cabezas motrices', seats: '316', speed: '330 km/h', units: '16', gauge: '1.435 mm · 25 kV CA', full: [['Potencia', '2 × 4.000 kW'], ['Masa', '322 t'], ['Longitud', '200 m'], ['Peso por eje', '17 t'], ['Altura del piso', '0,756 m'], ['Señalización', 'ERTMS N1 y N2 · LZB · ASFA'], ['Constructor', 'Talgo · Bombardier'], ['Primer servicio', '26 feb 2005, Madrid–Zaragoza–Lleida']],
-      warn: ['Plazas: 316 en la ficha frente a 334 en el conjunto de 2020.', 'Potencia: 2 × 4.000 kW (8.000 kW) en la ficha frente a 8.800 kW en el conjunto de 2020; 8.800 kW es la potencia de su freno de recuperación.']},
-    3: {group: 'av', since: '2008', comp: '12 coches Talgo + 2 cabezas motrices', seats: '353', speed: '330 km/h', units: '30 encargadas · 25 en AVE', gauge: '1.435 mm · 25 kV CA', full: [['Diferencias con la 102', 'Más plazas Turista, mejor acceso PMR y menos peso'], ['Señalización', 'ERTMS N1 y N2 · LZB · ASFA'], ['Constructor', 'Talgo · Bombardier']],
-      warn: ['Plazas: 353 en la ficha frente a 365 en el conjunto de 2020.']},
+      full: [['Potencia', '8.800 kW a 25 kV · 5.400 kW a 3 kV'], ['Motores', '8 trifásicos síncronos autopilotados de 1.100 kW'], ['Masa', '392,6 t en vacío · 421,5 t con carga normal'], ['Longitud', '200,15 m'], ['Carga por eje', '17,2 t'], ['Señalización', 'LZB y ASFA'], ['Constructor', 'Alstom'], ['Clases', 'Preferente, Turista y cafetería']]},
+    2: {group: 'av', since: '2005', comp: '12 coches Talgo + 2 cabezas motrices', seats: '316', speed: '330 km/h', units: '16', gauge: '1.435 mm · 25 kV CA', full: [['Potencia', '2 × 4.000 kW'], ['Masa', '322 t'], ['Longitud', '200 m'], ['Peso por eje', '17 t'], ['Altura del piso', '0,756 m'], ['Señalización', 'ERTMS N1 y N2 · LZB · ASFA'], ['Constructor', 'Talgo · Bombardier'], ['Primer servicio', '26 feb 2005, Madrid–Zaragoza–Lleida']]},
+    3: {group: 'av', since: '2008', comp: '12 coches Talgo + 2 cabezas motrices', seats: '353', speed: '330 km/h', units: '30 encargadas · 25 en AVE', gauge: '1.435 mm · 25 kV CA', full: [['Diferencias con la 102', 'Más plazas Turista, mejor acceso PMR y menos peso'], ['Señalización', 'ERTMS N1 y N2 · LZB · ASFA'], ['Constructor', 'Talgo · Bombardier']]},
     4: {group: 'av', since: '2007', comp: '8 coches · tracción distribuida', mult: 'Doble composición', seats: '404 / 405', speed: '350 km/h', units: '26 (conjunto de 2020)', gauge: '1.435 mm · 25 kV CA', pmr: '2 plazas para silla de ruedas y aseo adaptado',
-      full: [['Potencia', '8.800 kW en llanta · 16 motores de 550 kW'], ['Aceleración', '0 a 320 km/h en 380 s'], ['Frenado', 'Regenerativo, reostático y neumático'], ['Masa', '425 t en vacío · 15 t por eje'], ['Longitud', '200 m'], ['Caja', 'Aluminio'], ['Señalización', 'ERTMS N1 y N2 · ASFA · STM de LZB'], ['Aseos', '11, uno adaptado']],
-      warn: ['La ficha da 404/405 plazas; el conjunto de 2020, 405.', 'Distancia de frenado de 320 a 0 km/h: la ficha escribe «3.900 mm»; por magnitud son metros.']},
+      full: [['Potencia', '8.800 kW en llanta · 16 motores de 550 kW'], ['Aceleración', '0 a 320 km/h en 380 s'], ['Frenado', 'Regenerativo, reostático y neumático'], ['Masa', '425 t en vacío · 15 t por eje'], ['Longitud', '200 m'], ['Caja', 'Aluminio'], ['Señalización', 'ERTMS N1 y N2 · ASFA · STM de LZB'], ['Aseos', '11, uno adaptado']]},
     9: {group: 'av', since: '2004', comp: '4 coches autopropulsados', mult: 'Hasta 3 composiciones', seats: '236 + 1 PMR', speed: '250 km/h (270 técnica)', units: '20', gauge: '1.435 mm · 25 kV CA', pmr: '1 plaza PMR en el coche 2',
       full: [['Potencia', '4.000 kW · 8 bogies motores asíncronos'], ['Plazas por coche', '31 · 67 + 1 PMR · 74 · 64'], ['Freno dinámico', 'Eléctrico regenerativo'], ['Constructor', 'Alstom · CAF'], ['Contrato', '25 de mayo de 2001']]},
     10: {group: 'av', since: '2008', comp: '4 coches autopropulsados', mult: 'Hasta 3 composiciones', seats: '238 (conjunto de 2020)', speed: '250 km/h (270 técnica)', units: '13', gauge: '1.435 mm · 25 kV CA',
-      full: [['Diferencias con la 104', 'Mejoras en tracción, freno y eficiencia; clase única'], ['Longitud', '107,1 m'], ['Masa', '221,5 t en vacío · 242 t con carga máxima'], ['Altura del piso', '1,25 m'], ['Constructor', 'Alstom · CAF'], ['Pedido', '30 trenes en 2004, reducidos a 13 en noviembre de 2005']],
-      warn: ['La ficha de la 114 repite la tabla de la 104 (20 unidades, 236 + 1 plazas en dos clases); el propio texto dice 13 trenes y clase única.', 'Longitud y masa: 107,1 m y 221,5 t en la ficha frente a 105,52 m y 228,8 t en el conjunto de 2020.']},
+      full: [['Diferencias con la 104', 'Mejoras en tracción, freno y eficiencia; clase única'], ['Longitud', '107,1 m'], ['Masa', '221,5 t en vacío · 242 t con carga máxima'], ['Altura del piso', '1,25 m'], ['Constructor', 'Alstom · CAF'], ['Pedido', '30 trenes en 2004, reducidos a 13 en noviembre de 2005']]},
     6: {group: 'variable', since: '2006', comp: '4 coches motores (Mc-M-M-Mc)', mult: 'Doble composición (8 coches)', seats: '238 (156 Turista + 81 Preferente + 1 PMR)', speed: '250 km/h UIC · 220 km/h ibérico', units: '28 (12 + 16)', gauge: '1.435 / 1.668 mm · 25 kV CA y 3 kV CC',
-      full: [['Cambio de ancho', 'Bogies Brava de CAF, sin detenerse; unos 3 s y 15 minutos menos que el cambio tradicional'], ['Potencia', '4.000 kW UIC · 2.500 kW ibérico'], ['Motores', '8 asíncronos Alstom MTA 550 H'], ['Masa', '247 t'], ['Longitud', '107,36 m'], ['Señalización', 'ASFA · ERTMS · LZB'], ['Constructor', 'CAF, con equipos Alstom'], ['Primer servicio', '17 de mayo de 2006, Madrid–Barcelona (Alvia)']],
-      warn: ['Potencia: 4.000 / 2.500 kW en la ficha frente a 4.400 kW en el conjunto de 2020.']},
+      full: [['Cambio de ancho', 'Bogies Brava de CAF, sin detenerse; unos 3 s y 15 minutos menos que el cambio tradicional'], ['Potencia', '4.000 kW UIC · 2.500 kW ibérico'], ['Motores', '8 asíncronos Alstom MTA 550 H'], ['Masa', '247 t'], ['Longitud', '107,36 m'], ['Señalización', 'ASFA · ERTMS · LZB'], ['Constructor', 'CAF, con equipos Alstom'], ['Primer servicio', '17 de mayo de 2006, Madrid–Barcelona (Alvia)']]},
     11: {group: 'variable', since: '2009', comp: '4 coches motores (Mc-M-M-Mc)', mult: 'Doble composición', seats: '281 (280 + 1 PMR) · clase única', speed: '250 km/h UIC · 220 km/h ibérico', units: '29', gauge: '1.435 / 1.668 mm · 25 kV CA y 3 kV CC', pmr: 'Coche adaptado con anclaje automático de silla y aseo PMR',
-      full: [['Potencia', '4.000 kW UIC · 2.500 kW ibérico'], ['Masa', '251,3 t'], ['Longitud', '107,36 m'], ['Constructor', 'CAF, con equipos Alstom'], ['Servicios', 'Avant e Intercity (antes Alvia)']],
-      warn: ['Plazas: 281 en la ficha frente a 282 en el conjunto de 2020.']},
+      full: [['Potencia', '4.000 kW UIC · 2.500 kW ibérico'], ['Masa', '251,3 t'], ['Longitud', '107,36 m'], ['Constructor', 'CAF, con equipos Alstom'], ['Servicios', 'Avant e Intercity (antes Alvia)']]},
     7: {group: 'variable', since: '2007', comp: '11 coches Talgo + 2 cabezas motrices', seats: '299 (63 Preferente + 236 Turista)', speed: '250 km/h UIC · 220 km/h ibérico', units: '45 (conjunto de 2020)', gauge: '1.435 / 1.668 mm · 25 kV CA y 3 kV CC', pmr: '1 plaza PMR en Preferente',
       full: [['Potencia', '4.800 kW CA · 4.000 kW CC'], ['Masa', '312 t · 343 t a plena carga'], ['Longitud', '184,158 m'], ['Peso por eje motor', '18 t'], ['Señalización', 'ERTMS N1 y N2 · LZB · Ebicab · ASFA'], ['Constructor', 'Talgo · Bombardier']]},
     8: {group: 'variable', since: '2012', comp: '11 coches Talgo + 2 cabezas motrices + 2 furgones diésel', seats: '262 (46 Preferente + 216 Turista)', speed: '250 AV · 220 electrificada · 180 km/h sin electrificar', units: '15 previstas · 13 (conjunto de 2020)', gauge: '1.435 / 1.668 mm · eléctrico y diésel',
-      full: [['Qué es', 'S-130 con dos furgones diésel de 1.800 kW, depósitos de 2.000 l y bogies de ancho variable'], ['Inversión', '78 millones de euros para 15 trenes'], ['Señalización', 'ERTMS · LZB · ASFA digital'], ['Uso', 'Madrid–Galicia y otras relaciones sin electrificar']],
-      warn: ['Preferente: 46 plazas (una PMR) en el texto, 47 + 1 PMR en la lista de servicios: 262 o 264 en total. El conjunto de 2020 da 262.', 'Unidades: el proyecto habla de 15; el conjunto de 2020, de 13.']},
+      full: [['Qué es', 'S-130 con dos furgones diésel de 1.800 kW, depósitos de 2.000 l y bogies de ancho variable'], ['Inversión', '78 millones de euros para 15 trenes'], ['Señalización', 'ERTMS · LZB · ASFA digital'], ['Uso', 'Madrid–Galicia y otras relaciones sin electrificar']]},
     25: {group: 'cercanias', since: '1989', comp: '3 coches (M-R-M)', mult: 'Hasta 3 unidades', seats: '≈ 700 viajeros sentados y de pie', speed: '100 km/h', units: '167 (170 compradas; 3 bajas tras el 11-M)', gauge: '1.668 mm · 3 kV CC',
       full: [['Tecnología', 'Chopper y motores de corriente continua'], ['Aceleración', 'Más de 1 m/s²'], ['Puertas', '3 por costado y coche'], ['Modernización', '2005–2010 en el TCR de Valladolid'], ['Primer servicio', 'Noviembre de 1989, Madrid–Parla y Fuenlabrada']]},
     26: {group: 'cercanias', since: '1993', comp: '3 coches (M-R-M)', mult: 'Hasta 4 unidades; acopla con la 446', seats: '234 (conjunto de 2020); las 072–117 en filas 2+2 y 12 estrapontines por coche', speed: '120 km/h', units: '183', gauge: '1.668 mm · 3 kV CC',
       full: [['Tecnología', 'Primera trifásica de Renfe: más aceleración, más de un 5 % menos de consumo'], ['Lotes', '71 (1991) · 46 (1995–96) · 20 (1998–99) · 46 (1998)'], ['Núcleos', 'Madrid, Barcelona, Valencia y Murcia/Alicante'], ['Constructor', 'CAF · Siemens · ADtranz']]},
     13: {group: 'cercanias', since: '2008', comp: '5 coches (A1-A4-A3-A5-A2)', mult: 'Hasta 3 unidades (15 coches)', seats: '260 + 1 PMR por coche · 258 + 1 en el resumen', speed: '160 km/h ibérico · 200 km/h UIC', units: '57 (23 ibérico + 34 preparadas para UIC)', gauge: '1.668 mm · 3 kV CC (25 kV en versión UIC)', pmr: 'Coche central A3 de piso bajo con rampa y aseo',
-      full: [['Plataforma', 'Versión de media distancia del Civia'], ['Caja', 'Aluminio con absorción de energía'], ['Control', 'Sistema Cosmos (TCN)'], ['Bicicletas', '3 plazas'], ['Constructor', 'CAF']],
-      warn: ['La ficha da 258 + 1 PMR en el resumen y 260 + 1 sumando coche a coche; el conjunto de 2020, 257.']},
+      full: [['Plataforma', 'Versión de media distancia del Civia'], ['Caja', 'Aluminio con absorción de energía'], ['Control', 'Sistema Cosmos (TCN)'], ['Bicicletas', '3 plazas'], ['Constructor', 'CAF']]},
     27: {group: 'cercanias', since: '1994', comp: '6 coches de dos pisos (2 motores + 4 remolques)', seats: '884 sentadas según la ficha', speed: '140 km/h', units: '24', gauge: '1.668 mm · 3 kV CC',
-      full: [['Asientos por coche', 'Remolque: 100 abajo + 96 arriba · motor: 50'], ['Uso', 'Líneas largas, más de 30 minutos de recorrido']],
-      warn: ['Con los asientos por coche de la ficha (2 × 50 + 4 × 196) salen 884 plazas; el conjunto de 2020 da 1.008.']},
+      full: [['Asientos por coche', 'Remolque: 100 abajo + 96 arriba · motor: 50'], ['Uso', 'Líneas largas, más de 30 minutos de recorrido']]},
     28: {group: 'cercanias', since: '1994', comp: '3 coches de dos pisos (motor + remolque + remolque con cabina)', seats: '≈ 442 sentadas según la ficha', speed: '140 km/h', units: '12', gauge: '1.668 mm · 3 kV CC',
-      full: [['Asientos por coche', 'Remolque: 100 abajo + 96 arriba · motor: 50']],
-      warn: ['Con los asientos por coche de la ficha salen unas 442 plazas; el conjunto de 2020 da 498.']},
+      full: [['Asientos por coche', 'Remolque: 100 abajo + 96 arriba · motor: 50']]},
     20: {group: 'cercanias', since: '2003', comp: '2 coches con cabina', mult: 'Acopla con cualquier Civia', seats: '126 sentadas · 414 con viajeros de pie', speed: '120 km/h', units: '14', gauge: '1.668 mm · 3 kV CC', full: [['Familia', 'Civia: 2 a 5 coches con las mismas prestaciones; solo cambia la capacidad']]},
     21: {group: 'cercanias', since: '2006', comp: '3 coches (2 con cabina + piso bajo)', mult: 'Acopla con cualquier Civia', seats: '184 (conjunto de 2020)', speed: '120 km/h', units: '83', gauge: '1.668 mm · 3 kV CC', pmr: 'Coche intermedio de piso bajo con aseo'},
     22: {group: 'cercanias', since: '2008', comp: '4 coches', mult: 'Acopla con cualquier Civia', seats: '223 (conjunto de 2020)', speed: '120 km/h', units: '80', gauge: '1.668 mm · 3 kV CC', pmr: 'Coche intermedio de piso bajo con aseo'},
     23: {group: 'cercanias', since: '2008', comp: '5 coches', mult: 'Acopla con cualquier Civia', seats: '277 sentadas · 997 con viajeros de pie', speed: '120 km/h', units: '60', gauge: '1.668 mm · 3 kV CC', pmr: 'Coche intermedio de piso bajo con aseo',
       full: [['Tracción', 'IGBT de 6,5 kV, los primeros del mundo; motores de 320 kW refrigerados por aire'], ['Freno', 'Recuperación y reostático, con apoyo neumático'], ['Auxiliares', '2 convertidores de 160 kW'], ['Familia Civia', '237 trenes entre las series 462 a 465']]},
     17: {group: 'cercanias', since: '1997', comp: '2 coches motores', mult: 'Hasta 5 unidades (10 coches)', seats: '124', speed: '160 km/h', units: '23 (16 + 7)', gauge: '1.668 mm · diésel (la 594.2, ancho variable)',
-      full: [['Subseries', '594.1 con basculación SIBI · 594.2 con bogies Brava de ancho variable'], ['Aceleración', '0,8 m/s²; hasta un 20 % menos de tiempo de viaje'], ['Constructor', 'CAF · Bombardier']],
-      warn: ['Asientos: 124 en la ficha frente a 123/105 en el conjunto de 2020.']},
+      full: [['Subseries', '594.1 con basculación SIBI · 594.2 con bogies Brava de ancho variable'], ['Aceleración', '0,8 m/s²; hasta un 20 % menos de tiempo de viaje'], ['Constructor', 'CAF · Bombardier']]},
     15: {group: 'cercanias', since: '1981', comp: '3 coches (M-R-M)', mult: 'Hasta 3 unidades', seats: '200', speed: '120 km/h · 140 km/h la 592.2', units: '70 construidas · 27 remodeladas como 592.2', gauge: '1.668 mm · diésel',
-      full: [['Motores', 'MAN D 2866 LUE (remotorización de 1994)'], ['Reparto en 2007', '45 en Media Distancia y 23 en Cercanías'], ['Constructor', 'Macosa · Ateinsa (Alstom)']],
-      warn: ['Asientos: 200 en la ficha frente a 228 en el conjunto de 2020.']},
+      full: [['Motores', 'MAN D 2866 LUE (remotorización de 1994)'], ['Reparto en 2007', '45 en Media Distancia y 23 en Cercanías'], ['Constructor', 'Macosa · Ateinsa (Alstom)']]},
     12: {group: 'cercanias', since: '1987', comp: '3 coches', seats: '236 + 1 PMR + 8 trasportines', speed: '160 km/h', units: '31 (27 MD + 4 LD en 2007)', gauge: '1.668 mm · 3 kV CC',
-      full: [['Origen', 'Subserie 444.500, Intercity de los años 80; renumerada 448 desde 1992'], ['Constructor', 'CAF · Macosa · Ateinsa; equipos Cenemesa']],
-      warn: ['Plazas: 236 + 1 en la ficha frente a 238 en el conjunto de 2020.']},
+      full: [['Origen', 'Subserie 444.500, Intercity de los años 80; renumerada 448 desde 1992'], ['Constructor', 'CAF · Macosa · Ateinsa; equipos Cenemesa']]},
     14: {group: 'cercanias', since: '1993', comp: '3 coches', seats: '220 o 270, según versión', speed: '140 km/h', units: '57', gauge: '1.668 mm · 3 kV CC',
-      full: [['Origen', 'Remodelación de la serie 440 (1974–1985) desde 1993'], ['Cambios', 'Aire acondicionado, salón diáfano y frontal de una pieza']],
-      warn: ['Asientos: 220 o 270 en la ficha frente a 221 en el conjunto de 2020.']},
+      full: [['Origen', 'Remodelación de la serie 440 (1974–1985) desde 1993'], ['Cambios', 'Aire acondicionado, salón diáfano y frontal de una pieza']]},
     19: {group: 'cercanias', since: '2009', comp: '3 coches (2 motores + 1 remolque)', mult: 'Hasta 3 unidades (9 coches)', seats: '184 o 187 + 1 PMR', speed: '160 km/h', units: '50', gauge: '1.668 mm · diésel (preparada para Brava)',
-      full: [['Origen', 'Evolución de la 598'], ['Constructor', 'CAF']],
-      warn: ['La misma ficha da 184 y 187 plazas; el conjunto de 2020, 181.']},
+      full: [['Origen', 'Evolución de la 598'], ['Constructor', 'CAF']]},
     18: {group: 'cercanias', since: '2004', comp: '3 coches (2 motores + 1 remolque)', seats: '189 + 1 PMR · 186 en el resumen', speed: '160 km/h', units: '21', gauge: '1.668 mm · diésel',
-      full: [['Basculación', 'SIBI con posicionamiento GPS'], ['Capacidad', '32 % más que la 594'], ['Constructor', 'CAF']],
-      warn: ['La misma ficha da 189 + 1 y 186 plazas; el conjunto de 2020, 169.']},
+      full: [['Basculación', 'SIBI con posicionamiento GPS'], ['Capacidad', '32 % más que la 594'], ['Constructor', 'CAF']]},
     38: {group: 'mercancias', since: '2008', comp: 'Locomotora Bo-Bo', seats: 'Sin plazas · arrastre de carga', speed: '140 km/h', units: '100 compradas en 2006', gauge: '1.668 mm (preparada para UIC) · 3 kV CC',
       full: [['Potencia', '5.400 kW · IGBT y control Mitrac'], ['Familia', 'Bombardier Traxx (95 % de componentes comunes)'], ['Frente a la flota anterior', 'Un 30 % más de carga en las mismas rampas; una incidencia cada 250.000 km frente a 33.000'], ['Disponibilidad', '95 % prevista, frente al 25 % del material anterior'], ['Montaje', 'Vado Ligure (Italia) y talleres de Renfe']]},
     s251: {group: 'mercancias', since: '1982', comp: 'Locomotora de tres bogies', seats: 'Sin plazas · arrastre de carga', speed: '140 km/h (160 de origen)', units: 'No publicado', gauge: '1.668 mm · 3 kV CC',
@@ -486,11 +461,6 @@
     25: ['s446', 'S-446'], 26: ['s447', 'S-447'], 27: ['s450-451', 'S-450', 'Ilustración común a las series 450 y 451'], 28: ['s450-451', 'S-451', 'Ilustración común a las series 450 y 451']
   };
   var seriesArtBase = 'img/manuales/trenes-renfe';
-  var seriesNotes = {
-    intercity: 'Alvia se integra en Intercity con la nueva organización de Renfe; el conjunto de 2020 conserva el nombre Alvia.',
-    cercanias: 'Incluye el ancho métrico (antigua Feve, series 24 y 29–36 del conjunto). Las nuevas series 412 y 413 de CAF para Asturias y Cantabria están en pruebas desde diciembre de 2026, con servicio previsto en 2027; aún no se añaden.'
-  };
-  var seriesStatus = {revisada: 'Revisada 2026', nueva: 'Nueva serie', actualizada: 'Actualizada 2026', novedad: 'Novedad 2026', renovacion: 'En renovación', baja: 'Sin servicio'};
   var seriesLabels = ['', 'Modelo', 'Propósito', 'Ancho de vía', 'Velocidad máxima', 'Motores', 'Potencia total', 'Tensión', 'Masa sin carga', 'Longitud total', 'Plazas sentadas', 'Señalización', 'Constructor', 'Unidades construidas'];
   var thousands = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
   function seriesValue(i, raw, id) {
@@ -513,11 +483,9 @@
     if (typeof key === 'string') return { id: key, row: seriesNew[key].row, upd: seriesNew[key] };
     return { id: key, row: seriesRows[key - 1], upd: seriesUpdates[key] || null };
   }
-  function seriesCardHTML(key) {
+  function seriesCardHTML(key, trainId) {
     var s = seriesEntry(key), row = s.row.slice(), upd = s.upd;
     var shown = function (i) { return upd && upd.set && upd.set[i] != null ? upd.set[i] : seriesValue(i, row[i], s.id); };
-    var status = upd ? upd.status : sheets[s.id] ? 'revisada' : 'ficha';
-    var tag = '<span class="ferro-home__series-tag ferro-home__series-tag--' + status + '">' + (seriesStatus[status] || 'Ficha 2020') + '</span>';
     var origin = typeof s.id === 'number' ? '_id ' + s.id : 'sin _id · posterior a 2020';
     var sh = sheets[s.id] || null;
     var plazasLabel = s.id === 's453' ? 'Capacidad total (T100 / T200)' : s.id === 's106' ? 'Plazas (AVE / Avlo)' : 'Plazas';
@@ -527,7 +495,7 @@
     var full = [3, 5, 6, 7, 8, 9, 11].map(function (i) { return [seriesLabels[i] + ' (2020)', shown(i)]; }).filter(function (r) { return r[1] !== '—'; })
       .concat(sh && sh.full ? sh.full : []).concat(sh && sh.pmr ? [['Accesibilidad', sh.pmr]] : []);
     var group = sh ? '<span class="ferro-home__series-group">' + esc(sheetGroups[sh.group]) + '</span>' : '';
-    var face = '<div class="ferro-home__series-head"><h5>' + esc(row[1]) + '</h5>' + tag + '</div>' +
+    var face = '<div class="ferro-home__series-head"><h5>' + esc(row[1]) + '</h5>' + '</div>' +
       '<p class="ferro-home__series-meta">' + group + esc(shown(2)) + ' · ' + esc(shown(12)) + ' · <span class="ferro-home__series-id">' + esc(origin) + '</span></p>' +
       '<dl class="ferro-home__series-key">' + key.map(function (k) { return '<div><dt>' + esc(k[0]) + '</dt><dd>' + esc(k[1]) + '</dd></div>'; }).join('') + '</dl>';
     // Flashcard: anverso con los datos y reverso con la ilustración; gira al pasar el ratón o al pulsar.
@@ -538,30 +506,176 @@
       '<div class="ferro-home__flip-art"><img src="' + esc(seriesArtBase + '/series/' + art[0] + '.png') + '" alt="Serie ' + esc(art[1].replace(/^[SR]-/, '')) + ', ilustración de Renfe" loading="lazy" decoding="async"></div>' +
       '<figcaption>' + esc(art[2] || 'Ilustración de Renfe') + '</figcaption></figure></div></div>' +
       '<button type="button" class="ferro-home__flip-toggle" data-series-flip-toggle><span aria-hidden="true">↻</span> <span data-flip-label>Ver el tren</span></button>';
-    return '<li class="ferro-home__series-card' + (status === 'baja' ? ' is-retired' : '') + (art ? ' has-art' : '') + '">' + face +
-      (sh && sh.warn ? '<div class="ferro-home__series-warn"><p>Cifras que no cuadran en la fuente</p><ul>' + sh.warn.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
+    return '<li class="ferro-home__series-card' + (art ? ' has-art' : '') + '">' + face +
+      routesHTML(s.id, trainId) +
       '<details class="ferro-home__series-full"><summary>Ficha técnica completa</summary><dl class="ferro-home__series-specs">' + full.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></details>' +
-      (upd && upd.note ? '<p class="ferro-home__series-update">' + esc(upd.note) + (upd.set ? ' Valor en la API: ' + Object.keys(upd.set).map(function (i) { return seriesLabels[i].toLowerCase() + ' ' + esc(seriesValue(+i, row[i], s.id)); }).join(', ') + '.' : '') + ' Fuente: ' + upd.src.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '.</p>' : '') +
       '</li>';
   }
-  function seriesSummary(keys) {
-    var nuevas = keys.filter(function (k) { return typeof k === 'string'; }).length;
-    var cambios = keys.filter(function (k) { return typeof k === 'number' && seriesUpdates[k]; }).length;
-    return keys.length + (keys.length === 1 ? ' serie' : ' series') + (nuevas ? ' · ' + nuevas + (nuevas === 1 ? ' nueva' : ' nuevas') : '') + (cambios ? ' · ' + cambios + ' con novedades' : '');
+  // Rutas por serie. Lo observado sale del tiempo real de Renfe, que publica la unidad de cada tren, y lo escribe
+  // tools/inicio/series-rutas.mjs: [extremo, extremo, trenes vistos, [lon, lat], [lon, lat]]. No se edita a mano.
+  var seriesSeen = /* series-rutas:inicio */ {dias: ["2026-12-19"], series: {
+    "100": {"n":6,"ca":["Andalucía","Aragón","Castilla-La Mancha","Cataluña","Comunidad de Madrid","Comunitat Valenciana","Francia"],"r":[["Madrid","Sevilla",2,[-3.69,40.41],[-5.97,37.39]],["Madrid","Marsella",2,[-3.69,40.41],[5.38,43.3]],["Barcelona","Lyon",1,[2.14,41.38],[4.86,45.76]],["Castelló de la Plana","Madrid",1,[-0.05,39.99],[-3.69,40.41]]]},
+    "102": {"n":6,"ca":["Andalucía","Castilla-La Mancha","Comunidad de Madrid","Comunitat Valenciana","Región de Murcia"],"r":[["Madrid","Murcia",3,[-3.69,40.41],[-1.13,37.97]],["Antequera-Santa Ana","Granada",1,[-4.72,37.07],[-3.61,37.18]],["Granada","Madrid",1,[-3.61,37.18],[-3.69,40.41]],["Madrid","Málaga",1,[-3.69,40.41],[-4.43,36.71]]]},
+    "103": {"n":9,"ca":["Aragón","Castilla-La Mancha","Cataluña","Comunidad de Madrid"],"r":[["Barcelona","Madrid",6,[2.14,41.38],[-3.69,40.41]],["Figueres","Madrid",2,[2.94,42.26],[-3.69,40.41]],["Barcelona","Figueres",1,[2.14,41.38],[2.94,42.26]]]},
+    "104": {"n":10,"ca":["Andalucía","Castilla-La Mancha","Comunidad de Madrid","Comunitat Valenciana","Región de Murcia"],"r":[["Málaga","Sevilla",3,[-4.43,36.71],[-5.97,37.39]],["Alicante","Murcia",2,[-0.5,38.34],[-1.13,37.97]],["Granada","Sevilla",2,[-3.61,37.18],[-5.97,37.39]],["Madrid","Puertollano",2,[-3.69,40.41],[-4.11,38.69]],["Granada","Málaga",1,[-3.61,37.18],[-4.43,36.71]]]},
+    "106": {"n":5,"ca":["Castilla y León","Comunidad de Madrid","Galicia","Principado de Asturias"],"r":[["Gijón","Madrid",2,[-5.68,43.54],[-3.68,40.47]],["A Coruña","Vigo",1,[-8.42,43.35],[-8.71,42.23]],["A Coruña","Madrid",1,[-8.42,43.35],[-3.68,40.47]],["Madrid","Vigo",1,[-3.68,40.47],[-8.71,42.23]]]},
+    "112": {"n":12,"ca":["Andalucía","Castilla y León","Castilla-La Mancha","Comunidad de Madrid","Comunitat Valenciana","Región de Murcia"],"r":[["Madrid","Valencia",4,[-3.68,40.47],[-0.38,39.46]],["Alicante","Madrid",3,[-0.5,38.34],[-3.68,40.47]],["Madrid","Málaga",2,[-3.69,40.41],[-4.43,36.71]],["Alicante","León",1,[-0.5,38.34],[-5.58,42.6]],["Madrid","Sevilla",1,[-3.69,40.41],[-5.97,37.39]],["Madrid","Murcia",1,[-3.68,40.47],[-1.13,37.97]]]},
+    "114": {"n":6,"ca":["Castilla y León","Castilla-La Mancha","Comunidad de Madrid"],"r":[["Madrid","Valladolid",3,[-3.68,40.47],[-4.73,41.64]],["Madrid","Toledo",3,[-3.69,40.41],[-4.01,39.86]]]},
+    "120": {"n":8,"ca":["Aragón","Castilla y León","Cataluña","Comunidad de Madrid","Comunidad Foral de Navarra","Comunitat Valenciana","La Rioja","País Vasco"],"r":[["Barcelona","Irun",2,[2.14,41.38],[-1.8,43.34]],["Barcelona","Bilbao",2,[2.14,41.38],[-2.93,43.26]],["Barcelona","Valencia",1,[2.14,41.38],[-0.38,39.47]],["Barcelona","Lleida-Pirineus",1,[2.14,41.38],[0.63,41.62]],["Irun","Madrid",1,[-1.8,43.34],[-3.68,40.47]],["Madrid","Pamplona/Iruña",1,[-3.69,40.41],[-1.66,42.82]]]},
+    "121": {"n":9,"ca":["Andalucía","Aragón","Castilla y León","Comunidad de Madrid","Comunidad Foral de Navarra","Galicia"],"r":[["A Coruña","Ourense",2,[-8.42,43.35],[-7.87,42.35]],["A Coruña","Vigo",2,[-8.42,43.35],[-8.71,42.23]],["Madrid","Salamanca",2,[-3.68,40.47],[-5.65,40.97]],["Salamanca","Zaragoza",2,[-5.65,40.97],[-0.91,41.66]],["Huelva","Sevilla",1,[-6.94,37.25],[-5.97,37.39]]]},
+    "130": {"n":13,"ca":["Andalucía","Cantabria","Castilla y León","Castilla-La Mancha","Cataluña","Comunidad de Madrid","Comunidad Foral de Navarra","Comunitat Valenciana","Galicia","País Vasco","Principado de Asturias"],"r":[["Alicante","Santander",2,[-0.5,38.34],[-3.81,43.46]],["Alicante","Gijón",2,[-0.5,38.34],[-5.68,43.54]],["Almuradiel-Viso del Marqués","Barcelona",2,[-3.5,38.51],[2.14,41.38]],["Barcelona","Vigo",2,[2.14,41.38],[-8.71,42.23]],["Cádiz","Madrid",2,[-6.29,36.53],[-3.69,40.41]],["Alicante","Figueres",1,[-0.5,38.34],[2.94,42.26]],["Alicante","Barcelona",1,[-0.5,38.34],[2.14,41.38]],["Madrid","Santander",1,[-3.68,40.47],[-3.81,43.46]]]},
+    "252": {"n":2,"ca":["Comunitat Valenciana","Región de Murcia"],"r":[["Cartagena","Valencia",2,[-0.98,37.6],[-0.38,39.47]]]},
+    "334": {"n":1,"ca":["Comunitat Valenciana","Región de Murcia"],"r":[["Cartagena","Valencia",1,[-0.98,37.6],[-0.38,39.47]]]},
+    "436": {"n":1,"ca":["Castilla y León","País Vasco"],"r":[["Bilbao","La Asunción Universidad",1,[-2.93,43.26],[-5.57,42.62]]]},
+    "440": {"n":3,"ca":["Castilla y León","Galicia"],"r":[["Ávila","Valladolid",2,[-4.68,40.66],[-4.73,41.64]],["Guillarei","Ponferrada",1,[-8.62,42.07],[-6.6,42.55]]]},
+    "446": {"n":3,"ca":["Andalucía"],"r":[["Córdoba","Palma del Río",2,[-4.79,37.89],[-5.29,37.72]],["Alcolea de Córdoba","Córdoba",1,[-4.69,37.92],[-4.79,37.89]]]},
+    "447": {"n":13,"ca":["Cataluña","Comunitat Valenciana","Francia"],"r":[["Barcelona","Portbou",3,[2.14,41.38],[3.16,42.42]],["La Plana-Picamoixons","Sant Vicenç de Calders",2,[1.19,41.31],[1.52,41.19]],["Les Borges Blanques","Lleida-Pirineus",2,[0.88,41.52],[0.63,41.62]],["Sant Vicent Centre","Villena",2,[-0.53,38.39],[-0.87,38.63]],["Flix","Sant Vicenç de Calders",1,[0.54,41.23],[1.52,41.19]],["La Garriga","Ripoll",1,[2.29,41.68],[2.2,42.2]],["Lleida-Pirineus","Manresa",1,[0.63,41.62],[1.83,41.72]],["Sant Vicenç de Calders","Tortosa",1,[1.52,41.19],[0.52,40.81]]]},
+    "448": {"n":6,"ca":["Aragón","Cataluña"],"r":[["Barcelona","Zaragoza",2,[2.19,41.38],[-0.91,41.66]],["Sant Vicenç de Calders","Tortosa",2,[1.52,41.19],[0.52,40.81]],["Binéfar","Zaragoza",1,[0.29,41.85],[-0.91,41.66]],["Reus","Sant Vicenç de Calders",1,[1.1,41.16],[1.52,41.19]]]},
+    "449": {"n":31,"ca":["Andalucía","Castilla y León","Castilla-La Mancha","Cataluña","Comunidad de Madrid","Comunidad Foral de Navarra","Comunitat Valenciana","País Vasco","Principado de Asturias"],"r":[["Barcelona","Portbou",5,[2.14,41.38],[3.16,42.42]],["Madrid","San Sebastián",4,[-3.72,40.42],[-1.98,43.32]],["Cádiz","Sevilla",3,[-6.29,36.53],[-5.97,37.39]],["Córdoba","Sevilla",3,[-4.79,37.89],[-5.97,37.39]],["Reus","Sant Vicenç de Calders",3,[1.1,41.16],[1.52,41.19]],["Alicante","Ciudad Real",2,[-0.5,38.34],[-3.91,38.99]],["Ciudad Real","Madrid",2,[-3.91,38.99],[-3.68,40.47]],["Huelva","Sevilla",2,[-6.94,37.25],[-5.97,37.39]],["Salou-Port Aventura","Tarragona",2,[1.15,41.09],[1.25,41.11]],["Albacete","Madrid",1,[-1.85,39],[-3.68,40.47]],["Alcázar de San Juan","Madrid",1,[-3.21,39.4],[-3.68,40.47]],["Altsasu","Miranda de Ebro",1,[-2.18,42.89],[-2.94,42.69]],["Gijón","Valladolid",1,[-5.68,43.54],[-4.73,41.64]],["Madrid","Valladolid",1,[-3.72,40.42],[-4.73,41.64]]]},
+    "464": {"n":1,"ca":["Aragón","Comunidad Foral de Navarra","La Rioja"],"r":[["Logroño","Zaragoza",1,[-2.44,42.46],[-0.87,41.63]]]},
+    "465": {"n":5,"ca":["Castilla y León","Comunidad de Madrid"],"r":[["Ávila","El Escorial",3,[-4.68,40.66],[-4.13,40.59]],["Cercedilla","Segovia",2,[-4.07,40.74],[-4.11,40.93]]]},
+    "470": {"n":13,"ca":["Aragón","Castilla y León","Cataluña","Comunidad Foral de Navarra","Comunitat Valenciana","Galicia","La Rioja","País Vasco"],"r":[["Tortosa","Valencia",3,[0.52,40.81],[-0.38,39.47]],["León","Ponferrada",2,[-5.58,42.6],[-6.6,42.55]],["Miranda de Ebro","Zaragoza",2,[-2.94,42.69],[-0.87,41.63]],["Barcelona","Zaragoza",1,[2.19,41.38],[-0.91,41.66]],["Guillarei","Ponferrada",1,[-8.62,42.07],[-6.6,42.55]],["Logroño","Zaragoza",1,[-2.44,42.46],[-0.87,41.63]],["Medina del Campo","Palencia",1,[-4.91,41.32],[-4.53,42.02]],["Palencia","Valladolid",1,[-4.53,42.02],[-4.73,41.64]],["Sant Vicenç de Calders","Tortosa",1,[1.52,41.19],[0.52,40.81]]]},
+    "524": {"n":3,"ca":["Cantabria","País Vasco","Principado de Asturias"],"r":[["Bilbao","Santander",2,[-2.93,43.26],[-3.81,43.46]],["Oviedo","Santander",1,[-5.85,43.37],[-3.81,43.46]]]},
+    "526": {"n":1,"ca":["Castilla y León","País Vasco"],"r":[["Bilbao","La Asunción Universidad",1,[-2.93,43.26],[-5.57,42.62]]]},
+    "527": {"n":7,"ca":["Cantabria","Castilla y León","Galicia","País Vasco","Principado de Asturias"],"r":[["Ferrol","Oviedo",3,[-8.23,43.49],[-5.85,43.37]],["Ferrol","Ribadeo",2,[-8.23,43.49],[-7.06,43.54]],["Bilbao","La Asunción Universidad",1,[-2.93,43.26],[-5.57,42.62]],["Oviedo","Santander",1,[-5.85,43.37],[-3.81,43.46]]]},
+    "529": {"n":2,"ca":["Cantabria","Galicia","Principado de Asturias"],"r":[["Ferrol","Oviedo",1,[-8.23,43.49],[-5.85,43.37]],["Oviedo","Santander",1,[-5.85,43.37],[-3.81,43.46]]]},
+    "592": {"n":2,"ca":["Comunitat Valenciana","Región de Murcia"],"r":[["Cartagena","Murcia",1,[-0.98,37.6],[-1.13,37.97]],["Sant Vicent Centre","Villena",1,[-0.53,38.39],[-0.87,38.63]]]},
+    "594": {"n":8,"ca":["Aragón","Galicia"],"r":[["Huesca","Zaragoza",2,[-0.41,42.13],[-0.91,41.66]],["Lugo","Ourense",2,[-7.55,43.02],[-7.87,42.35]],["O Carballiño","Ourense",2,[-8.07,42.43],[-7.87,42.35]],["A Coruña","Ourense",1,[-8.42,43.35],[-7.87,42.35]],["Santiago de Compostela-Daniel Castelao","Vigo",1,[-8.54,42.87],[-8.71,42.24]]]},
+    "598": {"n":2,"ca":["Andalucía"],"r":[["Málaga","Sevilla",2,[-4.43,36.71],[-5.97,37.39]]]},
+    "599": {"n":17,"ca":["Andalucía","Castilla y León","Castilla-La Mancha","Comunidad de Madrid","Comunitat Valenciana","Extremadura","Galicia"],"r":[["A Coruña","Vigo",3,[-8.42,43.35],[-8.71,42.24]],["Almería (Huércal-Viator)","Granada",2,[-2.44,36.89],[-3.61,37.18]],["Badajoz","Ciudad Real",2,[-6.98,38.89],[-3.91,38.99]],["Madrid","Salamanca",2,[-3.72,40.42],[-5.66,40.97]],["Madrid","Zafra",2,[-3.69,40.41],[-6.41,38.41]],["Palencia","Salamanca",2,[-4.53,42.02],[-5.66,40.97]],["Albacete","Valencia",1,[-1.85,39],[-0.38,39.47]],["Alcázar de San Juan","Badajoz",1,[-3.21,39.4],[-6.98,38.89]],["Badajoz","Villanueva de la Serena",1,[-6.98,38.89],[-5.8,38.97]],["Salamanca","Valladolid",1,[-5.65,40.97],[-4.73,41.64]]]},
+    "730": {"n":2,"ca":["Andalucía","Comunidad de Madrid","Extremadura"],"r":[["Almería (Huércal-Viator)","Madrid",1,[-2.44,36.89],[-3.69,40.41]],["Badajoz","Madrid",1,[-6.98,38.89],[-3.68,40.47]]]},
+    "106·avlo": {"n":6,"ca":["Castilla y León","Castilla-La Mancha","Comunidad de Madrid","Comunitat Valenciana","Galicia","Principado de Asturias","Región de Murcia"],"r":[["Madrid","Valencia",2,[-3.68,40.47],[-0.38,39.46]],["A Coruña","Madrid",1,[-8.42,43.35],[-3.68,40.47]],["Gijón","Madrid",1,[-5.68,43.54],[-3.68,40.47]],["Madrid","Vigo",1,[-3.68,40.47],[-8.71,42.23]],["Murcia","Valladolid",1,[-1.13,37.97],[-4.73,41.64]]]}
+  }} /* series-rutas:fin */;
+  var seriesLand = 'M222,28L225,31L227,29L229,29L236,36L272,35L280,33L284,36L291,36L317,42L330,42L342,38L341,41L342,40L349,38L352,41L365,44L369,40L389,46L403,42L409,47L412,46L416,47L414,53L417,56L419,52L420,55L436,59L436,61L441,65L448,63L453,65L457,68L463,67L467,69L476,68L479,68L479,63L481,63L501,68L503,77L505,79L510,76L517,78L519,80L522,81L525,79L529,79L535,82L540,82L540,80L550,77L555,78L556,81L559,84L558,85L554,86L557,97L552,103L530,114L523,122L489,131L481,139L481,141L482,141L485,144L474,151L459,171L448,189L454,210L465,218L456,225L447,230L442,239L439,240L433,259L437,260L433,262L424,264L421,262L416,264L403,277L397,290L391,295L384,291L380,291L377,296L368,294L354,295L333,294L322,296L317,301L302,305L298,308L289,321L283,320L271,312L268,307L265,302L267,305L269,303L267,303L267,300L262,298L260,287L243,277L231,278L228,263L237,246L243,245L245,238L240,240L234,229L237,218L241,215L245,207L236,201L233,190L227,183L239,184L244,181L247,169L243,166L244,162L248,161L249,156L249,139L246,133L249,131L254,123L257,124L264,117L267,113L266,109L258,107L257,96L252,97L249,95L247,97L239,96L238,98L231,101L228,100L225,101L225,99L222,98L208,102L207,97L209,92L205,90L195,93L186,100L185,91L194,82L188,85L186,84L192,79L187,80L184,78L185,76L188,77L187,74L190,70L187,70L186,72L185,71L181,75L180,73L182,67L186,63L179,67L178,64L178,60L175,59L174,61L174,55L176,53L176,52L184,48L183,46L186,45L195,45L201,42L202,44L203,42L206,44L207,41L203,40L208,38L203,39L203,36L216,28L216,31L222,28ZM556,172L553,175L554,176L557,175L554,177L555,179L558,181L561,179L565,181L557,195L553,198L549,195L544,195L542,190L543,189L541,188L536,189L536,191L534,188L531,188L531,185L544,176L556,172ZM584,168L589,171L591,175L589,175L590,178L581,173L576,173L576,169L584,168ZM506,204L508,207L502,212L501,215L496,213L496,210L498,209L498,207L506,204ZM503,219L507,221L503,220L501,222L501,219L503,219ZM294,326L296,326L294,327L294,326ZM520,78L518,77L519,76L520,78Z';
+  // _id de la ficha → serie de la unidad. La S-106 separa AVE y Avlo.
+  var seriesUnit = {1: '100', 2: '102', 3: '112', 4: '103', 5: '112·avlo', s106: '106', 6: '120', 7: '130', 8: '730', 9: '104', 10: '114', 11: '121', 12: '448', 13: '449', 14: '470', 15: '592', 16: '592', 17: '594', 18: '598', 19: '599',
+    20: '462', 21: '463', 22: '464', 23: '465', 24: '442', 25: '446', 26: '447', 27: '450', 28: '451', 29: '524', 30: '526', 31: '527', 32: '529', 33: '433', 34: '435', 35: '436', 36: '438', s453: '453'};
+  function wiki(title) { return ['Wikipedia', 'https://es.wikipedia.org/wiki/' + encodeURIComponent(title.replace(/ /g, '_'))]; }
+  var moncloa453 = ['La Moncloa · 31/08/2026', 'https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/transportes-movilidad-sostenible/paginas/2026/310826-transportes-trenes-cercanias-madrid.aspx'];
+  var civiaRoutes = {t: 'Cercanías de Madrid, donde se estrenó la familia en 2003, y Rodalies de Catalunya. No consta qué núcleos usa cada serie Civia.', at: ['Madrid', 'Barcelona'], src: [['Renfe · Civia', renfe + 'civia'], ['Rodalies', 'https://rodalies.gencat.cat/es/sobre-rodalies/tipus_de_trens/servei_rodalia_barcelona/civia/']]};
+  // Lo documentado completa lo observado: Cercanías no publica la unidad en tiempo real.
+  var seriesDocs = {
+    1: {t: 'Madrid–Sevilla es su línea principal; también Madrid–Marsella, Barcelona–Lyon, Madrid–Huesca y Madrid–Castellón.', src: [wiki('Serie 100 de Renfe')]},
+    2: {t: 'Madrid con Málaga, Granada, Ourense, Burgos y León, y Ourense–Alicante.', src: [wiki('Serie 102 de Renfe')]},
+    3: {t: 'Madrid–Valencia, Madrid–Sevilla, Madrid–Málaga y Sevilla–Valencia; Madrid–Barcelona, de forma ocasional.', src: [wiki('Serie 112 de Renfe')]},
+    4: {t: 'Sobre todo Madrid–Barcelona, con trenes hasta Girona y Figueres; también Madrid–Sevilla, Madrid–Málaga, Barcelona–Sevilla y Barcelona–Málaga.', src: [wiki('Serie 103 de Renfe')]},
+    6: {t: 'Madrid–Logroño, Madrid–Pamplona, Barcelona–San Sebastián y Barcelona–Bilbao.', src: [wiki('Serie 120 de Renfe')]},
+    7: {t: 'Madrid con Asturias y Cantabria, Alicante con el norte por Madrid, el corredor mediterráneo (Figueres–Barcelona–Valencia–Alicante) y Barcelona–Cádiz.', src: [wiki('Serie 130 de Renfe')]},
+    8: {t: 'Madrid–Extremadura, Madrid–Lugo, Madrid–Algeciras y Madrid–Almería.', src: [wiki('Serie 730 de Renfe')]},
+    10: {t: 'Madrid–Segovia–Valladolid y Madrid–Puertollano.', src: [wiki('Serie 114 de Renfe')]},
+    11: {t: 'Avant A Coruña–Ourense y Zaragoza–Calatayud; media distancia A Coruña–Vigo y Vigo–León; Intercity de Madrid a Ponferrada, Logroño, Salamanca o Irun y de Barcelona a Pamplona y Valencia.', src: [wiki('Serie 121 de Renfe')]},
+    12: {t: 'Media distancia en Cataluña y Aragón.', src: [wiki('Serie 448 de Renfe')]},
+    15: {t: 'Valencia–Alcoi y Cercanías de Valencia (C-3 y C-5) y de Murcia/Alicante (C-1 y C-2).', src: [wiki('Serie 592 de Renfe')]},
+    18: {t: 'Media distancia en Andalucía y línea C-3 de Cercanías de Sevilla.', src: [wiki('Serie 598 de Renfe')]},
+    19: {t: 'Madrid con Salamanca, Soria y Extremadura; Zaragoza y Huesca con Valencia por Teruel; Antequera–Algeciras, Málaga–Sevilla y el eje A Coruña–Vigo.', src: [wiki('Serie 599 de Renfe')]},
+    20: civiaRoutes, 21: civiaRoutes, 22: civiaRoutes, 23: civiaRoutes,
+    24: {t: 'Línea C-9 de Cercanías Madrid, Cercedilla–Cotos, hasta su retirada en mayo de 2024.', at: ['Cercedilla'], src: [wiki('Serie 442 de Renfe')]},
+    25: {t: 'Cercanías de Madrid, Sevilla, Bilbao y San Sebastián, en líneas con estaciones muy próximas.', at: ['Madrid', 'Sevilla', 'Bilbao', 'San Sebastián'], src: [wiki('Serie 446 de Renfe')]},
+    26: {t: 'Cercanías de Barcelona, Girona, Tarragona, Valencia, Alicante, Bilbao, San Sebastián y Cantabria, y regionales en Cataluña.', at: ['Barcelona', 'Girona', 'Tarragona', 'Valencia', 'Alicante', 'Bilbao', 'San Sebastián', 'Santander'], src: [wiki('Serie 447 de Renfe')]},
+    27: {t: 'Cercanías de Madrid y Rodalies de Barcelona.', at: ['Madrid', 'Barcelona'], src: [wiki('Serie 450 de Renfe')]},
+    28: {t: 'Solo Rodalies de Barcelona, en las líneas R2 y R2 Sud.', at: ['Barcelona'], src: [wiki('Serie 450 de Renfe')]},
+    30: {t: 'Red de ancho métrico del norte de España.', src: [wiki('Serie 2600 de FEVE')]},
+    31: {t: 'Regionales y Cercanías de ancho métrico en Asturias, Cantabria, Galicia, Castilla y León, Bizkaia y Murcia.', at: ['Oviedo', 'Santander', 'Ferrol', 'León', 'Bilbao', 'Cartagena'], src: [wiki('Serie 2700 de FEVE')]},
+    33: {t: 'Cercanías de Asturias, en la red de ancho métrico.', at: ['Oviedo'], src: [wiki('Serie 3300 de FEVE')]},
+    34: {t: 'Cercanías de Asturias, en la red de ancho métrico.', at: ['Oviedo'], src: [wiki('Serie 3500 de FEVE')]},
+    35: {t: 'Cercanías de ancho métrico de Bilbao, Cantabria y Asturias.', at: ['Bilbao', 'Santander', 'Oviedo'], src: [wiki('Serie 3600 de FEVE')]},
+    s453: {t: 'Línea C-7 de Cercanías Madrid, donde entró en servicio el 31 de agosto de 2026.', at: ['Madrid'], src: [moncloa453]},
+    38: {t: 'Red de ancho ibérico electrificada a 3 kV. No consta una lista pública de los recorridos de sus trenes de mercancías.', src: [['Renfe · nuestros trenes', renfeTrains]]},
+    s251: {t: 'Tráficos siderúrgicos entre Asturias y la Meseta por Pajares, y Avilés–Sagunto. En retirada progresiva desde 2025.', at: ['Avilés', 'León', 'Sagunto'], src: [wiki('Serie 251 de Renfe')]}
+  };
+  seriesDocs[16] = seriesDocs[15];
+  var places = {Madrid: [-3.69, 40.41], Barcelona: [2.14, 41.38], Sevilla: [-5.98, 37.39], Bilbao: [-2.93, 43.26], 'San Sebastián': [-1.98, 43.32], Girona: [2.82, 41.98], Tarragona: [1.25, 41.11], Valencia: [-.38, 39.47], Alicante: [-.49, 38.34], Santander: [-3.81, 43.46], Oviedo: [-5.85, 43.37], Ferrol: [-8.23, 43.49], 'León': [-5.58, 42.6], Cartagena: [-.98, 37.61], Cercedilla: [-4.07, 40.74], 'Avilés': [-5.92, 43.56], Sagunto: [-.27, 39.68]};
+  // Misma proyección que el mapa de las fichas de estación. Los extremos fuera de España se recortan en el borde.
+  function mapPoint(c) { return [(157.5 + (c[0] + 9.8) / 14.5 * 445).toFixed(1), ((44.5 - c[1]) / 9.5 * 360).toFixed(1)]; }
+  function routesMap(seen, at) {
+    var lines = '', dots = {}, add = function (c) { var p = mapPoint(c); dots[p.join(',')] = p; };
+    seen.forEach(function (r) {
+      add(r[3]); add(r[4]);
+      lines += '<path d="M' + mapPoint(r[3]).join(',') + 'L' + mapPoint(r[4]).join(',') + '" stroke-width="' + Math.min(5, 1.5 + r[2] * .5) + '"/>';
+    });
+    at.forEach(function (name) { add(places[name]); });
+    return '<svg class="ferro-home__routes-map" viewBox="160 20 450 335" aria-hidden="true" focusable="false"><path class="is-land" d="' + seriesLand + '"/><g class="is-line">' + lines + '</g><g class="is-dot">' +
+      Object.keys(dots).map(function (k) { return '<circle cx="' + dots[k][0] + '" cy="' + dots[k][1] + '" r="5"/>'; }).join('') + '</g></svg>';
   }
+  function shortDay(iso) { return Number(iso.slice(8)) + ' ' + MONTH_NAMES[Number(iso.slice(5, 7)) - 1] + ' ' + iso.slice(0, 4); }
+  function routesHTML(id, trainId) {
+    var unit = seriesUnit[id], doc = seriesDocs[id];
+    if (id === 's106' && trainId === 'avlo') unit += '·avlo';
+    var seen = seriesSeen.series[unit], list = seen ? seen.r : [], at = doc && doc.at || [];
+    if (!seen && !doc) return id === 37 ? '' : '<div class="ferro-home__routes"><h6>Rutas y zonas</h6><p>Sin datos: no se ha visto ningún tren de esta serie en el tiempo real de Renfe.</p></div>';
+    var top = list.slice(0, 8), days = seriesSeen.dias;
+    return '<div class="ferro-home__routes"><h6>Rutas y zonas</h6>' +
+      (seen ? '<p class="ferro-home__routes-zones">' + seen.ca.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join(' ') + '</p>' : '') +
+      (doc ? '<p>' + esc(doc.t) + ' <span class="ferro-home__routes-src">' + doc.src.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '</span></p>' : '') +
+      (list.length || at.length ? '<details class="ferro-home__series-full"><summary>Mapa' + (list.length ? ' y trenes vistos en circulación' : '') + '</summary>' + routesMap(list, at) +
+        (list.length ? '<ul>' + top.map(function (r) { return '<li><span>' + esc(r[0]) + ' – ' + esc(r[1]) + '</span><span>' + r[2] + (r[2] === 1 ? ' tren' : ' trenes') + '</span></li>'; }).join('') + '</ul>' +
+          (list.length > top.length ? '<p class="ferro-home__routes-src">Y ' + (list.length - top.length) + ' más, dibujadas en el mapa.</p>' : '') +
+          '<p class="ferro-home__routes-src">Tiempo real de Renfe, ' + (days.length > 1 ? days.length + ' días entre el ' + shortDay(days[0]) + ' y el ' + shortDay(days[days.length - 1]) : shortDay(days[0])) + '. Es una muestra: la serie puede hacer otras rutas. Las líneas unen origen y destino, no siguen la vía.</p>' : '') + '</details>' : '') + '</div>';
+  }
+  // Vista en planta de cada coche. Cada cuadro es una plaza; en grupos con un único total publicado se reparte por igual.
+  function shareOut(total, n, i) { return Math.floor(total / n) + (i < total % n ? 1 : 0); }
+  function coachSVG(g, i, width) {
+    var n = g.n.length, height = 46, inner = '';
+    if (g.s) {
+      var seats = shareOut(g.s, n, i), pmr = i === 0 ? g.pmr || 0 : 0, rows = g.f[0] + g.f[1], d = '', p = '';
+      for (var k = 0; k < seats + pmr; k++) {
+        var row = k % rows, x = 8 + Math.floor(k / rows) * 9, y = 5 + row * 7 + (row >= g.f[0] ? 36 - rows * 7 : 0), sq = 'M' + x + ',' + y + 'h6v5h-6z';
+        if (k < seats) d += sq; else p += sq;
+      }
+      inner = '<path class="is-seat" d="' + d + '"/>' + (p ? '<path class="is-pmr" d="' + p + '"/>' : '');
+      if (g.stand) for (var q = 0, dots = shareOut(Math.round(g.stand / 10), n, i); q < dots; q++) inner += '<circle class="is-stand" cx="' + (9 + q * 8.6).toFixed(1) + '" cy="22" r="2"/>';
+    } else if (g.rooms) {
+      var rooms = shareOut(g.rooms, n, i), w = (width - 12) / rooms;
+      for (var r = 0; r < rooms; r++) inner += '<rect class="is-room" x="' + (6 + r * w + 1).toFixed(1) + '" y="6" width="' + (w - 2).toFixed(1) + '" height="22" rx="2"/>';
+    } else if (g.k === 'caf') {
+      inner = '<rect class="is-bar" x="' + (width * .3).toFixed(1) + '" y="6" width="' + (width * .4).toFixed(1) + '" height="9" rx="2"/>';
+      for (var t = 0; t < 5; t++) inner += '<circle class="is-table" cx="' + (width * (t + 1) / 6).toFixed(1) + '" cy="32" r="4"/>';
+    } else {
+      [.14, .26, .74, .86].forEach(function (a) { inner += '<rect class="is-axle" x="' + (width * a - 2).toFixed(1) + '" y="7" width="4" height="32" rx="1"/>'; });
+    }
+    return '<svg class="ferro-home__coach is-' + g.k + '" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true" focusable="false"><rect class="is-shell" x="1" y="1" width="' + (width - 2) + '" height="' + (height - 2) + '" rx="6"/>' + inner + '</svg>';
+  }
+  function planName(g) {
+    var last = g.n[g.n.length - 1];
+    if (/^A/.test(g.n[0])) return 'Coche ' + g.n[0] + ' · ' + g.l;
+    if (!/^\d/.test(g.n[0]) || g.k === 'cama') return g.l;
+    return (g.n.length > 1 ? 'Coches ' + g.n[0] + '–' + last : 'Coche ' + last) + ' · ' + g.l;
+  }
+  function planInfo(g) {
+    if (!g.s) return g.t || 'Sin plazas de viajero';
+    return g.s + (g.pmr ? ' + ' + g.pmr + ' PMR' : '') + (g.stand ? ' sentadas + ' + g.stand + ' de pie' : ' plazas') + (g.n.length > 1 ? ' en conjunto' : '') + (g.stand ? '' : ' · filas ' + g.f.join('+'));
+  }
+  function planHTML(train) {
+    if (!train.plan) return '';
+    var groups = [];
+    train.plan.forEach(function (p) { groups = groups.concat(p.cars.filter(function (g) { return g.s; })); });
+    var some = function (test) { return groups.some(test); };
+    var body = train.plan.map(function (p) {
+      var cols = 14, head = function (side) { return p.heads ? '<span class="is-head is-' + side + '"></span>' : ''; };
+      p.cars.forEach(function (g) { if (g.s) cols = Math.max(cols, Math.ceil((Math.ceil(g.s / g.n.length) + (g.pmr || 0)) / (g.f[0] + g.f[1]))); });
+      return '<div class="ferro-home__plan-train">' + (p.name ? '<h5>' + esc(p.name) + '</h5>' : '') +
+        '<div class="ferro-home__plan-strip" aria-hidden="true">' + head('first') + p.cars.map(function (g) { return g.n.map(function (n) { return '<span class="is-' + g.k + '">' + esc(n) + '</span>'; }).join(''); }).join('') + head('last') + '</div>' +
+        '<ul class="ferro-home__plan-groups">' + p.cars.map(function (g) {
+          return '<li><p><strong>' + esc(planName(g)) + '</strong> <span>' + esc(planInfo(g)) + '</span></p><div class="ferro-home__plan-coaches">' + g.n.map(function (n, i) { return coachSVG(g, i, cols * 9 + 14); }).join('') + '</div></li>';
+        }).join('') + '</ul>' + (p.note ? '<p class="ferro-home__train-note">' + esc(p.note) + '</p>' : '') + '</div>';
+    }).join('');
+    return '<figure class="ferro-home__plan"><figcaption>Cómo se configura cada coche</figcaption>' + body +
+      (groups.length ? '<p class="ferro-home__train-note">Cada cuadro es una plaza' + (some(function (g) { return g.pmr; }) ? '; el de otro color, la PMR' : '') + (some(function (g) { return g.stand; }) ? '; cada punto, diez viajeros de pie' : '') + '. Es un esquema, no el plano del billete.' +
+        (some(function (g) { return g.n.length > 1; }) ? ' Donde Renfe solo publica el total de varios coches, las plazas se dibujan repartidas por igual.' : '') + '</p>' : '') + '</figure>';
+  }
+  function seriesSummary(keys) { return keys.length + (keys.length === 1 ? ' serie' : ' series'); }
   function seriesHTML(train) {
     var keys = seriesByService[train.id];
     if (!keys) return '';
     return '<section class="ferro-home__series" aria-label="Series de ' + esc(train.name) + '"><h4>Series de la flota · ' + esc(seriesSummary(keys)) + '</h4>' +
-      '<p class="ferro-home__train-note">Ficha de Renfe en <a href="' + seriesSource + '" target="_blank" rel="noopener">datos abiertos</a> (2020), revisada a 11 de diciembre de 2026. Lo que ha cambiado lleva etiqueta y fuente; «Revisada 2026» indica que se ha contrastado con la ficha vigente de Renfe (15 de diciembre de 2026) y «Ficha 2020», que no se ha localizado ninguna novedad.' + (seriesNotes[train.id] ? ' ' + esc(seriesNotes[train.id]) : '') + '</p>' +
-      '<ul class="ferro-home__series-list">' + keys.map(seriesCardHTML).join('') + '</ul></section>';
+      '<ul class="ferro-home__series-list">' + keys.map(function (k) { return seriesCardHTML(k, train.id); }).join('') + '</ul></section>';
   }
   // Qué incluye cada tipo de plaza (alta velocidad): tabla con una columna por billete o clase.
   function faresHTML(f) {
     if (!f) return '';
     return '<div class="ferro-home__fares-wrap" tabindex="0" role="region" aria-label="Qué incluye cada tipo de plaza"><table class="ferro-home__fares"><caption>Qué incluye cada tipo de plaza</caption><thead><tr><th scope="col">Servicio</th>' + f.cols.map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       f.rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '</th>' + r.slice(1).map(function (v) { var no = /^No$/.test(v), yes = /^Incluid[ao]|^Ilimitados|^Hasta 100/.test(v); return '<td' + (no ? ' class="is-no"' : yes ? ' class="is-yes"' : '') + '>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
-      '<p class="ferro-home__train-note">' + esc(f.note) + ' Fuentes: ' + f.sources.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '.</p>';
+      (!f.note ? '' : '<p class="ferro-home__train-note">' + esc(f.note) + ' Fuentes: ' + f.sources.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '.</p>');
   }
   // Miembros de una categoría que agrupa trenes distintos (turísticos): foto, nombre y sus datos publicados.
   function membersHTML(train, assetBase) {
@@ -603,6 +717,7 @@
       '<h4>' + (train.id === 'mercancias' ? 'Carga' : 'Clases y tipos de plaza') + '</h4><p>' + esc(train.classes) + '</p>' + faresHTML(train.fares) +
       '<table class="ferro-home__seats"><caption>' + (train.id === 'mercancias' ? 'Objetivos de la compra de la S-253' : 'Distribución de plazas · configuración de referencia') + '</caption><thead><tr><th scope="col">' + (train.id === 'mercancias' ? 'Indicador' : 'Coche o tipo de plaza') + '</th><th scope="col">' + (train.id === 'mercancias' ? 'Valor' : 'Plazas') + '</th></tr></thead><tbody>' +
       train.seatRows.map(function (row) { return '<tr><th scope="row">' + esc(row[0]) + '</th><td>' + esc(row[1]) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      planHTML(train) +
       '<p class="ferro-home__train-note">' + esc(train.seatNote) + '</p>' +
       '<dl class="ferro-home__train-specs">' + train.technical.map(function (row) { return '<div><dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd></div>'; }).join('') + '</dl>' +
       seriesHTML(train) +
@@ -728,6 +843,26 @@
       slot.setAttribute('aria-busy', 'false');
       fillFleet(container, summary.fleet);
     }
+    // Las ocho fichas miden lo mismo cerradas; al abrir una, solo crece esa.
+    var trainsGrid = container.querySelector('.ferro-home__trains'), sizeWatch = null;
+    function equalize() {
+      var max = 0;
+      trainsGrid.style.removeProperty('--train-min');
+      Array.prototype.forEach.call(trainsGrid.children, function (card) {
+        var body = card.querySelector('.ferro-home__train-details[open] > .ferro-home__train-detail-body');
+        max = Math.max(max, card.offsetHeight - (body ? body.offsetHeight : 0));
+      });
+      if (max) trainsGrid.style.setProperty('--train-min', max + 'px');
+    }
+    if (trainsGrid) {
+      var trainsWidth = 0;
+      equalize();
+      if (global.ResizeObserver) {
+        sizeWatch = new ResizeObserver(function () { if (trainsGrid.offsetWidth !== trainsWidth) { trainsWidth = trainsGrid.offsetWidth; equalize(); } });
+        sizeWatch.observe(trainsGrid);
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (alive) equalize(); });
+    }
     // Flashcards de las series: el botón fija el reverso; un clic en la tarjeta invierte lo que se ve
     // (también si el giro venía del ratón encima) y deja el ratón sin efecto hasta que sale.
     function setFlip(flip, on) {
@@ -782,6 +917,7 @@
       }).catch(function () { /* sin panel: el hook queda solo con el texto */ });
     }
     var controller = { destroy: function () {
+      if (sizeWatch) sizeWatch.disconnect();
       alive = false;
       if (board) { board.destroy(); board = null; }
       if (stationObserver) stationObserver.disconnect();

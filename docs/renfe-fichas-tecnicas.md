@@ -110,3 +110,10 @@ Cada tarjeta muestra, dentro de su desplegable, las series de su servicio con lo
 | S-253 (38) | ERTMS Baseline 3 en 28 locomotoras (Alstom) | Eurailpress | Comprobado (fuente sectorial) |
 
 No incluido todavía: series 412 y 413 de CAF (ancho métrico, en pruebas, servicio previsto en 2027) y la serie 452 de Alstom. Pendiente de contrastar con fuente oficial: unidades en servicio de las series de 2020 sin novedades, y el reparto real de series por corredor.
+
+## Cambios del 19 de diciembre de 2026
+
+- **Medida común.** `equalize()` mide las ocho tarjetas cerradas y fija el alto mayor en `--train-min`; al abrir una, solo crece esa.
+- **Textos retirados a petición del usuario.** Avisos «Cifras que no cuadran en la fuente», notas de novedades, nota de los billetes de AVE y Avlo y párrafo sobre el conjunto de 2020. Las etiquetas de estado («Revisada 2026», etc.) se sustituyen por el botón «Ver el tren». Las discrepancias entre fuentes siguen en este documento y en el historial de git.
+- **Planta de los coches** (`plan` de cada ficha). Dibuja tantas plazas como declara la ficha. Donde Renfe solo publica el total de varios coches, se reparten por igual en el dibujo, se rotula el total del grupo y se avisa: no son capacidades por coche publicadas. Orden de coches de la S-103 y la S-130 y filas 2+2 del Avlo, según la ficha de Renfe. Filas de Avant, Regional y Cercanías (2+2; 2+1 en la antigua Preferente): esquema, sin fuente propia.
+- **Rutas por serie.** `node tools/inicio/series-rutas.mjs` suma a `tools/inicio/series-rutas.json` los trenes en circulación del tiempo real de Renfe (`flotaLD.json`, campo `mat` = unidad) y reescribe el bloque de `ferro-home.js`. Es una muestra: no ver una ruta no prueba que no se haga. Cercanías no publica la unidad; ahí, y como complemento, se citan Renfe, La Moncloa o Wikipedia (fuente secundaria, sin contrastar con Renfe).
