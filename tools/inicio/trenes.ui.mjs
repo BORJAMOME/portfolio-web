@@ -56,13 +56,17 @@ try {
             assert.equal(await fleet.evaluate(e => e.previousElementSibling.classList.contains('ferro-home__metrics')), true);
             assert.equal(await fleet.locator('.ferro-home__train-sources').count(), 0);
             assert.ok(!(await fleet.innerText()).includes('Fuentes de esta ficha'));
+            // Las ocho tarjetas, con portada y la misma medida cuando están cerradas.
+            assert.equal(await fleet.locator('.ferro-home__train-image img').count(), 8);
+            const sizes = await fleet.locator('.ferro-home__train').evaluateAll(n => n.map(e => e.offsetWidth + '×' + e.offsetHeight));
+            assert.equal(new Set(sizes).size, 1, 'Tarjetas de distinta medida: ' + sizes.join(', '));
             for (const card of await fleet.locator('.ferro-home__train').all()) {
               await card.scrollIntoViewIfNeeded();
-              // Ilustraciones (> 2000 px) en las comerciales; en Turísticos, recortes de unos 950 px de las de Renfe; Mercancías sin imagen ni logotipo.
+              // Ilustraciones (> 2000 px) en las comerciales; en Turísticos, recortes de unos 950 px de las de Renfe y Mercancías.
               const art = card.locator('.ferro-home__train-image img');
               if (await art.count()) {
                 await art.evaluate(img => img.decode());
-                const small = await card.locator('[data-train-art="turisticos"]').count();
+                const small = await card.locator('[data-train-art="turisticos"],[data-train-art="mercancias"]').count();
                 assert.equal(await art.evaluate((img, min) => img.complete && img.naturalWidth > min, small ? 900 : 2000), true);
               }
               const logo = card.locator('.ferro-home__train-logo');
@@ -93,6 +97,12 @@ try {
             // Todas abiertas: verifica la lectura de la tabla y los enlaces en la anchura real.
             await fleet.locator('details').evaluateAll(nodes => nodes.forEach(e => { e.open = true; }));
             assert.equal(await fleet.locator('.ferro-home__train-details table:not(.ferro-home__fares):visible').count(), 8);
+            // Planta de los coches en las ocho; en las que publican plazas, el dibujo suma lo mismo que la ficha.
+            assert.equal(await fleet.locator('.ferro-home__plan').count(), 8);
+            assert.deepEqual(await fleet.locator('.ferro-home__plan').evaluateAll(n => n.slice(0, 6).map(p => [...p.querySelectorAll('.is-seat,.is-pmr')].reduce((a, e) => a + e.getAttribute('d').split('M').length - 1, 0))), [404, 581, 237, 299, 261, 277]);
+            // Rutas y zonas en todas las series; los textos retirados no vuelven.
+            assert.equal(await fleet.locator('.ferro-home__routes').count(), await fleet.locator('.ferro-home__series-card').count());
+            assert.ok(!/Cifras que no cuadran|Revisada 2026|Actualizada 2026|datos abiertos \(2020\)/.test(await fleet.textContent()));
             // Qué incluye cada tipo de plaza: solo en las fichas de alta velocidad (AVE, Avlo y Avant).
             assert.equal(await fleet.locator('table.ferro-home__fares:visible').count(), 3);
             // Flashcards: 29 fichas de serie con ilustración de Renfe; cargan y giran con el botón.
@@ -139,7 +149,7 @@ try {
       for (const img of await page.locator('.ferro-home__train-image img').all()) {
         await img.scrollIntoViewIfNeeded();
         await img.evaluate(e => e.decode());
-        assert.ok(await img.evaluate(e => e.naturalWidth > (e.closest('[data-train-art="turisticos"]') ? 900 : 2000)));
+        assert.ok(await img.evaluate(e => e.naturalWidth > (e.closest('[data-train-art="turisticos"],[data-train-art="mercancias"]') ? 900 : 2000)));
       }
       for (const logo of await page.locator('.ferro-home__train-logo').all()) {
         await logo.scrollIntoViewIfNeeded();

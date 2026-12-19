@@ -18,6 +18,7 @@ for (const id of ['ave', 'avlo', 'avant', 'intercity', 'regional', 'cercanias'])
   const logo = 'logo-' + id + (id === 'avant' ? '.png' : '.svg');
   shared.push(['img/manuales/trenes-renfe/' + logo, 'visuales/trenes-renfe/' + logo]);
 }
+shared.push(['img/manuales/trenes-renfe/mercancias-transparent.png', 'visuales/trenes-renfe/mercancias-transparent.png']);
 for (const name of ['al-andalus', 'costa-verde-express', 'expreso-la-robla', 'transcantabrico']) {
   shared.push(['img/manuales/trenes-renfe/turisticos/' + name + '-transparent.png', 'visuales/trenes-renfe/turisticos/' + name + '-transparent.png']);
 }
