@@ -48,7 +48,7 @@ jobs:
       - name: Indicadores de Inicio y compatibilidad del archivo local
         if: ${{ !cancelled() }}
         run: |
-          node --test tools/rutas/test-inicio-resumen.mjs tools/inicio/inicio.test.mjs
+          node --test tools/rutas/test-inicio-resumen.mjs tools/inicio/inicio.test.mjs tools/inicio/series-rutas.test.mjs
           node tools/build-inicio-resumen.mjs --check
       - name: Análisis de Inicio (unidades, periodos, sentidos y datos ausentes)
         if: ${{ !cancelled() }}

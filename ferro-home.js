@@ -513,7 +513,7 @@
   }
   // Rutas por serie. Lo observado sale del tiempo real de Renfe, que publica la unidad de cada tren, y lo escribe
   // tools/inicio/series-rutas.mjs: [extremo, extremo, trenes vistos, [lon, lat], [lon, lat]]. No se edita a mano.
-  var seriesSeen = /* series-rutas:inicio */ {dias: ["2026-12-19"], series: {
+  var seriesSeen = /* series-rutas:inicio */ {dias: ["2026-12-19","2026-12-19",1], min: 1, series: {
     "100": {"n":6,"ca":["Andalucía","Aragón","Castilla-La Mancha","Cataluña","Comunidad de Madrid","Comunitat Valenciana","Francia"],"r":[["Madrid","Sevilla",2,[-3.69,40.41],[-5.97,37.39]],["Madrid","Marsella",2,[-3.69,40.41],[5.38,43.3]],["Barcelona","Lyon",1,[2.14,41.38],[4.86,45.76]],["Castelló de la Plana","Madrid",1,[-0.05,39.99],[-3.69,40.41]]]},
     "102": {"n":6,"ca":["Andalucía","Castilla-La Mancha","Comunidad de Madrid","Comunitat Valenciana","Región de Murcia"],"r":[["Madrid","Murcia",3,[-3.69,40.41],[-1.13,37.97]],["Antequera-Santa Ana","Granada",1,[-4.72,37.07],[-3.61,37.18]],["Granada","Madrid",1,[-3.61,37.18],[-3.69,40.41]],["Madrid","Málaga",1,[-3.69,40.41],[-4.43,36.71]]]},
     "103": {"n":9,"ca":["Aragón","Castilla-La Mancha","Cataluña","Comunidad de Madrid"],"r":[["Barcelona","Madrid",6,[2.14,41.38],[-3.69,40.41]],["Figueres","Madrid",2,[2.94,42.26],[-3.69,40.41]],["Barcelona","Figueres",1,[2.14,41.38],[2.94,42.26]]]},
@@ -588,10 +588,10 @@
   // Misma proyección que el mapa de las fichas de estación. Los extremos fuera de España se recortan en el borde.
   function mapPoint(c) { return [(157.5 + (c[0] + 9.8) / 14.5 * 445).toFixed(1), ((44.5 - c[1]) / 9.5 * 360).toFixed(1)]; }
   function routesMap(seen, at) {
-    var lines = '', dots = {}, add = function (c) { var p = mapPoint(c); dots[p.join(',')] = p; };
+    var most = seen.reduce(function (m, r) { return Math.max(m, r[2]); }, 1), lines = '', dots = {}, add = function (c) { var p = mapPoint(c); dots[p.join(',')] = p; };
     seen.forEach(function (r) {
       add(r[3]); add(r[4]);
-      lines += '<path d="M' + mapPoint(r[3]).join(',') + 'L' + mapPoint(r[4]).join(',') + '" stroke-width="' + Math.min(5, 1.5 + r[2] * .5) + '"/>';
+      lines += '<path d="M' + mapPoint(r[3]).join(',') + 'L' + mapPoint(r[4]).join(',') + '" stroke-width="' + (1.5 + r[2] / most * 3).toFixed(1) + '"/>';
     });
     at.forEach(function (name) { add(places[name]); });
     return '<svg class="ferro-home__routes-map" viewBox="160 20 450 335" aria-hidden="true" focusable="false"><path class="is-land" d="' + seriesLand + '"/><g class="is-line">' + lines + '</g><g class="is-dot">' +
@@ -610,7 +610,7 @@
       (list.length || at.length ? '<details class="ferro-home__series-full"><summary>Mapa' + (list.length ? ' y trenes vistos en circulación' : '') + '</summary>' + routesMap(list, at) +
         (list.length ? '<ul>' + top.map(function (r) { return '<li><span>' + esc(r[0]) + ' – ' + esc(r[1]) + '</span><span>' + r[2] + (r[2] === 1 ? ' tren' : ' trenes') + '</span></li>'; }).join('') + '</ul>' +
           (list.length > top.length ? '<p class="ferro-home__routes-src">Y ' + (list.length - top.length) + ' más, dibujadas en el mapa.</p>' : '') +
-          '<p class="ferro-home__routes-src">Tiempo real de Renfe, ' + (days.length > 1 ? days.length + ' días entre el ' + shortDay(days[0]) + ' y el ' + shortDay(days[days.length - 1]) : shortDay(days[0])) + '. Es una muestra: la serie puede hacer otras rutas. Las líneas unen origen y destino, no siguen la vía.</p>' : '') + '</details>' : '') + '</div>';
+          '<p class="ferro-home__routes-src">Tiempo real de Renfe, ' + (days[2] > 1 ? days[2] + ' días entre el ' + shortDay(days[0]) + ' y el ' + shortDay(days[1]) : shortDay(days[0])) + '. ' + (seriesSeen.min > 1 ? 'Solo rutas vistas al menos ' + seriesSeen.min + ' días. ' : '') + 'Es una muestra: la serie puede hacer otras rutas. Las líneas unen origen y destino, no siguen la vía.</p>' : '') + '</details>' : '') + '</div>';
   }
   // Vista en planta de cada coche. Cada cuadro es una plaza; en grupos con un único total publicado se reparte por igual.
   function shareOut(total, n, i) { return Math.floor(total / n) + (i < total % n ? 1 : 0); }
