@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "be2ca21",
+ "huella": "09dec8d",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 46,
   "funciones": 7,
-  "herramientas": 58,
-  "relaciones": 229,
+  "herramientas": 59,
+  "relaciones": 231,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2777,6 +2777,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "w:series-rutas",
+       "tipo": "workflow",
+       "etiqueta": "series-rutas.yml",
+       "archivo": ".github/workflows/series-rutas.yml",
+       "familia": "herramienta"
+      },
+      {
        "id": "w:supabase-keepalive",
        "tipo": "workflow",
        "etiqueta": "supabase-keepalive.yml",
@@ -4323,6 +4330,18 @@ export default {
   {
    "de": "w:rutas-semanal",
    "a": "h:visor",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:series-rutas",
+   "a": "h:inicio",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:series-rutas",
+   "a": "h:version-assets",
    "tipo": "ejecuta",
    "detalle": []
   }

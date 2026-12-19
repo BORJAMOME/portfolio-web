@@ -1,0 +1,75 @@
+# Rutas por serie de las fichas de Renfe (Inicio del Manual de ferrocarriles).
+# Cada hora suma a la caché los trenes en circulación del tiempo real de Renfe, que publica la unidad de cada tren.
+# Los días terminados se publican en tools/inicio/series-rutas.json y en ferro-home.js: como mucho un commit al día.
+name: Fichas Renfe · rutas por serie
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write             # commit diario
+  actions: write              # borrar cachés antiguas y reactivar la tarea
+
+concurrency:
+  group: series-rutas
+  cancel-in-progress: false
+
+jobs:
+  capturar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Recuperar lo acumulado
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/series
+          key: series-${{ github.run_id }}
+          restore-keys: series-
+
+      - name: Capturar y, si hay días terminados, publicarlos
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for intento in 1 2 3; do
+            node tools/inicio/series-rutas.mjs --acumular=.cache/series/acumulado.json
+            if git diff --quiet; then exit 0; fi
+            node tools/version-assets.mjs
+            git add tools/inicio/series-rutas.json ferro-home.js area-privada.html
+            git commit -q -m "Fichas Renfe: rutas por serie del tiempo real de Renfe"
+            git push -q origin HEAD:main && exit 0
+            # Alguien ha subido antes: se rehace sobre el main actual, sin mezclar versiones.
+            sleep $((intento * 10))
+            git fetch -q --depth=1 origin main && git reset -q --hard origin/main
+          done
+          echo "::error::No se han podido subir las rutas por serie a main."
+          exit 1
+
+      - name: Guardar lo acumulado
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/series
+          key: series-${{ github.run_id }}
+
+      - name: Borrar cachés antiguas (se conservan las 3 últimas)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/caches?key=series-&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[3:][].id' | while read -r id; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/caches/$id" >/dev/null || true
+          done
+
+      - name: Evitar que GitHub desactive esta tarea programada
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/series-rutas.yml/enable" >/dev/null || echo "::warning::No se pudo reactivar la tarea."
