@@ -8,6 +8,7 @@ from download import SOURCES, filename
 from statistics import eurostat, europe, ine, cities, corridors, load
 from scheduled import build as schedules, update_archive, reference_week
 from ciudades_tren import compute as cities_rail
+from aena import series as aena
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.cache/inicio-analisis'
@@ -29,6 +30,7 @@ def main():
     weeks = update_archive(ROOT / 'inicio-analisis' / 'oferta-semanas.json', offer)
     result = {'version': 1, 'updated': TODAY.isoformat(), 'eurostat': eurostat(CACHE), 'europe': europe(CACHE), 'ine': ine(CACHE),
               'cities': cities(CACHE), 'corridors': corridors(CACHE, ROOT / 'visor-ferroviario/capas/cnmc.json'), 'offer': offer, 'offerWeeks': weeks, 'monthly': monthly, 'live': live}
+    result['aena'] = aena(result['ine']['air_domestic']['points'])
     result['citiesRail'] = cities_rail(result['cities'], result['offer'])  # última clave: ciudades_tren.py la sustituye sola
     output = ROOT / 'inicio-analisis'
     output.mkdir(exist_ok=True)

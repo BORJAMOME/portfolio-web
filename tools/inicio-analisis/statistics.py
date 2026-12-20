@@ -93,7 +93,7 @@ def europe(cache):
 
 def ine(cache):
     result = {}
-    names = {'TV1102': 'total', 'TV1316': 'av', 'TV1311': 'rest_ld', 'TV1100': 'md', 'TV1099': 'ld', 'TV1324': 'air_peninsula', 'TV1098': 'air_domestic'}
+    names = {'TV1102': 'total', 'TV1316': 'av', 'TV1311': 'rest_ld', 'TV1100': 'md', 'TV1099': 'ld', 'TV1324': 'air_peninsula', 'TV1323': 'air_mainland_islands', 'TV1322': 'air_interisland', 'TV1098': 'air_domestic'}
     for code, key in names.items():
         data = load(cache / ('ine-' + code + '.json'))
         points = []
@@ -113,6 +113,16 @@ def ine(cache):
     for month in av.keys() & rest.keys() & ld.keys():
         if all(value is not None for value in (av[month], rest[month], ld[month])) and abs(av[month] + rest[month] - ld[month]) > .0021:
             raise ValueError('Larga distancia ya incluye AV; discrepancia INE en ' + month)
+    # Avión insular = península–islas + interinsular; con el peninsular tiene que sumar el total interior que publica el INE.
+    inside, mainland, crossing, between = [dict(result[key]['points']) for key in ['air_domestic', 'air_peninsula', 'air_mainland_islands', 'air_interisland']]
+    islands = []
+    for month in sorted(crossing.keys() & between.keys()):
+        amount = None if crossing[month] is None or between[month] is None else round(crossing[month] + between[month], 3)
+        if amount is not None and mainland.get(month) is not None and inside.get(month) is not None and abs(amount + mainland[month] - inside[month]) > .0021:
+            raise ValueError('El avión peninsular e insular no suman el interior; discrepancia INE en ' + month)
+        islands.append([month, amount])
+    del result['air_mainland_islands'], result['air_interisland']
+    result['air_islands'] = {'code': 'TV1323+TV1322', 'name': 'Aéreo: Península–resto del territorio + interinsular. Viajeros transportados. Total Nacional.', 'points': islands}
     return result
 
 

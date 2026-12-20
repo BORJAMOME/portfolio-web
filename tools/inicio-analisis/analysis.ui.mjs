@@ -34,7 +34,7 @@ try{
    const context=await contextFor(width,theme),page=await context.newPage(),errors=[],failed=[];
    page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().startsWith(preview.base)&&r.status()>=400)failed.push(r.status()+' '+r.url());});
    try{
-    const panel=await open(page,mode);assert.equal(await panel.locator('.fa-card').count(),21);assert.equal(await panel.locator('[data-fa-chart]').count(),5);
+    const panel=await open(page,mode);assert.equal(await panel.locator('.fa-card').count(),21);assert.equal(await panel.locator('[data-fa-chart]').count(),6);
     assert.equal(await panel.evaluate(e=>e.closest('.ferro-home__analysis').previousElementSibling.classList.contains('ferro-home__stations')),true);
     for(const id of ['highspeed','passengers','services','air','punctuality']){
      const chart=panel.locator('[data-fa-chart="'+id+'"]');await chart.focus();await chart.press('Home');const first=await chart.locator('[data-fa-readout]').textContent();await chart.press('ArrowRight');assert.notEqual(await chart.locator('[data-fa-readout]').textContent(),first);await chart.press('End');assert.ok(await chart.locator('[data-fa-readout]').textContent());assert.equal(await chart.evaluate(e=>e.getRootNode().activeElement===e),true);assert.notEqual(await chart.evaluate(e=>getComputedStyle(e).outlineStyle),'none');
@@ -114,10 +114,23 @@ try{
    // Y la de puntualidad se recalcula aquí desde datos.json, sin pasar por la página.
    const lastM=[...new Set(data.monthly.rows.map(r=>r.month))].sort().at(-1),av=data.monthly.rows.find(r=>r.month===lastM&&r.kind==='av');
    assert.equal(await value(3),new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1}).format(100*av.onTime[0]/av.trains)+' %');
-   assert.ok(await panel.locator('.fa-limits li').count()>=5,'límites visibles');
    await items.nth(3).getByRole('button',{name:'Ver la tarjeta'}).click();
    assert.equal(await card(panel,'monthly').evaluate(e=>e.getRootNode().activeElement===e),true,'el foco pasa a la tarjeta');
   }finally{await context.close();}
+ });
+ await check('Oferta: un solo origen para mapa, matriz y barra; la barra acompaña y nada salta',async()=>{
+  for(const width of [1440,390]){const context=await contextFor(width),page=await context.newPage();try{const panel=await open(page),origin=control(panel,'origin'),bar=panel.locator('[data-fa-filterbar]');
+   const top=id=>card(panel,id).evaluate(e=>e.getBoundingClientRect().top);
+   await panel.locator('[data-n="Sevilla"]').click();assert.equal(await origin.inputValue(),'Sevilla','clic en el mapa');
+   const matrix=panel.locator('[data-fa-offer="matrix"] [data-fa-mx]');await matrix.evaluate(e=>window.scrollBy({top:e.getBoundingClientRect().top-200,behavior:'instant'}));
+   const box=await bar.evaluate(e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom];});assert.ok(box[0]<=1&&box[1]>50,'barra a la vista junto a la matriz');
+   const before=await top('matrix');await origin.selectOption('Ávila');assert.ok(Math.abs(await top('matrix')-before)<=2,'la matriz no se mueve al cambiar de origen');
+   const reach=(await panel.locator('[data-fa-offer="matrix"] .fa-insight strong').nth(1).textContent()).trim(),numbers=await matrix.locator('.fa-mx__count').allTextContents(),row=await matrix.locator('.fa-mx__left [data-r]').evaluateAll(list=>list.findIndex(e=>e.classList.contains('is-origin')));
+   assert.equal(numbers[row],reach,'destinos del margen = frase');assert.equal((await panel.locator('.fa-net__facts dd').first().textContent()).split(' ')[0],reach,'y = panel del mapa');
+   await matrix.focus();await matrix.press('ArrowRight');await matrix.press('ArrowDown');assert.match(await matrix.locator('[data-fa-mx-read]').textContent(),/ a .+Sentido contrario/);await matrix.press('Enter');assert.notEqual(await origin.inputValue(),'Ávila','Intro fija la fila');
+   await panel.locator('[data-fa-clear]').click();assert.equal(await origin.inputValue(),'');assert.equal(await panel.locator('[data-fa-clear]').isVisible(),false);
+   await panel.locator('[data-fa-act="3"]').evaluate(e=>window.scrollBy({top:e.getBoundingClientRect().top-10,behavior:'instant'}));assert.ok(await bar.evaluate(e=>e.getBoundingClientRect().bottom)<=10,'la barra se va al terminar el bloque');
+  }finally{await context.close();}}
  });
  await check('Bloques: pregunta, conclusión calculada y tarjeta principal; el resto se abre con el botón',async()=>{
   const context=await contextFor(),page=await context.newPage();try{const panel=await open(page,'privado',false);
@@ -246,6 +259,6 @@ try{
   try{await page.goto(preview.base+'/portfolio/area-privada.html#/estudio');await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();await page.getByRole('button',{name:'Reintentar indicadores'}).waitFor();fail=false;await page.getByRole('button',{name:'Reintentar indicadores'}).click();await page.locator('.ferro-analysis').waitFor();assert.equal(await page.locator('.fa-card').count(),21);}finally{await context.close();}
  });
  if(manual)await check('Archivo local file://: gráficos, ciudades y oferta sin red',async()=>{
-  const context=await contextFor(),page=await context.newPage();try{await page.goto(pathToFileURL(resolve(manual,'index.html')).href);await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();const panel=page.locator('.ferro-analysis');await panel.waitFor();assert.equal(await panel.locator('[data-fa-chart]').count(),5);assert.equal(await panel.locator('[data-fa-offer="madrid"] tbody tr').count(),49);assert.match(await panel.locator('[data-fa-live-status]').textContent(),/versión en línea/);}finally{await context.close();}
+  const context=await contextFor(),page=await context.newPage();try{await page.goto(pathToFileURL(resolve(manual,'index.html')).href);await page.locator('.ferro-home__analysis').scrollIntoViewIfNeeded();const panel=page.locator('.ferro-analysis');await panel.waitFor();assert.equal(await panel.locator('[data-fa-chart]').count(),6);assert.equal(await panel.locator('[data-fa-offer="madrid"] tbody tr').count(),49);assert.match(await panel.locator('[data-fa-live-status]').textContent(),/versión en línea/);}finally{await context.close();}
  });
 }finally{await browser.close();await new Promise(r=>preview.server.close(r));if(out)writeFileSync(resolve(out,'resultados.json'),JSON.stringify(results,null,2));console.log(results.filter(r=>r.ok).length+'/'+results.length+' comprobaciones correctas.');if(results.some(r=>!r.ok))process.exitCode=1;}

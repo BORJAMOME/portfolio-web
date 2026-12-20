@@ -351,3 +351,26 @@ Criterio de validación:
 **Bloqueo.** Depende del tiempo. Los días tienen que ser **válidos**, no solo cerrados (ver `visor-ferroviario/RUTAS_ESTADO.md`, 14-12-2026). Cerrados: 10, 12 y 13/12; el 11 se perdió en el cambio de captura. Válidos a 14/12: Cercanías 2 (12 y 13) y AV/LD/MD 1 (12). Cercanías llegaría a 7 con los días 14 a 18, hacia el 19/12; AV/LD/MD, no antes.
 
 Opcional, no pedido: ninguna mejora más de las propuestas A/B queda abierta.
+
+## Movilidad: lectura, filtros y conectividad (20-12-2026)
+
+**Hecho**
+- Fuera «Qué no dicen estos datos» y la nota de fuente de Estacionalidad. El índice estacional va en % sobre la media (verde por encima, rojo por debajo).
+- Trimestral y anual en estilo IBCS: año anterior en gris y actual en negro, con la variación en verde o rojo.
+- Alta velocidad: el tooltip no sale de la tarjeta y el relleno y la rejilla son más claros.
+- Avión por tipo de tráfico (`airtypes`): peninsular, insular y nacional del INE (tabla 20239); internacional calculado con Aena (`aena.py`, `aena-pasajeros.json`): pasajeros de aeropuertos menos dos veces el tráfico interior. Frente a Eurostat: +0,3–0,4 % desde 2022 y hasta un 3 % antes.
+- Mapa: arcos por tipo de servicio, etiquetas sin solape, panel lateral y clic en una capital para fijarla como origen.
+- Matriz: SVG propio por zonas, cortes fijos, destinos por capital, cruceta, teclado y pantalla completa.
+- Barra de filtros fija (`.fa-filterbar`, dentro de `.fa-zone`): acompaña al bloque 2 y se va con él. Cambiar el origen no mueve la tarjeta que se lee.
+- Circulaciones por hora: rejilla a todo el ancho con perfil del laborable medio y total del día.
+
+**Decisiones que hay que mantener**
+- `:host([data-ferro-home])` usa `overflow-x: clip`: con `hidden` ningún `sticky` funciona. La cabecera del manual sigue sin fijarse, como antes.
+- En móvil la fila de búsqueda queda fuera al fijarse la barra; solo acompañan origen, periodo y «quitar».
+- «Circulaciones por hora» mezcla dos bases y lo rotula: la rejilla no lleva Cercanías; el total semanal y la tabla, sí.
+
+**Comprobado**
+- Conectividad recalculada desde el GTFS con la regla del generador: 448 de 448 pares con un extremo solo de Renfe coinciden el lunes 14-12. El resto de días solo difiere Barcelona–Girona (1–3 trenes más en lo publicado, causa sin aclarar). OUIGO e iryo no entraron en el recálculo.
+- `analysis.ui` 26/26.
+
+**Siguiente tarea.** Cargar noviembre cuando el INE lo publique (a 20-12-2026 su último mes es octubre; Aena ya tiene noviembre). Validación: `data.test.mjs` en verde y último periodo «noviembre de 2026».

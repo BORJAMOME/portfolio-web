@@ -119,6 +119,18 @@
       "sha256": "a61336192316d04edaed8fbfddf2d275dfa08cd944a7295e1db0e621611dc895"
     },
     {
+      "id": "ine-TV1323",
+      "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1323?nult=400",
+      "file": "ine-TV1323.json",
+      "sha256": "fabd2eb13ffd02bba4f4b57bbbf5ce09803eb529c88dc2ae78edf868b20d1046"
+    },
+    {
+      "id": "ine-TV1322",
+      "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1322?nult=400",
+      "file": "ine-TV1322.json",
+      "sha256": "77a75c1969fc8d7bf968d416ca5e8022874a0db33e6e4b71d10bccc689be1130"
+    },
+    {
       "id": "ine-TV1098",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/TV1098?nult=400",
       "file": "ine-TV1098.json",
