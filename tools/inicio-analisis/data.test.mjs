@@ -47,6 +47,12 @@ test('Las cifras mensuales no suman dos veces Cercanías y sus núcleos',()=>{
  for(const month of new Set(data.monthly.rows.map(r=>r.month))){const rows=data.monthly.rows.filter(r=>r.month===month&&r.kind==='cercanias');const total=rows.find(r=>r.scope==='service'),nuclei=rows.filter(r=>r.scope==='nucleus');assert.equal(nuclei.reduce((a,r)=>a+r.trains,0),total.trains);assert.equal(nuclei.length,13);}
  for(const row of data.monthly.rows){assert.ok(row.onTime.every((n,i)=>n>=0&&n<=row.trains&&(!i||n>=row.onTime[i-1])));}
 });
+test('Avión: lo peninsular y lo insular suman el interior, y el internacional sale de Aena menos dos veces el interior',()=>{
+ const m=k=>new Map(data.ine[k].points),pen=m('air_peninsula'),isl=m('air_islands'),dom=m('air_domestic'),aena=new Map(data.aena.total);let n=0;
+ for(const [k,v] of isl)if(v!==null&&pen.get(k)!=null){assert.ok(Math.abs(v+pen.get(k)-dom.get(k))<=.0021,k);n++;}
+ assert.ok(n>=118);
+ for(const [k,v] of data.aena.international){if(dom.get(k)==null)assert.equal(v,null,k);else{assert.ok(Math.abs(v-(aena.get(k)-2*dom.get(k)))<.002,k);assert.ok(v>0,k);}}
+});
 test('El cargador file:// y el JSON contienen la misma edición',()=>{
  const text=readFileSync(new URL('../../inicio-analisis/datos.js',import.meta.url),'utf8'),context={window:{}};runInNewContext(text,context);
  const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');assert.equal(hash(context.window.FerroAnalysisData),hash(data));

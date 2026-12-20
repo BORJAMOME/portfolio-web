@@ -57,7 +57,7 @@ SOURCES = {
     'cercanias-gtfs': 'https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip',
     'iryo-gtfs': 'https://deryclem.github.io/iryo-gtfs/gtfs-iryo.zip',
 }
-for code in ['TV1102', 'TV1316', 'TV1311', 'TV1100', 'TV1099', 'TV1324', 'TV1098']:
+for code in ['TV1102', 'TV1316', 'TV1311', 'TV1100', 'TV1099', 'TV1324', 'TV1323', 'TV1322', 'TV1098']:
     SOURCES['ine-' + code] = 'https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/' + code + '?nult=400'
 
 def filename(key):
