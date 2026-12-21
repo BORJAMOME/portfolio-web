@@ -1042,6 +1042,7 @@ window.APEstudio = (function () {
   }
   function loadEstaciones() {
     if (!estP) estP = Promise.all([
+      loadScript('me-hoja-js', './manual-estudio/hoja.js', function () { return !!window.MEHoja; }).then(function () { return loadScript('me-hoja-ui', './manual-estudio/hoja-ui.js', function () { return !!window.MEHojaUI; }); }),
       loadScript('me-est-js', './manual-estudio/estaciones.js', function () { return !!window.MEEstaciones; }),
       loadScript('me-est-data', './estaciones/renfe.js', function () { return !!window.RenfeEstaciones; })
     ]).catch(function (e) { estP = null; throw e; });

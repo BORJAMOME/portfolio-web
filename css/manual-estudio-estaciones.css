@@ -125,9 +125,12 @@ a.btn#xsvisor { text-decoration: none; display: inline-flex; align-items: center
 @media (min-width:900px){.xs-xl{width:calc(100vw - 48px);margin-left:calc(50% - 50vw + 24px)}}
 
 .xl-bar{display:flex;border:1px solid var(--xl-line);border-bottom:0;background:var(--xl-bg);font:13px/28px var(--xl-font);color:var(--text)}
-.xl-name{flex:none;width:72px;padding:0 8px;text-align:center;border-right:1px solid var(--xl-line)}
-.xl-fx{flex:1;min-width:0;min-height:28px;padding:0 10px;overflow-wrap:anywhere}
-.xs-xl .xs-grid{border-color:var(--xl-line);border-radius:0;scrollbar-gutter:stable;max-height:calc(100vh - 200px)}
+.xl-bar input{height:28px;border:0;border-radius:0;background:transparent;font:13px var(--xl-font);color:var(--text)}
+.xl-bar input:focus-visible{outline:2px solid var(--xl);outline-offset:-2px}
+.xl-name{flex:none;width:72px;padding:0 8px;text-align:center}
+.xl-bar .xl-name{border-right:1px solid var(--xl-line)}
+.xl-fx{flex:1;min-width:0;padding:0 10px}
+.xs-xl .xs-grid{border-color:var(--xl-line);border-radius:0;scrollbar-gutter:stable;max-height:calc(100vh - 260px)}
 .xs-xl .xs-grid:focus-visible{outline-offset:-2px}
 .xs-xl .xt{font-family:var(--xl-font);font-size:13px;line-height:1.2;cursor:cell;user-select:none;-webkit-user-select:none}
 .xs-xl .xt th,.xs-xl .xt td{height:22px;padding:0 4px;border-color:var(--xl-line)}
@@ -167,4 +170,76 @@ a.btn#xsvisor { text-decoration: none; display: inline-flex; align-items: center
 @media (min-width:900px){
   .xs-xl .xt .fz1{left:var(--fz1)}
   .xs-xl .xt .fz0{left:40px}
+}
+.xs-xl.nofz .xt tbody .fz{position:static;box-shadow:none}
+.xs-xl.nofz .xt thead .fz{left:auto;box-shadow:none}
+.xs-xl.nogl .xt tbody td{border-color:transparent}
+
+/* ── cinta de opciones ── */
+.xb{display:flex;flex-wrap:wrap;border:1px solid var(--xl-line);border-bottom:0;background:var(--card-2);font-family:var(--xl-font)}
+.xb-g{display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px 2px;border-right:1px solid var(--xl-line)}
+.xb-c{display:flex;align-items:center;gap:2px}
+.xb-n{font-size:11px;line-height:16px;text-align:center;color:var(--text)}
+.xb-b{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--text);font:13px var(--xl-font);white-space:nowrap;cursor:pointer}
+.xb-b:hover{background:var(--xl-bg);border-color:var(--xl-line)}
+.xb-b[aria-pressed="true"],.xb-b[aria-expanded="true"]{background:var(--xl-soft);border-color:var(--xl)}
+.xb-b[disabled]{opacity:.4;cursor:default}
+.xb-b:focus-visible,.xb-s:focus-visible{outline:2px solid var(--xl);outline-offset:1px}
+.xb-m::after{content:'';margin-left:5px;border:3.5px solid transparent;border-top-color:currentColor;border-bottom:0}
+.xb-b [data-g]::before{content:attr(data-g)}
+.xb-k{position:absolute;left:6px;right:18px;bottom:3px;height:3px;border:0}
+.xb-s{height:28px;padding:0 2px;border:1px solid var(--xl-line);border-radius:3px;background:var(--xl-bg);color:var(--text);font:13px var(--xl-font);max-width:120px}
+
+/* ventanas de la cinta (sobre la base .xf) */
+.xb-p{width:auto;min-width:230px;max-width:min(340px,calc(100vw - 32px))}
+.xb-p.wide{width:380px;max-width:min(380px,calc(100vw - 32px))}
+.xb-p .xb-in{display:flex;flex-direction:column;gap:10px;max-height:min(70vh,560px);overflow:auto;padding:2px}
+.xb-p [hidden]{display:none}
+.xb-list{display:flex;flex-direction:column}
+.xb-list button{min-height:32px;padding:0 8px;border:0;border-radius:3px;background:transparent;color:var(--text);font-size:var(--text-caption);text-align:left;cursor:pointer}
+.xb-list button:hover,.xb-list button:focus-visible{background:var(--xl-soft)}
+.xb-list button[disabled]{opacity:.45;background:transparent;cursor:default}
+.xb-list hr{width:100%;margin:4px 0;border:0;border-top:1px solid var(--line)}
+.xb-f{display:flex;flex-direction:column;gap:4px;font-size:var(--text-caption);color:var(--text)}
+.xb-f input,.xb-f select,.xb-f textarea{width:100%;min-height:36px;padding:6px 8px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--xl-bg);color:var(--text);font:14px var(--sans)}
+.xb-f textarea{font-family:var(--mono);font-size:13px;resize:vertical}
+.xb-ck{display:flex;align-items:center;gap:8px;min-height:28px;font-size:var(--text-caption);color:var(--text)}
+.xb-ck input{width:16px;height:16px;accent-color:var(--xl)}
+.xb-p .xf-msg{color:var(--text)}
+.xb-hint{margin:0;font-size:12.5px;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
+.xb-pal{display:grid;grid-template-columns:repeat(6,32px);gap:6px}
+.xb-pal button{width:32px;height:28px;border:1px solid var(--border-control);border-radius:3px;cursor:pointer}
+.xb-rules:empty{display:none}
+.xb-rules{font-size:var(--text-caption)}
+.xb-rules div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line)}
+
+/* edición y celdas modificadas (esquina, como las notas de Excel) */
+.xs-xl .xt td.ed{padding:0;overflow:visible}
+.xl-ed{display:block;width:100%;height:22px;padding:0 3px;border:2px solid var(--xl);border-radius:0;background:var(--xl-bg);color:var(--text);font:inherit;outline:0;box-sizing:border-box}
+.xs-xl .xt td.mod{background-image:linear-gradient(225deg,var(--xl) 5px,transparent 5.500px)!important;background-repeat:no-repeat}
+
+/* pestañas de hoja y tabla dinámica */
+.xl-tabs{display:flex;align-items:center;gap:2px;padding:0 8px;border:1px solid var(--xl-line);border-top:0;background:var(--card-2);font:13px var(--xl-font)}
+.xl-tabs button{height:28px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.xl-tabs button[aria-selected="true"]{background:var(--xl-bg);border-bottom-color:var(--xl);font-weight:700}
+.xl-tabs button:focus-visible{outline:2px solid var(--xl);outline-offset:-2px}
+#xrmsg{margin-left:auto;padding:4px 0;color:var(--text);text-align:right}
+#xlpivot{border:1px solid var(--xl-line);background:var(--xl-bg)}
+#xlpivot[hidden],#xlsheet[hidden],.xl-stats[hidden]{display:none}
+.pv-cfg{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;padding:12px;background:var(--card-2);border-bottom:1px solid var(--xl-line)}
+.pv-cfg .xb-f{flex:1 1 150px;max-width:230px}
+.pv-note{margin:0;padding:8px 12px;font-size:13px;color:var(--text)}
+#pvout{border-width:1px 0 0;min-height:0}
+.xs-xl .xt.pv{cursor:default;user-select:text;-webkit-user-select:text;table-layout:auto;min-width:min(100%,560px)}
+.xs-xl .xt.pv th,.xs-xl .xt.pv td{height:26px;padding:0 10px}
+.xs-xl .xt.pv thead th{font-size:13px;white-space:nowrap}
+.xs-xl .xt.pv thead th.is-num{text-align:right}
+.xs-xl .xt.pv tbody th{font-weight:400}
+.xs-xl .xt.pv tbody th button{min-height:24px;padding:0;border:0;background:transparent;color:var(--link-color,var(--text));font:inherit;text-align:left;text-decoration:underline;cursor:pointer}
+.xs-xl .xt.pv tfoot th,.xs-xl .xt.pv tfoot td{position:sticky;bottom:0;background:var(--card-2);font-weight:700}
+
+@media (max-width:899px){
+  .xb{flex-wrap:nowrap;overflow-x:auto}
+  .xb-g{flex:none}
+  .xb-b,.xb-s{height:36px;min-width:36px}
 }

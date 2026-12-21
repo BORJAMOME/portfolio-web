@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════
    tools/check-estaciones.mjs: prueba de la tabla «Estaciones» del Manual de ferrocarriles (#/estudio/estaciones)
    ─────────────────────────────────────────────────
-     node tools/check-estaciones.mjs     (requiere: npm i --no-save playwright axe-core && npx playwright install chromium)
+     node tools/check-estaciones.mjs [tabla|hoja]     (requiere: npm i --no-save playwright axe-core && npx playwright install chromium)
      CLAUDE_SHOTS=<carpeta> → guarda capturas · KEEP_XLSX=<carpeta> → guarda el Excel descargado
 
    Supabase simulado en memoria (solo la ficha meta del manual: la tabla no usa el contenido privado) y la CSP real.
@@ -72,7 +72,7 @@ async function open(viewport) {
   await page.waitForSelector('.xt tbody tr', { timeout: 15000 });
   return { ctx, page, errors };
 }
-const rows = (page) => page.$$eval('.xt tbody tr', (trs) => trs.length);
+const rows = (page) => page.$$eval('#xsbody tr', (trs) => trs.length);
 const colVals = (page, k) => page.$$eval('.xt tbody tr', (trs, i) => trs.map((tr) => tr.children[i].textContent), k);
 const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon', 'listas', 'servicios', 'operadores', 'lineas', 'paradas', 'primero', 'ultimo', 'apertura', 'vias'].indexOf(k);
 async function filter(page, k, search, opts = {}) {
@@ -110,7 +110,10 @@ function readXlsx(buf) {
 }
 
 /* ══ Escritorio ══ */
-let c = await open();
+const PART = process.argv[2] || '';   // tabla | hoja: por separado se pueden lanzar a la vez
+let c;
+if (PART !== 'hoja') {
+c = await open();
 await step('carga: menú «Estaciones», todas las filas y recuento', async () => {
   eq((await c.page.$eval('.tnb[data-v="estaciones"]', (a) => a.getAttribute('aria-current'))), 'page', 'pestaña activa');
   eq(await rows(c.page), DATA.rows.length, 'filas');
@@ -279,7 +282,7 @@ await step('hoja: ancho de columna (arrastre, doble clic, teclado, ajustar), sel
   await c.page.dblclick('.xl-ls [data-rz="7"]');
   ok(await c.page.$$eval('.xt tbody tr', (t) => t.every((r) => r.cells[8].scrollWidth <= r.cells[8].clientWidth)), 'autoajuste: queda texto cortado');
   await c.page.click('.xt tbody tr:nth-child(2) td:nth-child(3)');
-  eq(await c.page.textContent('#xlname'), 'B2', 'cuadro de nombre');
+  eq(await c.page.inputValue('#xlname'), 'B2', 'cuadro de nombre');
   const w1 = await w('estacion'); await c.page.keyboard.press('Alt+ArrowRight'); eq(await w('estacion') - w1, 10, 'Alt+→');
   await c.page.click('#xsfit'); eq(await w('estacion'), w0, 'ajustar a la página');
   await c.page.click('.xt tbody tr:nth-child(1) td:nth-child(2)');
@@ -288,7 +291,7 @@ await step('hoja: ancho de columna (arrastre, doble clic, teclado, ajustar), sel
   eq(copied, DATA.rows.slice(0, 2).map((r) => r[C.codigo] + '\t' + r[C.estacion]).join('\r\n'), 'copia');
   ok(/Recuento: 4/.test(await c.page.textContent('#xlstats')), 'recuento de la selección');
   await shot(c.page, 'estaciones-seleccion');
-  await c.page.keyboard.press('Control+ArrowDown'); eq(await c.page.textContent('#xlname'), 'A' + DATA.rows.length, 'Ctrl+↓');
+  await c.page.keyboard.press('Control+ArrowDown'); eq(await c.page.inputValue('#xlname'), 'A' + DATA.rows.length, 'Ctrl+↓');
   await c.page.keyboard.press('Control+Home');
 });
 await step('sin errores ni violaciones de CSP', async () => {
@@ -311,6 +314,105 @@ await step('tema oscuro', async () => {
   await c.page.click('#themeBtn');
 });
 await c.ctx.close();
+}
+
+/* ══ Hoja editable (cinta) ══ */
+if (PART !== 'tabla') {
+c = await open();
+const P = c.page;
+const cell = (r, k) => `.xt tbody tr:nth-child(${r}) td:nth-child(${IDX(k) + 1})`;
+const cmd = (x) => P.click(`#xrib [data-cmd="${x}"]`);
+const pick = async (x, text) => { await cmd(x); await P.click(`.xb-list button:has-text("${text}")`); };
+const css = (sel, p) => P.$eval(sel, (e, k) => getComputedStyle(e)[k], p);
+const val = (r, k) => P.textContent(cell(r, k));
+await step('hoja: editar, deshacer, rehacer, borrar y barra de contenido', async () => {
+  const was = await val(1, 'poblacion');
+  await P.dblclick(cell(1, 'poblacion')); await P.keyboard.press('Control+A'); await P.keyboard.type('PRUEBA'); await P.keyboard.press('Enter');
+  eq([await val(1, 'poblacion'), await P.inputValue('#xlname')], ['PRUEBA', 'C2'], 'Intro guarda y baja');
+  ok(/mod/.test(await P.getAttribute(cell(1, 'poblacion'), 'class')), 'marca de celda modificada');
+  await P.keyboard.press('Control+z'); eq(await val(1, 'poblacion'), was, 'deshacer');
+  await P.keyboard.press('Control+y'); eq(await val(1, 'poblacion'), 'PRUEBA', 'rehacer');
+  await P.click(cell(1, 'paradas')); await P.keyboard.type('1.234'); await P.keyboard.press('Tab');
+  eq([await val(1, 'paradas'), await P.inputValue('#xlname')], ['1234', 'S1'].map((x, i) => i ? x : fmt(1234)), 'número y Tab');
+  await P.click(cell(2, 'direccion')); await P.fill('#xlfx', 'Calle Nueva, 1'); await P.press('#xlfx', 'Enter'); eq(await val(2, 'direccion'), 'Calle Nueva, 1', 'barra de contenido');
+  await P.keyboard.press('Delete'); eq(await val(2, 'direccion'), '', 'Supr');
+  await P.keyboard.press('Control+z'); eq(await val(2, 'direccion'), 'Calle Nueva, 1');
+});
+await step('hoja: fuente, color, bordes, alineación, justificar y número', async () => {
+  await P.click(cell(1, 'estacion')); await P.click(cell(3, 'estacion'), { modifiers: ['Shift'] });
+  await cmd('b'); await cmd('i'); await cmd('u'); await cmd('h:j');
+  await cmd('g'); await P.click('.xb-pal [data-v="#002060"]'); await P.selectOption('[data-st="z"]', '14'); await P.selectOption('[data-st="f"]', 'Georgia');
+  await pick('border', 'Todos los bordes');
+  for (const r of [1, 3]) eq([await css(cell(r, 'estacion'), 'fontWeight'), await css(cell(r, 'estacion'), 'fontStyle'), await css(cell(r, 'estacion'), 'textAlign'), await css(cell(r, 'estacion'), 'color'), await css(cell(r, 'estacion'), 'whiteSpace')], ['700', 'italic', 'justify', 'rgb(255, 255, 255)', 'normal'], 'estilo fila ' + r);
+  ok((await css(cell(3, 'estacion'), 'backgroundColor')) === 'rgb(0, 32, 96)', 'relleno'); eq(await css(cell(4, 'estacion'), 'fontWeight'), '400', 'la fila 4 no cambia');
+  eq(await P.getAttribute('#xrib [data-cmd="b"]', 'aria-pressed'), 'true', 'la cinta refleja la celda');
+  await P.click(cell(1, 'paradas')); await P.selectOption('[data-st="n"]', 'eur'); eq((await val(1, 'paradas')).replace(/\s/g, ' '), '1.234,00 €', 'euros');
+  await cmd('d-'); eq((await val(1, 'paradas')).replace(/\s/g, ' '), '1.234,0 €', 'menos decimales');
+  await P.click(cell(1, 'estacion')); await cmd('brush'); await P.click(cell(5, 'provincia')); eq(await css(cell(5, 'provincia'), 'fontWeight'), '700', 'copiar formato');
+  await shot(P, 'hoja-formato');
+});
+await step('hoja: insertar y eliminar filas y columnas, renombrar y ocultar', async () => {
+  const n = await rows(P), h = async () => (await P.$$eval('th[data-k] .xh-s span', (x) => x.map((e) => e.textContent)));
+  const second = await val(2, 'codigo'), h0 = await h();
+  await P.click(cell(2, 'codigo')); await pick('ins', 'Filas encima'); eq([await rows(P), await val(2, 'codigo'), await val(3, 'codigo')], [n + 1, '', second], 'fila encima');
+  await P.keyboard.type('99999'); await P.keyboard.press('Enter'); eq(await val(2, 'codigo'), '99999', 'escribir en la fila nueva');
+  await P.click(cell(2, 'codigo')); await pick('del', 'Filas'); eq([await rows(P), await val(2, 'codigo')], [n, second], 'fila eliminada');
+  await P.click(cell(1, 'poblacion')); await pick('ins', 'Columna a la izquierda'); eq((await h()).slice(1, 4), [h0[1], 'Columna 1', h0[2]], 'columna nueva');
+  await P.click('#xrib [data-cmd="fmt"]'); await P.click('.xb-list button:has-text("Cambiar nombre")'); await P.fill('.xb-p input', 'Notas'); await P.click('.xb-p [data-ok]'); eq((await h())[2], 'Notas', 'nombre');
+  await pick('fmt', 'Ocultar'); eq(await h(), h0, 'oculta'); await pick('fmt', 'Mostrar'); eq((await h())[2], 'Notas', 'mostrar');
+  await pick('del', 'Columnas'); eq(await h(), h0, 'columna eliminada');
+});
+await step('hoja: buscar, reemplazar, ir a y pegar desde Excel', async () => {
+  const n = DATA.rows.filter((r) => r[C.provincia] === 'SORIA').length;
+  await P.click(cell(1, 'codigo')); await P.keyboard.press('Control+h');
+  await P.fill('.xb-p [data-q]', 'soria'); await P.fill('.xb-p [data-r]', 'Numancia'); await P.check('.xb-p [data-whole]'); await P.click('.xb-p [data-ra]');
+  ok((await colVals(P, IDX('provincia'))).filter((v) => v === 'Numancia').length === n && n > 0, 'reemplazadas'); await P.keyboard.press('Escape');
+  await cmd('undo'); ok(!(await colVals(P, IDX('provincia'))).includes('Numancia'), 'deshacer el reemplazo');
+  await P.fill('#xlname', 'D120'); await P.press('#xlname', 'Enter'); eq(await P.inputValue('#xlfx'), await val(120, 'provincia'), 'ir a D120');
+  await P.click(cell(6, 'poblacion'));
+  await P.evaluate(() => { const g = document.querySelector('.me-host').shadowRoot.querySelector('#xsgrid'), d = new DataTransfer(); d.setData('text/plain', 'UNO\tDOS\r\nTRES\tCUATRO\r\n'); g.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+  eq([await val(6, 'poblacion'), await val(6, 'provincia'), await val(7, 'poblacion'), await val(7, 'provincia')], ['UNO', 'DOS', 'TRES', 'CUATRO'], 'pegado'); await cmd('undo');
+});
+await step('hoja: columna calculada, formato condicional y su lista de reglas', async () => {
+  await P.click(cell(1, 'vias')); await cmd('calc'); await P.fill('.xb-p [data-l]', 'Paradas por vía'); await P.fill('.xb-p [data-f]', '=SI.ERROR([@Paradas al día]/[@Nada];"")'); await P.click('.xb-p [data-ok]');
+  ok(/No hay ninguna columna «Nada»/.test(await P.textContent('.xb-p .xf-msg')), 'error claro'); await P.fill('.xb-p [data-f]', '=SI.ERROR([@Paradas al día]/[@Vías con andén];"")'); await P.click('.xb-p [data-ok]');
+  const v = await P.$$eval('.xt tbody tr', (t) => t.map((r) => [r.cells[18].textContent, r.cells[22].textContent, r.cells[23].textContent]));
+  const z = (x) => Number(x.replace(/\./g, '').replace(/[^\d,]/g, '').replace(',', '.')); let k = 0;
+  v.forEach(([p, q, r]) => { if (Number(q)) { k++; ok(Math.abs(z(p) / Number(q) - z(r)) < .001, p + '/' + q + ' = ' + r); } else ok(r === '', 'sin vías debe quedar vacía: ' + r); }); ok(k > 50, 'pocas filas calculadas');
+  await P.click(cell(1, 'paradas')); await cmd('cf'); await P.selectOption('.xb-p [data-t]', 'gt'); await P.fill('.xb-p [data-a]', '100'); await P.click('.xb-p [data-ok]'); await P.keyboard.press('Escape');
+  const red = await P.$$eval('.xt tbody tr', (t) => t.map((r) => [r.cells[18].textContent, r.cells[18].style.backgroundColor === 'rgb(255, 199, 206)']));
+  ok(red.every(([t, on]) => (z(t || '0') > 100) === on), 'regla > 100');
+  await P.click(cell(1, 'apertura')); await cmd('cf'); await P.selectOption('.xb-p [data-t]', 'sc'); await P.click('.xb-p [data-ok]'); eq(await P.$$eval('.xb-rules div', (x) => x.length), 2, 'dos reglas'); await shot(P, 'hoja-condicional'); await P.keyboard.press('Escape');
+  await P.click(cell(1, 'lat')); await cmd('cf'); await P.selectOption('.xb-p [data-t]', 'br'); await P.click('.xb-p [data-ok]'); await P.keyboard.press('Escape');
+  ok(/linear-gradient/.test(await css(cell(3, 'lat'), 'backgroundImage')), 'barras de datos');
+});
+await step('hoja: tabla dinámica cuadra con los datos y filtra al pulsar', async () => {
+  await cmd('pivot'); const by = {}; DATA.rows.forEach((r) => { const k = r[C.ccaa] || '(Vacías)'; by[k] = (by[k] || 0) + 1; });
+  const t = await P.$$eval('.pv tbody tr', (x) => x.map((r) => [r.cells[0].textContent, r.cells[1].textContent])); eq(Object.fromEntries(t), Object.fromEntries(t.map(([k]) => [k, fmt(by[k])])), 'recuentos'); eq(t.length, Object.keys(by).length, 'filas');
+  eq(await P.textContent('.pv tfoot td:last-child'), fmt(DATA.rows.length), 'total general');
+  await P.selectOption('[data-pv="c"]', 'operadores'); await P.selectOption('[data-pv="v"]', 'paradas'); await shot(P, 'hoja-dinamica');
+  const own = 1234 - (by_first()); const sum = DATA.rows.reduce((a, r) => a + (r[C.paradas] || 0), 0) + own; eq(await P.textContent('.pv tfoot td:last-child'), fmt(sum), 'el total no duplica estaciones con varios operadores');
+  await P.click('.pv [data-go]:text-is("Galicia")'); eq(await rows(P), by.Galicia, 'filtra la hoja'); await P.click('#xsclear');
+});
+function by_first() { return DATA.rows[0][C.paradas] || 0; }
+await step('hoja: el Excel lleva cambios, estilos, reglas y la tabla dinámica', async () => {
+  const [dl] = await Promise.all([P.waitForEvent('download'), P.click('#xsxl')]); const file = join(mkdtempSync(join(tmpdir(), 'xs-')), 'hoja.xlsx'); await dl.saveAs(file); if (process.env.KEEP_XLSX) copyFileSync(file, join(process.env.KEEP_XLSX, 'hoja.xlsx'));
+  const x = readXlsx(readFileSync(file)); eq([x.s1[1][2], x.s1[0][22]], ['PRUEBA', 'Paradas por vía'], 'valores'); eq((x.files['xl/worksheets/sheet1.xml'].match(/<cfRule/g) || []).length, 3, 'reglas'); ok(/Tabla dinámica/.test(x.files['xl/workbook.xml']) && x.files['xl/worksheets/sheet3.xml'], 'hoja dinámica');
+  ok(/FF002060/.test(x.files['xl/styles.xml']), 'relleno'); ok(/celdas con el valor cambiado/.test(Object.fromEntries(x.s2.map((r) => [r[0], r[1]]))['Cambios propios']), 'cambios declarados');
+});
+await step('hoja: se conserva al recargar y se restaura el original', async () => {
+  await P.reload(); await P.waitForSelector('.xt tbody tr'); eq([await val(1, 'poblacion'), await css(cell(1, 'estacion'), 'fontWeight')], ['PRUEBA', '700'], 'guardado');
+  await P.click(cell(1, 'provincia'), { button: 'right' }); ok(await P.isVisible('.xb-list button:has-text("Eliminar filas")'), 'menú contextual'); await P.keyboard.press('Escape');
+  await pick('clear', 'Todos mis cambios'); eq([await val(1, 'poblacion'), await rows(P), await P.$$eval('th[data-k]', (x) => x.length), await P.$$eval('.xt tbody td[style*="background"]', (x) => x.length)], [DATA.rows[0][C.poblacion], DATA.rows.length, 22, 0], 'original');
+  eq(c.errors, [], 'errores'); eq(await P.evaluate(() => window.__csp || []), [], 'CSP');
+});
+await step('hoja: accesibilidad (axe) en la tabla dinámica y en una ventana de la cinta', async () => {
+  await cmd('cf');
+  await P.evaluate(AXE); const r = await P.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })); eq(r.violations.map((x) => x.id + ' ' + x.nodes[0].target.join(' ')), [], 'axe en la cinta');
+  await P.keyboard.press('Escape'); await cmd('pivot'); const q = await P.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })); eq(q.violations.map((x) => x.id + ' ' + x.nodes[0].target.join(' ')), [], 'axe en la tabla dinámica');
+});
+await c.ctx.close();
+}
 
 /* ══ Móvil ══ */
 c = await open({ width: 390, height: 844 });
