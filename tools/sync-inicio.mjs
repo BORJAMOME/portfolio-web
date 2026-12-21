@@ -1,5 +1,5 @@
 /* Copia verificable de los componentes comunes al manual local. */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -11,6 +11,7 @@ if (!existsSync(resolve(manual, 'content.js'))) throw new Error('No es una carpe
 const check = process.argv.includes('--check');
 const shared = [['ferro-home.js', 'ferro-home.js'], ['css/ferro-home.css', 'ferro-home.css']];
 shared.push(['ferro-stations.js', 'ferro-stations.js'], ['estaciones/catalogo.js', 'estaciones/catalogo.js'], ['estaciones/catalogo.json', 'estaciones/catalogo.json']);
+for (const file of readdirSync(resolve(root, 'estaciones/redes'))) shared.push(['estaciones/redes/' + file, 'estaciones/redes/' + file]);
 shared.push(['ferro-analysis.js', 'ferro-analysis.js'], ['inicio-analisis/datos.js', 'inicio-analisis/datos.js'], ['inicio-analisis/datos.json', 'inicio-analisis/datos.json']);
 for (const id of ['ave', 'avlo', 'avant', 'intercity', 'regional', 'cercanias']) {
   shared.push(['img/manuales/trenes-renfe/' + id + '.png', 'visuales/trenes-renfe/' + id + '.png']);

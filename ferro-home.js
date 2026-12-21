@@ -786,7 +786,7 @@
         global.FerroStations ? Promise.resolve() : loadScript(opts.stationsModuleUrl || 'ferro-stations.js'),
         global.FerroStationsData ? Promise.resolve() : loadScript(opts.stationsDataUrl || 'estaciones/catalogo.js')
       ]).then(function () {
-        if (alive) stations = global.FerroStations.mount(stationSlot, global.FerroStationsData, {viewerUrl:opts.viewerUrl, routesData:opts.routesDataUrl ? routesData : null});
+        if (alive) stations = global.FerroStations.mount(stationSlot, global.FerroStationsData, {viewerUrl:opts.viewerUrl, logosUrl:(opts.stationsDataUrl || 'estaciones/catalogo.js').replace(/[^/]*$/, 'redes/'), routesData:opts.routesDataUrl ? routesData : null});
       }).catch(function () {
         if (!alive) return;
         stationSlot.setAttribute('aria-busy', 'false');

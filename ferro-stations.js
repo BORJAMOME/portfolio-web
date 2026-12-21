@@ -10,6 +10,10 @@
   function lineLabel(value) {
     var match = /^(?:tmb-)?metro-(l?\d+[a-z]?|r)$/i.exec(value);
     if (match) return match[1].toLowerCase() === 'r' ? 'Ramal' : 'L' + match[1].replace(/^l/i, '').toUpperCase();
+    // Código de línea del GTFS sin el prefijo de la red, que ya se lee al lado; '' si solo repite la red.
+    var coded = /^(ets|sfm|light|metro-bilbao|zaragoza-tranvia|parla-tranvia|tram-barcelona-tb[sx]|fgv-valencia|fgv-alicante|malaga-metro|granada-metro|sevilla-metro|tussam-metrocentro)-(.+)$/i.exec(value);
+    if (coded) { var code = coded[2].toUpperCase(); return /^(MB|TRA|TR|FCC)$/.test(code) ? '' : /^\d/.test(code) && coded[1] !== 'ets' ? 'L' + code : code; }
+    if (/^TR$/.test(value)) return '';
     return String(value).replace(/^(?:tmb-)?tram-(t?\d+)$/i, function (_, line) { return 'T' + line.replace(/^t/i, ''); }).replace(/^fgc-([lrs]\d+[a-z]?)$/i, function (_, line) { return line.toUpperCase(); });
   }
   function date(value) {
@@ -38,40 +42,52 @@
     }
     return '<figure class="station-media"><div class="station-media__picture station-media__picture--map">' + mapHTML(station, data) + '</div><figcaption>Mapa de ubicación · ' + esc(station.location[1].toFixed(4) + ', ' + station.location[0].toFixed(4)) + '</figcaption></figure>';
   }
-  // Pictogramas propios (24 × 24, trazo) por modo y marca de cada red cuando se puede identificar por el prefijo
-  // de sus líneas o la provincia. Son marcas simplificadas para reconocer la red, no los logotipos oficiales.
-  var MODE_ICONS = {
-    'Autobús': '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 3v8M16 3v8"/><circle cx="8" cy="14.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="16" cy="14.5" r="1.1" fill="currentColor" stroke="none"/><path d="M6.5 18v2.5M17.5 18v2.5"/>',
-    'Tranvía': '<path d="M9 3h6M12 3v3"/><rect x="5" y="6" width="14" height="12" rx="3"/><path d="M5 12h14"/><circle cx="9" cy="15" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="15" r="1" fill="currentColor" stroke="none"/><path d="M8 18l-2 3M16 18l2 3"/>',
-    'Ferrocarril': '<rect x="5" y="3" width="14" height="14" rx="4"/><path d="M5 10h14M12 3v7"/><circle cx="9" cy="13.5" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r="1" fill="currentColor" stroke="none"/><path d="M8 17l-3 4M16 17l3 4M7 20h10"/>',
-    'Funicular': '<path d="M3 20L21 6"/><rect x="7" y="9" width="9" height="7" rx="1.5" transform="rotate(-38 11.5 12.5)"/>',
-    'Metro': '<circle cx="12" cy="12" r="9"/><path d="M8 16V8l4 5 4-5v8"/>'
-  };
+  // Logotipo de cada red: archivos de Wikimedia Commons en estaciones/redes/ (origen y licencia en su LEEME.md).
+  // La red se deduce del prefijo de la línea o, si el punto no trae línea, del modo y la provincia; en «Ferrocarril»,
+  // del operador de la estación del catálogo con ese nombre. `mode` corrige el modo del origen, que llama «Metro» a todo el GTFS urbano.
   var NETWORKS = [
-    {test: function (l, s) { return /^metro-\d|^metro-r$/i.test(l) || (s.province === 'Madrid' && !l); }, mode: 'Metro', name: 'Metro de Madrid', mark: 'madrid'},
-    {test: function (l) { return /^light-ml/i.test(l); }, name: 'Metro Ligero', mark: 'text', bg: '#0067b1', txt: 'ML'},
-    {test: function (l, s) { return /^tmb-metro/i.test(l) || (s.province === 'Barcelona' && (!l || /^L\d/i.test(l))); }, mode: 'Metro', name: 'Metro de Barcelona', mark: 'text', bg: '#e2001a', txt: 'M'},
-    {test: function (l) { return /^fgc-/i.test(l); }, name: 'FGC', mark: 'text', bg: '#97d700', fg: '#1d1d1b', txt: 'FGC'},
-    {test: function (l) { return /^tram-barcelona/i.test(l); }, name: 'Tram de Barcelona', mark: 'text', bg: '#00a99d', txt: 'T'},
-    {test: function (l) { return /^ets-/i.test(l); }, name: 'Euskotren', mark: 'text', bg: '#7ab51d', txt: 'E'},
-    {test: function (l, s) { return /^metro-bilbao/i.test(l) || (s.province === 'Bizkaia' && (!l || /^L\d/i.test(l))); }, mode: 'Metro', name: 'Metro Bilbao', mark: 'text', bg: '#ef3e33', txt: 'MB'},
-    {test: function (l) { return /^sfm-/i.test(l); }, name: 'SFM Mallorca', mark: 'text', bg: '#1d70b7', txt: 'SFM'},
-    {test: function (l) { return /^fgv-valencia/i.test(l); }, name: 'Metrovalencia', mark: 'text', bg: '#e4002b', txt: 'MV'},
-    {test: function (l) { return /^fgv-alicante/i.test(l); }, name: 'TRAM d’Alacant', mark: 'text', bg: '#e4002b', txt: 'TA'},
-    {test: function (l) { return /^malaga-metro/i.test(l); }, name: 'Metro de Málaga', mark: 'text', bg: '#d2232a', txt: 'M'},
-    {test: function (l) { return /^granada-metro/i.test(l); }, name: 'Metro de Granada', mark: 'text', bg: '#7ab51d', txt: 'M'},
-    {test: function (l, s) { return s.province === 'Sevilla' && !l; }, mode: 'Metro', name: 'Metro de Sevilla', mark: 'text', bg: '#007a3d', txt: 'M'}
+    {mode:'Metro', name:'Metro de Madrid', logo:'metro-madrid', test:function (l, s, m) { return /^metro-(\d|r$)/i.test(l) || s.province === 'Madrid' && m === 'Metro' && !l; }},
+    {mode:'Tranvía', name:'Tranvía de Parla', logo:'tranvia-parla', test:function (l, s, m) { return /^parla-/i.test(l) || s.name === 'Parla' && m === 'Tranvía'; }},
+    {mode:'Metro ligero', name:'Metro Ligero de Madrid', logo:'metro-ligero-madrid', test:function (l, s, m) { return /^light-ml/i.test(l) || s.province === 'Madrid' && m === 'Tranvía'; }},
+    {mode:'Ferrocarril', name:'FGC', logo:'fgc', test:function (l, s) { return /^fgc-/i.test(l) || s.province === 'Barcelona' && /^L(6|7|8|12)$/i.test(l); }},
+    {mode:'Funicular', name:'FGC', logo:'fgc', test:function (l, s, m) { return m === 'Funicular' && s.province === 'Barcelona'; }},
+    {mode:'Metro', name:'Metro de Barcelona', logo:'metro-barcelona', test:function (l, s, m) { return /^tmb-metro/i.test(l) || s.province === 'Barcelona' && m === 'Metro'; }},
+    {mode:'Tranvía', name:'Tram de Barcelona', logo:'tram-barcelona', test:function (l, s, m) { return /^tram-barcelona/i.test(l) || s.province === 'Barcelona' && m === 'Tranvía'; }},
+    {mode:'Tranvía', name:'Tranvía de Vitoria (Euskotren)', logo:'euskotren-tranbia', test:function (l, s) { return s.province === 'Araba/Álava' && /^(ets-|tg|41$|$)/i.test(l); }},
+    {mode:'Tranvía', name:'Tranvía de Bilbao (Euskotren)', logo:'euskotren-tranbia', test:function (l, s, m) { return /^ets-tr$/i.test(l) || s.province === 'Bizkaia' && m === 'Tranvía'; }},
+    {mode:'Ferrocarril', name:'Euskotren', logo:'euskotren', test:function (l, s, m) { return /^ets-/i.test(l) || s.province === 'Bizkaia' && /^L3$/i.test(l) || s.province === 'Gipuzkoa' && m === 'Tranvía'; }},
+    {mode:'Metro', name:'Metro Bilbao', logo:'metro-bilbao', test:function (l, s, m) { return /^metro-bilbao/i.test(l) || s.province === 'Bizkaia' && m === 'Metro'; }},
+    {mode:'Ferrocarril', name:'SFM Mallorca', logo:'sfm', test:function (l) { return /^sfm-t/i.test(l); }},
+    {mode:'Metro', name:'Metro de Palma', logo:'metro-palma', test:function (l, s, m) { return /^(sfm-)?m1$/i.test(l) || s.province === 'Illes Balears' && m === 'Metro'; }},
+    {mode:'Autobús', name:'TIB', logo:'', test:function (l, s, m) { return s.province === 'Illes Balears' && m === 'Autobús' && !!l; }},
+    {mode:'Tranvía', name:'Tranvía de Sóller', logo:'', test:function (l, s, m) { return s.province === 'Illes Balears' && m === 'Tranvía'; }},
+    {mode:'Metro', name:'Metrovalencia', logo:'fgv', test:function (l, s, m) { return /^fgv-valencia/i.test(l) || s.province === 'Valencia' && /^(Metro|Tranvía)$/.test(m); }},
+    {mode:'Tranvía', name:'TRAM d’Alacant', logo:'tram-alicante', test:function (l, s, m) { return /^fgv-alicante/i.test(l) || s.province === 'Alicante' && m === 'Tranvía'; }},
+    {mode:'Metro', name:'Metro de Málaga', logo:'metro-malaga', test:function (l, s, m) { return /^malaga-metro/i.test(l) || s.province === 'Málaga' && /^(Metro|Tranvía)$/.test(m); }},
+    {mode:'Metro', name:'Metro de Granada', logo:'metro-granada', test:function (l, s, m) { return /^granada-metro/i.test(l) || s.province === 'Granada' && m === 'Tranvía'; }},
+    {mode:'Tranvía', name:'Metrocentro de Sevilla', logo:'', test:function (l, s, m) { return /^tussam-/i.test(l) || s.province === 'Sevilla' && m === 'Tranvía'; }},
+    {mode:'Metro', name:'Metro de Sevilla', logo:'metro-sevilla', test:function (l, s, m) { return /^sevilla-metro/i.test(l) || s.province === 'Sevilla' && m === 'Metro'; }},
+    {mode:'Tranvía', name:'Tranvía de Zaragoza', logo:'tranvia-zaragoza', test:function (l, s, m) { return /^zaragoza-/i.test(l) || s.province === 'Zaragoza' && m === 'Tranvía'; }},
+    {mode:'Tranvía', name:'Tranvía de Jaén', logo:'tranvia-jaen', test:function (l, s, m) { return s.province === 'Jaén' && m === 'Tranvía'; }},
+    {mode:'Tranvía', name:'Trambahía de Cádiz', logo:'trambahia', test:function (l, s, m) { return s.province === 'Cádiz' && m === 'Tranvía'; }}
   ];
-  function networkOf(link, station) {
+  var RAIL = {Euskotren:{name:'Euskotren', logo:'euskotren'}, FGC:{name:'FGC', logo:'fgc'}, SFM:{name:'SFM Mallorca', logo:'sfm'}};
+  function networkOf(link, station, stations) {
     var first = (link.lines || [])[0] || '';
-    for (var i = 0; i < NETWORKS.length; i++) { var n = NETWORKS[i]; if ((!n.mode || n.mode === link.mode) && n.test(first, station)) return n; }
-    return null;
+    if (link.mode === 'Ferrocarril') {
+      var target = stations.find(function (s) { return s.name === link.name && s.province === station.province; });
+      if (!target) return null;
+      var own = target.operators.map(function (o) { return RAIL[o]; }).filter(Boolean)[0];
+      if (own) return Object.assign({mode:'Ferrocarril'}, own);
+      if (target.operators.indexOf('Renfe') < 0) return {mode:'Ferrocarril', name:target.operators.join(' · '), logo:''};
+      return target.services.indexOf('Cercanías') >= 0 ? {mode:'Ferrocarril', name:'Renfe Cercanías', logo:'cercanias'} : {mode:'Ferrocarril', name:target.operators.join(' · '), logo:'renfe'};
+    }
+    return NETWORKS.find(function (n) { return n.test(first, station, link.mode); }) || null;
   }
-  function transportIcon(link, station) {
-    var n = networkOf(link, station);
-    if (n && n.mark === 'madrid') return '<svg class="station-transport" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5L22.5 12 12 22.5 1.5 12z" fill="#e30613"/><rect x="3.5" y="9.6" width="17" height="4.8" fill="#1c3f94"/><text x="12" y="13.55" text-anchor="middle" fill="#fff" font-size="4.2" font-weight="700" font-family="Arial, sans-serif">METRO</text></svg>';
-    if (n) return '<svg class="station-transport" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="' + n.bg + '"/><text x="12" y="' + (n.txt.length > 2 ? 15 : 16.2) + '" text-anchor="middle" fill="' + (n.fg || '#fff') + '" font-size="' + (n.txt.length > 2 ? 7.5 : n.txt.length > 1 ? 9.5 : 12) + '" font-weight="700" font-family="Arial, sans-serif">' + esc(n.txt) + '</text></svg>';
-    return '<svg class="station-transport station-transport--mode" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (MODE_ICONS[link.mode] || MODE_ICONS.Ferrocarril) + '</svg>';
+  // El nombre de la red va siempre escrito al lado: el logotipo es decorativo para el lector de pantalla.
+  function transportIcon(link, net, base) {
+    var file = net && net.logo || {'Autobús':'autobus', 'Tranvía':'tranvia'}[net ? net.mode : link.mode];
+    return '<span class="station-transport' + (file ? '' : ' station-transport--none') + '">' + (file ? '<img src="' + esc(base + file + '.svg') + '" alt="" width="36" height="24" loading="lazy" decoding="async">' : '') + '</span>';
   }
   function metres(a, b) { var k = Math.cos((a[1] + b[1]) / 2 * Math.PI / 180); return Math.hypot((a[0] - b[0]) * k, a[1] - b[1]) * 111320; }
   // Enlace al visor con la estación ya seleccionada (visor-ferroviario/ruta.js · restoreStation).
@@ -197,7 +213,7 @@
         '<a class="station-sheet__map-link" href="https://www.openstreetmap.org/?mlat=' + s.location[1] + '&amp;mlon=' + s.location[0] + '#map=16/' + s.location[1] + '/' + s.location[0] + '" target="_blank" rel="noopener">Ver ubicación en el mapa <span aria-hidden="true">↗</span></a></div></details>' +
         '<section class="station-sheet__destinations" aria-labelledby="station-destinations-title"><h4 id="station-destinations-title">Todos los destinos directos <span>(' + number.format(s.destinations.length) + ') · pasa el cursor o el foco por un destino para ver el recorrido</span></h4><label class="station-field">Buscar entre los destinos<input type="search" data-station-destination-search placeholder="Nombre de la estación" autocomplete="off"></label><ul class="station-destinations" data-station-destinations>' + destinationsHTML(s, '') + '</ul></section>' +
         '<section class="station-sheet__connections" aria-labelledby="station-connections-title"><h4 id="station-connections-title">Conexiones y otros transportes cercanos</h4>' +
-        (s.nearby.length ? '<ul>' + s.nearby.map(function (link) { var net = networkOf(link, s); return '<li>' + transportIcon(link, s) + '<div><span class="station-sheet__connection-mode">' + esc(net ? (net.name.toLowerCase().indexOf(link.mode.toLowerCase()) === 0 ? net.name : link.mode + ' · ' + net.name) : link.mode) + '</span><strong>' + esc(link.name) + '</strong>' + (link.lines && link.lines.length ? '<span>' + link.lines.map(lineLabel).map(esc).join(' · ') + '</span>' : '') + '</div><span>' + (link.distance < 30 ? 'Mismo entorno' : 'A unos ' + number.format(link.distance) + ' m') + '</span></li>'; }).join('') + '</ul>' : '<p>No hay otros intercambiadores verificados en el entorno inmediato de esta estación.</p>') + '</section>' +
+        (s.nearby.length ? '<ul>' + s.nearby.map(function (link) { var net = networkOf(link, s, stations), mode = net ? net.mode : link.mode; return '<li>' + transportIcon(link, net, extra.logosUrl || 'estaciones/redes/') + '<div><span class="station-sheet__connection-mode">' + esc(net ? (net.name.toLowerCase().indexOf(mode.toLowerCase()) === 0 ? net.name : mode + ' · ' + net.name) : mode) + '</span><strong>' + esc(link.name) + '</strong>' + (function (t) { return t ? '<span>' + t + '</span>' : ''; })((link.lines || []).map(lineLabel).filter(Boolean).map(esc).join(' · ')) + '</div><span>' + (link.distance < 30 ? 'Mismo entorno' : 'A unos ' + number.format(link.distance) + ' m') + '</span></li>'; }).join('') + '</ul><p class="station-sheet__credits">Logotipos: <a href="https://github.com/BORJAMOME/portfolio-web/blob/main/estaciones/redes/LEEME.md" target="_blank" rel="noopener">origen y licencias</a> (Wikimedia Commons). Son marcas de sus titulares.</p>' : '<p>No hay otros intercambiadores verificados en el entorno inmediato de esta estación.</p>') + '</section>' +
         '</div></article>';
     }
     // KPI de la selección: todo se recalcula con los filtros activos.

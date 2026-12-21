@@ -374,3 +374,11 @@ Opcional, no pedido: ninguna mejora más de las propuestas A/B queda abierta.
 - `analysis.ui` 26/26.
 
 **Siguiente tarea.** Cargar noviembre cuando el INE lo publique (a 20-12-2026 su último mes es octubre; Aena ya tiene noviembre). Validación: `data.test.mjs` en verde y último periodo «noviembre de 2026».
+
+## Gráficos de puntualidad y ciudades, y logotipos de redes (21-12-2026)
+
+- «Puntualidad mensual por servicio»: barras por tramos disjuntos (5–15, 15–30, 30–60, ≥ 60 min; resta de los umbrales acumulativos de Renfe) con marca del mes anterior. La tabla del informe, plegada.
+- «Por qué cambian los minutos de retraso»: cascada con hilos entre pasos y los cuatro servicios a la misma escala en horas; cada fila es un botón que cambia la cascada (`data-fa-decomp-pick`).
+- «¿Más trenes por habitante…?»: seis columnas por nivel de oferta con cortes fijos (sin estación, < 5, 5–10, 10–20, 20–40, ≥ 40) y mediana. Sustituye al eje logarítmico, que amontonaba los puntos a la izquierda. El corte de 20 del texto se eligió al ver los datos: es descriptivo.
+- «Conexiones y otros transportes cercanos»: logotipos de Wikimedia Commons en `estaciones/redes/` (origen y licencias en su `LEEME.md`). `networkOf()` deduce la red y corrige el modo. Sin logotipo libre localizado: TIB, Metrocentro de Sevilla y los trenes y tranvía de Sóller (pictograma o solo el nombre).
+- Comprobado con `analysis.ui.mjs` (test nuevo «Puntualidad por tramos y ciudades por grupos»), `stations.ui.mjs`, `inicio/ui.mjs` y `data.test.mjs`.

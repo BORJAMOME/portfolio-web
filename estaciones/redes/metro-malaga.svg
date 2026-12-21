@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://web.resource.org/cc/"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   width="266.29443"
+   height="135.64191"
+   id="svg2189"
+   sodipodi:version="0.32"
+   inkscape:version="0.45.1"
+   version="1.0"
+   sodipodi:docname="Logotipo metromálaga.svg"
+   inkscape:output_extension="org.inkscape.output.svg.inkscape">
+  <defs
+     id="defs2191" />
+  <sodipodi:namedview
+     id="base"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     gridtolerance="10000"
+     guidetolerance="10"
+     objecttolerance="10"
+     inkscape:pageopacity="0.0"
+     inkscape:pageshadow="2"
+     inkscape:zoom="2.8"
+     inkscape:cx="154.42259"
+     inkscape:cy="64.852067"
+     inkscape:document-units="px"
+     inkscape:current-layer="layer1"
+     inkscape:showpageshadow="false"
+     showborder="false"
+     inkscape:window-width="1280"
+     inkscape:window-height="740"
+     inkscape:window-x="-4"
+     inkscape:window-y="-4" />
+  <metadata
+     id="metadata2194">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <g
+     inkscape:label="Metro Málaga"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(-126.85278,-235.9698)">
+    <path
+       style="fill:#e23527;fill-rule:evenodd;stroke:none;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 392.86283,370.97018 L 392.64722,236.4698 L 352.25465,236.4698 L 313.85677,333.71118 L 313.35809,236.4698 L 285.43236,236.4698 L 255.01327,317.75362 L 253.51724,236.4698 L 232.57295,236.96847 L 195.17241,333.21251 L 194.67374,236.96847 L 179.71353,236.4698 L 127.35278,370.11436 L 133.61993,370.2559 L 179.71353,257.4141 L 179.71353,370.82865 L 193.67639,370.97018 L 232.57295,273.87033 L 233.5703,370.82865 L 254.01592,370.97018 L 284.43502,290.32656 L 285.93104,371.11171 L 326.32361,371.18579 L 365.22016,273.37166 L 365.71884,371.11171 L 392.86283,370.97018 z "
+       id="path2187"
+       sodipodi:nodetypes="cccccccccccccccccccccccccc" />
+  </g>
+</svg>
