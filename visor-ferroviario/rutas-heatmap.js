@@ -1,193 +1,385 @@
-/* Mapa local, sin teselas ni dependencias. Los valores se calculan sobre patrones
-   de paradas del GTFS, no sobre la unión desordenada de estaciones de cada fila. */
+/* Cabina · Rutas · Análisis territorial. Cinco lecturas de la red sobre un mapa vectorial (MapLibre local, sin teselas externas).
+   Los valores se calculan sobre patrones de paradas del GTFS (capas/rutas-actividad.json), no sobre la unión de estaciones de cada
+   fila. Todo lo que se ve en el mapa está también en la tabla de debajo. Datos y librería se piden al acercarse al bloque. */
 (() => {
   'use strict';
-  const $ = id => document.getElementById(id), ns = 'http://www.w3.org/2000/svg';
-  const number = n => new Intl.NumberFormat('es-ES',{maximumFractionDigits:1}).format(n);
-  const node = (tag, text) => {const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
-  const svg = (tag, attrs) => {const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
-  let municipalities=[],municipalStations=new Map();
-  let activity, demographics, ready=false, loading=false, zoom=1, centerX=500, centerY=335;
-  const map=$('rh-map'), group=svg('g',{});map.append(group);
-  const project = ([lon,lat]) => lon < -12 ? [55+(lon+18.3)*75,525+(29.6-lat)*65] : [65+(lon+9.8)*57,35+(44.6-lat)*65];
-  const line = points => points.map((p,i)=>(i?'L':'M')+project(p).map(x=>x.toFixed(1)).join(',')).join('');
-  const polygons = geometry => geometry.type==='Polygon'?[geometry.coordinates]:geometry.coordinates;
-  const areaPath = geometry => polygons(geometry).map(p=>p.map(r=>line(r)+'Z').join('')).join('');
+  const $ = id => document.getElementById(id);
+  const nf1 = new Intl.NumberFormat('es-ES',{maximumFractionDigits:1});
+  const number = n => nf1.format(n), pct = (a,b) => b ? number(100*a/b)+'\u00a0%' : '—';
+  const node = (tag, text, cls) => {const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;return n;};
+  const normal = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const plural = (n,one,many) => number(n)+' '+(n===1?one:many);
+  const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+  /* ── geometría ── */
+  const polygons = g => g.type==='Polygon'?[g.coordinates]:g.coordinates;
+  const outer = g => polygons(g).flatMap(p=>p[0]);
   const distance = (a,b) => {const r=Math.PI/180,lat=(b[1]-a[1])*r,lon=(b[0]-a[0])*r,h=Math.sin(lat/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(lon/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(h)));};
   function inside(point,geometry){return polygons(geometry).some(poly=>{
-    const ringInside=ring=>{let hit=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++) {const a=ring[i],b=ring[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;};
+    const ringInside=ring=>{let hit=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;};
     return ringInside(poly[0])&&!poly.slice(1).some(ringInside);
   });}
-  let items=[],columns=[],tableRows=[],pageSize=50,pageStart=0,order={key:'value',dir:-1},currentMode='',selectedKey=null;
-  const markerLayer=svg('g',{}),labels=svg('g',{'aria-hidden':'true'}),highlight=svg('g',{});map.append(markerLayer,labels,highlight);
-  const palette=['#2563a0','#179b9c','#e3b63c','#e87b32','#ba2944'];
-  const band=n=>n===null?'rh-na':'rh-c'+Math.min(4,thresholds.filter(t=>n>t).length);
-  let thresholds=[1,2,5,10];
-  const peninsular=s=>s.c&&s.c[0]>-10&&s.ca!=='Fuera de España';
-  const featureAllowed=f=>!['Canarias','Ceuta','Melilla','Illes Balears'].includes(f.properties.community||f.properties.name);
-  const cell=(key,label,numeric=false)=>({key,label,numeric});
-  const baseColumns=[cell('label','Estación'),cell('province','Provincia'),cell('value','Trenes',true),cell('routeCount','Rutas',true),cell('operators','Operadores')];
-  const methods={
-    routes:'Rutas distintas por segmento ferroviario. Pulsa sobre un trazado para consultar el tramo, sus operadores y todas las rutas que lo utilizan. Los sentidos cuentan por separado. IGN: trazados inferidos completos. Cercanías: dibujos GTFS de línea; no se suman a IGN por proximidad y pueden incluir ramales de la línea completa.',
-    frequency:'Calor según trenes programados con parada en cada estación el día seleccionado. Cada tren cuenta una vez por estación. Los halos facilitan localizar concentraciones; la cifra exacta está en el punto y en la tabla.',
-    connectivity:'Calor según destinos directos distintos desde cada estación, en el sentido del tren y el día seleccionado. Al seleccionar una estación puedes consultar sus destinos. No se suponen transbordos.',
-    coverage:'Cobertura del catálogo en España peninsular. Se distingue tener estación, tener servicio en la selección y estar cerca de una estación con servicio. La distancia desde el centro aproximado del municipio es orientativa; un municipio que contiene una estación nunca se clasifica como alejado por su centro geométrico.',
-    potential:'Paradas programadas por cada 10.000 habitantes de una provincia peninsular. El detalle muestra habitantes, estaciones y paradas para contrastar el indicador. Es oferta relativa; no mide demanda real.',
-    reliability:'No hay histórico de llegadas reales ni cancelaciones. No se pinta un mapa ni una tabla con cifras inventadas. Este modo se habilitará cuando exista una serie de operación verificable.'
-  };
-  function kpis(entries){$('rh-kpis').replaceChildren(...entries.map(([label,value])=>{const box=node('div'),metric=node('strong'),parts=/^([\d.,]+)(\s+rutas)?$/.exec(value);if(parts){metric.textContent=parts[1];if(parts[2])metric.append(node('small',parts[2]));}else{metric.className='rh-kpi-text';metric.textContent=value;}box.append(node('span',label),metric);return box;}));}
-  function legend(entries){$('rh-legend').replaceChildren(...entries.map(([cls,label])=>{const span=node('span'),swatch=node('i');swatch.className='rh-swatch '+cls;span.append(swatch,label);return span;}));}
-  function numericLegend(unit){legend([['rh-na','Sin dato'],...thresholds.map((n,i)=>['rh-c'+i,(i?'> '+number(thresholds[i-1])+' – ':'0 – ')+number(n)+' '+unit]),['rh-c4','> '+number(thresholds.at(-1))+' '+unit]]);}
-  function nearestStation(coordinates,indices,stations){let best=null,min=Infinity;for(const i of indices){const d=distance(coordinates,stations[i].c);if(d<min){min=d;best=i;}}return {index:best,distance:min};}
-  function focusItem(item){
-    const p=project(item.coordinates);zoom=4;centerX=p[0];centerY=p[1];scale();
-    highlight.replaceChildren(svg('circle',{cx:p[0],cy:p[1],r:8,class:'rh-selection'}));
-    if(item.lines)for(const points of item.lines)highlight.append(svg('path',{d:line(points),class:'rh-selection-line'}));
-  }
-  function showDetail(item,focus=false){
-    selectedKey=item.key;if(focus)focusItem(item);
-    const box=$('rh-detail');box.replaceChildren(node('h4',item.label),node('p',item.value===null?'Sin dato':number(item.value)+' '+item.unit));
-    const dl=node('dl');for(const c of columns){if(c.key==='label'||c.key==='value')continue;dl.append(node('dt',c.label),node('dd',item[c.key]===null?'Sin dato':String(item[c.key]??'—')));}box.append(dl);
-    if(item.note)box.append(node('p',item.note));
-    if(item.destinations?.length){const details=node('details'),summary=node('summary','Destinos directos ('+item.destinations.length+')');details.append(summary,node('p',item.destinations.join(' · ')));box.append(details);}
-    if(item.routeIds?.length){const details=node('details'),summary=node('summary','Rutas asociadas ('+item.routeIds.length+')');details.append(summary);const list=node('ul');
-      for(const id of item.routeIds){const r=window.RutasHeatmapSelection.rows.find(r=>r.id===id);if(!r)continue;const li=node('li'),a=node('a',r._title+' · '+r.marca+' · '+r.op);a.href='#tabla';a.onclick=()=>{const input=document.querySelector('#f-q');input.value=r._title.split(' → ').join(' ');input.dispatchEvent(new Event('input',{bubbles:true}));};li.append(a);list.append(li);}details.append(list);box.append(details);
-    }
-    renderTable(false);
-  }
-  function selectItem(item,focus=false){
-    $('rh-search').value='';filterTable();const at=tableRows.indexOf(item);pageStart=at<0?0:Math.floor(at/pageSize)*pageSize;
-    showDetail(item,focus);
-  }
-  function filterTable(){const q=normal($('rh-search').value);tableRows=items.filter(item=>!q||normal(columns.map(c=>item[c.key]).join(' ')).includes(q));
-    tableRows.sort((a,b)=>{const x=a[order.key],y=b[order.key];if(x===null)return y===null?0:1;if(y===null)return -1;return (typeof x==='number'?x-y:String(x??'').localeCompare(String(y??''),'es'))*order.dir;});pageStart=0;renderTable();}
-  function renderTable(head=true){
-    if(head){const tr=node('tr');for(const c of columns){const th=node('th');th.scope='col';const b=node('button',c.label+(order.key===c.key?(order.dir<0?' ↓':' ↑'):''));b.type='button';b.onclick=()=>{order={key:c.key,dir:order.key===c.key?-order.dir:c.numeric?-1:1};filterTable();};th.append(b);if(order.key===c.key)th.setAttribute('aria-sort',order.dir<0?'descending':'ascending');tr.append(th);}$('rh-thead').replaceChildren(tr);}
-    const fragment=document.createDocumentFragment();
-    for(const item of tableRows.slice(pageStart,pageStart+pageSize)){const tr=node('tr');tr.dataset.key=item.key;if(item.key===selectedKey)tr.className='rh-selected';for(const c of columns){const td=node('td');if(c.numeric)td.className='n';if(c.key==='label'){const b=node('button',item.label);b.type='button';b.onclick=()=>showDetail(item,true);td.append(b);}else td.textContent=item[c.key]===null?'Sin dato':c.numeric?number(item[c.key]):String(item[c.key]??'—');tr.append(td);}fragment.append(tr);}
-    if(!tableRows.length){const tr=node('tr'),td=node('td','No hay resultados con estos filtros.');td.colSpan=columns.length;tr.append(td);fragment.append(tr);}$('rh-tbody').replaceChildren(fragment);
-    $('rh-table-count').textContent=(tableRows.length?number(pageStart+1)+' – '+number(Math.min(pageStart+pageSize,tableRows.length)):'0')+' de '+number(tableRows.length)+' registros';$('rh-more').hidden=pageStart+pageSize>=tableRows.length;$('rh-prev').hidden=pageStart===0;
-  }
   function centroid(geometry){
     let best=null,weight=-1;for(const poly of polygons(geometry)){const ring=poly[0];let a=0,x=0,y=0;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const cross=ring[j][0]*ring[i][1]-ring[i][0]*ring[j][1];a+=cross;x+=(ring[j][0]+ring[i][0])*cross;y+=(ring[j][1]+ring[i][1])*cross;}if(Math.abs(a)>weight&&a){best=[x/(3*a),y/(3*a)];weight=Math.abs(a);}}
     if(best&&inside(best,geometry))return best;return polygons(geometry)[0][0][0];
   }
-  function pointLayers(list,coverage=false){
-    const defs=svg('defs',{});group.append(defs);
-    palette.forEach((color,i)=>{const gradient=svg('radialGradient',{id:'rh-glow-'+i});gradient.append(svg('stop',{offset:'0%','stop-color':color,'stop-opacity':'.65'}),svg('stop',{offset:'100%','stop-color':color,'stop-opacity':'0'}));defs.append(gradient);});
-    for(const item of list){const p=project(item.coordinates),cls=coverage?'rh-station':band(item.value),i=+cls.slice(-1);
-      if(!coverage&&item.value>0)group.append(svg('circle',{cx:p[0],cy:p[1],r:18,fill:'url(#rh-glow-'+i+')',class:'rh-halo'}));
-      const n=svg('circle',{cx:p[0],cy:p[1],r:coverage?2.5:3.5,class:'rh-point '+cls,'data-key':item.key});const title=svg('title',{});title.textContent=item.label+' · '+number(item.value)+' '+item.unit;n.append(title);n.onclick=()=>{const municipality=coverage?items.find(m=>m.stationIds?.includes(item.index)):null;selectItem(municipality||item);};markerLayer.append(n);
-    }
+  function boundsOf(points){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const [x,y] of points){if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>d)d=y;}return [a,b,c,d];}
+  // Para elegir la más próxima basta la distancia en plano local; la cifra final es geodésica.
+  function nearestStation(xy,indices){const k=Math.cos(xy[1]*Math.PI/180)**2;let best=null,min=Infinity;for(const i of indices){const c=ST[i].c,dx=c[0]-xy[0],dy=c[1]-xy[1],d=dx*dx*k+dy*dy;if(d<min){min=d;best=i;}}return {index:best,distance:best===null?null:distance(xy,ST[best].c)};}
+
+  /* ── territorio ── */
+  const peninsular = s => s.c&&s.c[0]>-10&&s.ca!=='Fuera de España';
+  const allowed = f => !['Canarias','Ceuta','Melilla','Illes Balears'].includes(f.properties.community||f.properties.name);
+  const PR_ALIAS={'Araba/Álava':'Álava','Coruña, A':'A Coruña','Rioja, La':'La Rioja','Castellón/Castelló':'Castellón','Castelló/Castellón':'Castellón','Valencia/Valéncia':'Valencia','València/Valencia':'Valencia','Alacant/Alicante':'Alicante','Balears, Illes':'Illes Balears','Palmas, Las':'Las Palmas'};
+  const provinceLabel = s => PR_ALIAS[s]||s, provinceName = s => normal(provinceLabel(s));
+  // El INE pospone el artículo («Coruña, A»): se devuelve a su sitio para leerlo y buscarlo.
+  const naturalName = s => {const m=/^(.+), (el|la|els|les|los|las|l'|es|sa|ses|a|o|as|os)(\/.*)?$/i.exec(s);if(!m)return s;const n=m[2]+(m[2].endsWith("'")?'':' ')+m[1]+(m[3]||'');return n[0].toUpperCase()+n.slice(1);};
+  let ST=[],activity,demographics,municipalities=[],provinces=[],gazetteer=[];
+  const stationsOf=new Map(),townOf=new Map(),muniById=new Map(),provById=new Map(),stationProv=new Map();
+
+  /* ── colores: una sola gama por cantidad; categorías solo en Cobertura ── */
+  const LIGHT={sea:'#e9ecef',land:'#f8f7f2',border:'#8d9196',town:'#b9bcc0',net:'#a9adb3',ink:'#26251e',halo:'#ffffff',sel:'#c2410c',ramp:['#bcd3e6','#86afd2','#4b86b8','#1f5c92','#0a2f57'],dot:'#1f5c92',link:'#0f766e',
+    served:'#1f5c92',inactive:'#8a4f9e',near:'#a3c8e2',far:'#eadfc8',veryfar:'#d3a26c',na:'#d9dadb'};
+  const DARK={sea:'#15171a',land:'#24272b',border:'#777d85',town:'#454a51',net:'#5d636b',ink:'#f1f0ea',halo:'#15171a',sel:'#fb923c',ramp:['#2b4a67','#3d6f9b','#5b98ca','#93c2e8','#d8ecfb'],dot:'#7db7e6',link:'#5fd0c0',
+    served:'#6aaee0',inactive:'#c08ad4',near:'#2f5674',far:'#4b4233',veryfar:'#94693c',na:'#3a3d41'};
+  const dark = () => {const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches;};
+  let C=LIGHT;
+
+  /* ── estado ── */
+  const PAGE=10, cell=(key,label,numeric=false)=>({key,label,numeric});
+  let map=null,mapReady=false,ready=false,loading=false;
+  let items=[],byKey=new Map(),columns=[],tableRows=[],pageStart=0,order={key:'value',dir:-1},currentMode='',selectedKey=null;
+  let thresholds=[],groups=[],legendSizes=null,context=null,lastZone='',scaleK=1;
+  const mode=()=>document.querySelector('[name=rh-mode]:checked').value, day=()=>+document.querySelector('[name=rh-day]:checked').value;
+  const bandOf=v=>Math.min(4,thresholds.filter(t=>v>t).length);
+  const radius=v=>.8+scaleK*Math.sqrt(v),zoomFactor=z=>z<=5?1:z>=11?2.6:1+1.6*(z-5)/6;   // área ∝ valor; crece al acercar
+  const methods={
+    routes:'Rutas distintas que pasan por cada tramo (cada sentido cuenta como una ruta). Trazado inferido sobre la red IGN; en Cercanías, el dibujo de la línea del GTFS, que no se suma al de IGN.',
+    frequency:'Trenes programados con parada en cada estación el día elegido. Cada tren cuenta una vez por estación.',
+    connectivity:'Estaciones distintas a las que se llega sin transbordo desde cada estación el día elegido.',
+    coverage:'Municipios con estación y servicio, y distancia en línea recta desde el centro del resto hasta la estación con servicio más próxima.',
+    potential:'Paradas programadas por cada 10.000 habitantes de la provincia. Es oferta, no demanda.'
+  };
+
+  /* ── tabla de datos ── */
+  function filterTable(){
+    const q=normal($('rh-search').value);tableRows=items.filter(item=>!q||normal(columns.map(c=>item[c.key]).join(' ')).includes(q));
+    tableRows.sort((a,b)=>{const x=a[order.key],y=b[order.key];if(x===null)return y===null?0:1;if(y===null)return -1;return (typeof x==='number'?x-y:String(x??'').localeCompare(String(y??''),'es'))*order.dir||(b.population||0)-(a.population||0);});
+    pageStart=0;renderTable();
   }
+  function renderTable(head=true){
+    if(head){const tr=node('tr');for(const c of columns){const th=node('th',null,c.numeric?'n':'');th.scope='col';const b=node('button',c.label);b.type='button';b.onclick=()=>{order={key:c.key,dir:order.key===c.key?-order.dir:c.numeric?-1:1};filterTable();};th.append(b);if(order.key===c.key)th.setAttribute('aria-sort',order.dir<0?'descending':'ascending');tr.append(th);}$('rh-thead').replaceChildren(tr);}
+    const fragment=document.createDocumentFragment();
+    for(const item of tableRows.slice(pageStart,pageStart+PAGE)){
+      const tr=node('tr');tr.dataset.key=item.key;if(item.key===selectedKey)tr.className='rh-selected';
+      for(const c of columns){const td=node('td');if(c.numeric)td.className='n';
+        if(c.key==='label'){const b=node('button',item.label);b.type='button';b.onclick=()=>{select(item,true);$('rh-stage').scrollIntoView({block:'start',behavior:still()?'auto':'smooth'});};td.append(b);}
+        else td.textContent=item[c.key]===null?'Sin dato':c.numeric?number(item[c.key]):String(item[c.key]??'—');
+        tr.append(td);}
+      fragment.append(tr);
+    }
+    if(!tableRows.length){const tr=node('tr'),td=node('td','No hay resultados con estos filtros.');td.colSpan=columns.length;tr.append(td);fragment.append(tr);}
+    $('rh-tbody').replaceChildren(fragment);
+    $('rh-table-count').textContent=(tableRows.length?number(pageStart+1)+'–'+number(Math.min(pageStart+PAGE,tableRows.length)):'0')+' de '+number(tableRows.length);
+    $('rh-more').disabled=pageStart+PAGE>=tableRows.length;$('rh-prev').disabled=pageStart===0;
+  }
+
+  /* ── KPI, titular y leyenda ── */
+  function kpis(list){$('rh-kpis').replaceChildren(...list.map(([label,value,sub])=>{const box=node('div');box.append(node('span',label),node('strong',value));if(sub)box.append(node('small',sub));return box;}));}
+  const headline=t=>{$('rh-headline').textContent=t;};
+  const swatch=(color,label,cls='')=>{const li=node('li'),i=node('i',null,'rh-swatch '+cls);i.style.background=color;li.append(i,node('span',label));return li;};
+  function sizeLegend(color){   // círculos con el mismo tamaño que tienen ahora en el mapa
+    const ns='http://www.w3.org/2000/svg',make=(t,a,text)=>{const n=document.createElementNS(ns,t);for(const k in a)n.setAttribute(k,a[k]);if(text)n.textContent=text;return n;};
+    const f=zoomFactor(map?map.getZoom():5),rs=legendSizes.map(v=>Math.min(60,radius(v)*f)),R=Math.max(...rs),svg=make('svg',{'aria-hidden':'true'});let y=-Infinity;
+    legendSizes.forEach((v,i)=>{const top=2*R+4-2*rs[i];y=Math.max(8,top,y+16);
+      svg.append(make('circle',{cx:R+2,cy:2*R+4-rs[i],r:rs[i],fill:color,'fill-opacity':.18,stroke:color}),make('text',{x:2*R+18,y:y+4,class:'rh-leg-t'},number(v)));});
+    const h=Math.max(2*R+8,y+10);svg.setAttribute('width','240');svg.setAttribute('height',h);svg.setAttribute('viewBox','0 0 240 '+h);return svg;
+  }
+  function legend(){
+    const m=mode(),box=$('rh-legend'),ul=node('ul');box.replaceChildren();
+    if(m==='coverage'){const r=+$('rh-radius').value;
+      for(const [k,l] of [['served','Con estación y servicio'],['inactive','Con estación, sin servicio en la selección'],['near','Sin estación, a '+r+' km o menos'],['far','Entre '+r+' y '+3*r+' km'],['veryfar','A más de '+3*r+' km']])ul.append(swatch(C[k],l));box.append(ul);
+    }else if(m==='routes'||m==='potential'){const lines=m==='routes';box.append(node('p',lines?'Rutas por tramo':'Paradas al día por 10.000 hab.'));
+      C.ramp.forEach((c,i)=>ul.append(swatch(c,i===0?(lines?'1':'Hasta '+thresholds[0]):i===4?'Más de '+thresholds[3]:(thresholds[i-1]+(lines?1:0))+'–'+thresholds[i],lines?'is-line w'+i:'')));box.append(ul);
+    }else if(legendSizes?.length){box.append(node('p',m==='frequency'?'Trenes al día por estación':'Destinos sin transbordo'),sizeLegend(m==='frequency'?C.dot:C.link),node('p','Pulsa una estación para ver '+(m==='frequency'?'sus rutas.':'hasta dónde llega.'),'rh-hint'));}
+  }
+
+  /* ── cálculo de cada lectura ── */
+  function townItem(f){
+    const r=+$('rh-radius').value,{calls,routeSets,active}=context,p=f.properties,ids=stationsOf.get(p.id)||[],served=ids.filter(i=>calls.has(i)),near=served.length?null:nearestStation(f.center,active),value=served.length?0:near.distance;
+    const color=served.length?'served':ids.length?'inactive':value===null?'na':value<=r?'near':value<=3*r?'far':'veryfar';
+    const status={served:'Con estación y servicio',inactive:'Estación sin servicio en la selección',na:'Sin servicio en la selección',near:'A '+r+' km o menos',far:'Entre '+r+' y '+3*r+' km',veryfar:'A más de '+3*r+' km'}[color];
+    return {key:'m'+p.id,kind:'town',id:p.id,label:p.name,province:provinceLabel(p.province),community:p.community,population:p.population,density:p.density,area:p.area,date:p.date,coordinates:f.center,feature:f,value,stationIds:ids,stationCount:ids.length,servedCount:served.length,trains:served.reduce((s,i)=>s+calls.get(i),0),status,color,
+      nearest:served.length?ST[served.reduce((a,b)=>calls.get(b)>calls.get(a)?b:a)].n:near.index===null?'—':ST[near.index].n,routeIds:[...new Set(served.flatMap(i=>[...routeSets.get(i)]))]};
+  }
+  function provinceItem(f){
+    const {calls,routeSets,active}=context,p=f.properties,ids=active.filter(i=>stationProv.get(i)===p.id),trains=ids.reduce((s,i)=>s+calls.get(i),0);
+    return {key:'p'+p.id,kind:'province',id:p.id,label:provinceLabel(p.name),community:f.community,coordinates:f.center,feature:f,value:trains*10000/p.population,trains,stationIds:ids,stationCount:ids.length,population:p.population,area:p.area,density:p.population/p.area,date:p.date+(p.provisional?' (provisional)':''),routeIds:[...new Set(ids.flatMap(i=>[...routeSets.get(i)]))]};
+  }
+  const highest=()=>items.reduce((a,b)=>!a||b.value>a.value?b:a,null);
+  const modesCompute={
+    coverage(inScope){
+      columns=[cell('label','Municipio'),cell('province','Provincia'),cell('community','Comunidad'),cell('population','Habitantes',true),cell('status','Situación'),cell('stationCount','Estaciones',true),cell('servedCount','Con servicio',true),cell('trains','Paradas al día',true),cell('value','Distancia (km)',true),cell('nearest','Estación más próxima')];
+      items=municipalities.filter(f=>inScope(f.properties)).map(townItem);
+      const has=items.filter(i=>i.stationCount),served=items.filter(i=>i.servedCount),far=items.filter(i=>i.color==='far'||i.color==='veryfar'),pop=l=>l.reduce((s,i)=>s+(i.population||0),0),total=pop(items);
+      kpis([['Municipios con estación',number(has.length),pct(has.length,items.length)+' de los municipios'],['Municipios con estación y servicio',number(served.length),pct(pop(served),total)+' de la población'],['Estaciones en estos municipios',number(has.reduce((s,i)=>s+i.stationCount,0))],['Municipios sin estación próxima',number(far.length),pct(pop(far),total)+' de la población']]);
+      headline(context.active.length?'El tren para en el '+pct(served.length,items.length)+' de los municipios, donde vive el '+pct(pop(served),total)+' de la población':'Ninguna estación con servicio con estos filtros');
+    },
+    stations(conn){
+      const {active,routeSets,calls,dest,operators}=context;
+      columns=[cell('label','Estación'),cell('town','Municipio'),cell('province','Provincia'),cell('value',conn?'Destinos directos':'Trenes al día',true),...(conn?[cell('trains','Trenes al día',true)]:[cell('destinations','Destinos directos',true)]),cell('routeCount','Rutas',true),cell('operators','Operadores')];
+      items=active.map(i=>{const ids=[...routeSets.get(i)],n=dest.get(i)?.size||0;return {key:'s'+i,kind:'station',index:i,label:ST[i].n,town:muniById.get(townOf.get(i))?.properties.name||'—',province:provinceLabel(ST[i].pr||'—'),coordinates:ST[i].c,value:conn?n:calls.get(i),trains:calls.get(i),destinations:n,routeIds:ids,routeCount:ids.length,operators:operators(ids)};});
+      const t=highest(),max=t?.value||1,sorted=items.map(i=>i.value).sort((a,b)=>b-a),sum=sorted.reduce((a,b)=>a+b,0),median=sorted.length?sorted[Math.floor(sorted.length/2)]:0;scaleK=22/Math.sqrt(max);
+      const nice=v=>{const p=10**Math.floor(Math.log10(Math.max(1,v)));return Math.max(1,Math.round(v/p)*p);};legendSizes=t?[...new Set([nice(max),nice(max/4),nice(max/25)])]:null;
+      const small=k=>items.filter(i=>i.value<=k).length;
+      if(conn){kpis([['Estaciones con servicio',number(items.length)],['Mejor conectada',t?number(t.value):'—',t&&t.label+' · destinos directos'],['Estación mediana',number(median),'destinos directos'],['Con 5 destinos o menos',number(small(5)),pct(small(5),items.length)+' de las estaciones']]);
+        headline(t?'Desde '+t.label+' se llega a '+number(t.value)+' estaciones sin cambiar de tren; desde la estación mediana, a '+number(median):'Ninguna estación con estos filtros');
+      }else{const share=sorted.slice(0,Math.ceil(sorted.length/10)).reduce((a,b)=>a+b,0);
+        kpis([['Estaciones con servicio',number(items.length)],['Con más trenes',t?number(t.value):'—',t&&t.label+' · al día'],['Estación mediana',number(median),'trenes al día'],['Con 4 trenes o menos',number(small(4)),pct(small(4),items.length)+' de las estaciones']]);
+        headline(t?'El 10\u00a0% de las estaciones, las de más trenes, reúne el '+pct(share,sum)+' de las paradas':'Ninguna estación con estos filtros');}
+    },
+    frequency(){this.stations(false);}, connectivity(){this.stations(true);},
+    routes(){
+      const {rows,day:d,operators}=context,segments=new Map();let traced=0;
+      for(const r of rows){if(!r.dias[d])continue;const ids=activity.traces.routeDays?.[r.id]?.[d]||activity.traces.routes[r.id]||[];if(ids.length)traced++;const seen=new Set();
+        for(const id of ids){const points=activity.traces.geometries[id];if(!points)continue;const pieces=id.startsWith('ign:')?[[id,points]]:points.slice(1).map((p,i)=>['gtfs:'+[points[i].join(','),p.join(',')].sort().join('|'),[points[i],p]]);
+          for(const [key,xy] of pieces){if(seen.has(key))continue;seen.add(key);if(!segments.has(key))segments.set(key,{key,line:xy,coordinates:xy[Math.floor(xy.length/2)],routeIds:[]});segments.get(key).routeIds.push(r.id);}}}
+      thresholds=[1,3,10,25];columns=[cell('label','Tramo'),cell('value','Rutas',true),cell('operators','Operadores'),cell('length','Longitud (km)',true),cell('source','Trazado')];
+      const all=ST.map((s,i)=>peninsular(s)?i:-1).filter(i=>i>=0),near=new Map(),grouped=new Map(),areas=new Map();
+      for(const s of segments.values()){
+        const xy=s.coordinates,grid=Math.round(xy[0]*100)+':'+Math.round(xy[1]*100);if(!near.has(grid))near.set(grid,nearestStation(xy,all).index);
+        const ref=near.get(grid),set=s.routeIds.join('|'),source=s.key.startsWith('ign:')?'Red IGN':'Dibujo GTFS';
+        if(!grouped.has(set))grouped.set(set,[]);grouped.get(set).push(s);
+        // Fila de la tabla: tramos junto a la misma estación, con el mismo trazado y las mismas rutas.
+        const key=ref+'|'+source+'|'+set;if(!areas.has(key))areas.set(key,{key:'area'+areas.size,kind:'track',label:ref===null?'Tramo':'Entorno de '+ST[ref].n,value:s.routeIds.length,operators:operators(s.routeIds),routeIds:s.routeIds,source,lines:[],length:0,coordinates:xy});
+        const area=areas.get(key);area.lines.push(s.line);area.length+=s.line.slice(1).reduce((n,p,i)=>n+distance(s.line[i],p),0);s.item=area;
+      }
+      items=[...areas.values()];groups=[...grouped.values()];
+      const t=highest(),running=rows.filter(r=>r.dias[d]>0).length;
+      kpis([['Rutas en circulación',number(running)],['Rutas dibujadas',number(traced),pct(traced,running)+' de ellas'],['Tramo más compartido',t?plural(t.value,'ruta','rutas'):'—',t?.label],['Rutas sin trazado',number(running-traced),'no salen en el mapa']]);
+      headline(t?'El tramo más compartido, en el '+t.label.replace('Entorno','entorno')+', lo usan '+plural(t.value,'ruta','rutas'):'Ninguna ruta con estos filtros');
+    },
+    potential(){
+      const {filters}=context;thresholds=[5,15,30,60];columns=[cell('label','Provincia'),cell('community','Comunidad'),cell('value','Paradas por 10.000 hab.',true),cell('trains','Paradas al día',true),cell('stationCount','Estaciones con servicio',true),cell('population','Habitantes',true),cell('date','Fecha de población')];
+      items=provinces.filter(f=>(!filters.pr||provinceName(f.properties.name)===provinceName(filters.pr))&&(!filters.ca||f.community===filters.ca)).map(provinceItem);
+      const t=highest(),low=items.reduce((a,b)=>!a||b.value<a.value?b:a,null),trains=items.reduce((s,i)=>s+i.trains,0),people=items.reduce((s,i)=>s+i.population,0);
+      kpis([['Provincias',number(items.length)],['Mayor oferta',t?number(t.value):'—',t?.label],['Menor oferta',low?number(low.value):'—',low?.label],['Media del ámbito',people?number(trains*10000/people):'—','paradas por 10.000 hab.']]);
+      headline(!t?.value?'Ninguna parada con estos filtros':t===low?t.label+': '+number(t.value)+' paradas al día por 10.000 habitantes':t.label+' tiene la mayor oferta por habitante; '+low.label+', la menor');
+    }
+  };
+  function compute(){
+    const {rows,filters}=window.RutasHeatmapSelection,d=day(),calls=new Map(),routeSets=new Map(),dest=new Map();
+    for(const r of rows){const a=activity.rutas[r.id];if(!a)continue;
+      for(const [i,counts] of a.calls)if(counts[d]&&peninsular(ST[i])){calls.set(i,(calls.get(i)||0)+counts[d]);if(!routeSets.has(i))routeSets.set(i,new Set());routeSets.get(i).add(r.id);}
+      for(const [o,t,mask] of a.links)if(mask&(1<<d)){if(!dest.has(o))dest.set(o,new Set());dest.get(o).add(t);}}
+    const routeById=new Map(rows.map(r=>[r.id,r]));
+    context={rows,filters,day:d,calls,routeSets,dest,active:[...calls.keys()],routeById,operators:ids=>[...new Set(ids.map(id=>routeById.get(id)?.op).filter(Boolean))].join(', ')};
+    items=[];groups=[];legendSizes=null;
+    modesCompute[mode()](p=>(!filters.ca||p.community===filters.ca)&&(!filters.pr||provinceName(p.province)===provinceName(filters.pr)));
+    byKey=new Map(items.map(i=>[i.key,i]));
+  }
+
+  /* ── ficha de la selección ── */
+  const stationItem=i=>{const ids=[...(context.routeSets.get(i)||[])];return byKey.get('s'+i)||{key:'s'+i,kind:'station',index:i,label:ST[i].n,town:muniById.get(townOf.get(i))?.properties.name,province:provinceLabel(ST[i].pr||'—'),coordinates:ST[i].c,routeIds:ids,operators:context.operators(ids)};};
+  const zoneItem=(kind,id)=>byKey.get((kind==='town'?'m':'p')+id)||(kind==='town'?townItem(muniById.get(id)):provinceItem(provById.get(id)));
+  function select(item,focus=false){
+    if(!item){selectedKey=null;$('rh-inspector').hidden=true;paintSelection(null);renderTable(false);return;}
+    const {calls,routeById,dest}=context;selectedKey=item.key;
+    const at=tableRows.indexOf(byKey.get(item.key));if(at>=0)pageStart=Math.floor(at/PAGE)*PAGE;
+    const box=$('rh-detail'),dl=node('dl'),fact=(k,v)=>{if(v)dl.append(node('dt',k),node('dd',v));};
+    const kind={town:'Municipio · '+item.province+' · '+item.community,province:'Provincia · '+item.community,station:'Estación'+(item.town?' · '+item.town+' ('+item.province+')':''),track:'Tramo · '+item.source}[item.kind];
+    if(item.kind==='town'||item.kind==='province'){
+      const town=item.kind==='town';
+      fact('Habitantes',number(item.population));fact('Densidad',number(item.density)+' hab./km²');fact('Superficie',number(item.area)+' km²');
+      fact('Estaciones con servicio',number(town?item.servedCount:item.stationCount)+(town&&item.stationCount>item.servedCount?' de '+number(item.stationCount):''));
+      if(item.trains)fact('Paradas de tren al día',number(item.trains));if(!town)fact('Por 10.000 habitantes',number(item.value));
+      if(town&&!item.servedCount&&item.value!==null)fact('Estación más próxima',item.nearest+', a '+number(item.value)+' km');
+    }else if(item.kind==='station'){fact('Trenes al día',number(calls.get(item.index)||0));fact('Destinos sin transbordo',number(dest.get(item.index)?.size||0));fact('Operadores',item.operators);}
+    else{fact('Rutas que pasan',number(item.value));fact('Longitud',number(item.length)+' km');fact('Operadores',item.operators);}
+    box.replaceChildren(node('p',kind,'rh-kind'),node('h4',item.label),dl);
+    const list=(title,nodes,open)=>{if(!nodes.length)return;const de=node('details'),ul=node('ul');de.open=!!open;de.append(node('summary',title+' ('+number(nodes.length)+')'));for(const n of nodes){const li=node('li');li.append(n);ul.append(li);}de.append(ul);box.append(de);};
+    const stationBtn=(i,extra)=>{const b=node('button',ST[i].n);b.type='button';if(extra)b.append(node('span',extra));b.onclick=()=>select(stationItem(i),true);return b;};
+    if(item.stationIds)list('Estaciones',[...item.stationIds].sort((a,b)=>(calls.get(b)||0)-(calls.get(a)||0)).map(i=>stationBtn(i,plural(calls.get(i)||0,'tren','trenes'))),item.kind==='town');
+    if(item.kind==='station')list('Destinos directos',[...(dest.get(item.index)||[])].sort((a,b)=>ST[a].n.localeCompare(ST[b].n,'es')).map(i=>stationBtn(i)));
+    list('Rutas',(item.routeIds||[]).map(id=>routeById.get(id)).filter(Boolean).sort((a,b)=>b.sem-a.sem).map(r=>{const a=node('a',r._title);a.append(node('span',r.marca));a.href='#tabla';a.onclick=e=>{e.preventDefault();window.RutasTabla?.show(r.id);};return a;}));
+    $('rh-inspector').hidden=false;$('rh-inspector').scrollTop=0;paintSelection(item);renderTable(false);if(focus)focusItem(item);
+  }
+
+  /* ── mapa ── */
+  const HOME=[[-9.35,35.95],[3.35,43.85]],FC=features=>({type:'FeatureCollection',features}),feat=(geometry,properties={})=>({type:'Feature',properties,geometry}),pt=(c,p)=>feat({type:'Point',coordinates:c},p);
+  const pad=()=>{const w=$('rh-stage').clientWidth;return w<900?{top:64,bottom:16,left:12,right:12}:{top:24,bottom:24,left:310,right:w>1250?330:60};};
+  function fit(b,maxZoom=11){map?.fitBounds(b,{padding:pad(),maxZoom,duration:still()?0:700});}
+  function focusItem(item){
+    if(!map)return;const ends=mode()==='connectivity'&&item.kind==='station'?[...(context.dest.get(item.index)||[])].map(i=>ST[i].c).filter(Boolean):[];
+    if(item.feature)fit(boundsOf(outer(item.feature.geometry)));else if(item.lines)fit(boundsOf(item.lines.flat()),12);else if(ends.length)fit(boundsOf([item.coordinates,...ends]),10);
+    else{const d=.06;fit([[item.coordinates[0]-d,item.coordinates[1]-d],[item.coordinates[0]+d,item.coordinates[1]+d]],11.5);}
+  }
+  function paintSelection(item){
+    if(!mapReady)return;const out=[],m=mode(),reach=m==='connectivity'&&item?.kind==='station';
+    if(item?.feature)out.push(feat(item.feature.geometry,{t:'zone'}));
+    if(item?.lines)out.push(feat({type:'MultiLineString',coordinates:item.lines},{t:'track'}));
+    if(item?.kind==='station')out.push(pt(item.coordinates,{t:'pt'}));
+    if(reach)for(const i of context.dest.get(item.index)||[]){const c=ST[i].c;if(c)out.push(feat({type:'LineString',coordinates:[item.coordinates,c]},{t:'link'}),pt(c,{t:'end'}));}
+    map.getSource('sel').setData(FC(out));
+    map.setPaintProperty('stations','circle-opacity',reach?.04:m==='coverage'?1:.72);map.setPaintProperty('stations','circle-stroke-opacity',reach?0:1);
+  }
+  // Nombres de municipio por tamaño: más nombres cuanto más cerca.
+  const townPop=['step',['zoom'],['>=',['get','population'],90000],7.4,['>=',['get','population'],35000],8,['>=',['get','population'],10000],9,['>=',['get','population'],2500],10,true];
+  const zoomed=(a,za,b,zb)=>['interpolate',['linear'],['zoom'],za,a,zb,b],byBand=v=>['match',['get','b'],0,v[0],1,v[1],2,v[2],3,v[3],v[4]],neg=k=>['-',0,['get',k]],is=t=>['==',['get','t'],t];
+  function buildLayers(){
+    const src=(id,data,extra={})=>map.addSource(id,{type:'geojson',data,...extra});
+    src('land',FC(demographics.communities.features.filter(allowed)));src('prov',FC(provinces.map(f=>feat(f.geometry,{id:f.properties.id}))),{promoteId:'id'});
+    src('muni',FC(municipalities.map(f=>feat(f.geometry,{id:f.properties.id}))),{promoteId:'id',tolerance:.3});
+    src('net',FC([feat({type:'MultiLineString',coordinates:Object.values(activity.traces.geometries)})]));
+    for(const id of ['tracks','stations','sel','prov-pt'])src(id,FC([]));
+    src('muni-pt',FC(municipalities.map(f=>pt(f.center,{n:f.properties.name,population:f.properties.population||0}))));
+    const L=(id,type,source,o={})=>map.addLayer({id,type,...(source?{source}:{}),...o}),text=(field,size,extra={})=>({'text-font':['Noto Sans Regular'],'text-field':field,'text-size':size,...extra}),halo={'text-halo-width':1.6};
+    L('sea','background');L('land','fill','land');L('muni','fill','muni');L('prov','fill','prov');
+    L('muni-line','line','muni',{paint:{'line-width':['interpolate',['linear'],['zoom'],5,.2,8,.6,12,1.2]}});
+    L('prov-line','line','prov',{paint:{'line-width':zoomed(.7,5,1.8,9)}});
+    L('net','line','net',{paint:{'line-width':zoomed(.6,5,1.6,10)}});
+    L('muni-hover','line','muni',{paint:{'line-width':2.4,'line-opacity':['case',['boolean',['feature-state','hover'],false],1,0]}});
+    L('tracks','line','tracks',{layout:{'line-cap':'round','line-join':'round','line-sort-key':['get','v']},paint:{'line-width':zoomed(byBand([1,1.7,2.8,4.2,6]),5,byBand([2.5,4,6.5,9,13]),11)}});
+    L('tracks-hit','line','tracks',{paint:{'line-width':14,'line-opacity':0}});
+    L('sel-zone','line','sel',{filter:is('zone'),paint:{'line-width':3}});
+    L('sel-track','line','sel',{filter:is('track'),layout:{'line-cap':'round'},paint:{'line-width':8}});
+    L('sel-link','line','sel',{filter:is('link'),paint:{'line-width':1,'line-opacity':.45}});
+    L('stations','circle','stations',{layout:{'circle-sort-key':neg('v')},paint:{'circle-radius':zoomed(['get','r'],5,['*',['get','r'],2.6],11),'circle-stroke-width':1}});
+    L('sel-end','circle','sel',{filter:is('end'),paint:{'circle-radius':zoomed(2.6,5,5,10),'circle-stroke-width':.8}});
+    L('sel-pt','circle','sel',{filter:is('pt'),paint:{'circle-radius':7,'circle-stroke-width':3}});
+    L('t-muni','symbol','muni-pt',{minzoom:7,filter:townPop,layout:text(['get','n'],zoomed(11.5,5,14,11),{'symbol-sort-key':neg('population'),'text-padding':4}),paint:halo});
+    L('t-prov','symbol','prov-pt',{maxzoom:8.4,layout:text(['get','n'],zoomed(11.5,5,17,8),{'text-letter-spacing':.04,'text-max-width':7}),paint:halo});
+    L('t-st','symbol','stations',{layout:text(['get','n'],12,{'text-offset':[0,1],'text-anchor':'top','symbol-sort-key':neg('v')}),paint:halo});
+  }
+  function theme(){
+    C=dark()?DARK:LIGHT;if(!ready)return;if(!mapReady)return legend();
+    const P=(l,k,v)=>map.setPaintProperty(l,k,v),m=mode(),cov=m==='coverage',pot=m==='potential';
+    P('sea','background-color',C.sea);P('land','fill-color',C.land);
+    P('muni','fill-color',['match',['coalesce',['feature-state','c'],'out'],'served',C.served,'inactive',C.inactive,'near',C.near,'far',C.far,'veryfar',C.veryfar,'na',C.na,C.na]);P('muni','fill-opacity',cov?1:0);
+    P('prov','fill-color',['match',['coalesce',['feature-state','b'],-1],0,C.ramp[0],1,C.ramp[1],2,C.ramp[2],3,C.ramp[3],4,C.ramp[4],C.land]);P('prov','fill-opacity',pot?1:0);
+    P('muni-line','line-color',cov?C.halo:C.town);P('muni-line','line-opacity',cov?.6:zoomed(0,6,.9,7.5));P('muni-hover','line-color',C.ink);
+    P('prov-line','line-color',pot?C.halo:C.border);P('prov-line','line-opacity',.85);
+    P('net','line-color',cov?C.ink:C.net);P('net','line-opacity',m==='routes'?0:cov?.4:pot?0:.9);P('tracks','line-color',byBand(C.ramp));
+    P('sel-zone','line-color',C.sel);P('sel-track','line-color',C.sel);P('sel-link','line-color',C.link);P('sel-end','circle-color',C.link);P('sel-end','circle-stroke-color',C.halo);P('sel-pt','circle-color',C.halo);P('sel-pt','circle-stroke-color',C.sel);
+    const dot=m==='connectivity'?C.link:C.dot;P('stations','circle-color',cov?C.ink:dot);P('stations','circle-stroke-color',C.halo);P('stations','circle-stroke-width',.7);
+    for(const l of ['t-muni','t-prov','t-st']){P(l,'text-color',C.ink);P(l,'text-halo-color',C.halo);}
+    layers();legend();
+  }
+  function layers(){
+    if(!mapReady)return;const m=mode(),pr=$('rh-l-pr').checked,mu=$('rh-l-mu').checked,V=(l,on)=>map.setLayoutProperty(l,'visibility',on?'visible':'none'),pts=m!=='routes'&&m!=='potential';
+    V('prov-line',pr||m==='potential');V('t-prov',pr);V('muni-line',mu||m==='coverage');V('t-muni',mu&&m!=='potential');V('t-st',$('rh-l-st').checked&&pts);
+    map.setLayoutProperty('t-prov','text-allow-overlap',m==='potential');$('rh-l-mu').disabled=m==='potential';$('rh-l-st').disabled=!pts;
+    V('tracks',m==='routes');V('tracks-hit',m==='routes');V('stations',pts);
+  }
+  function paint(){
+    if(!mapReady)return;const m=mode();
+    if(m==='coverage'){map.removeFeatureState({source:'muni'});for(const i of items)map.setFeatureState({source:'muni',id:i.id},{c:i.color});}
+    if(m==='potential'){map.removeFeatureState({source:'prov'});for(const i of items)map.setFeatureState({source:'prov',id:i.id},{b:bandOf(i.value)});}
+    map.getSource('prov-pt').setData(FC(provinces.map(f=>{const it=m==='potential'&&byKey.get('p'+f.properties.id);return pt(f.center,{n:provinceLabel(f.properties.name)+(it?'\n'+number(it.value):'')});})));
+    if(m==='routes')map.getSource('tracks').setData(FC(groups.map((g,i)=>feat({type:'MultiLineString',coordinates:g.map(s=>s.line)},{g:i,v:g[0].routeIds.length,b:bandOf(g[0].routeIds.length)}))));
+    else if(m!=='potential')map.getSource('stations').setData(FC((m==='coverage'?context.active.map(i=>({index:i,value:1})):items).map(i=>pt(ST[i.index].c,{i:i.index,n:ST[i.index].n,v:i.value,r:m==='coverage'?1.5:radius(i.value)}))));
+    paintSelection(null);theme();
+    // Al filtrar por comunidad o provincia, el mapa va a esa zona; al quitar el filtro, vuelve a España.
+    const {ca,pr}=context.filters,zone=pr||ca||'';
+    if(zone!==lastZone){lastZone=zone;const fs=zone?provinces.filter(f=>pr?provinceName(f.properties.name)===provinceName(pr):f.community===ca):[];fit(fs.length?boundsOf(fs.flatMap(f=>outer(f.geometry))):HOME);}
+  }
+
+  /* ── interacción: estación > tramo > municipio (o provincia) ── */
+  function hit(point){
+    const m=mode(),near=[[point.x-4,point.y-4],[point.x+4,point.y+4]];
+    const s=map.getLayoutProperty('stations','visibility')==='none'?[]:map.queryRenderedFeatures(near,{layers:['stations']});
+    if(s.length)return {t:'station',i:s.reduce((a,b)=>b.properties.r<a.properties.r?b:a).properties.i};
+    if(m==='routes'){const g=map.queryRenderedFeatures(point,{layers:['tracks-hit']})[0];if(g)return {t:'track',g:g.properties.g};}
+    const town=m!=='potential'&&$('rh-l-mu').checked,z=map.queryRenderedFeatures(point,{layers:[town?'muni':'prov']})[0];return z?{t:town?'town':'province',id:z.properties.id}:null;
+  }
+  function trackAt(g,ll){let best=null,min=Infinity;const k=Math.cos(ll.lat*Math.PI/180);for(const s of groups[g])for(const c of s.line){const d=((c[0]-ll.lng)*k)**2+(c[1]-ll.lat)**2;if(d<min){min=d;best=s;}}return best.item;}
+  let hovered=null;
+  function hover(id){if(hovered===id)return;if(hovered)map.setFeatureState({source:'muni',id:hovered},{hover:false});hovered=id;if(id)map.setFeatureState({source:'muni',id},{hover:true});}
+  function tip(e){
+    const h=hit(e.point),box=$('rh-tip');map.getCanvas().style.cursor=h?'pointer':'';hover(h?.t==='town'?h.id:null);if(!h){box.hidden=true;return;}
+    const lines=[];let title;
+    if(h.t==='station'){const i=h.i,t=muniById.get(townOf.get(i))?.properties;title=ST[i].n;lines.push(t?t.name+' · '+provinceLabel(t.province):'',plural(context.calls.get(i)||0,'tren al día','trenes al día')+' · '+plural(context.dest.get(i)?.size||0,'destino directo','destinos directos'));}
+    else if(h.t==='track'){const it=trackAt(h.g,e.lngLat);title=plural(it.value,'ruta','rutas');lines.push(it.label,it.operators);}
+    else{const it=zoneItem(h.t,h.id);title=it.label;lines.push(h.t==='town'?it.province+' · '+it.community:it.community,number(it.population)+' habitantes');
+      if(h.t==='province')lines.push(number(it.value)+' paradas al día por 10.000 hab.');
+      else lines.push(it.servedCount?plural(it.servedCount,'estación','estaciones')+' · '+plural(it.trains,'parada','paradas')+' al día':it.stationCount?it.status:it.value===null?'':it.nearest+', a '+number(it.value)+' km');}
+    box.replaceChildren(node('b',title),...lines.filter(Boolean).map(t=>node('span',t)));box.hidden=false;
+    const flip=e.point.x>$('rh-stage').clientWidth-300;box.style.left=(flip?e.point.x-14:e.point.x+14)+'px';box.style.top=e.point.y+'px';box.classList.toggle('is-left',flip);
+  }
+  function click(e){const h=hit(e.point);$('rh-tip').hidden=true;if(!h)return select(null);select(h.t==='station'?stationItem(h.i):h.t==='track'?trackAt(h.g,e.lngLat):zoneItem(h.t,h.id),h.t==='station'&&mode()==='connectivity');}
+  class HomeControl{
+    onAdd(){const b=node('button',null,'rh-home');b.type='button';b.id='rh-home';b.title='Ver toda España';b.setAttribute('aria-label',b.title);b.append(node('span','⌂'));b.onclick=()=>fit(HOME);this.el=node('div',null,'maplibregl-ctrl maplibregl-ctrl-group');this.el.append(b);return this.el;}
+    onRemove(){this.el.remove();}
+  }
+  function createMap(){return new Promise(resolve=>{
+    try{map=new maplibregl.Map({container:'rh-map',style:{version:8,glyphs:'fonts/{fontstack}/{range}.pbf',sources:{},layers:[]},bounds:HOME,fitBoundsOptions:{padding:pad()},minZoom:3.8,maxZoom:15,maxBounds:[[-24,28],[19,51]],attributionControl:false,dragRotate:false,pitchWithRotate:false,cooperativeGestures:true,
+      locale:{'NavigationControl.ZoomIn':'Acercar','NavigationControl.ZoomOut':'Alejar','FullscreenControl.Enter':'Pantalla completa','FullscreenControl.Exit':'Salir de pantalla completa','Map.Title':'Mapa ferroviario de España peninsular','CooperativeGesturesHandler.WindowsHelpText':'Ctrl + rueda para acercar el mapa','CooperativeGesturesHandler.MacHelpText':'⌘ + rueda para acercar el mapa','CooperativeGesturesHandler.MobileHelpText':'Usa dos dedos para mover el mapa'}});}
+    catch(e){map=null;console.error(e);return resolve(false);}
+    map.touchZoomRotate.disableRotation();
+    for(const c of [new maplibregl.AttributionControl({compact:false,customAttribution:'IGN · INE'}),new maplibregl.ScaleControl({unit:'metric'}),new maplibregl.FullscreenControl({container:$('rh-stage')}),new HomeControl(),new maplibregl.NavigationControl({showCompass:false})])map.addControl(c,'bottom-right');
+    $('rh-map').classList.add('is-drawing');map.once('load',()=>{map.once('idle',()=>$('rh-map').classList.remove('is-drawing'));buildLayers();mapReady=true;map.on('mousemove',tip);map.on('mouseout',()=>{$('rh-tip').hidden=true;hover(null);});map.on('movestart',()=>{$('rh-tip').hidden=true;});map.on('click',click);map.on('zoomend',()=>{if(legendSizes)legend();});resolve(true);});
+  });}
+
+  /* ── ir a una zona o estación ── */
+  let options=[],pick=-1;const goto_=$('rh-goto'),listbox=$('rh-goto-list');
+  const closeList=()=>{listbox.hidden=true;goto_.setAttribute('aria-expanded','false');goto_.removeAttribute('aria-activedescendant');};
+  function go(o){goto_.value=o.n;closeList();select(o.k==='station'?stationItem(o.id):zoneItem(o.k,o.id),true);}
+  goto_.addEventListener('input',()=>{
+    const q=normal(goto_.value.trim());pick=-1;options=q.length<2?[]:gazetteer.filter(g=>g.s.includes(q)).sort((a,b)=>(b.s.startsWith(q)-a.s.startsWith(q))||b.w-a.w).slice(0,8);closeList();if(!options.length)return;
+    listbox.replaceChildren(...options.map((o,i)=>{const li=node('li',o.n);li.id='rh-o'+i;li.setAttribute('role','option');li.setAttribute('aria-selected','false');li.append(node('span',o.d));li.onpointerdown=e=>{e.preventDefault();go(o);};return li;}));
+    listbox.hidden=false;goto_.setAttribute('aria-expanded','true');
+  });
+  goto_.addEventListener('blur',closeList);
+  goto_.addEventListener('keydown',e=>{
+    if(e.key==='Escape')return closeList();if(e.key==='Enter'){e.preventDefault();const o=options[Math.max(0,pick)];if(o)go(o);return;}
+    if(!options.length||!['ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();pick=(pick+(e.key==='ArrowDown'?1:pick<0?0:-1)+options.length)%options.length;
+    [...listbox.children].forEach((li,i)=>li.setAttribute('aria-selected',String(i===pick)));goto_.setAttribute('aria-activedescendant','rh-o'+pick);
+  });
+
+  /* ── pintar y cargar ── */
   function draw(){
     if(!ready||!window.RutasHeatmapSelection)return;
-    const {rows,stations,filters}=window.RutasHeatmapSelection,mode=$('rh-mode').value,day=+$('rh-day').value;
-    const changed=mode!==currentMode;currentMode=mode;selectedKey=null;items=[];group.replaceChildren();markerLayer.replaceChildren();labels.replaceChildren();highlight.replaceChildren();
-    $('rh-radius-field').hidden=mode!=='coverage';$('rh-day').disabled=mode==='reliability';$('rh-method').textContent=methods[mode];
-    $('rh-detail').replaceChildren(node('h4','Consulta el mapa'),node('p','Pulsa un tramo, una estación o un municipio. También puedes seleccionar una fila de la tabla para acercar el mapa.'));
-    $('rh-layout').hidden=mode==='reliability';$('rh-table-section').hidden=mode==='reliability';$('rh-kpis').hidden=mode==='reliability';
-    if(mode==='reliability'){$('rh-status').textContent='Sin histórico de operación disponible.';return;}
-    for(const f of demographics.communities.features)if(featureAllowed(f))group.append(svg('path',{d:areaPath(f.geometry),class:'rh-land','fill-rule':'evenodd'}));
-    const calls=new Map(),destinations=new Map(),routeSets=new Map();
-    for(const r of rows){const a=activity.rutas[r.id];if(!a)continue;for(const [i,counts] of a.calls)if(counts[day]&&peninsular(stations[i])){calls.set(i,(calls.get(i)||0)+counts[day]);if(!routeSets.has(i))routeSets.set(i,new Set());routeSets.get(i).add(r.id);}
-      if(mode==='connectivity')for(const [origin,destination,mask] of a.links)if(mask&(1<<day)){if(!destinations.has(origin))destinations.set(origin,new Set());destinations.get(origin).add(destination);}
-    }
-    const active=[...calls.keys()],allStations=stations.map((s,i)=>peninsular(s)?i:-1).filter(i=>i>=0);
-    const scope=p=>(!filters.ca||p.community===filters.ca)&&(!filters.pr||provinceName(p.province)===provinceName(filters.pr));
-    const routeById=new Map(rows.map(r=>[r.id,r]));
-    const operators=ids=>[...new Set(ids.map(id=>routeById.get(id)?.op).filter(Boolean))].join(', ');
-    const stationItem=i=>({key:'s'+i,index:i,label:stations[i].n,province:stations[i].pr,coordinates:stations[i].c,value:calls.get(i)||0,trains:calls.get(i)||0,unit:'trenes con parada',routeIds:[...(routeSets.get(i)||[])],routeCount:routeSets.get(i)?.size||0,operators:operators([...(routeSets.get(i)||[])])});
-    let summary=number(rows.length)+' rutas seleccionadas · '+activity.referencia[day]+' · '+number(active.length)+' estaciones peninsulares con servicio.';
-    if(mode==='routes'){
-      const segments=new Map();let traced=0;
-      for(const r of rows){if(!r.dias[day])continue;const ids=activity.traces.routeDays?.[r.id]?.[day]||activity.traces.routes[r.id]||[];if(ids.length)traced++;const seen=new Set();
-        for(const id of ids){const points=activity.traces.geometries[id];if(!points)continue;const pieces=id.startsWith('ign:')?[[id,points]]:points.slice(1).map((p,i)=>['gtfs:'+ [points[i].join(','),p.join(',')].sort().join('|'),[points[i],p]]);
-          for(const [key,xy] of pieces){if(seen.has(key))continue;seen.add(key);if(!segments.has(key))segments.set(key,{key,lines:[xy],coordinates:xy[Math.floor(xy.length/2)],routeIds:[]});segments.get(key).routeIds.push(r.id);}}
-      }
-      thresholds=[1,3,10,25];columns=[cell('label','Tramo · estación de referencia'),cell('value','Rutas',true),cell('operators','Operadores'),cell('segments','Segmentos',true),cell('length','Longitud total (km)',true),cell('source','Trazado')];
-      const nearby=new Map(),groups=new Map();
-      for(const s of segments.values()){
-        const xy=s.coordinates,grid=Math.round(xy[0]*100)+':'+Math.round(xy[1]*100);if(!nearby.has(grid))nearby.set(grid,nearestStation(xy,allStations,stations).index);
-        const station=nearby.get(grid);s.reference=station;s.value=s.routeIds.length;s.label=(station!==null?'Entorno de '+stations[station].n:'Tramo')+' · '+(s.key.startsWith('ign:')?s.key.replace('ign:','IGN '):'GTFS '+(items.length+1));s.unit='rutas distintas';s.operators=operators(s.routeIds);s.source=s.key.startsWith('ign:')?'IGN inferido':'Dibujo GTFS de línea';s.length=s.lines[0].slice(1).reduce((sum,p,i)=>sum+1000*distance(s.lines[0][i],p),0);s.note='La estación es una referencia geográfica cercana, no el extremo del tramo.';
-        items.push(s);const key=s.routeIds.slice().sort().join('|');if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);
-      }
-      // Tabla a escala de entorno: reúne segmentos cercanos a la misma estación,
-      // de igual fuente y exactamente las mismas rutas, sin sumar conteos de rutas.
-      const areas=new Map();
-      for(const segment of items){const key=segment.reference+'|'+segment.source+'|'+segment.routeIds.slice().sort().join('|');if(!areas.has(key))areas.set(key,{...segment,key:'area'+areas.size,label:segment.reference!==null?'Entorno de '+stations[segment.reference].n:'Tramos compartidos',lines:[],length:0,segments:0,note:'Segmentos con las mismas rutas y la misma estación de referencia más próxima. La longitud suma esos segmentos, no la distancia entre estaciones. IGN y GTFS se mantienen separados.'});const area=areas.get(key);area.lines.push(...segment.lines);area.length+=segment.length/1000;area.segments++;segment.tableItem=area;}
-      items=[...areas.values()];
-      // Agrupa solo la pintura. El clic resuelve el segmento concreto más próximo.
-      for(const groupItems of groups.values()){
-        const n=svg('path',{d:groupItems.map(s=>line(s.lines[0])).join(''),class:'rh-line '+band(groupItems[0].value)});const title=svg('title',{});title.textContent=groupItems[0].value+' rutas · pulsa para explorar el tramo';n.append(title);
-        n.onclick=event=>{const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(map.getScreenCTM().inverse());let best=groupItems[0],min=Infinity;for(const item of groupItems)for(const c of item.lines[0]){const xy=project(c),d=(p.x-xy[0])**2+(p.y-xy[1])**2;if(d<min){min=d;best=item;}}selectItem(best.tableItem||best);focusItem(best.tableItem||best);};group.append(n);
-      }
-      numericLegend('rutas');kpis([['Entornos analizados',number(items.length)],['Máxima concentración',number(items.reduce((m,i)=>Math.max(m,i.value),0))+' rutas'],['Rutas con trazado',number(traced)],['Rutas activas sin trazado',number(rows.filter(r=>r.dias[day]>0).length-traced)]]);
-    }else if(mode==='frequency'||mode==='connectivity'){
-      thresholds=mode==='frequency'?[10,50,150,400]:[5,15,40,100];columns=baseColumns.map(c=>({...c}));if(mode==='connectivity'){columns[2].label='Destinos directos';columns.splice(3,0,cell('trains','Trenes',true));}
-      items=active.map(i=>{const item=stationItem(i);if(mode==='connectivity'){item.value=destinations.get(i)?.size||0;item.unit='destinos directos';item.destinations=[...(destinations.get(i)||[])].map(j=>stations[j].n).sort((a,b)=>a.localeCompare(b,'es'));}return item;});
-      pointLayers(items);numericLegend(mode==='frequency'?'trenes':'destinos');
-      kpis([['Estaciones con servicio',number(items.length)],['Mayor intensidad',number(items.reduce((m,i)=>Math.max(m,i.value),0))],['Rutas activas',number(rows.filter(r=>r.dias[day]).length)],['Día analizado',activity.referencia[day]]]);
-    }else if(mode==='coverage'){
-      columns=[cell('label','Municipio'),cell('province','Provincia'),cell('status','Situación ferroviaria'),cell('stationCount','Estaciones del catálogo',true),cell('servedCount','Con servicio seleccionado',true),cell('value','Distancia orientativa (km)',true),cell('nearest','Estación con servicio más próxima'),cell('population','Habitantes',true)];
-      const radius=+$('rh-radius').value;
-      items=municipalities.filter(f=>scope(f.properties)).map(f=>{
-        const stationIds=municipalStations.get(f.properties.id)||[],served=stationIds.filter(i=>calls.has(i)),nearest=active.length?nearestStation(f.center,served.length?served:active,stations):{index:null,distance:null};
-        const value=served.length?0:nearest.distance;
-        const status=served.length?'Con estación y servicio':stationIds.length?'Estación sin servicio seleccionado':value===null?'Sin servicio en la selección':value<=radius?'Próximo a estación (≤ '+radius+' km)':'Sin estación próxima';
-        const color=served.length?'rh-covered':stationIds.length?'rh-inactive':value===null?'rh-na':value<=radius?'rh-near':'rh-far';
-        return {key:'m'+f.properties.id,label:f.properties.name,province:f.properties.province,coordinates:f.center,geometry:f.geometry,value,unit:'km orientativos',population:f.properties.population,stationIds,stationCount:stationIds.length,servedCount:served.length,status,color,nearest:nearest.index===null?'Sin servicio seleccionado':stations[nearest.index].n,routeIds:[...new Set(served.flatMap(i=>[...(routeSets.get(i)||[])]))],note:'Población municipal a '+f.properties.date+'. Con estación y servicio: distancia 0 a escala municipal. Para los demás, distancia geodésica desde un punto representativo del municipio; no es tiempo de acceso.'};
-      });
-      for(const item of items){const n=svg('path',{d:areaPath(item.geometry),class:'rh-area '+item.color,'fill-rule':'evenodd','data-key':item.key});const title=svg('title',{});title.textContent=item.label+' · '+item.status+' · '+item.stationCount+' estaciones';n.append(title);n.onclick=()=>selectItem(item);group.append(n);}
-      pointLayers(active.map(stationItem),true);
-      legend([['rh-covered','Con estación y servicio'],['rh-inactive','Estación sin servicio seleccionado'],['rh-near','Sin estación, a ≤ '+radius+' km'],['rh-far','Sin estación próxima'],['rh-na','Sin dato de distancia']]);
-      const withStation=items.filter(i=>i.stationCount>0),served=items.filter(i=>i.servedCount>0);kpis([['Municipios con estación',number(withStation.length)],['Municipios con estación y servicio',number(served.length)],['Estaciones en estos municipios',number(withStation.reduce((s,i)=>s+i.stationCount,0))],['Municipios sin estación próxima',number(items.filter(i=>i.color==='rh-far').length)]]);
-      summary+=' Los puntos azules señalan estaciones con servicio; los colores distinguen la situación de cada municipio.';
-    }else if(mode==='potential'){
-      thresholds=[5,15,30,60];columns=[cell('label','Provincia'),cell('value','Paradas / 10.000 hab.',true),cell('trains','Paradas programadas',true),cell('stationCount','Estaciones con servicio',true),cell('population','Habitantes',true),cell('date','Fecha de población')];
-      const provinces=demographics.provinces.features.filter(f=>!['35','38','51','52','07'].includes(f.properties.id));
-      items=provinces.filter(f=>(!filters.pr||provinceName(f.properties.name)===provinceName(filters.pr))&&(!filters.ca||municipalities.some(m=>m.properties.community===filters.ca&&m.properties.id.slice(0,2)===f.properties.id))).map(f=>{const ids=active.filter(i=>provinceOf(stations[i].c,provinces)?.properties.id===f.properties.id),sum=ids.reduce((s,i)=>s+calls.get(i),0);return {key:'p'+f.properties.id,label:f.properties.name,geometry:f.geometry,coordinates:centroid(f.geometry),value:sum*10000/f.properties.population,unit:'paradas / 10.000 hab.',trains:sum,stationCount:ids.length,population:f.properties.population,date:f.properties.date+(f.properties.provisional?' (provisional)':''),routeIds:[...new Set(ids.flatMap(i=>[...(routeSets.get(i)||[])]))]};});
-      for(const item of items){const n=svg('path',{d:areaPath(item.geometry),class:'rh-area '+band(item.value),'fill-rule':'evenodd'});n.onclick=()=>selectItem(item);const title=svg('title',{});title.textContent=item.label+' · '+number(item.value)+' '+item.unit;n.append(title);group.append(n);}numericLegend('paradas / 10.000 hab.');
-      kpis([['Provincias analizadas',number(items.length)],['Mayor oferta relativa',number(items.reduce((m,i)=>Math.max(m,i.value),0))],['Población de referencia','INE'],['Medida','Paradas, no viajeros']]);
-    }
-    for(const [name,pattern] of [['Madrid',/^Madrid-Chamart/i],['Barcelona',/^Barcelona-Sants/i],['Sevilla',/^Sevilla-Santa/i],['Valencia',/^Val.ncia.*Joaqu/i],['Málaga',/^M.laga.Mar.a Zambrano/i],['Zaragoza',/^Zaragoza.Delicias/i],['Bilbao',/^Bilbao.*Abando/i],['A Coruña',/^A Coru.a$/i],['Ourense',/^Ourense$/i],['Vigo',/^Vigo Urz/i]]){const st=stations.find(s=>pattern.test(s.n));if(st){const xy=project(st.c),label=svg('text',{x:xy[0]+6,y:xy[1]-6,class:'rh-place'});label.textContent=name;labels.append(label);const bb=label.getBBox();if(bb.width)labels.insertBefore(svg('rect',{x:bb.x-3,y:bb.y-1,width:bb.width+6,height:bb.height+2,rx:3,class:'rh-place-bg'}),label);}}
-    $('rh-status').textContent=summary;$('rh-table-title').textContent=({routes:'Tramos y rutas compartidas',frequency:'Frecuencia por estación',connectivity:'Destinos directos por estación',coverage:'Cobertura por municipio',potential:'Oferta y población por provincia'})[mode];
-    if(changed){$('rh-search').value='';order={key:mode==='coverage'?'stationCount':'value',dir:-1};}
-    filterTable();window.RutasHeatmapData={mode,items,columns};
+    const m=mode(),changed=m!==currentMode;currentMode=m;selectedKey=null;$('rh-inspector').hidden=true;$('rh-tip').hidden=true;$('rh-radius-field').hidden=m!=='coverage';hovered=null;
+    compute();paint();if(!mapReady)legend();
+    $('rh-table-title').textContent={routes:'Tramos y rutas que los comparten',frequency:'Trenes por estación',connectivity:'Destinos directos por estación',coverage:'Cobertura por municipio',potential:'Oferta por provincia'}[m];
+    $('rh-status').textContent=plural(context.rows.length,'ruta seleccionada','rutas seleccionadas')+' · '+activity.referencia[day()];
+    if(changed){$('rh-search').value='';order={key:m==='coverage'?'stationCount':'value',dir:-1};}
+    filterTable();window.RutasHeatmapData={mode:m,items,columns,map,select};
   }
-  const normal=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const provinceName=s=>normal(({'Araba/Álava':'Álava','Coruña, A':'A Coruña','Rioja, La':'La Rioja','Castellón/Castelló':'Castellón','Valencia/Valéncia':'Valencia','Balears, Illes':'Illes Balears','Palmas, Las':'Las Palmas'})[s]||s);
-  const provinceCache=new Map();
-  function provinceOf(point,provinces){const key=point.join(',');if(!provinceCache.has(key))provinceCache.set(key,provinces.find(p=>inside(point,p.geometry))||null);return provinceCache.get(key);}
+  const script=src=>new Promise((ok,ko)=>{if(window.maplibregl)return ok();const s=node('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();ko(Error(src));};document.head.append(s);});
   async function load(){
-    if(loading)return;loading=true;$('rh-content').hidden=false;$('rh-load').disabled=true;$('rh-status').textContent='Cargando cartografía y agregados de horarios…';
+    if(loading||ready)return;loading=true;const status=$('rh-status');$('rh-load').hidden=true;status.classList.remove('visually-hidden');status.textContent='Cargando el mapa…';
     try{
       const get=async path=>{const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw Error(path);return r.json();};
-      [activity,demographics]=await Promise.all([get('capas/rutas-actividad.json'),get('capas/demografia.json')]);
-      if(activity.referencia[0]!==window.RutasHeatmapSelection?.reference.semana)throw Error('Los agregados y las rutas corresponden a semanas diferentes');
-      municipalities=demographics.municipalities.features.filter(featureAllowed).map(f=>{
-        const points=polygons(f.geometry).flatMap(p=>p[0]);return {...f,center:centroid(f.geometry),bounds:[Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))]};
-      });
-      const stations=window.RutasHeatmapSelection.stations;
-      stations.forEach((station,i)=>{if(!peninsular(station))return;const [x,y]=station.c;const m=municipalities.find(f=>x>=f.bounds[0]&&x<=f.bounds[2]&&y>=f.bounds[1]&&y<=f.bounds[3]&&inside(station.c,f.geometry));if(m){if(!municipalStations.has(m.properties.id))municipalStations.set(m.properties.id,[]);municipalStations.get(m.properties.id).push(i);}});
-      ready=true;$('rh-load').hidden=true;draw();
-    }catch{ $('rh-status').textContent='No se ha podido cargar el mapa o los datos corresponden a semanas distintas. Puedes reintentar; la tabla sigue disponible.';$('rh-load').disabled=false;$('rh-load').textContent='Reintentar carga';}
+      [activity,demographics]=await Promise.all([get('capas/rutas-actividad.json'),get('capas/demografia.json'),script('vendor/maplibre-gl.js?v=a9c9e2aa36').catch(()=>{})]);
+      if(!window.RutasHeatmapSelection)await new Promise(ok=>window.addEventListener('rutas-selection',ok,{once:true}));
+      if(activity.referencia[0]!==window.RutasHeatmapSelection.reference.semana)throw Error('Los agregados y las rutas son de semanas distintas');
+      ST=window.RutasHeatmapSelection.stations;
+      const prep=f=>({...f,center:centroid(f.geometry),bounds:boundsOf(outer(f.geometry))}),within=(f,[x,y])=>x>=f.bounds[0]&&x<=f.bounds[2]&&y>=f.bounds[1]&&y<=f.bounds[3]&&inside([x,y],f.geometry);
+      municipalities=demographics.municipalities.features.filter(allowed).map(f=>prep({...f,properties:{...f.properties,name:naturalName(f.properties.name)}}));provinces=demographics.provinces.features.filter(f=>!['35','38','51','52','07'].includes(f.properties.id)).map(prep);
+      const caOf=new Map(municipalities.map(f=>[f.properties.id.slice(0,2),f.properties.community]));
+      for(const f of provinces){f.community=caOf.get(f.properties.id)||'';provById.set(f.properties.id,f);}for(const f of municipalities)muniById.set(f.properties.id,f);
+      ST.forEach((s,i)=>{if(!peninsular(s))return;const m=municipalities.find(f=>within(f,s.c)),p=provinces.find(f=>within(f,s.c));if(p)stationProv.set(i,p.properties.id);
+        if(m){const id=m.properties.id;townOf.set(i,id);if(!stationsOf.has(id))stationsOf.set(id,[]);stationsOf.get(id).push(i);}});
+      gazetteer=[...provinces.map(f=>({k:'province',id:f.properties.id,n:provinceLabel(f.properties.name),d:'Provincia',w:1})),...municipalities.map(f=>({k:'town',id:f.properties.id,n:f.properties.name,d:'Municipio · '+provinceLabel(f.properties.province),w:10+(f.properties.population||0)})),
+        ...ST.flatMap((s,i)=>peninsular(s)?[{k:'station',id:i,n:s.n,d:'Estación · '+provinceLabel(s.pr||'')  ,w:0}]:[])].map(g=>({...g,s:normal(g.n)}));
+      $('rh-content').hidden=false;C=dark()?DARK:LIGHT;ready=true;
+      if(!(window.maplibregl&&await createMap())){$('rh-stage').classList.add('no-map');$('rh-map').replaceChildren(node('p','El navegador no puede dibujar el mapa (necesita WebGL). Los datos están en la tabla.','rh-nomap'));}
+      status.classList.add('visually-hidden');draw();
+    }catch(e){console.error(e);ready=false;$('rh-content').hidden=true;status.classList.remove('visually-hidden');status.textContent='No se ha podido cargar el mapa. La tabla de rutas sigue disponible.';$('rh-load').hidden=false;}
     finally{loading=false;}
   }
-  $('rh-load').onclick=load;
+  $('rh-load').onclick=load;$('rh-close').onclick=()=>{select(null);map?.getCanvas().focus({preventScroll:true});};
   $('rh-search').addEventListener('input',filterTable);
-  $('rh-more').onclick=()=>{pageStart+=pageSize;renderTable(false);};
-  $('rh-prev').onclick=()=>{pageStart=Math.max(0,pageStart-pageSize);renderTable(false);};
-  $('rh-csv').onclick=()=>{const escape=v=>'"'+String(v??'Sin dato').replaceAll('"','""')+'"';const content=[columns.map(c=>escape(c.label)).join(';'),...tableRows.map(item=>columns.map(c=>escape(item[c.key])).join(';')),'Día;'+activity.referencia[+$('rh-day').value],'Método;'+methods[currentMode]].join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+content],{type:'text/csv;charset=utf-8'}));const a=node('a');a.href=url;a.download='mapa-'+currentMode+'-'+activity.referencia[+$('rh-day').value]+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-  for(const id of ['rh-mode','rh-day','rh-radius'])$(id).addEventListener('change',draw);
+  $('rh-more').onclick=()=>{pageStart+=PAGE;renderTable(false);};$('rh-prev').onclick=()=>{pageStart=Math.max(0,pageStart-PAGE);renderTable(false);};
+  $('rh-csv').onclick=()=>{
+    const escape=v=>'"'+String(v??'Sin dato').replaceAll('"','""')+'"',value=v=>typeof v==='number'?number(v).replace(/\./g,''):v,ref=activity.referencia[day()];
+    const content=[columns.map(c=>escape(c.label)).join(';'),...tableRows.map(item=>columns.map(c=>escape(value(item[c.key]))).join(';')),'Día;'+ref,'Método;'+methods[currentMode]].join('\r\n');
+    const url=URL.createObjectURL(new Blob(['\ufeff'+content],{type:'text/csv;charset=utf-8'})),a=node('a');a.href=url;a.download='mapa-'+currentMode+'-'+ref+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  for(const id of ['rh-modes','rh-days','rh-radius'])$(id).addEventListener('change',draw);
+  for(const id of ['rh-l-pr','rh-l-mu','rh-l-st'])$(id).addEventListener('change',layers);
   window.addEventListener('rutas-selection',draw);
-  function scale(){centerX=Math.max(500/zoom,Math.min(1000-500/zoom,centerX));centerY=Math.max(335/zoom,Math.min(670-335/zoom,centerY));map.setAttribute('viewBox',`${centerX-500/zoom} ${centerY-335/zoom} ${1000/zoom} ${670/zoom}`);}
-  $('rh-in').onclick=()=>{zoom=Math.min(8,zoom*1.5);scale();};$('rh-out').onclick=()=>{zoom=Math.max(1,zoom/1.5);scale();};$('rh-home').onclick=()=>{zoom=1;centerX=500;centerY=335;scale();};
-  map.setAttribute('tabindex','0');
-  map.addEventListener('keydown',event=>{const delta=60/zoom;if(event.key==='ArrowLeft')centerX-=delta;else if(event.key==='ArrowRight')centerX+=delta;else if(event.key==='ArrowUp')centerY-=delta;else if(event.key==='ArrowDown')centerY+=delta;else return;event.preventDefault();scale();});
-  let drag;
-  map.addEventListener('pointerdown',event=>{if(event.pointerType!=='mouse'||event.button!==0)return;drag={x:event.clientX,y:event.clientY,cx:centerX,cy:centerY};});
-  map.addEventListener('pointermove',event=>{if(!drag)return;const rect=map.getBoundingClientRect();centerX=drag.cx-(event.clientX-drag.x)*1000/(rect.width*zoom);centerY=drag.cy-(event.clientY-drag.y)*670/(rect.height*zoom);scale();});
-  map.addEventListener('pointerup',()=>{drag=null;});map.addEventListener('pointercancel',()=>{drag=null;});
-  map.addEventListener('pointerleave',()=>{drag=null;});
+  new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+  new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();load();}},{rootMargin:'300px'}).observe(document.querySelector('.rh-panel'));
 })();
