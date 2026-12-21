@@ -3,6 +3,16 @@
 Tabla de todas las rutas ferroviarias de viajeros de España, en una página propia (`cabina-rutas.html`) enlazada desde Cabina y desde el visor.
 Última actualización: 21-11-2026 (rediseño de la tabla y fase 7: actualización semanal automática).
 
+## Rediseño de la página (21-12-2026): manda sobre lo que se describe más abajo
+
+- **Filtros** a todo el ancho de página, en dos filas y fijos arriba al bajar (`--bar-h` lleva su altura; de ella dependen la cabecera de la tabla y el alto del mapa). Por debajo de 1100 px queda la búsqueda y un botón «Filtros».
+- **KPI** en una fila, los generales y los del mapa.
+- **Análisis territorial** con MapLibre local (`vendor/`), sin teselas externas, más ancho que la página (hasta 1880 px), con zoom, pantalla completa y tema oscuro. Se carga solo al acercarse. Cinco lecturas: Cobertura (la inicial), Frecuencia, Conexiones, Rutas por tramo y Oferta por habitante. Se quitó «Puntualidad», que estaba vacía.
+  Una sola gama de color por cantidad; categorías solo en Cobertura. Círculos con área proporcional. El titular y los KPI se recalculan con los filtros.
+- **Zonas:** casillas de provincias, municipios y nombres de estación; buscador «Ir a…»; ficha con provincia, comunidad, habitantes, densidad, estaciones y rutas (cada ruta salta a la tabla con `RutasTabla.show`).
+- **Tabla de rutas** con tres lecturas (Oferta y horarios, Viaje y vía, Fiabilidad y precio; `t` en el hash), sin desplazamiento horizontal. Salidas del día en una franja que empieza a las 4:00: un tren de las 0:10 es el último, no el primero.
+- **«Método y fuentes» se retiró** a petición de Borja; la atribución que exigen las licencias CC BY está en el pie.
+
 ## Mapas de calor (21-11-2026)
 
 Panel integrado antes de la tabla, comparte sus filtros y carga los datos solo al pulsar «Cargar mapa de calor». SVG local con zoom, arrastre de ratón, desplazamiento con flechas y listado accesible. Sin nuevas dependencias.

@@ -12,7 +12,7 @@
   const norm=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
   function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined&&text!==null)e.textContent=text;return e;}
   const visor=state=>'index.html#'+encodeURIComponent(JSON.stringify(state));
-  const PAGE=50,FAM_ORDER=['Alta velocidad','Avant','Intercity','Regional','Cercanías'];
+  const PAGE=25,FAM_ORDER=['Alta velocidad','Avant','Intercity','Regional','Cercanías'];
   const FAM_CLS={'Alta velocidad':'rt-fam-av','Avant':'rt-fam-avant','Intercity':'rt-fam-ic','Regional':'rt-fam-reg','Cercanías':'rt-fam-cer'};
   // Logo y color de fila por operador. Avlo es una marca de Renfe, pero lleva su propio logo y color.
   const OP_KEY={Renfe:'renfe',iryo:'iryo',OUIGO:'ouigo'},OP_ALT={renfe:'Renfe',avlo:'Renfe · Avlo',iryo:'iryo',ouigo:'OUIGO'};
@@ -22,25 +22,31 @@
   const open=new Set(),cmp=new Set();
 
   /* ── columnas: clave, cabecera, valor, número, clase para ocultar en móvil ── */
+  const RET15=r=>retPct(r,'ret15'),CANC=r=>retPct(r,'canc');
   const COLS=[
-    {key:'ruta',label:'Ruta',val:r=>r._name},
-    {key:'marca',label:'Servicio',val:r=>r.fam+' '+r.marca,cls:'rt-c-srv'},
-    {key:'op',label:'Operador',val:r=>r.op,cls:'rt-c-op'},
-    // Bloque de tiempo: días sueltos | semana, mes y año. Las líneas divisorias van en rt-t-ini, rt-t-mid y rt-t-fin.
-    {key:'lab',label:'Laborable',n:1,val:r=>r.lab,cls:'rt-t-ini',title:'Trenes el miércoles de referencia'},
-    {key:'sab',label:'Sábado',n:1,val:r=>r.sab,cls:'rt-c-sab'},
-    {key:'dom',label:'Domingo',n:1,val:r=>r.dom,cls:'rt-c-dom'},
-    {key:'sem',label:'Semana',n:1,val:r=>r.sem,cls:'rt-t-mid',title:'Trenes de lunes a domingo de la semana de referencia'},
-    {key:'mes',label:'Mes*',n:1,val:r=>r.mes,cls:'rt-c-mes',title:'Estimación: semana × 4,35'},
-    {key:'anio',label:'Año*',n:1,val:r=>r.anio,cls:'rt-c-anio rt-t-fin',title:'Estimación: semana × 52'},
-    {key:'pri',label:'Primero – último',val:r=>r.pri,cls:'rt-c-hor'},
+    {key:'ruta',label:'Ruta',val:r=>r._title,cls:'rt-c-ruta'},
+    {key:'lab',label:'Trenes un laborable',n:1,val:r=>r.lab,cls:'rt-c-lab',title:'Trenes el miércoles de referencia'},
+    {key:'horas',label:'Salidas a lo largo del día',val:r=>span(r)?.[0]??null,cls:'rt-c-horas',title:'Cada marca es una salida del miércoles de referencia. Ordena por la primera'},
+    {key:'dias',label:'De lunes a domingo',val:r=>finde(r),n:1,cls:'rt-c-dias',title:'Trenes de cada día de la semana. Ordena por la oferta del fin de semana frente a la de un laborable'},
+    {key:'sem',label:'Semana',n:1,val:r=>r.sem,cls:'rt-c-sem',title:'Trenes de lunes a domingo de la semana de referencia'},
+    {key:'anio',label:'Año (estimado)',n:1,val:r=>r.anio,cls:'rt-c-anio',title:'Estimación: semana × 52'},
     {key:'dur',label:'Duración',n:1,val:r=>r.dur,cls:'rt-c-dur',title:'Mediana de los trenes del día'},
-    {key:'par',label:'Paradas',n:1,val:r=>r.par,cls:'rt-c-par'},
+    {key:'vel',label:'Velocidad media',n:1,val:r=>r.via?.vel??null,cls:'rt-c-vel',title:'Km del trazado ÷ duración mediana, paradas incluidas'},
     {key:'km',label:'Km',n:1,val:r=>r.via?.km??null,cls:'rt-c-km',title:'Km del trazado (red IGN; en Cercanías, dibujo del GTFS)'},
-    {key:'vel',label:'Km/h',n:1,val:r=>r.via?.vel??null,cls:'rt-c-vel',title:'Velocidad media: km ÷ duración mediana'},
-    {key:'ocu',label:'Ocup. %',n:1,val:r=>r._cnmc?.ocupacion??null,cls:'rt-c-ocu',title:'Ocupación del operador en su corredor (CNMC, últimos 4 trimestres): viajeros-km ÷ plazas-km'},
+    {key:'par',label:'Paradas',n:1,val:r=>r.par,cls:'rt-c-par',title:'Mediana de los trenes del día, origen y destino incluidos'},
+    {key:'via',label:'Vía',val:r=>viaTipo(r),cls:'rt-c-via'},
+    {key:'ret',label:'Retraso de 15 min o más',n:1,val:RET15,cls:'rt-c-ret',title:'Porcentaje de trenes con dato, últimos 30 días (tiempo real de Renfe). Hace falta un mínimo de 10 trenes'},
+    {key:'canc',label:'Cancelados',n:1,val:CANC,cls:'rt-c-canc',title:'Porcentaje de trenes con dato, últimos 30 días (tiempo real de Renfe)'},
+    {key:'ocu',label:'Ocupación del corredor',n:1,val:r=>r._cnmc?.ocupacion??null,cls:'rt-c-ocu',title:'Del operador en todo su corredor, no de la ruta (CNMC, últimos 4 trimestres)'},
+    {key:'pre',label:'Precio medio',n:1,val:r=>r._cnmc?.precio??null,cls:'rt-c-pre',title:'Precio medio del producto en 2025 en el trayecto de referencia del corredor (CNMC)'},
     {key:'cmp',label:'Comparar',cls:'rt-c-cmp',nosort:1}
   ];
+  // Tres lecturas de la misma tabla: cada una cabe entera, sin desplazamiento horizontal.
+  const VIEWS={oferta:['ruta','lab','horas','dias','sem','anio','cmp'],viaje:['ruta','lab','dur','vel','km','par','via','cmp'],fiabilidad:['ruta','lab','ret','canc','ocu','pre','cmp']};
+  // Un tren de las 0:10 es el último de la noche, no el primero de la mañana: el día de servicio empieza a las 4:00.
+  const D0=240,D1=1560,svc=m=>m<D0?m+1440:m,span=r=>{const t=r.sal.map(x=>svc(x[0]));return t.length?[Math.min(...t),Math.max(...t)]:null;};
+  let tab='oferta';const cols=()=>VIEWS[tab].map(k=>COLS.find(c=>c.key===k));
+  const finde=r=>{const l=(r.dias[0]+r.dias[1]+r.dias[2]+r.dias[3]+r.dias[4])/5;return l?(r.dias[5]+r.dias[6])/2/l:null;};
 
   /* ── filtros ── */
   const F={q:$('#f-q'),op:$('#f-op'),emp:$('#f-emp'),fam:$('#f-fam'),marca:$('#f-marca'),nuc:$('#f-nuc'),ca:$('#f-ca'),pr:$('#f-pr'),via:$('#f-via'),ancho:$('#f-ancho'),elec:$('#f-elec'),cor:$('#f-cor'),min:$('#f-min'),activas:$('#f-activas')};
@@ -53,8 +59,8 @@
   function fillSelect(sel,values,keep){const cur=keep??sel.value;sel.length=1;for(const v of values){const o=el('option',null,v);o.value=v;sel.append(o);}sel.value=values.includes(cur)?cur:'';}
   const uniq=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es'));
   function state(){return {q:F.q.value.trim(),op:F.op.value,emp:F.emp.value,fam:F.fam.value,marca:F.marca.value,nuc:F.nuc.value,ca:F.ca.value,pr:F.pr.value,via:F.via.value,ancho:F.ancho.value,elec:F.elec.value,cor:F.cor.value,min:F.min.value,activas:F.activas.checked?'':'0',
-    s:sort.key+(sort.dir<0?'-':'+')};}
-  function writeHash(){const s=state(),p=new URLSearchParams();for(const [k,v] of Object.entries(s))if(v&&!(k==='s'&&v==='sem-'))p.set(k,v);
+    s:sort.key+(sort.dir<0?'-':'+'),t:tab};}
+  function writeHash(){const s=state(),p=new URLSearchParams();for(const [k,v] of Object.entries(s))if(v&&!(k==='s'&&v==='sem-')&&!(k==='t'&&v==='oferta'))p.set(k,v);
     const h=p.toString();history.replaceState(null,'',h?'#'+h:location.pathname+location.search);}
   function readHash(){const p=new URLSearchParams(location.hash.slice(1));return Object.fromEntries(p);}
   function dependentOptions(){
@@ -68,12 +74,23 @@
     view=rows.filter(r=>(!s.op||r.op===s.op)&&(!s.emp||r.emp===s.emp)&&(!s.fam||r.fam===s.fam)&&(!s.marca||r.marca===s.marca)&&(!s.nuc||r.nuc===s.nuc)
       &&(!s.cor||r._cnmc?.corredor===s.cor)&&(!s.via||viaTipo(r)===s.via)&&(!s.ancho||viaAncho(r)===s.ancho)&&(!s.elec||viaElec(r)===s.elec)
       &&(s.activas==='0'||r.sem>0)&&r.lab>=min&&(!caSet||r.est.some(i=>caSet.has(i)))&&(!prSet||r.est.some(i=>prSet.has(i)))&&terms.every(t=>r._search.includes(t)));   // cada palabra por separado: «atocha sants» encuentra Atocha → Sants
-    const c=COLS.find(x=>x.key===sort.key)||COLS[6],dir=sort.dir;
+    const c=COLS.find(x=>x.key===sort.key)||COLS.find(x=>x.key==='sem'),dir=sort.dir;
     view.sort((a,b)=>{const x=c.val(a),y=c.val(b);if(x===y)return b.sem-a.sem;if(x===null||x===undefined)return 1;if(y===null||y===undefined)return -1;
       return (typeof x==='string'?x.localeCompare(y,'es'):x-y)*dir;});
-    shown=PAGE;writeHash();renderKpis();renderTable();
+    markFilters();shown=PAGE;writeHash();renderKpis();renderTable();
     window.RutasHeatmapSelection={rows:view,stations:ST,reference:R.referencia,filters:s};
     window.dispatchEvent(new Event('rutas-selection'));
+  }
+
+  // Filtros en uso: se resaltan y se cuentan en el botón de pantallas estrechas.
+  function markFilters(){let n=0;for(const [k,i] of Object.entries(F)){if(k==='activas')continue;const on=!!i.value;i.classList.toggle('is-on',on);if(on&&k!=='q')n++;}
+    $('#f-toggle').textContent='Filtros'+(n?' ('+n+')':'');}
+  /* Barra fija: el centinela dice si está anclada y su altura fija el tope de la cabecera de la tabla. */
+  function stickyBar(){
+    const bar=$('#filtros'),root=document.body,size=()=>{document.documentElement.style.setProperty('--bar-h',bar.offsetHeight+'px');root.style.setProperty('--bar-h',bar.offsetHeight+'px');};
+    new ResizeObserver(size).observe(bar);
+    new IntersectionObserver(([e])=>bar.classList.toggle('is-stuck',!e.isIntersecting&&e.boundingClientRect.top<0)).observe($('#rt-stick'));
+    $('#f-toggle').onclick=e=>{const o=$('#filters').classList.toggle('is-open');e.currentTarget.setAttribute('aria-expanded',String(o));};
   }
 
   /* ── resumen de la selección ── */
@@ -92,8 +109,8 @@
     const ref=R.referencia,wd=new Date(ref.laborable+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long'});
     $('#kpis').replaceChildren(
       kpiShare('Rutas',view.length,rows.length,'de '+fmt(rows.length)+' en total'),
-      kpi('Trenes en un día laborable',fmt(lab),'Suma de estas rutas el '+wd+' '+shortDate(ref.laborable)+', día tipo de la semana de referencia'),
-      kpi('Trenes en una semana',fmt(sem),'De lunes a domingo ('+shortDate(ref.semana)+' – '+shortDate(ref.domingo)+'). Al año, unos '+fmt(sem*52)),
+      kpi('Trenes en un día laborable',fmt(lab),'El '+wd+' '+shortDate(ref.laborable)+', día tipo'),
+      kpi('Trenes en una semana',fmt(sem),'De lunes a domingo; al año, unos '+fmt(sem*52)),
       kpi('Estaciones servidas',fmt(st.size),'con al menos una parada de estas rutas'));
     $('#count').textContent=view.length===rows.length?fmt(view.length)+' rutas':fmt(view.length)+' de '+fmt(rows.length)+' rutas con estos filtros';
   }
@@ -101,40 +118,61 @@
   /* ── tabla ── */
   function renderHead(){
     const tr=$('#thead');tr.replaceChildren();
-    for(const c of COLS){const th=el('th',[c.n?'n':'',c.cls||''].join(' ').trim()||null);th.scope='col';
-      if(c.nosort){th.append(el('span',null,c.label));}
+    for(const c of cols()){const th=el('th',(c.n?'n ':'')+c.cls);th.scope='col';
+      if(c.nosort)th.append(el('span',null,c.label));
       else{const b=el('button',null,c.label);b.type='button';if(c.title)b.title=c.title;
-        b.onclick=()=>{sort=sort.key===c.key?{key:c.key,dir:-sort.dir}:{key:c.key,dir:c.n?-1:1};apply();};th.append(b);
-        if(sort.key===c.key)th.setAttribute('aria-sort',sort.dir<0?'descending':'ascending');}
+        b.onclick=()=>{sort=sort.key===c.key?{key:c.key,dir:-sort.dir}:{key:c.key,dir:c.n&&c.key!=='dur'?-1:1};apply();$('#thead').querySelector('[aria-sort] button')?.focus();};th.append(b);
+        if(sort.key===c.key)th.setAttribute('aria-sort',sort.dir<0?'descending':'ascending');
+        if(c.key==='horas'){const ax=el('div','rt-axis');ax.setAttribute('aria-hidden','true');for(const h of [6,12,18,24]){const t=el('i',null,h+' h');t.style.left=dayX(h*60)+'%';ax.append(t);}th.append(ax);}
+        if(c.key==='dias'){const ax=el('div','rt-axis7');ax.setAttribute('aria-hidden','true');for(const d of 'LMXJVSD')ax.append(el('i',null,d));th.append(ax);}}
       tr.append(th);}
   }
-  function cell(r,c){
-    const td=el('td',[c.n?'n':'',c.cls||''].join(' ').trim()||null);
-    if(c.key==='ruta'){
-      const w=el('div','rt-route'),b=el('button','rt-exp');b.type='button';b.setAttribute('aria-expanded',String(open.has(r.id)));
-      b.setAttribute('aria-label',(open.has(r.id)?'Ocultar':'Ver')+' horarios de '+r._name);
+  const NS='http://www.w3.org/2000/svg',svgEl=(t,a)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
+  const dayX=m=>100*(m-D0)/(D1-D0);
+  function dayStrip(r){
+    const s=svgEl('svg',{class:'rt-day',viewBox:'0 0 1000 26',preserveAspectRatio:'none',role:'img'});
+    for(const h of [6,12,18,24])s.append(svgEl('line',{class:'g',x1:dayX(h*60)*10,x2:dayX(h*60)*10,y1:0,y2:26}));
+    if(r.sal.length){let d='';for(const [m] of r.sal){const x=(dayX(Math.min(D1,svc(m)))*10).toFixed(1);d+='M'+x+' 3V23';}s.append(svgEl('path',{d,class:r.sal.length>150?'t d3':r.sal.length>60?'t d2':'t'}));}
+    s.setAttribute('aria-label',r.sal.length?r.sal.length+' salidas, de '+hm(span(r)[0])+' a '+hm(span(r)[1]):'Sin salidas ese día');return s;
+  }
+  function weekBars(r){
+    const s=svgEl('svg',{class:'rt-wk',viewBox:'0 0 112 26',role:'img'}),max=Math.max(1,...r.dias);
+    r.dias.forEach((v,i)=>{const h=v?Math.max(2,24*v/max):1;s.append(svgEl('rect',{x:i*16+1.5,y:26-h,width:13,height:h,rx:1.5,class:!v?'z':r.partido?.includes(i)?'cut':i>4?'we':''}));});
+    s.setAttribute('aria-label','L a D: '+r.dias.join(', '));return s;
+  }
+  function meter(v,max,cls){const b=el('span','rt-bar '+(cls||'')),i=el('i');i.style.width=Math.max(v?1.5:0,100*v/max)+'%';b.append(i);b.setAttribute('aria-hidden','true');return b;}
+  function toggleRow(id){open.has(id)?open.delete(id):open.add(id);renderTable();document.querySelector('[data-exp="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}
+  function cell(r,c,max){
+    const td=el(c.key==='ruta'?'th':'td',(c.n?'n ':'')+c.cls),v=c.key==='cmp'?null:c.val(r),put=(main,sub)=>{td.append(el('b',null,main));if(sub)td.append(el('small',null,sub));};
+    if(c.key==='ruta'){td.scope='row';
+      const w=el('div','rt-route'),b=el('button','rt-exp');b.type='button';b.dataset.exp=r.id;b.setAttribute('aria-expanded',String(open.has(r.id)));b.setAttribute('aria-label',(open.has(r.id)?'Ocultar':'Ver')+' el detalle de '+r._name);
       b.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg>';
-      b.onclick=()=>{open.has(r.id)?open.delete(r.id):open.add(r.id);renderTable();document.querySelector('[data-exp="'+CSS.escape(r.id)+'"]')?.focus();};
-      b.dataset.exp=r.id;
-      const n=el('div','rt-name');const t=el('b',null,r._title);n.append(t);if(r._sub)n.append(el('small',null,r._sub));
-      if(!r.sem){const z=el('span','rt-tag','sin trenes esta semana');t.append(z);}
-      w.append(b,n);td.append(w);
-    }else if(c.key==='marca'){const ch=el('span','rt-chip '+(FAM_CLS[r.fam]||''));ch.append(el('i'),r.marca);td.append(ch);
-      if(r.fam==='Cercanías'&&r.nuc)td.append(el('small','rt-nuc',r.nuc));   // el núcleo va aquí, debajo de la línea
-      if(r.fam!=='Cercanías'&&r.marca!==r.fam)td.title=r.fam;}
-    else if(c.key==='op'){const k=opKey(r);
-      if(k){const w=el('span','rt-op'),img=el('img','rt-logo rt-logo-'+k);img.src='img/operadores/'+k+'.svg';img.alt=OP_ALT[k];img.title=OP_ALT[k];img.decoding='async';w.append(img);td.append(w);}
-      else td.textContent=r.op;
-      if(r.src==='iryo')td.append(el('span','rt-tag','no oficial'));}
-    else if(c.key==='pri')td.textContent=r.pri===null?'—':hm(r.pri)+' – '+hm(r.ult);
-    else if(c.key==='dur')td.textContent=dur(r.dur);
+      const n=el('div','rt-name'),t=el('span','rt-ends');
+      if(r.o!==null&&r.d!==null)t.append(el('b',null,ST[r.o].n),el('i',null,r.fam==='Cercanías'?'↔':'→'),el('b',null,ST[r.d].n));else t.append(el('b',null,r._title));
+      const m=el('span','rt-meta'),k=opKey(r),line=r.fam==='Cercanías',badge=el('span','rt-badge '+(line?'is-line':FAM_CLS[r.fam]||''),r.marca);
+      if(!k||k==='renfe')m.append(badge);   // en Avlo, iryo y OUIGO la marca ya es el logo
+      if(k){const img=el('img','rt-logo rt-logo-'+k);img.src='img/operadores/'+k+'.svg';img.alt=OP_ALT[k];img.title=OP_ALT[k];img.decoding='async';m.append(img);}else m.append(el('span',null,r.op));
+      if(line&&r.nuc)m.append(el('span',null,r.nuc));else if(r.marca!==r.fam)m.append(el('span',null,r.fam));
+      if(r.src==='iryo')m.append(el('span','rt-tag','horario no oficial'));if(!r.sem)m.append(el('span','rt-tag','sin trenes esta semana'));
+      n.append(t,m);w.append(b,n);td.append(w);
+    }else if(c.key==='lab'){td.append(el('b',null,fmt(v)),meter(v,max.lab));}
+    else if(c.key==='horas'){const w=el('div','rt-hours');w.append(dayStrip(r));const f=span(r);if(f){const l=el('div','rt-fl');l.append(el('span',null,'Primera '+hm(f[0])),el('span',null,'Última '+hm(f[1])));w.append(l);}td.append(w);}
+    else if(c.key==='dias'){td.append(weekBars(r));td.title='L '+r.dias[0]+' · M '+r.dias[1]+' · X '+r.dias[2]+' · J '+r.dias[3]+' · V '+r.dias[4]+' · S '+r.dias[5]+' · D '+r.dias[6]+(r.partido?.length?'. Días con borde discontinuo: línea partida en tramos por obras, más viajes pero no más trenes':'');}
+    else if(c.key==='dur')put(dur(v),r.durMin&&r.durMin<v?(r.fam==='Cercanías'?'más corto, ':'más rápido, ')+dur(r.durMin):'');
+    else if(c.key==='vel'){if(v===null)put('—');else{td.append(el('b',null,fmt(v)+' km/h'),meter(v,300));}}
+    else if(c.key==='km')put(v===null?'—':fmt(v));
+    else if(c.key==='via'){put(v);const e=viaElec(r);if(r.via?.km)td.append(el('small',null,'Ancho '+viaAncho(r).toLowerCase()+(e!=='Sin dato'?' · '+e.toLowerCase():'')));}
+    else if(c.key==='ret'||c.key==='canc'){if(v===null)put('—',r.src==='iryo'||r.src==='ouigo'?'no publica tiempo real':'sin datos suficientes');else{const a=retOf(r).v;td.append(el('b',null,pct1(v)),meter(v,c.key==='ret'?max.ret:max.canc,'is-warn'),el('small',null,'de '+fmt(c.key==='ret'?a[1]:a[1]+a[2])+' trenes'));}}
+    else if(c.key==='ocu')put(v===null?'—':fmt(v)+' %',v===null?'':r._cnmc.corredor);
+    else if(c.key==='pre')put(v===null?'—':eur(v));
     else if(c.key==='cmp'){const l=el('label','rt-cmp'),i=el('input');i.type='checkbox';i.checked=cmp.has(r.id);i.disabled=!cmp.has(r.id)&&cmp.size>=3;
       i.setAttribute('aria-label','Comparar '+r._name);i.onchange=()=>{i.checked?cmp.add(r.id):cmp.delete(r.id);renderTable();renderCompare();};l.append(i);td.append(l);}
-    else{const v=c.val(r);td.textContent=fmt(v);if(!v)td.classList.add('rt-zero');}
+    else put(fmt(v));
+    if(v===0||v===null&&c.key!=='cmp')td.classList.add('rt-zero');
     return td;
   }
   function detail(r){
-    const tr=el('tr','rt-detail'),td=el('td');td.colSpan=COLS.length;const g=el('div','rt-dgrid');
+    const tr=el('tr','rt-detail'),td=el('td');td.colSpan=cols().length;const g=el('div','rt-dgrid');
     const left=el('div');left.append(el('h3',null,'Salidas el '+longDate(R.referencia.laborable)));
     if(!r.sal.length)left.append(el('p','cb-note','Ningún tren ese miércoles.'+(r.sem?' Circula otros días de la semana.':'')));
     const byOrigin=new Map();for(const [m,o] of r.sal){if(!byOrigin.has(o))byOrigin.set(o,[]);byOrigin.get(o).push(m);}
@@ -166,22 +204,28 @@
     row('Fuente',R.fuentes[r.src]?.label);
     const a=el('a','cb-link','Ver en el visor');a.href=visorLink(r);row('Mapa',a);
     right.append(dl);g.append(left,right);td.append(g);
-    const rw=el('div','rt-ret-wrap');rw.append(el('h3',null,'Cancelaciones y retrasos en tiempo real'),retBlock(r));td.append(rw);tr.append(td);return tr;
+    const rw=el('div','rt-ret-wrap');rw.append(el('h3',null,'Cancelaciones y retrasos en tiempo real'),retBlock(r));left.append(rw);tr.append(td);return tr;
   }
   function visorLink(r){
     if(r.fam==='Cercanías'){const [n,l]=r.id.split('|').slice(1);return visor({t:'transit',ls:['renfe-'+n+'-'+l.toLowerCase()]});}
     const o=ST[r.o],d=ST[r.d];return o&&d?visor({t:'services',r:'c:'+o.k+'>c:'+d.k}):visor({});
   }
   function renderTable(){
-    renderHead();const tb=$('#tbody'),frag=document.createDocumentFragment();
-    const max=Math.max(1,...view.map(r=>r.sem));
-    for(const r of view.slice(0,shown)){const k=opKey(r),tr=el('tr','rt-row'+(k?' rt-op-'+k:''));for(const c of COLS){const td=cell(r,c);
-        if(c.key==='sem'&&r.sem){const b=el('span','db');b.style.width=(100*r.sem/max)+'%';td.append(b);}tr.append(td);}
+    renderHead();const tb=$('#tbody'),frag=document.createDocumentFragment(),C=cols(),top=f=>Math.max(1,...view.map(r=>f(r)||0));
+    const max={lab:top(r=>r.lab),ret:top(RET15),canc:top(CANC)};
+    for(const r of view.slice(0,shown)){const tr=el('tr','rt-row'+(open.has(r.id)?' is-open':''));tr.dataset.id=r.id;for(const c of C)tr.append(cell(r,c,max));
+      // Toda la fila despliega el detalle; el botón es la vía para teclado y lector de pantalla.
+      tr.onclick=e=>{if(!e.target.closest('label,a,input')&&!getSelection().toString())toggleRow(r.id);};
       frag.append(tr);if(open.has(r.id))frag.append(detail(r));}
-    if(!view.length){const tr=el('tr'),td=el('td');td.colSpan=COLS.length;td.append(el('p','cb-empty','Ninguna ruta cumple estos filtros. Prueba a quitar alguno o a buscar otra estación.'));tr.append(td);frag.append(tr);}
-    tb.replaceChildren(frag);
+    if(!view.length){const tr=el('tr'),td=el('td');td.colSpan=C.length;td.append(el('p','cb-empty','Ninguna ruta cumple estos filtros. Prueba a quitar alguno o a buscar otra estación.'));tr.append(td);frag.append(tr);}
+    tb.replaceChildren(frag);$('.rt-table').dataset.tab=tab;
     const more=$('#more');more.hidden=view.length<=shown;more.textContent='Mostrar '+fmt(Math.min(PAGE,view.length-shown))+' rutas más';
   }
+  document.querySelectorAll('[name=rt-tab]').forEach(i=>i.addEventListener('change',()=>{tab=i.value;
+    if(!VIEWS[tab].includes(sort.key))sort={key:{oferta:'sem',viaje:'vel',fiabilidad:'ret'}[tab],dir:-1};apply();}));
+  // Desde el mapa: abre la ruta en la tabla, aunque esté más abajo de lo ya mostrado.
+  window.RutasTabla={show(id){const at=view.findIndex(r=>r.id===id);if(at<0)return;open.add(id);shown=Math.max(shown,Math.ceil((at+1)/PAGE)*PAGE);renderTable();
+    const row=document.querySelector('tr[data-id="'+CSS.escape(id)+'"]');row.scrollIntoView({block:'center'});row.querySelector('.rt-exp').focus({preventScroll:true});}};
 
   /* ── comparar (hasta 3) ── */
   function renderCompare(){
@@ -211,27 +255,6 @@
     a.href=URL.createObjectURL(blob);a.download='rutas-ferroviarias-'+R.referencia.semana+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   $('#more').onclick=()=>{shown+=PAGE;renderTable();};
-
-  /* ── notas ── */
-  function renderNotes(){
-    const m=$('#c-metodo');m.replaceChildren(el('h3',null,'Qué es una ruta y qué se cuenta'));
-    const ul=el('ul','plain');
-    for(const t of ['Una ruta es una relación origen → destino de una marca (AVE, Avlo, Intercity, Regional, iryo, OUIGO…), en cada sentido. En Cercanías, una línea de un núcleo con sus dos sentidos; sus extremos son el recorrido más frecuente del día, no el nombre oficial.',
-      'Un tren cuenta una vez por día en su ruta, desde su origen hasta su destino. Los que solo hacen parte del recorrido de una línea de Cercanías también cuentan.',
-      'Laborable, sábado y domingo son los días de la semana de referencia ('+date(R.referencia.semana)+' a '+date(R.referencia.domingo)+'): la primera semana completa que cubren todas las fuentes.',
-      'Mes y año (*) son estimaciones con esa semana tipo: semana × 4,35 y × 52. No recogen festivos, verano ni cambios de horario.',
-      'Duración: mediana de los trenes del día. Paradas: mediana del número de paradas, origen y destino incluidos.',
-      'Comunidad por coordenadas; provincia según el catálogo de estaciones de Renfe (o la de la estación del catálogo más cercana).'])ul.append(el('li',null,t));
-    m.append(ul);for(const n of R.notas)m.append(el('p','cb-note',n));
-    m.append(el('p','cb-note','Horarios programados, no circulaciones reales: no incluyen retrasos, cancelaciones ni incidencias. Madrid–Andalucía: el GTFS de Renfe y el de iryo programan trenes aunque las incidencias tras el accidente de Urda (28-10-2026) pueden no estar reflejadas.'));
-    const f=$('#c-fuentes');f.replaceChildren(el('h3',null,'Fuentes y licencias'));const dl=el('dl','src');
-    for(const [k,s] of Object.entries(R.fuentes)){dl.append(el('dt',null,s.label));
-      const dd=el('dd',null,s.licence+'. '+(s.from?'Horarios del '+date(s.from)+' al '+date(s.to)+'. ':'')+(s.excluidos||''));
-      if(s.url){const a=el('a',null,' Descarga');a.href=s.url;a.rel='noopener';dd.append(a);}dl.append(dd);}
-    if(RET){dl.append(el('dt',null,RET.fuente.label));dl.append(el('dd',null,RET.fuente.licence+'. Archivo propio cada 5 minutos'+(RET.primero?', del '+date(RET.primero)+' al '+date(RET.ultimo):'; aún sin días cerrados')+'. Un día cuenta si tiene '+RET.definiciones.dia_valido+'. Sin tiempo real: iryo y OUIGO.'));}
-    if(CN){dl.append(el('dt',null,'CNMC Data · viajeros, plazas, ocupación y precio por corredor'));const dd=el('dd',null,CN.licencia+' Último trimestre: '+CN.ultimo_trimestre+'. '+CN.notas.join(' '));dl.append(dd);}
-    f.append(dl,el('p','cb-note','Sin datos todavía: FGC, Euskotren y FGV (necesitan acceso al Punto de Acceso Nacional), viajeros por ruta (la CNMC solo los da por corredor) y puntualidad oficial (Renfe no la publica en datos abiertos).'));
-  }
 
   /* ── CNMC: cada ruta de alta velocidad comercial con Madrid en un extremo, a su corredor (capas/cnmc.json) ── */
   let CN=null;
@@ -300,13 +323,14 @@
     for(const k of ['op','emp','fam','nuc','ca','via','ancho','elec','cor'])if(h[k])F[k].value=h[k];
     dependentOptions();if(h.marca)F.marca.value=h.marca;if(h.pr)F.pr.value=h.pr;
     if(h.q)F.q.value=h.q;if(h.min)F.min.value=h.min;if(h.activas==='0')F.activas.checked=false;
+    if(VIEWS[h.t]){tab=h.t;document.querySelector('[name=rt-tab][value='+tab+']').checked=true;}
     if(h.s){const m=/^(\w+)([+-])$/.exec(h.s);if(m&&COLS.some(c=>c.key===m[1]&&!c.nosort))sort={key:m[1],dir:m[2]==='-'?-1:1};}
     let t;F.q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(apply,150);});
     for(const k of ['op','emp','marca','nuc','pr','via','ancho','elec','cor','min','activas'])F[k].addEventListener('change',apply);
     F.fam.addEventListener('change',()=>{dependentOptions();apply();});F.ca.addEventListener('change',()=>{dependentOptions();apply();});
     $('#filters').addEventListener('submit',e=>e.preventDefault());
     $('#filters').addEventListener('reset',()=>setTimeout(()=>{F.activas.checked=true;sort={key:'sem',dir:-1};dependentOptions();apply();}));
-    renderNotes();apply();
+    stickyBar();apply();
   }
   start();
 })();

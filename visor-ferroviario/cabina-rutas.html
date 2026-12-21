@@ -5,14 +5,14 @@
 <title>Rutas · Cabina · Atlas ferroviario de España</title>
 <meta name="description" content="Todas las rutas ferroviarias de viajeros de España: trenes por día, semana, mes y año, horarios y filtros por operador, servicio y territorio.">
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; worker-src 'self' blob:; child-src blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="theme.js?v=ee86cc8fc5"></script>
 <link rel="stylesheet" href="../css/manual-estudio-fonts.css?v=527065e06e">
 <link rel="stylesheet" href="../css/railway-design.css?v=c603b1f03c">
-<link rel="stylesheet" href="./cabina.css?v=c9b2e91301"><link rel="stylesheet" href="./cabina-rutas.css?v=a7293a4700">
-<script defer src="./cabina-rutas.js?v=e1c76b0c8e"></script>
-<link rel="stylesheet" href="./rutas-heatmap.css?v=2275ffc3f5">
-<script defer src="./rutas-heatmap.js?v=72cded0499"></script>
+<link rel="stylesheet" href="./cabina.css?v=c9b2e91301"><link rel="stylesheet" href="./cabina-rutas.css?v=6b3ac205ee">
+<script defer src="./cabina-rutas.js?v=b0eedfceb2"></script>
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=ab1e70d59e"><link rel="stylesheet" href="./rutas-heatmap.css?v=85ec364fc7">
+<script defer src="./rutas-heatmap.js?v=a6d66f54e9"></script>
 </head>
 <body class="rt-page">
 <a class="skip" href="#tabla">Saltar a la tabla</a>
@@ -28,51 +28,61 @@
 </header>
 
 <main id="contenido" class="cb-wrap">
-<section class="rt-filters" aria-labelledby="filtros-t">
+<div id="rt-stick" aria-hidden="true"></div>
+<section class="rt-filters" id="filtros" aria-labelledby="filtros-t">
 <h2 id="filtros-t" class="visually-hidden">Filtros</h2>
 <form id="filters" class="rt-form" role="search" autocomplete="off">
-<div class="rt-field rt-search"><label for="f-q">Buscar</label><input id="f-q" type="search" placeholder="Estación, ruta, línea o número de tren" spellcheck="false"></div>
+<div class="rt-field rt-search"><label for="f-q">Buscar</label><input id="f-q" type="search" placeholder="Estación, ruta, línea o tren" spellcheck="false"></div>
+<button id="f-toggle" class="rt-btn rt-toggle" type="button" aria-expanded="false" aria-controls="filters">Filtros</button>
 <div class="rt-field"><label for="f-op">Operador</label><select id="f-op"><option value="">Todos</option></select></div>
 <div class="rt-field"><label for="f-emp">Tipo de empresa</label><select id="f-emp"><option value="">Todas</option></select></div>
 <div class="rt-field"><label for="f-fam">Servicio</label><select id="f-fam"><option value="">Todos</option></select></div>
 <div class="rt-field"><label for="f-marca">Marca o línea</label><select id="f-marca"><option value="">Todas</option></select></div>
-<div class="rt-field"><label for="f-nuc">Núcleo de Cercanías</label><select id="f-nuc"><option value="">Todos</option></select></div>
+<div class="rt-field"><label for="f-nuc">Núcleo Cercanías</label><select id="f-nuc"><option value="">Todos</option></select></div>
+<div class="rt-field rt-check"><label title="Oculta las rutas sin trenes en la semana de referencia"><input id="f-activas" type="checkbox" checked> Solo con trenes esta semana</label></div>
 <div class="rt-field"><label for="f-ca">Comunidad</label><select id="f-ca"><option value="">Todas</option></select></div>
 <div class="rt-field"><label for="f-pr">Provincia</label><select id="f-pr"><option value="">Todas</option></select></div>
 <div class="rt-field"><label for="f-via">Tipo de vía</label><select id="f-via"><option value="">Todas</option></select></div>
 <div class="rt-field"><label for="f-ancho">Ancho</label><select id="f-ancho"><option value="">Todos</option></select></div>
 <div class="rt-field"><label for="f-elec">Electrificación</label><select id="f-elec"><option value="">Toda</option></select></div>
-<div class="rt-field"><label for="f-cor">Corredor de la CNMC</label><select id="f-cor"><option value="">Todos</option></select></div>
-<div class="rt-field"><label for="f-min">Mínimo de trenes al día</label><input id="f-min" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
-<div class="rt-field rt-check"><label><input id="f-activas" type="checkbox" checked> Solo con trenes la semana de referencia</label></div>
-<div class="rt-actions"><button id="f-reset" type="reset">Restablecer filtros</button></div>
+<div class="rt-field"><label for="f-cor">Corredor CNMC</label><select id="f-cor"><option value="">Todos</option></select></div>
+<div class="rt-field"><label for="f-min">Mín. trenes/día</label><input id="f-min" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+<div class="rt-actions"><button id="f-reset" type="reset">Restablecer</button></div>
 </form>
-<p class="cb-note" id="f-note">Comunidad y provincia filtran las rutas que tienen alguna parada en ellas. Tipo de vía, ancho y electrificación salen del trazado de cada ruta sobre la red IGN; en Cercanías solo se conoce el ancho.</p>
 </section>
+<p class="cb-note rt-fnote" id="f-note">Comunidad y provincia filtran las rutas con alguna parada en ellas. Vía, ancho y electrificación salen del trazado sobre la red IGN; en Cercanías solo se conoce el ancho.</p>
 
 <section class="cb-kpis rt-kpis" aria-label="Resumen de la selección" aria-live="polite" id="kpis"></section>
 
 <section class="rh-panel" aria-labelledby="rh-title">
-<div class="rh-heading"><div><p class="cb-q">Análisis territorial</p><h2 id="rh-title" class="rt-h2">La red, en un mapa de calor</h2></div><button id="rh-load" class="rt-btn" type="button">Cargar mapa de calor</button></div>
-<p class="cb-note">Mapa y tabla conectados: pulsa un tramo, una estación o un municipio para consultar sus rutas y comparar sus cifras. Horarios programados del catálogo disponible.</p>
+<div class="rh-top">
+<h2 id="rh-title" class="rt-h2">Análisis territorial</h2>
+<fieldset class="rh-seg" id="rh-modes"><legend class="visually-hidden">Qué enseña el mapa</legend><label><input type="radio" name="rh-mode" value="coverage" checked><span>Cobertura</span></label><label><input type="radio" name="rh-mode" value="frequency"><span>Frecuencia</span></label><label><input type="radio" name="rh-mode" value="connectivity"><span>Conexiones</span></label><label><input type="radio" name="rh-mode" value="routes"><span>Rutas por tramo</span></label><label><input type="radio" name="rh-mode" value="potential"><span>Oferta por habitante</span></label></fieldset>
+<fieldset class="rh-seg" id="rh-days"><legend class="visually-hidden">Día</legend><label><input type="radio" name="rh-day" value="2" checked><span>Laborable</span></label><label><input type="radio" name="rh-day" value="5"><span>Sábado</span></label><label><input type="radio" name="rh-day" value="6"><span>Domingo</span></label></fieldset>
+</div>
+<p id="rh-status" role="status" class="rh-status">Cargando el mapa…</p><button id="rh-load" class="rt-btn" type="button" hidden>Reintentar</button>
 <div id="rh-content" hidden>
-<div class="rh-controls">
-<div class="rt-field"><label for="rh-mode">Qué quieres analizar</label><select id="rh-mode"><option value="routes">Concentración de rutas</option><option value="frequency">Frecuencia de trenes</option><option value="coverage">Cobertura territorial</option><option value="connectivity">Conectividad de estaciones</option><option value="reliability">Puntualidad y fiabilidad · pendiente</option><option value="potential">Oferta por habitante</option></select></div>
-<div class="rt-field"><label for="rh-day">Día de referencia</label><select id="rh-day"><option value="2">Laborable</option><option value="5">Sábado</option><option value="6">Domingo</option></select></div>
-<div class="rt-field" id="rh-radius-field" hidden><label for="rh-radius">Distancia a una estación</label><select id="rh-radius"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option><option value="30">30 km</option></select></div>
+<div id="rh-kpis" class="rh-kpis" role="group" aria-label="Indicadores del mapa"></div>
+<div class="rh-stage" id="rh-stage">
+<div id="rh-map" class="rh-map"></div>
+<div class="rh-card rh-side">
+<h3 id="rh-headline" aria-live="polite"></h3>
+<div id="rh-legend" class="rh-legend"></div>
+<div class="rh-field" id="rh-radius-field"><label for="rh-radius">«Próximo» es a menos de</label><select id="rh-radius"><option value="5">5 km</option><option value="10" selected>10 km</option><option value="20">20 km</option><option value="30">30 km</option></select></div>
+<fieldset class="rh-layers"><legend>Zonas y nombres</legend>
+<label><input type="checkbox" id="rh-l-pr" checked> Provincias</label>
+<label><input type="checkbox" id="rh-l-mu" checked> Municipios</label>
+<label><input type="checkbox" id="rh-l-st"> Nombres de estación</label></fieldset>
 </div>
-<p id="rh-method" class="cb-note"></p>
-<p id="rh-status" role="status"></p>
-<div id="rh-kpis" class="rh-kpis" aria-label="Indicadores del mapa"></div>
-<div class="rh-layout" id="rh-layout">
-<div class="rh-map-wrap"><div class="rh-zoom" aria-label="Escala del mapa"><button class="rt-btn" type="button" id="rh-in" aria-label="Acercar mapa">+</button><button class="rt-btn" type="button" id="rh-out" aria-label="Alejar mapa">−</button><button class="rt-btn" type="button" id="rh-home">España</button></div><svg id="rh-map" viewBox="0 0 1000 670" role="img" aria-labelledby="rh-map-title rh-map-desc"><title id="rh-map-title">Mapa de calor de la red ferroviaria</title><desc id="rh-map-desc">Mapa ferroviario de España peninsular. Usa los botones para acercar y las flechas del teclado para desplazarte. Los valores también se pueden consultar en el listado contiguo.</desc></svg><div class="rh-legend" id="rh-legend"></div></div>
-<aside class="rh-inspector"><h3 id="rh-ranking-title">Explorar el mapa</h3><div id="rh-detail" aria-live="polite"></div><ol id="rh-ranking" hidden></ol></aside>
+<div class="rh-find"><label for="rh-goto" class="visually-hidden">Ir a un municipio, provincia o estación</label><input id="rh-goto" type="search" role="combobox" aria-expanded="false" aria-controls="rh-goto-list" aria-autocomplete="list" autocomplete="off" placeholder="Ir a municipio, provincia o estación"><ul id="rh-goto-list" role="listbox" aria-label="Resultados" hidden></ul></div>
+<aside class="rh-card rh-inspector" id="rh-inspector" aria-label="Ficha de la selección" hidden><button type="button" id="rh-close" class="rh-close" aria-label="Cerrar la ficha">×</button><div id="rh-detail" aria-live="polite"></div></aside>
+<div id="rh-tip" class="rh-tip" hidden></div>
 </div>
-<p id="rh-scope" class="cb-note">Ámbito: España peninsular. Canarias, Ceuta y Melilla quedan fuera del análisis ferroviario. Baleares tiene ferrocarril, pero sus operadores todavía no están en este catálogo.</p>
+<p class="rh-scope">España peninsular: faltan en el catálogo los operadores de Baleares. Horarios programados; la distancia se mide en línea recta desde el centro del municipio.</p>
 <section id="rh-table-section" aria-labelledby="rh-table-title">
-<div class="rh-table-tools"><h3 id="rh-table-title">Datos del mapa</h3><label for="rh-search" class="visually-hidden">Buscar en la tabla del mapa</label><input id="rh-search" type="search" placeholder="Buscar en los datos del mapa"><button id="rh-csv" type="button" class="rt-btn">Descargar datos del mapa</button></div>
-<div class="tbl-wrap"><table id="rh-table"><caption id="rh-caption" class="visually-hidden">Datos correspondientes al mapa de calor</caption><thead id="rh-thead"></thead><tbody id="rh-tbody"></tbody></table></div>
-<div class="rh-table-tools"><p id="rh-table-count" role="status"></p><button id="rh-prev" class="rt-btn" type="button" hidden>Anterior</button><button id="rh-more" class="rt-btn" type="button">Siguiente</button></div>
+<div class="rh-table-tools"><h3 id="rh-table-title">Datos del mapa</h3><label for="rh-search" class="visually-hidden">Buscar en la tabla del mapa</label><input id="rh-search" type="search" placeholder="Buscar en esta tabla"><button id="rh-csv" type="button" class="rt-btn">Descargar datos</button></div>
+<div class="tbl-wrap"><table id="rh-table"><caption id="rh-caption" class="visually-hidden">Datos del mapa; pulsa un nombre para verlo en el mapa</caption><thead id="rh-thead"></thead><tbody id="rh-tbody"></tbody></table></div>
+<div class="rh-table-tools rh-pager"><p id="rh-table-count" role="status"></p><button id="rh-prev" class="rt-btn" type="button">Anterior</button><button id="rh-more" class="rt-btn" type="button">Siguiente</button></div>
 </section>
 </div>
 </section>
@@ -81,6 +91,7 @@
 <div class="rt-tablehead">
 <h2 id="tabla-t" class="rt-h2">Rutas</h2>
 <p id="count" class="rt-count" aria-live="polite"></p>
+<fieldset class="rh-seg" id="rt-tabs"><legend class="visually-hidden">Columnas de la tabla</legend><label><input type="radio" name="rt-tab" value="oferta" checked><span>Oferta y horarios</span></label><label><input type="radio" name="rt-tab" value="viaje"><span>Viaje y vía</span></label><label><input type="radio" name="rt-tab" value="fiabilidad"><span>Fiabilidad y precio</span></label></fieldset>
 <button id="csv" type="button" class="rt-btn">Descargar CSV</button>
 </div>
 <div class="tbl-wrap rt-wrap" id="tabla" tabindex="-1">
@@ -93,14 +104,6 @@
 <p class="rt-more"><button id="more" type="button" class="rt-btn" hidden>Mostrar más rutas</button></p>
 </section>
 
-<section class="cb-section" aria-labelledby="notas-t">
-<p class="cb-q">Método y fuentes</p>
-<h2 id="notas-t">Cómo se cuentan las rutas y los trenes</h2>
-<div class="cb-grid">
-<article class="cb-card span-6" id="c-metodo"></article>
-<article class="cb-card span-6" id="c-fuentes"></article>
-</div>
-</section>
 </main>
 
 <aside id="compare" class="rt-compare" aria-labelledby="compare-t" hidden>
@@ -110,7 +113,7 @@
 </div>
 </aside>
 
-<footer class="cb-wrap cb-foot"><span>Atlas ferroviario de España · Cabina · Rutas</span><a href="cabina.html">Volver a Cabina</a></footer>
+<footer class="cb-wrap cb-foot"><span>Datos: Renfe (CC BY 4.0) · OUIGO · iryo, GTFS no oficial de Clément Desouche (CC BY 4.0) · CNMC Data (CC BY-SA 4.0) · IGN · INE</span><a href="cabina.html">Volver a Cabina</a></footer>
 <noscript><p class="cb-wrap">Activa JavaScript para ver la tabla de rutas.</p></noscript>
 </body>
 </html>

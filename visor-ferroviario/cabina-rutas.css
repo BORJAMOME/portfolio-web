@@ -3,26 +3,39 @@
 .rt-page .cb-wrap{max-width:calc(var(--page-max-width) + 2 * var(--page-gutter))}
 .rt-crumbs{display:flex;gap:16px;flex-wrap:wrap;margin:0}
 
-/* filtros */
-.rt-filters{margin:20px 0 4px;padding:var(--card-padding);background:var(--card);border:1px solid var(--line);border-radius:8px}
-.rt-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;align-items:end}
+/* filtros: dos filas a todo el ancho de la página, fijas arriba al bajar. Fijada, la barra se extiende a los lados
+   (sombra recortada, sin desbordar) para que el mapa, más ancho, pase por debajo sin asomar. */
+.rt-page{--bar-h:0px}
+html:has(.rt-page){scroll-padding-top:calc(var(--bar-h,190px) + 12px)}
+#rt-stick{height:1px;margin-bottom:-1px}
+.rt-filters{position:sticky;top:0;z-index:8;margin:20px 0 4px;padding:12px 16px 14px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.rt-filters.is-stuck{border-color:transparent transparent var(--line-strong);border-radius:0;padding-inline:0;box-shadow:0 0 0 100vmax var(--card);clip-path:inset(0 -100vmax)}
+.rt-filters.is-stuck::after{content:'';position:absolute;inset:auto 0 -1px;height:1px;background:var(--line-strong);box-shadow:0 0 0 100vmax var(--line-strong);clip-path:inset(0 -100vmax)}
+.rt-form{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 12px;align-items:end}
+.rt-fnote{margin:8px 0 0}
+.rt-toggle{display:none}
 .rt-field{display:flex;flex-direction:column;gap:4px;min-width:0}
 .rt-field label{font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
 .rt-search{grid-column:span 2}
 .rt-form input[type=search],.rt-form input[type=number],.rt-form select{width:100%;min-height:var(--hit);padding:6px 9px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--card);color:var(--ink);font:inherit;font-size:var(--fs-m);box-sizing:border-box}
-.rt-form input:focus-visible,.rt-form select:focus-visible,.rt-btn:focus-visible,.rt-table button:focus-visible,.rt-table a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.rt-check label{display:flex;gap:8px;align-items:center;font-size:var(--fs-s);color:var(--ink);font-weight:500;min-height:var(--hit);cursor:pointer}
+.rt-form input:focus-visible,.rt-form select:focus-visible,.rt-btn:focus-visible,.rt-table button:focus-visible,.rt-table a:focus-visible,.rh-seg input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
+.rt-check label{display:flex;gap:8px;align-items:center;font-size:var(--fs-xs);line-height:1.25;color:var(--ink);font-weight:500;min-height:var(--hit);cursor:pointer}
 .rt-check input{width:18px;height:18px;accent-color:var(--navy);margin:0}
-.rt-actions{display:flex;justify-content:flex-end}
+.rt-actions{display:flex}.rt-actions button{width:100%}
+.rt-field select{text-overflow:ellipsis}
+.rt-field:has(select.is-on) label,.rt-field:has(input.is-on) label{color:var(--navy)}.rt-form select.is-on,.rt-form input.is-on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
 .rt-btn,.rt-actions button{font:inherit;font-size:var(--fs-s);min-height:var(--hit);padding:5px 12px;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--paper);color:var(--navy);cursor:pointer;white-space:nowrap}
 .rt-btn:hover,.rt-actions button:hover{background:var(--wash)}
-@media(max-width:1000px){.rt-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.rt-form{grid-template-columns:1fr}.rt-search{grid-column:auto}.rt-actions{justify-content:flex-start}
+/* Por debajo de 1100 px no caben dos filas legibles: queda la búsqueda y el resto se despliega. */
+@media(max-width:1099px){.rt-form{grid-template-columns:repeat(4,minmax(0,1fr))}.rt-search{grid-column:span 3}.rt-toggle{display:block}
+  .rt-form:not(.is-open)>:not(.rt-search,.rt-toggle){display:none}.rt-filters{max-height:100dvh;overflow:auto}}
+@media(max-width:700px){.rt-form{grid-template-columns:repeat(2,minmax(0,1fr))}.rt-search{grid-column:auto}.rt-search{grid-column:1}
   .rt-form input[type=search],.rt-form input[type=number],.rt-form select{font-size:16px}}
 
-/* resumen: 4 KPIs */
-.rt-kpis{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:var(--spacing-24)}
-@media(max-width:767px){.rt-kpis{grid-template-columns:minmax(0,1fr)}}
+/* resumen: los 4 KPI en una fila */
+.rt-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:var(--spacing-20)}
+.rt-kpis .kpi{padding:20px}.rt-kpis .kpi-label{min-height:0}.rt-kpis .kpi-value{font-size:clamp(2.25rem,4cqi,3.25rem)}
+@media(max-width:900px){.rt-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.rt-kpis .kpi{padding:14px}.rt-kpis .kpi-value{font-size:2rem}}
 /* Cifra y unidad seguidas de la parte del total que representan. */
 .rt-share{display:flex;flex-direction:column;align-items:stretch;gap:var(--spacing-16);min-width:0}
 .rt-share .kpi-value{flex:none;white-space:nowrap;letter-spacing:-.03em}
@@ -31,54 +44,54 @@
 .rt-share-bar{height:8px;border-radius:4px;background:var(--wash);overflow:hidden}
 .rt-share-bar span{display:block;height:100%;background:var(--navy);border-radius:4px;min-width:2px}
 
-/* tabla */
-.rt-table-sec{margin-top:20px}
-.rt-tablehead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:8px}
-.rt-h2{font:400 22px/1.2 var(--font-brand);margin:0}
-.rt-count{margin:0;font-size:var(--fs-s);color:var(--muted);flex:1}
-.rt-wrap{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:0;padding:0}
-.rt-table{font-size:var(--fs-s)}
-.rt-table th{position:sticky;top:0;background:var(--card);z-index:1;vertical-align:bottom;padding:0}
-.rt-table th button,.rt-table th span{all:unset;box-sizing:border-box;display:flex;gap:4px;align-items:center;width:100%;min-height:44px;padding:6px 6px;cursor:pointer;font:600 11px/1.3 var(--font-brand);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.rt-table th span{cursor:default}
-.rt-table th.n button{justify-content:flex-end;text-align:right}
-.rt-table th button:hover{color:var(--navy)}
-.rt-table th[aria-sort] button{color:var(--navy)}
-.rt-table th button::after{content:'';width:0;height:0;border:4px solid transparent;flex:none}
-.rt-table th[aria-sort=descending] button::after{border-top-color:currentColor;margin-top:4px}
-.rt-table th[aria-sort=ascending] button::after{border-bottom-color:currentColor;margin-bottom:4px}
-.rt-table td{vertical-align:middle;padding:7px 6px}
-.rt-route{display:flex;align-items:center;gap:8px;min-width:0}
-.rt-exp{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:var(--radius-control);cursor:pointer;color:var(--navy)}
-.rt-exp:hover{background:var(--wash)}
-.rt-exp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}
-.rt-exp[aria-expanded=true] svg{transform:rotate(90deg)}
+/* tabla: la cabecera queda fija bajo los filtros; por eso el contenedor no recorta (salvo en pantallas estrechas) */
+.rt-table-sec{margin-top:var(--spacing-40)}
+.rt-tablehead{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin-bottom:12px}
+.rt-h2{font:400 22px/1.2 var(--font-brand);margin:0}.rt-tablehead .rt-h2{font-size:var(--text-h2)}
+.rt-count{margin:0;font-size:var(--fs-xs);color:var(--muted);flex:1}
+.rt-wrap{overflow:visible;margin:0;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);scroll-margin-top:calc(var(--bar-h,180px) + 70px)}
+.rt-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-xs)}
+.rt-table th{text-transform:none;letter-spacing:normal;white-space:normal}
+.rt-table>thead th{position:sticky;top:calc(var(--bar-h,0px) - 1px);z-index:3;background:var(--card);vertical-align:top;padding:0;border-bottom:1px solid var(--line-strong);text-align:left}
+.rt-table>thead th:first-child{border-top-left-radius:8px}.rt-table>thead th:last-child{border-top-right-radius:8px}
+.rt-table>thead :is(button,span){all:unset;box-sizing:border-box;display:flex;gap:5px;align-items:center;width:100%;min-height:44px;padding:6px 12px;font:600 .8125rem/1.25 var(--font-brand);color:var(--muted)}
+.rt-table>thead button{cursor:pointer}.rt-table>thead button:hover,.rt-table>thead [aria-sort] button{color:var(--ink)}
+.rt-table>thead th.n button{justify-content:flex-end;text-align:right}
+.rt-table>thead button::after{content:'';width:0;height:0;border:4px solid transparent;flex:none}
+.rt-table>thead [aria-sort=descending] button::after{border-top-color:currentColor;margin-top:4px}.rt-table>thead [aria-sort=ascending] button::after{border-bottom-color:currentColor;margin-bottom:4px}
+.rt-axis,.rt-axis7{margin:0 12px;height:18px;position:relative;font-size:.75rem;color:var(--muted);line-height:1.2}.rt-axis i{position:absolute;transform:translateX(-50%);font-style:normal;white-space:nowrap}
+.rt-axis7{display:grid;grid-template-columns:repeat(7,1fr);width:112px;margin-left:auto;text-align:center}.rt-axis7 i{font-style:normal}
+.rt-table>tbody>tr>:is(td,th){box-sizing:border-box;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle;font-weight:400;text-align:left;white-space:normal}
+.rt-table>tbody>tr>.n{text-align:right;font-variant-numeric:tabular-nums}
+.rt-row{cursor:pointer}.rt-row:hover>*,.rt-row.is-open>*{background:var(--wash)}.rt-row.is-open>*{border-bottom-color:transparent}
+.rt-table>tbody>.rt-row>td>b{display:block;font-weight:600;font-size:var(--fs-m);color:var(--ink)}.rt-table>tbody>.rt-row>td>small{display:block;margin-top:1px;font-size:.8125rem;line-height:1.3;color:var(--muted)}
+.rt-table>tbody>.rt-row>td.rt-zero>b{font-weight:400;color:var(--muted)}
+/* anchos: la ruta se queda con lo que sobra */
+.rt-c-lab{width:118px}.rt-c-horas{width:27%}.rt-c-dias{width:148px}.rt-c-sem{width:96px}.rt-c-anio{width:116px}.rt-c-cmp{width:88px}
+.rt-c-dur{width:160px}.rt-c-vel{width:150px}.rt-c-km{width:84px}.rt-c-par{width:92px}.rt-c-via{width:205px}.rt-c-ret{width:170px}.rt-c-canc{width:150px}.rt-c-ocu{width:180px}.rt-c-pre{width:120px}
+.rt-route{display:flex;align-items:center;gap:6px;min-width:0}
+.rt-exp{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:32px;height:44px;margin-left:-8px;flex:none;border-radius:var(--radius-control);cursor:pointer;color:var(--navy)}
+.rt-exp svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}.rt-exp[aria-expanded=true] svg{transform:rotate(90deg)}
 @media(prefers-reduced-motion:reduce){.rt-exp svg{transition:none}}
-.rt-name{display:flex;flex-direction:column;min-width:0}
-.rt-name b{font-weight:600;color:var(--ink);white-space:normal}
-.rt-name small{font-size:var(--fs-xs);color:var(--muted);display:none}   /* servicio y operador ya tienen columna; solo en móvil, donde se ocultan */
-.rt-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.rt-nuc{display:block;font-size:var(--text-caption);line-height:1.3;color:var(--muted);padding-left:16px;white-space:nowrap}
-/* operador: logo en gris, alturas compensadas para que pesen lo mismo */
-.rt-op{display:inline-flex;align-items:center;height:22px}
-.rt-logo{display:block;width:auto;height:15px}
-.rt-logo-avlo{height:16px}.rt-logo-iryo{height:17px}.rt-logo-ouigo{height:22px}
-/* color por operador: tinte muy suave en la fila y filete a la izquierda */
-.rt-row{--op:transparent}
-.rt-op-renfe{--op:#5b064b}.rt-op-avlo{--op:#bc8fb3}.rt-op-iryo{--op:#ce0511}.rt-op-ouigo{--op:#e50a70}
-.rt-row td{background:color-mix(in srgb,var(--op) 4%,var(--card))}
-.rt-row td:first-child{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--op) 55%,var(--card))}
-.rt-table tr.rt-row:hover td{background:color-mix(in srgb,var(--op) 9%,var(--card))}
-/* líneas divisorias del bloque de tiempo: | laborable sábado domingo | semana mes año | */
-.rt-table .rt-t-ini,.rt-table .rt-t-mid{border-left:1px solid var(--line-strong)}
-.rt-table .rt-t-fin{border-right:1px solid var(--line-strong)}
-.rt-chip i{width:10px;height:10px;border-radius:2px;background:var(--ctx);flex:none}
-.rt-fam-av i{background:#273a5f}.rt-fam-avant i{background:#4a628e}.rt-fam-ic i{background:#7a8597}.rt-fam-reg i{background:#a7b1c2}.rt-fam-cer i{background:#c9d1dd;box-shadow:inset 0 0 0 1px #7a8597}
-.rt-tag{font-size:var(--text-caption);padding:1px 6px;border-radius:9px;background:#fbf3df;color:#6b520f;margin-left:6px;white-space:nowrap}
-.rt-zero{color:var(--muted)}
+.rt-name{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rt-ends{font-size:var(--fs-m);line-height:1.3;color:var(--ink);overflow-wrap:break-word}.rt-ends b{font-weight:600}.rt-ends i{font-style:normal;margin:0 6px;color:var(--muted)}
+.rt-meta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;font-size:.8125rem;color:var(--muted)}
+.rt-badge{padding:1px 7px;border-radius:4px;font-weight:600;line-height:1.45;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.rt-badge.is-line{background:var(--ink);color:var(--paper);box-shadow:none}
+.rt-badge.rt-fam-av{background:var(--navy);color:var(--paper);box-shadow:none}
+.rt-logo{display:block;width:auto;height:13px}.rt-logo-avlo{height:14px}.rt-logo-iryo{height:15px}.rt-logo-ouigo{height:18px}
+.rt-bar{display:block;height:5px;margin-top:4px;border-radius:3px;background:var(--wash);overflow:hidden}.rt-row:hover .rt-bar,.rt-row.is-open .rt-bar{background:var(--line)}
+.rt-bar i{display:block;height:100%;border-radius:3px;background:var(--navy)}.rt-bar.is-warn i{background:#b4552d}
+/* salidas del día: una marca por tren; con muchas, se aclaran para que se lea la densidad */
+.rt-day{display:block;width:100%;height:26px;overflow:visible}.rt-day .g{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}
+.rt-day .t{fill:none;stroke:var(--navy);stroke-width:1.6;vector-effect:non-scaling-stroke}.rt-day .d2{stroke-width:1.2;stroke-opacity:.75}.rt-day .d3{stroke-width:1;stroke-opacity:.55}
+.rt-fl{display:flex;justify-content:space-between;font-size:.8125rem;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums}
+.rt-wk{display:inline-block;width:112px;height:26px;vertical-align:middle}.rt-wk rect{fill:var(--navy)}.rt-wk .we{fill-opacity:.5}.rt-wk .cut{fill:none;stroke:var(--navy);stroke-width:1.2;stroke-dasharray:2 1.5}.rt-wk .z{fill:var(--line-strong)}
+@media(forced-colors:active){.rt-bar i{background:CanvasText}.rt-day .t{stroke:CanvasText}.rt-wk rect{fill:CanvasText}}
+.rt-tag{padding:0 6px;border-radius:4px;background:#fbf3df;color:#6b520f;white-space:nowrap}
 .rt-cmp{display:flex;align-items:center;justify-content:center;min-height:var(--hit);min-width:var(--hit);cursor:pointer}
 .rt-cmp input{width:16px;height:16px;accent-color:var(--navy);margin:0}
-.rt-detail td{background:var(--card);padding:12px 14px 16px}
+.rt-table>tbody>.rt-detail>td{background:var(--wash);padding:8px 24px 24px}
 .rt-dgrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px}
 .rt-dgrid h3{margin:0 0 6px;font:400 var(--fs-s) var(--font-brand);color:var(--ink)}
 .rt-times{display:flex;flex-wrap:wrap;gap:3px 4px;margin:0 0 10px;padding:0;list-style:none;font-variant-numeric:tabular-nums}
@@ -95,20 +108,11 @@
 @media(max-width:760px){.rt-dgrid{grid-template-columns:1fr}}
 .rt-more{text-align:center;margin:12px 0 0}
 
-/* columnas que se ocultan en pantallas estrechas */
-/* La ruta va en una línea (hasta ~520 px; solo 3 relaciones pasan de ahí). Cortes calculados con la anchura real de cada
-   columna para que la tabla quepa sin desplazamiento: al estrechar se ocultan por orden de importancia.
-   Lo oculto sigue en el detalle de la fila, la comparación y el CSV. */
-@media(max-width:1810px){.rt-c-par{display:none}}
-@media(max-width:1730px){.rt-c-km{display:none}}
-@media(max-width:1690px){.rt-c-hor{display:none}}
-@media(max-width:1550px){.rt-c-vel,.rt-c-ocu{display:none}}
-@media(max-width:1416px){.rt-c-mes{display:none}}
-@media(max-width:1360px){.rt-c-dur{display:none}}
-@media(max-width:1273px){.rt-c-sab,.rt-c-dom{display:none}}
-@media(max-width:1112px){.rt-c-anio,.rt-c-cmp{display:none}.rt-table .rt-t-mid{border-right:1px solid var(--line-strong)}}
-@media(max-width:975px){.rt-c-srv{display:none}.rt-name small{display:block}}
-@media(max-width:640px){.rt-c-op{display:none}.rt-name b{white-space:normal}}
+/* Al estrechar se retiran columnas por orden de importancia; todo sigue en el detalle, la comparación y el CSV. */
+@media(max-width:1180px){.rt-c-anio,.rt-c-km,.rt-c-pre{display:none}}
+@media(max-width:980px){.rt-c-cmp,.rt-c-par,.rt-c-ocu,.rt-c-sem{display:none}}
+@media(max-width:760px){.rt-c-horas,.rt-c-via,.rt-c-canc,.rt-c-dur{display:none}.rt-table>tbody>tr>:is(td,th),.rt-axis7{margin-right:0}.rt-table>tbody>tr>:is(td,th){padding-inline:8px}.rt-table>thead :is(button,span){padding-inline:8px}.rt-c-lab{width:78px}.rt-c-dias{width:128px}.rt-c-vel,.rt-c-ret{width:118px}.rt-ends{font-size:.9375rem}.rt-table>tbody>.rt-detail>td{padding:8px 12px 20px}.rt-count{flex:1 1 60%}}
+@media(max-width:420px){.rt-c-dias{display:none}}
 
 /* comparación: barra fija abajo */
 .rt-compare{position:sticky;bottom:0;z-index:6;background:rgba(251,251,251,.98);border-top:1px solid var(--line-strong);box-shadow:none;padding:10px 0}
@@ -116,13 +120,13 @@
 .rt-compare-head h2{margin:0;font:400 var(--fs-m) var(--font-brand);flex:1}
 #compare-body{margin-top:10px;max-height:55vh;overflow:auto}
 #compare-body table th{white-space:normal}
-.rt-detail td{max-width:0}   /* que el detalle no ensanche la tabla: se ajusta al ancho visible */
+.rt-detail>td{max-width:0}   /* que el detalle no ensanche la tabla: se ajusta al ancho visible */
 @media(max-width:640px){.rt-name small{white-space:normal}}
 @media(forced-colors:active){.rt-row td:first-child{box-shadow:none}}
 
 /* Cancelaciones y retrasos en tiempo real (detalle de la ruta) */
 .rt-ret-wrap{margin-top:14px}
-.rt-ret-t{font-size:13px;border-collapse:collapse;min-width:520px}
+.rt-ret-t{font-size:13px;border-collapse:collapse;width:100%;min-width:520px}.rt-ret-t td.n{white-space:nowrap}
 .rt-ret-t th,.rt-ret-t td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
 .rt-ret-t td.n{text-align:right;font-variant-numeric:tabular-nums}
 .rt-ret-t th small{font-weight:400;color:var(--muted)}
