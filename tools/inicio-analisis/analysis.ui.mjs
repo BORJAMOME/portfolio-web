@@ -234,6 +234,20 @@ try{
    assert.match(await box.textContent(),/primer mes del informe/);
   }finally{await context.close();}
  });
+ await check('Puntualidad por tramos y ciudades por grupos: cifras recalculadas desde datos.json',async()=>{
+  const context=await contextFor(),page=await context.newPage();try{const panel=await open(page,'privado',false);
+   const last=[...new Set(data.monthly.rows.map(r=>r.month))].sort().at(-1),rows=data.monthly.rows.filter(r=>r.month===last&&r.scope==='service');
+   const f=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1}),late=r=>100-100*r.onTime[0]/r.trains;
+   const late0=panel.locator('.fa-late__row');assert.deepEqual(await late0.locator('.fa-late__value').allTextContents(),rows.map(late).sort((a,b)=>b-a).map(v=>f.format(v)+' %'));
+   const ends=await late0.evaluateAll(els=>els.map(e=>[...e.querySelectorAll('.fa-late__seg')].reduce((s,x)=>s+Number(x.dataset.w),0)));
+   const ordered=rows.map(late).sort((a,b)=>b-a);ends.forEach((w,i)=>assert.ok(Math.abs(w/ends[0]-ordered[i]/ordered[0])<1e-3,'los tramos suman el total'));
+   await card(panel,'monthly').locator('[data-fa-decomp-pick="cercanias"]').click();assert.equal(await control(panel,'monthlyDecomp').inputValue(),'cercanias');assert.equal(await panel.locator('[data-fa-decomp-pick="cercanias"]').getAttribute('aria-pressed'),'true');
+   const pub=new Map(data.cities.groups['Ambos Sexos|Total'].map(r=>[r.name,r.public])),city=data.citiesRail.rows.filter(r=>r.population&&Number.isFinite(pub.get(r.name))).map(r=>[r.calls/r.population*1e4,pub.get(r.name)]);
+   const med=v=>{v=v.sort((a,b)=>a-b);const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2;};
+   assert.deepEqual(await panel.locator('.fa-scatter__median-value').allTextContents(),[[0,0],[0,5],[5,10],[10,20],[20,40],[40,Infinity]].map(([a,b],i)=>f.format(med(city.filter(c=>i?c[0]>0&&c[0]>=a&&c[0]<b:c[0]===0).map(c=>c[1])))+' %'));
+   assert.equal(await panel.locator('.fa-scatter__dot').count(),city.length);
+  }finally{await context.close();}
+ });
  // Datos con huecos (copia en memoria, la edición real no se toca): un mes vacío dentro de los últimos 12 del INE,
  // el último mes del avión sin dato y un mes de Renfe sin medias. La página omite lo que no puede afirmar y no inventa ventanas.
  await check('Huecos en los datos: sin ventanas de 12 meses falsas ni cambio de servicio silencioso',async()=>{

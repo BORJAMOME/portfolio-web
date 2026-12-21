@@ -97,21 +97,6 @@ th.is-f .xh-f svg{fill:currentColor}
   .xt{font-size:13px}
 }
 
-/* calidad: resumen bajo el título y columna (siempre texto + punto, nunca solo color) */
-.xs-qual{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:16px 0 0;font-size:var(--text-caption);color:var(--muted);max-width:var(--reading-max-width,72ch)}
-.xs-qb{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--radius-control);background:var(--card);color:var(--text);font-size:var(--text-caption);font-weight:var(--weight-medium);cursor:pointer}
-.xs-qb:hover{border-color:var(--border-control)}
-.xs-qn{flex-basis:100%}
-.xs-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted)}
-.xs-dot.fix{background:var(--positive)}
-.xs-dot.rev{background:var(--negative)}
-.xt td.is-q::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle;background:var(--line-2)}
-.xt td.q-fix::before{background:var(--positive)}
-.xt td.q-rev::before{background:var(--negative)}
-.xt td.q-ok{color:var(--muted)}
-.xt td.q-rev{font-weight:var(--weight-medium)}
-.xt td.is-long{font-size:13px;color:var(--text-secondary-color)}
-
 /* resumen de lo filtrado (barra de estado) */
 .xs-sum { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 0 12px; font-size: 13.5px; color: var(--muted); }
 .xs-sum:empty { display: none; }
@@ -127,3 +112,59 @@ a.btn#xsvisor { text-decoration: none; display: inline-flex; align-items: center
 .xs-map .m-all { fill: var(--line-2); }
 .xs-map .m-sel { fill: var(--accent); }
 .xs-map figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+/* texto largo (tabla «Avisos») */
+.xt td.is-long{font-size:13px;color:var(--text-secondary-color)}
+
+/* ── «Estaciones» como hoja de Excel (.xs-xl): Avisos y Retrasos siguen con la rejilla de arriba ── */
+.xs-xl{--xl:#107c41;--xl-soft:#e3f1e9;--xl-bg:#fff;--xl-line:color-mix(in srgb,var(--line-2) 45%,var(--card));--xl-font:"Aptos Narrow",Calibri,Carlito,"Segoe UI",var(--sans)}
+:host([data-theme="dark"]) .xs-xl{--xl:#6fc49a;--xl-soft:#1b3328;--xl-bg:var(--card)}
+@media (prefers-color-scheme:dark){:host(:not([data-theme="light"]):not([data-theme="dark"])) .xs-xl{--xl:#6fc49a;--xl-soft:#1b3328;--xl-bg:var(--card)}}
+.xs-xl .modehead,.xs-xl .modehead .th-sub{max-width:none}
+/* toda la ventana, no solo el ancho de lectura del manual */
+@media (min-width:900px){.xs-xl{width:calc(100vw - 48px);margin-left:calc(50% - 50vw + 24px)}}
+
+.xl-bar{display:flex;border:1px solid var(--xl-line);border-bottom:0;background:var(--xl-bg);font:13px/28px var(--xl-font);color:var(--text)}
+.xl-name{flex:none;width:72px;padding:0 8px;text-align:center;border-right:1px solid var(--xl-line)}
+.xl-fx{flex:1;min-width:0;min-height:28px;padding:0 10px;overflow-wrap:anywhere}
+.xs-xl .xs-grid{border-color:var(--xl-line);border-radius:0;scrollbar-gutter:stable;max-height:calc(100vh - 200px)}
+.xs-xl .xs-grid:focus-visible{outline-offset:-2px}
+.xs-xl .xt{font-family:var(--xl-font);font-size:13px;line-height:1.2;cursor:cell;user-select:none;-webkit-user-select:none}
+.xs-xl .xt th,.xs-xl .xt td{height:22px;padding:0 4px;border-color:var(--xl-line)}
+.xs-xl .xt td.is-num,.xs-xl .xt td.is-code{font-family:inherit;font-size:inherit;font-variant-numeric:tabular-nums}
+.xs-xl .xs-grid,.xs-xl .xt td,.xs-xl .xt tbody tr:hover td{background:var(--xl-bg)}
+.xs-xl .xt tbody tr:hover th{background:var(--card-2)}
+.xs-xl .xt .rn{padding:0 6px;font-family:inherit;font-size:12px;text-align:center}
+
+/* letras de columna y cabecera */
+.xs-xl .xt .xl-ls th{top:0;height:22px;padding:0;text-align:center;font-size:12px;font-weight:400;color:var(--text-secondary-color);border-bottom:1px solid var(--xl-line)}
+.xs-xl .xt .xl-hs th{top:23px;height:64px;padding:0;font-size:12px;white-space:normal}
+.xs-xl .xt thead .rn{left:0}
+.xs-xl .xh{flex-direction:column;align-items:stretch;gap:0;height:62px;padding:4px 4px 2px}
+.xs-xl .xh-s{display:block;height:auto;overflow:hidden;line-height:14px;position:static}
+.xs-xl .xt th.is-num .xh-s{text-align:right}
+.xs-xl .xh-s span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.xs-xl .xh-ar{position:absolute;left:4px;bottom:8px}
+.xs-xl .xh-f{align-self:flex-end;width:24px;height:24px;margin-right:4px}
+.xs-xl .xh-f svg{width:12px;height:12px}
+
+/* borde para cambiar el ancho */
+.xl-rz{position:absolute;top:0;right:0;bottom:0;width:7px;cursor:col-resize;touch-action:none;z-index:1}
+.xl-rz:hover,.xl-rz.on{border-right:2px solid var(--xl)}
+
+/* selección */
+.xs-xl .xt tbody td.sl,.xs-xl .xt tbody tr:hover td.sl{background:var(--xl-soft)}
+.xs-xl .xt tbody td.ac,.xs-xl .xt tbody tr:hover td.ac{background:var(--xl-bg);box-shadow:inset 0 0 0 2px var(--xl)}
+.xs-xl .xt thead th.sl,.xs-xl .xt tbody .rn.sl,.xs-xl .xt tbody tr:hover .rn.sl{background:var(--xl-soft);color:var(--text);font-weight:600}
+.xs-xl .xt thead th.sl{box-shadow:inset 0 -2px 0 var(--xl)}
+
+/* barra de estado */
+.xl-status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;padding:6px 10px;border:1px solid var(--xl-line);border-top:0;background:var(--card-2)}
+.xl-status .xs-sum,.xl-status .xs-sumn{margin:0;font-size:13px;color:var(--text)}
+.xl-stats{display:flex;gap:16px;margin:0;font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
+.xl-stats b{color:var(--text);font-weight:600}
+
+@media (min-width:900px){
+  .xs-xl .xt .fz1{left:var(--fz1)}
+  .xs-xl .xt .fz0{left:40px}
+}
