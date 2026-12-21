@@ -39,7 +39,7 @@ function reaches(from, to, seen = new Set()) {
   return db.kb_dependencias.filter((d) => d.tarjeta_id === from).some((d) => reaches(d.depende_de, to, seen));
 }
 const files = new Map();       // Storage simulado: ruta → { body, type }
-let failUploads = false, failWrites = false, writeDelay = 0, writes = 0, iaOn = false, iaCalls = 0;
+let listGate = null, failUploads = false, failWrites = false, writeDelay = 0, writes = 0, iaOn = false, iaCalls = 0;
 const log = [];
 function matches(row, params) {
   for (const [k, v] of params) {
@@ -73,6 +73,7 @@ async function route(r) {
   if (sm) {                                                  // Storage en memoria (bucket «recursos»)
     const path = decodeURIComponent(sm[2] || ''), json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
     if (sm[1] === 'list/') {
+      if (listGate) await listGate;
       const prefix = JSON.parse(req.postData() || '{}').prefix || '';
       return json(200, [...files.entries()].filter(([k]) => k.startsWith(prefix) && !k.slice(prefix.length).includes('/')).map(([k, f]) => ({ name: k.slice(prefix.length), id: k, created_at: f.at, metadata: { size: f.body.length, mimetype: f.type } })));
     }
@@ -597,12 +598,17 @@ await step('Tarjeta: cabecera y pie fijos con el cuerpo desplazable; secciones q
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 await step('Imágenes en las notas: adjuntar, quitar antes de guardar, persistir y volver a ver al editar', async () => {
   const card = db.kb_tarjetas.find((c) => c.titulo === 'Publicar proyecto'), prefix = 'kanban/' + card.id + '/';
+  let openGate; listGate = new Promise((res) => { openGate = res; });
+  const listed = page.waitForResponse((x) => x.url().includes('/object/list/') && x.request().method() === 'POST');
   await page.click(cardSel('Publicar proyecto') + ' .apk-card-open');
   await openSec(page, 'notas');
+  // Se adjunta con la lista de imágenes guardadas aún en camino: al llegar no debe borrar el aviso.
   await page.setInputFiles('dialog[open] .apk-imgs-field input[type="file"]', [
     { name: 'captura uno.png', mimeType: 'image/png', buffer: PNG }, { name: 'dos.png', mimeType: 'image/png', buffer: PNG },
     { name: 'notas.txt', mimeType: 'text/plain', buffer: Buffer.from('hola') }
   ]);
+  await page.waitForFunction(() => document.querySelector('.apk-img-msg').textContent.includes('«notas.txt»'));
+  listGate = null; openGate(); await (await listed).finished(); await page.waitForTimeout(100);
   ok((await page.textContent('.apk-img-msg')).includes('«notas.txt» no es PNG'), 'el formato no válido no se avisa');
   eq((await page.$$('dialog[open] .apk-img')).length, 2, 'vista previa de las imágenes válidas');
   eq(files.size, 0, 'sube antes de guardar');
