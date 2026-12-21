@@ -4,5 +4,6 @@ SELECT ?item ?itemLabel ?coord ?mode ?lineLabel WHERE {
   }
   ?item wdt:P17 wd:Q29; wdt:P31 ?class; wdt:P625 ?coord.
   FILTER NOT EXISTS { ?item wdt:P576 ?closed }
+  FILTER NOT EXISTS { ?item wdt:P5817 wd:Q811683 }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "es,ca,eu,en" }
 }

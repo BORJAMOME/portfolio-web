@@ -21,6 +21,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.cache/estaciones'
+# Paradas de Wikidata que no dan servicio: propuestas sin construir (P5817 = Q811683) o cerradas, revisadas el 21/12/2026.
+# «Santa Justa» y «Errekalde» no aparecen en la consulta de estado: se excluyen porque no figuran en el horario de su red.
+NOT_IN_SERVICE = {('Santa Justa', 'Metro'), ('Estación de Plaza de España (Metro de Sevilla)', 'Metro'), ('Errekalde', 'Metro'),
+                  ('Estación de Irala', 'Metro'), ('Sarratu', 'Metro'), ('Zabalburuko geltokia (Bilboko metroa)', 'Metro'),
+                  ('Estación de Balmes', 'Tranvía'), ('Estación de La Farinera', 'Tranvía')}
 TODAY = dt.date(2026, 12, 5)
 END = TODAY + dt.timedelta(days=14)
 ALIASES = {'37700': '37300'}
@@ -374,7 +379,8 @@ def main():
         for row in load(CACHE / 'transport.json')['results']['bindings']:
             values = {k: v['value'] for k, v in row.items()}
             coord = re.search(r'Point\(([-.\d]+) ([-.\d]+)\)', values.get('coord', ''))
-            if not coord:
+            # Sin nombre en español, catalán, euskera ni inglés Wikidata devuelve el código (Q…): no se publica.
+            if not coord or re.fullmatch(r'Q\d+', values['itemLabel']) or (values['itemLabel'], values['mode']) in NOT_IN_SERVICE:
                 continue
             key = values['item'] + values['mode']
             value = locations.setdefault(key, {'name': values['itemLabel'], 'mode': values['mode'], 'location': list(map(float, coord.groups())), 'lines': set()})
