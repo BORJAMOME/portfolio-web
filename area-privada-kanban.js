@@ -1052,7 +1052,7 @@ window.APKanban = (function () {
         imgMsg.textContent = 'Cargando imágenes…';
         ctx.storage.list(imgPrefix(c.id)).then(function (list) {
           imgs = list.map(function (x) { return { path: imgPrefix(c.id) + x.name, name: imgName(x.name) }; });
-          imgsReady = true; imgMsg.textContent = ''; drawImgs();
+          imgsReady = true; if (imgMsg.textContent === 'Cargando imágenes…') imgMsg.textContent = ''; drawImgs();
           if (imgs.length && notesSec) notesSec.open = true;
           imgs.forEach(function (x) {
             ctx.storage.blob(x.path).then(function (b) { x.url = objUrl(b); }, function () { x.failed = true; }).then(function () { if (dlg.open) drawImgs(); });
