@@ -7,8 +7,12 @@ Tabla de todas las rutas ferroviarias de viajeros de España, en una página pro
 
 - **Filtros** a todo el ancho de página, en dos filas y fijos arriba al bajar (`--bar-h` lleva su altura; de ella dependen la cabecera de la tabla y el alto del mapa). Por debajo de 1100 px queda la búsqueda y un botón «Filtros».
 - **KPI** en una fila, los generales y los del mapa.
-- **Análisis territorial** con MapLibre local (`vendor/`), sin teselas externas, más ancho que la página (hasta 1880 px), con zoom, pantalla completa y tema oscuro. Se carga solo al acercarse. Cinco lecturas: Cobertura (la inicial), Frecuencia, Conexiones, Rutas por tramo y Oferta por habitante. Se quitó «Puntualidad», que estaba vacía.
+- **Análisis territorial** con MapLibre local (`vendor/`), sin teselas externas, más ancho que la página (hasta 1880 px), con zoom, pantalla completa y tema oscuro. Se carga solo al acercarse. Cinco lecturas: Cobertura (la inicial), Frecuencia, Conexiones, Trenes por tramo y Oferta por habitante. Se quitó «Puntualidad», que estaba vacía.
   Una sola gama de color por cantidad; categorías solo en Cobertura. Círculos con área proporcional. El titular y los KPI se recalculan con los filtros.
+- **Trenes por tramo** (sustituye a «Rutas por tramo», 21-12-2026): contar rutas no medía la carga (Zaragoza salía por delante de Cercanías Madrid). Ahora el grosor crece con los trenes al día y el color va de arena a ciruela (de marrón a crema en oscuro), con cifras sobre el tramo más cargado de cada zona.
+  Datos: `capas/rutas-tramos.json` (lo escribe `tools/build-cabina-analisis.mjs`; se descarga al abrir la lectura) dice por dónde pasa cada línea; los trenes los suma la página con los filtros y el día.
+  Media y larga distancia: el tren hace la ruta completa (el máximo coincide con el de la Cabina). Cercanías: trenes que paran en las dos estaciones con servicio que delimitan el tramo, si hay tren directo entre ellas; los que pasan sin parar no se cuentan.
+  No se usa `traces.carga` porque la mayoría de los trenes de la R2 no traen dibujo en el GTFS (39 de 265). Por eso el máximo de aquí (Nuevos Ministerios) es mayor que el del mapa de la Cabina, que sigue usando `carga`.
 - **Zonas:** casillas de provincias, municipios y nombres de estación; buscador «Ir a…»; ficha con provincia, comunidad, habitantes, densidad, estaciones y rutas (cada ruta salta a la tabla con `RutasTabla.show`).
 - **Tabla de rutas** con tres lecturas (Oferta y horarios, Viaje y vía, Fiabilidad y precio; `t` en el hash), sin desplazamiento horizontal. Salidas del día en una franja que empieza a las 4:00: un tren de las 0:10 es el último, no el primero.
 - **«Método y fuentes» se retiró** a petición de Borja; la atribución que exigen las licencias CC BY está en el pie.
