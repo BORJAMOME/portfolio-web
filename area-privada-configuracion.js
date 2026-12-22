@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════
    area-privada-configuracion.js: pestaña «Configuración» (#/configuracion)
    ─────────────────────────────────────────────────
-   Seguridad: dispositivos del segundo factor (ctx.mfa, en area-privada.js; lo exige supabase/segundo-factor.sql).
+   Seguridad: dispositivos del segundo factor (ctx.mfa y ctx.device, en area-privada.js; lo exige supabase/segundo-factor.sql).
    Listas de opciones que usan las demás pestañas, guardadas en public.ap_opciones
    (supabase/opciones.sql). Hoy: temas y formatos del Fichero.
 
@@ -122,12 +122,30 @@ window.APConfiguracion = (function () {
           ]);
         })) : null,
         list.length === 1 ? h('p', { class: 'ape-meta', text: 'Si pierdes este dispositivo, el acceso se recupera desde el panel de Supabase (supabase/segundo-factor-recuperar.sql). Añadir otro es opcional.' }) : null,
-        h('button', { type: 'button', class: 'ap-tool apx-add', onclick: function () { addFactor(card, list); } }, [h('span', { 'aria-hidden': 'true', text: '+' }), list.length ? ' Añadir dispositivo' : ' Activar segundo factor'])
+        h('button', { type: 'button', class: 'ap-tool apx-add', onclick: function () { addFactor(card, list); } }, [h('span', { 'aria-hidden': 'true', text: '+' }), list.length ? ' Añadir dispositivo' : ' Activar segundo factor']),
+        remembered(card)
       ]));
     }).catch(function (err) {
       if (err && err.auth) return ctx.fail(err);
       fill(card, [h('h3', { class: 'ape-h3', id: 'apx-mfa', text: 'Segundo factor' }), h('p', { class: 'ape-meta', text: 'No se ha podido consultar. Recarga la página para intentarlo de nuevo.' })]);
     });
+  }
+  function remembered(card) {
+    var h = ctx.h, until = ctx.device.until();
+    return h('div', { class: 'apx-remember' }, [
+      h('p', { class: 'ape-meta', text: until
+        ? 'Este dispositivo está recordado hasta el ' + new Date(until).toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + '. Quien use este navegador entra sin contraseña ni código.'
+        : 'Este dispositivo no está recordado: la sesión se cierra al cerrar la pestaña o tras 30 minutos sin actividad.' }),
+      until ? h('button', { type: 'button', class: 'ap-link-btn', text: 'Olvidar este dispositivo', onclick: function () {
+        ctx.device.forget();
+        ctx.setStatus('Dispositivo olvidado. La sesión se cerrará al cerrar la pestaña.');
+        paintFactors(card);
+      } }) : null,
+      h('button', { type: 'button', class: 'ap-link-btn ap-link-btn--danger', text: 'Cerrar sesión en todos los dispositivos', onclick: function () {
+        ctx.ask({ title: '¿Cerrar sesión en todos los dispositivos?', text: 'También en este. Los dispositivos recordados dejarán de estarlo.', ok: 'Cerrar sesión', danger: true })
+          .then(function (yes) { if (yes) return ctx.device.logoutAll(); }).catch(ctx.fail);
+      } })
+    ]);
   }
   function addFactor(card, list) {
     var h = ctx.h;

@@ -31,7 +31,7 @@ const fakeAuth = (factors = []) => {
     const aal = auth === 'Bearer aal2' ? 'aal2' : 'aal1', m = /^\/auth\/v1\/factors(?:\/([^/]+)(?:\/(\w+))?)?$/.exec(path);
     s.log.push(`${method} ${path} ${aal}`);
     if (path === '/auth/v1/token') return body.password === undefined ? [200, { access_token: aal === 'aal2' ? 'aal2' : s.factors.some((f) => f.status === 'verified') ? 'aal2' : 'aal1', refresh_token: 'r', expires_in: 3600 }] : body.password === 'buena' ? [200, { access_token: 'aal1', refresh_token: 'r', expires_in: 3600 }] : [400, { error_code: 'invalid_credentials' }];
-    if (path === '/auth/v1/user') return [200, { id: 'u', email: 'x@ejemplo.org', factors: s.factors.map(({ code, ...f }) => f) }];
+    if (path === '/auth/v1/user') return [200, { id: 'aaaaaaaa-0000-4000-8000-000000000001', email: 'x@ejemplo.org', factors: s.factors.map(({ code, ...f }) => f) }];
     if (!m) return [200, {}];
     if (!m[1]) {
       const f = { id: 'f' + ++s.n, factor_type: 'totp', status: 'unverified', friendly_name: body.friendly_name, created_at: '2026-12-22T10:00:00Z', code: String(s.n).repeat(6) };
@@ -62,7 +62,7 @@ async function open(auth, viewport = { width: 1280, height: 900 }) {
     const q = r.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     const path = new URL(q.url()).pathname;
-    const [status, body] = path.startsWith('/auth/') ? auth.handle(q.method(), path, q.headers().authorization, JSON.parse(q.postData() || '{}')) : [200, []];
+    const [status, body] = path.startsWith('/auth/') ? auth.handle(q.method(), path, q.headers().authorization, JSON.parse(q.postData() || '{}')) : [200, path.endsWith('/rpc/is_member') ? true : []];
     return r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
   });
   const page = await ctx.newPage(), errors = [];
@@ -72,6 +72,7 @@ async function open(auth, viewport = { width: 1280, height: 900 }) {
   return { ctx, page, errors };
 }
 const login = async (p, pw = 'buena') => { await p.fill('#ap-email', 'x@ejemplo.org'); await p.fill('#ap-pass', pw); await p.click('#ap-login-btn'); };
+const remembered = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('bm_ap_recordada') || 'null'));
 const stored = (p) => p.evaluate(() => JSON.parse(sessionStorage.getItem('bm_ap_session') || 'null')?.access_token || null);
 const axe = async (p, where) => { await p.evaluate(AXE); const v = await p.evaluate(async (s) => (await window.axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map((x) => x.id + ': ' + x.nodes[0].target), where); eq(v, [], 'axe'); };
 
@@ -122,6 +123,47 @@ await step('Configuración: activar, añadir respaldo, cancelar y quitar', async
   await p.click('[aria-label="Quitar «Móvil»"]'); await p.click('#ap-dialog-ok');
   await p.waitForSelector('[aria-label="Quitar «Móvil»"]', { state: 'detached' });
   eq(auth.factors.map((f) => f.friendly_name), ['Respaldo'], 'dispositivos'); eq(c.errors, [], 'errores'); await c.ctx.close();
+});
+await step('Recordar: desmarcado por defecto, guarda tras el código, abre otra pestaña sin pedir nada y no caduca por inactividad', async () => {
+  const auth = fakeAuth([device('a', '111111', 'Móvil')]), c = await open(auth), p = c.page;
+  eq(await p.isChecked('#ap-remember'), false, 'casilla'); await axe(p, '#ap-lock'); await shot(p, 'entrar');
+  await p.check('#ap-remember'); await login(p); await p.waitForSelector('#ap-mfa:not([hidden])');
+  eq(await remembered(p), null, 'antes del código');
+  await p.fill('#ap-mfa-code', '111111'); await p.click('#ap-mfa-btn'); await p.waitForSelector('#ap-app:not([hidden])');
+  const s = await remembered(p), days = (s.remember_until - Date.now()) / 864e5;
+  eq([s.access_token, days > 6.99 && days <= 7, await stored(p)], ['aal2', true, null], 'sesión recordada');
+  const p2 = await c.ctx.newPage(); await p2.clock.install(); await p2.goto(BASE + '#/configuracion');
+  await p2.waitForSelector('text=Este dispositivo está recordado hasta'); await shot(p2, 'recordado'); await axe(p2, '.apx-section');
+  await p2.clock.fastForward(31 * 60e3); eq(await p2.isVisible('#ap-app'), true, 'sigue dentro tras 31 minutos');
+  // renovar no alarga el plazo, y la otra pestaña usa la sesión ya renovada
+  await p.evaluate(() => { const k = 'bm_ap_recordada', v = JSON.parse(localStorage.getItem(k)); v.expires_at = 1; localStorage.setItem(k, JSON.stringify(v)); });
+  const n = () => auth.log.filter((l) => l.includes('/token')).length, before = n();
+  await p2.reload(); await p2.waitForSelector('text=Este dispositivo está recordado hasta');
+  eq([n() - before, (await remembered(p2)).remember_until], [1, s.remember_until], 'renovación');
+  // olvidar: esta pestaña sigue; la otra se cierra y una nueva pide la contraseña
+  await p2.click('text=Olvidar este dispositivo'); await p2.waitForSelector('text=Este dispositivo no está recordado');
+  eq([await remembered(p2), await stored(p2)], [null, 'aal2'], 'olvidado'); await p.waitForSelector('#ap-login:visible');
+  const p3 = await c.ctx.newPage(); await p3.goto(BASE); eq(await p3.isVisible('#ap-login'), true, 'pestaña nueva'); eq(c.errors, [], 'errores'); await c.ctx.close();
+});
+await step('Recordar: vencido pide la contraseña, sin conexión no se pierde, y se puede cerrar en todos los dispositivos', async () => {
+  const auth = fakeAuth(), c = await open(auth), p = c.page;
+  const put = (until, exp) => p.evaluate(([u, e]) => localStorage.setItem('bm_ap_recordada', JSON.stringify({ access_token: 'aal1', refresh_token: 'r', expires_at: e, remember_until: u })), [until, exp]);
+  await put(Date.now() - 1000, 1); await p.reload(); await p.waitForTimeout(300);
+  eq([await p.isVisible('#ap-login'), await remembered(p), auth.log.some((l) => l.includes('/logout'))], [true, null, true], 'vencido');
+  await put(Date.now() + 864e5, 1); await c.ctx.route(/auth\/v1\/token/, (r) => r.abort()); await p.reload(); await p.waitForTimeout(300);
+  eq([await p.isVisible('#ap-app'), !!(await remembered(p))], [true, true], 'sin conexión');
+  await c.ctx.unroute(/auth\/v1\/token/); await p.goto(BASE + '#/configuracion'); await p.reload();
+  await p.click('text=Cerrar sesión en todos los dispositivos'); await p.click('#ap-dialog-ok'); await p.waitForSelector('#ap-login:visible');
+  eq(await remembered(p), null, 'cerrada'); await c.ctx.close();
+});
+await step('Bóveda: abre con la sesión recordada, la renueva sin alargar el plazo y no la abre si ha vencido', async () => {
+  const c = await open(fakeAuth()), p = c.page, until = Date.now() + 864e5;
+  const put = (u) => p.evaluate((x) => { localStorage.setItem('bm_ap_recordada', JSON.stringify({ access_token: 'aal2', refresh_token: 'r', expires_at: 1, remember_until: x })); }, u);
+  await c.ctx.route(/google/, (r) => r.abort());
+  await put(until); await p.goto(BASE.replace('area-privada', 'boveda')); await p.waitForSelector('#app:visible');
+  const s = await remembered(p); eq([s.remember_until, s.expires_at > Date.now() / 1000, await stored(p)], [until, true, null], 'sesión');
+  await put(Date.now() - 1000); await p.reload(); await p.waitForFunction(() => /Entra en el área privada/.test(document.querySelector('#accessStatus').textContent)); eq(await p.isVisible('#app'), false, 'vencida');
+  await c.ctx.close();
 });
 await step('Publicadores: sin factor, con código, con respaldo, código malo y sin terminal', async () => {
   const run = (factors, code) => { const a = fakeAuth(factors); return segundoFactor({ url: 'https://x', key: 'k', token: 'aal1', code, ask: async () => '', fetchImpl: async (u, i) => { const [s, b] = a.handle(i.method || 'GET', new URL(u).pathname, i.headers.Authorization, JSON.parse(i.body || '{}')); return new Response(JSON.stringify(b), { status: s }); } }); };

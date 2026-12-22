@@ -2,16 +2,22 @@
 (async function () {
   'use strict';
   const config = window.BovedaConfig, status = document.getElementById('accessStatus');
-  const SESSION = 'bm_ap_session'; let lastActivity = Date.now();
+  const SESSION = 'bm_ap_session', REMEMBERED = 'bm_ap_recordada'; let lastActivity = Date.now();
   const fail = () => { window.dispatchEvent(new Event('boveda-signout')); document.getElementById('app').hidden = true; document.getElementById('accessGate').hidden = false; status.textContent = 'Entra en el área privada del portfolio para abrir Bóveda.'; };
-  async function access() {
-    let session; try { session = JSON.parse(sessionStorage.getItem(SESSION)); } catch {}
+  // La sesión está en sessionStorage o, con «Recordar este dispositivo», en localStorage (area-privada.js)
+  const read = () => { let s; try { s = JSON.parse(localStorage.getItem(REMEMBERED)); } catch {} if (s?.remember_until > Date.now()) return s; try { return JSON.parse(sessionStorage.getItem(SESSION)); } catch { return null; } };
+  const inTurn = fn => navigator.locks ? navigator.locks.request('bm_ap_refresh', fn) : fn();
+  const access = () => { const s = read(); return s && s.expires_at * 1000 > Date.now() + 60000 ? check() : inTurn(check); };
+  async function check() {
+    let session = read();
     if (!session?.access_token || !session.refresh_token) throw Error('LOGIN');
     if (!session.expires_at || session.expires_at * 1000 < Date.now() + 60000) {
+      const until = session.remember_until;
       const r = await fetch(config.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: config.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: session.refresh_token }), cache: 'no-store' });
       if (!r.ok) throw Error('LOGIN'); const data = await r.json();
       session = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: data.expires_at || Math.floor(Date.now()/1000) + data.expires_in, email: data.user?.email };
-      sessionStorage.setItem(SESSION, JSON.stringify(session));
+      if (!until) sessionStorage.setItem(SESSION, JSON.stringify(session));
+      else if (localStorage.getItem(REMEMBERED)) localStorage.setItem(REMEMBERED, JSON.stringify({ ...session, remember_until: until }));
     }
     const headers = { apikey: config.supabaseKey, Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' };
     const r = await fetch(config.supabaseUrl + '/rest/v1/rpc/is_member', { method: 'POST', headers, body: '{}', cache: 'no-store' });
