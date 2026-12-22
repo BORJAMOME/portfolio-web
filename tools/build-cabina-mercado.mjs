@@ -3,13 +3,13 @@
    Descarga las series públicas y escribe visor-ferroviario/capas/mercado.json, que build-cabina.mjs incorpora a
    capas/cabina.json (sin red: así `build-cabina --check` sigue funcionando sin conexión).
    La parte de viajeros de alta velocidad de la CNMC (cuota, ocupación, precio) está en capas/cnmc.json
-   (tools/build-cnmc.mjs); aquí solo va mercancías (ds_24402), que ese archivo no incluye.
+   (tools/build-cnmc.mjs); aquí solo va mercancías (ds_24515), que ese archivo no incluye.
 
    Fuentes (todas abiertas, sin registro):
    - INE · Estadística de Transporte de Viajeros, tabla 20239, API wstempus (viajeros mensuales por tipo de servicio).
-   - CNMC Data · ds_24402 (mercancías por operador; CC BY-SA 4.0).
+   - CNMC Data · ds_24515 (mercancías por operador y tipo de vagón; antes ds_24402, renumerado el 21-12-2026; CC BY-SA 4.0).
    - Eurostat · tran_hv_psmod y tran_hv_frmod (reparto modal de viajeros y de mercancías por tierra).
-   - CNMC Data · ds_24408 (viajeros de alta velocidad por corredor, para localizar la caída de 2026).
+   - CNMC Data · ds_24521 (viajeros de alta velocidad por corredor, antes ds_24408; para localizar la caída de 2026).
    - INE · tablas 24366 (accidentes significativos) y 24365 (tren-km, en miles; se contrasta con Eurostat rail_tf_trainmv).
 
      node tools/build-cabina-mercado.mjs     descarga y escribe capas/mercado.json
@@ -68,7 +68,8 @@ const viajeros = {
 };
 
 /* ── CNMC: mercancías por operador (t-km netas). La fila TOTAL_EMPRESAS solo trae ingresos: se suma por empresa. ── */
-const M = await getJSON('https://catalogodatos.cnmc.es/dataset/ce593a9b-86d7-4a50-a1d5-498d51d597ca/resource/df940a95-9830-4719-a763-e4dc169ba57d/download/ds_24402_1.json');
+// ds_24515 tiene las mismas columnas que ds_24402 (trimestre, tipo, empresa, desglose, t_km_neta…); se lee del datastore.
+const M = (await getJSON('https://catalogodatos.cnmc.es/api/3/action/datastore_search?resource_id=89d4ffdb-dc09-4e33-91f6-0b45d5aadadb&limit=32000')).result.records;
 const key = o => Object.keys(o);
 const f = (row, name) => row[key(row).find(k => k.toLowerCase().startsWith(name))];
 const rows = M.filter(r => !String(f(r, 'empresa')).startsWith('TOTAL'));
@@ -82,7 +83,7 @@ for (const r of rows) {
 }
 const mercancias = {anual: [...porAnio].filter(([, a]) => a.trims.size === 4 && a.total > 0).sort((a, b) => a[0] - b[0])
   .map(([y, a]) => ({anio: y, tkm_mm: round(a.total / 1e9, 2), renfe_pct: round(100 * a.renfe / a.total), intermodal_pct: a.intermodal ? round(100 * a.intermodal / a.total) : null}))};
-if (!mercancias.anual.length) throw new Error('CNMC ds_24402: sin años completos (¿han cambiado los nombres de los campos?)');
+if (!mercancias.anual.length) throw new Error('CNMC ds_24515: sin años completos (¿han cambiado los nombres de los campos?)');
 
 /* ── Eurostat: reparto modal (%) del tren, España frente a la UE y vecinos ── */
 const GEO = ['ES', 'EU27_2020', 'FR', 'DE', 'IT', 'PT'];
@@ -94,10 +95,10 @@ async function modal(ds, filt) {
 }
 const ue = {viajeros: await modal('tran_hv_psmod', 'vehicle=TRN'), mercancias: await modal('tran_hv_frmod', 'tra_mode=RAIL')};
 
-/* ── Choque de la alta velocidad en 2026: viajeros por corredor en el 1T, frente al 1T de 2025 (CNMC ds_24408) ──
+/* ── Choque de la alta velocidad en 2026: viajeros por corredor en el 1T, frente al 1T de 2025 (CNMC ds_24521) ──
    Sirve para ver dónde se concentra la caída. La causa la da la fuente oficial de EVENTOS, no estos datos. */
-const C8 = await getJSON('https://catalogodatos.cnmc.es/datastore/dump/9eab841c-b915-4d53-907a-d09f600fafef?format=json');
-if (C8.fields.map(x => x.id).join() !== '_id,trimestre,corredor,empresa,plazas_ofertadas,viajeros') throw new Error('CNMC ds_24408: han cambiado los campos');
+const C8 = await getJSON('https://catalogodatos.cnmc.es/datastore/dump/184d01be-1686-460d-b37b-c533b910d830?format=json');
+if (C8.fields.map(x => x.id).join() !== '_id,trimestre,corredor,empresa,plazas_ofertadas,viajeros') throw new Error('CNMC ds_24521: han cambiado los campos');
 const porCor = {};
 for (const [, tri, c, , , v] of C8.records) (porCor[c] ??= {})[tri] = (porCor[c][tri] || 0) + (+v || 0);
 viajeros.choque_av.corredores_1t = Object.entries(porCor).filter(([, s]) => s['2025T1'] && s['2026T1'])
@@ -129,9 +130,9 @@ const out = {
   version: 1, generado_con: 'tools/build-cabina-mercado.mjs', descargado: new Date().toISOString().slice(0, 10),
   fuentes: {
     ine: {label: 'INE · Estadística de Transporte de Viajeros (tabla 20239)', url: 'https://www.ine.es/jaxiT3/Tabla.htm?t=20239', hasta: ultimo},
-    cnmc_mercancias: {label: 'CNMC Data · mercancías por operador (ds_24402), CC BY-SA 4.0', url: 'https://catalogodatos.cnmc.es/dataset/ds_24402_1', hasta: mercancias.anual.at(-1).anio},
+    cnmc_mercancias: {label: 'CNMC Data · mercancías por operador (ds_24515), CC BY-SA 4.0', url: 'https://catalogodatos.cnmc.es/dataset/ds_24515_1', hasta: mercancias.anual.at(-1).anio},
     eurostat: {label: 'Eurostat · reparto modal por tierra (tran_hv_psmod, tran_hv_frmod)', url: 'https://ec.europa.eu/eurostat/databrowser/view/tran_hv_psmod/default/table', actualizado: ue.viajeros.actualizado},
-    cnmc_corredores: {label: 'CNMC Data · viajeros de alta velocidad por corredor (ds_24408), CC BY-SA 4.0', url: 'https://catalogodatos.cnmc.es/dataset/ds_24408_1'},
+    cnmc_corredores: {label: 'CNMC Data · viajeros de alta velocidad por corredor (ds_24521), CC BY-SA 4.0', url: 'https://catalogodatos.cnmc.es/dataset/ds_24521_1'},
     ine_seguridad: {label: 'INE · accidentes ferroviarios (tabla 24366) y tren-km (tabla 24365)', url: 'https://www.ine.es/jaxiT3/Tabla.htm?t=24366', hasta: seguridad.anual.at(-1).anio}
   },
   viajeros, mercancias, ue, seguridad
