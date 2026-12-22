@@ -89,6 +89,7 @@
   function stickyBar(){
     const bar=$('#filtros'),root=document.body,size=()=>{document.documentElement.style.setProperty('--bar-h',bar.offsetHeight+'px');root.style.setProperty('--bar-h',bar.offsetHeight+'px');};
     new ResizeObserver(size).observe(bar);
+    addEventListener('resize',()=>document.querySelectorAll('.rt-table>tbody>tr>td[colspan]').forEach(td=>{td.colSpan=visibleCols();}));
     new IntersectionObserver(([e])=>bar.classList.toggle('is-stuck',!e.isIntersecting&&e.boundingClientRect.top<0)).observe($('#rt-stick'));
     $('#f-toggle').onclick=e=>{const o=$('#filters').classList.toggle('is-open');e.currentTarget.setAttribute('aria-expanded',String(o));};
   }
@@ -171,8 +172,10 @@
     if(v===0||v===null&&c.key!=='cmp')td.classList.add('rt-zero');
     return td;
   }
+  // Columnas que se ven ahora: en pantallas estrechas el CSS oculta varias, y un colspan mayor crearía columnas vacías.
+  const visibleCols=()=>[...document.querySelectorAll('#thead th')].filter(th=>getComputedStyle(th).display!=='none').length||cols().length;
   function detail(r){
-    const tr=el('tr','rt-detail'),td=el('td');td.colSpan=cols().length;const g=el('div','rt-dgrid');
+    const tr=el('tr','rt-detail'),td=el('td');td.colSpan=visibleCols();const g=el('div','rt-dgrid');
     const left=el('div');left.append(el('h3',null,'Salidas el '+longDate(R.referencia.laborable)));
     if(!r.sal.length)left.append(el('p','cb-note','Ningún tren ese miércoles.'+(r.sem?' Circula otros días de la semana.':'')));
     const byOrigin=new Map();for(const [m,o] of r.sal){if(!byOrigin.has(o))byOrigin.set(o,[]);byOrigin.get(o).push(m);}
@@ -217,7 +220,7 @@
       // Toda la fila despliega el detalle; el botón es la vía para teclado y lector de pantalla.
       tr.onclick=e=>{if(!e.target.closest('label,a,input')&&!getSelection().toString())toggleRow(r.id);};
       frag.append(tr);if(open.has(r.id))frag.append(detail(r));}
-    if(!view.length){const tr=el('tr'),td=el('td');td.colSpan=C.length;td.append(el('p','cb-empty','Ninguna ruta cumple estos filtros. Prueba a quitar alguno o a buscar otra estación.'));tr.append(td);frag.append(tr);}
+    if(!view.length){const tr=el('tr'),td=el('td');td.colSpan=visibleCols();td.append(el('p','cb-empty','Ninguna ruta cumple estos filtros. Prueba a quitar alguno o a buscar otra estación.'));tr.append(td);frag.append(tr);}
     tb.replaceChildren(frag);$('.rt-table').dataset.tab=tab;
     const more=$('#more');more.hidden=view.length<=shown;more.textContent='Mostrar '+fmt(Math.min(PAGE,view.length-shown))+' rutas más';
   }
