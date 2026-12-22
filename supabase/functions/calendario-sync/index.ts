@@ -58,9 +58,9 @@ async function authorized(req: Request) {
   // token de sesión: tiene que ser un usuario válido y estar en public.members
   const u = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` } });
   if (!u.ok) return false;
-  const { id } = await u.json();
-  const m = await service(`/rest/v1/members?select=user_id&user_id=eq.${encodeURIComponent(id)}`);
-  return m.ok && (await m.json()).length > 0;
+  // is_member() se pregunta con la sesión del usuario: así también cuenta el segundo factor (supabase/segundo-factor.sql)
+  const m = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_member`, { method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: "{}" });
+  return m.ok && (await m.json()) === true;
 }
 
 async function syncOne(src: { name: string; url: string }, winStart: Date, winEnd: Date) {

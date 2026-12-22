@@ -11,7 +11,9 @@
    · Lo que protege los datos es Row Level Security (supabase/area-privada.sql):
      sin sesión válida de un miembro, la API no devuelve nada.
    · La sesión vive en sessionStorage: se pierde al cerrar la pestaña y se cierra
-     sola tras 30 minutos sin actividad.
+     sola tras 30 minutos sin actividad. Con «Recordar este dispositivo» vive en localStorage
+     durante REMEMBER_DAYS desde la entrada y no se cierra por inactividad: quien use ese
+     navegador entra sin contraseña ni código. boveda/boot.js lee la sesión de los dos sitios.
    · Todo lo que viene de la base de datos se pinta como texto (textContent) o pasa
      por el renderizador de Markdown, que escapa el HTML antes de dar formato.
    ═══════════════════════════════════════════════ */
@@ -26,6 +28,8 @@
   var PREVIEW_MAX = 15 * 1024 * 1024;              // por encima, la vista previa se carga a petición
   var IDLE_MS = 30 * 60 * 1000;
   var SESSION_KEY = 'bm_ap_session';
+  var REMEMBER_KEY = 'bm_ap_recordada';            // la misma sesión, en localStorage y con remember_until
+  var REMEMBER_DAYS = 7;
 
   var CONFIGURED = !/TU-PROYECTO|TU-CLAVE/.test(SUPABASE_URL + SUPABASE_KEY);
   var COLS = 'id,parent_id,kind,title,mime,size_bytes,updated_at';
@@ -35,7 +39,8 @@
   var els = {
     lock: $('ap-lock'), app: $('ap-app'), form: $('ap-login'), email: $('ap-email'), pass: $('ap-pass'),
     toggle: $('ap-pass-toggle'), loginMsg: $('ap-login-msg'), loginBtn: $('ap-login-btn'),
-    logout: $('ap-logout'), title: $('ap-app-title'),
+    mfaForm: $('ap-mfa'), mfaCode: $('ap-mfa-code'), mfaMsg: $('ap-mfa-msg'), mfaBtn: $('ap-mfa-btn'), mfaBack: $('ap-mfa-back'),
+    remember: $('ap-remember'), logout: $('ap-logout'), title: $('ap-app-title'),
     searchForm: $('ap-search-form'), search: $('ap-search'), file: $('ap-file'),
     crumbs: $('ap-crumbs'), status: $('ap-status'), uploads: $('ap-uploads'),
     view: $('ap-view'), drop: $('ap-drop'),
@@ -138,15 +143,37 @@
   /* ═══════════ SESIÓN ═══════════ */
   var session = null;
   function readSession() {
+    session = readRemembered();
+    if (session && session.remember_until <= Date.now()) { revoke(session); writeSession(null); }
+    if (session) return;
     try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch (e) { session = null; }
     if (!session || !session.access_token || !session.refresh_token) session = null;
+  }
+  function readRemembered() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(REMEMBER_KEY)); } catch (e) {}
+    return s && s.access_token && s.refresh_token && s.remember_until ? s : null;
   }
   function writeSession(s) {
     session = s;
     try {
-      if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
-      else sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(REMEMBER_KEY);
+      if (s && s.remember_until) localStorage.setItem(REMEMBER_KEY, JSON.stringify(s));
+      else if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
     } catch (e) {}
+  }
+  /* Renovar o ampliar la sesión no alarga el plazo del dispositivo recordado */
+  function keep(d) {
+    var s = toSession(d);
+    if (session && session.remember_until) s.remember_until = session.remember_until;
+    if (!s.email && session) s.email = session.email;
+    writeSession(s);
+  }
+  /* Cierra en Supabase una sesión recordada que ya ha vencido (su token de acceso suele haber caducado) */
+  function revoke(s) {
+    authPost('token?grant_type=refresh_token', { refresh_token: s.refresh_token })
+      .then(function (d) { return authPost('logout?scope=local', {}, d.access_token); }).catch(function () {});
   }
   function toSession(d) {
     return {
@@ -180,19 +207,40 @@
       });
   }
 
+  /* Las pestañas de un dispositivo recordado comparten sesión: renovarla a la vez con el mismo token la anularía */
+  function inTurn(fn) {
+    if (navigator.locks) return navigator.locks.request('bm_ap_refresh', fn);
+    return Promise.resolve().then(fn);
+  }
   var refreshing = null;
   function refresh() {
     if (!session) return Promise.reject(authError());
     if (!refreshing) {
-      refreshing = authPost('token?grant_type=refresh_token', { refresh_token: session.refresh_token })
-        .then(function (d) { writeSession(toSession(d)); })
-        .catch(function () { throw authError(); })
+      refreshing = inTurn(function () {
+        if (!session) throw authError();
+        if (session.remember_until) {
+          var s = readRemembered();
+          if (!s) throw authError();                                   // se ha olvidado desde otra pestaña
+          var renewed = s.access_token !== session.access_token;
+          session = s;
+          if (renewed && s.expires_at - 60 > Date.now() / 1000) return;   // ya la ha renovado otra pestaña
+        }
+        return authPost('token?grant_type=refresh_token', { refresh_token: session.refresh_token }).then(function (d) {
+          if (!session) throw authError();                              // se ha cerrado sesión mientras tanto
+          keep(d);
+        });
+      }).catch(function (err) {
+          // sin conexión o con Supabase caído no se pierde el dispositivo recordado
+          if (session && session.remember_until && !err.auth && (!err.status || err.status === 429 || err.status >= 500)) throw err;
+          throw authError();
+        })
         .finally(function () { refreshing = null; });
     }
     return refreshing;
   }
   function token() {
     if (!session) return Promise.reject(authError());
+    if (session.remember_until && session.remember_until <= Date.now()) { revoke(session); return Promise.reject(authError()); }
     if (session.expires_at - 60 > Date.now() / 1000) return Promise.resolve(session.access_token);
     return refresh().then(function () { return session.access_token; });
   }
@@ -211,6 +259,44 @@
     });
   }
   var JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+  /* ═══════════ SEGUNDO FACTOR ═══════════
+     Códigos de una app de autenticación (TOTP) con la API de Supabase Auth. Con un factor verificado, la contraseña sola da
+     una sesión «aal1» y el código la sube a «aal2». Quien obliga a tener «aal2» es la base: is_member() en
+     supabase/segundo-factor.sql. Lo de aquí es solo la interfaz. */
+  function verified(user) {
+    return ((user && user.factors) || []).filter(function (f) { return f.factor_type === 'totp' && f.status === 'verified'; });
+  }
+  function verifyCode(factorId, code, tok) {
+    return authPost('factors/' + factorId + '/challenge', {}, tok).then(function (c) {
+      return authPost('factors/' + factorId + '/verify', { challenge_id: c.id, code: code }, tok);
+    });
+  }
+  function wrongCode(err) { return !!err && (err.code === 'mfa_verification_failed' || err.status === 422 || err.status === 400); }
+  /* Con varios dispositivos no se sabe de cuál es el código: se prueba en cada uno hasta que encaje */
+  function verifyAny(factors, code, tok) {
+    return verifyCode(factors[0].id, code, tok).catch(function (err) {
+      if (!wrongCode(err) || factors.length < 2) throw err;
+      return verifyAny(factors.slice(1), code, tok);
+    });
+  }
+  var mfa = {
+    wrongCode: wrongCode,
+    list: function () { return api('/auth/v1/user').then(verified); },
+    enroll: function (name) {
+      // los intentos a medias se quitan antes: el nombre de cada dispositivo es único
+      return api('/auth/v1/user').then(function (u) {
+        return Promise.all(((u && u.factors) || []).filter(function (f) { return f.status !== 'verified'; }).map(function (f) { return mfa.remove(f.id); }));
+      }).then(function () {
+        return api('/auth/v1/factors', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ factor_type: 'totp', friendly_name: name, issuer: 'Área privada' }) });
+      });
+    },
+    confirm: function (id, code) {
+      return token().then(function (t) { return verifyCode(id, code, t); }).then(keep);
+    },
+    remove: function (id) { return api('/auth/v1/factors/' + id, { method: 'DELETE' }); },
+    refresh: function () { return refresh(); }
+  };
 
   /* ═══════════ DATOS ═══════════ */
   var db = {
@@ -644,7 +730,7 @@
       job = loadModule(r.name).then(function (mod) {
         return mod.render({
           api: api, h: h, ui: ui, ask: ask, fail: fail, module: loadModule, setStatus: setStatus, fail: fail, view: els.view, arg: r.arg, apps: APPS,
-          storage: storage, takeIntent: takeIntent,
+          storage: storage, mfa: mfa, device: device, takeIntent: takeIntent,
           isCurrent: function () { return seq === renderSeq; }
         });
       });
@@ -978,9 +1064,33 @@
   var idleTimer = null;
   function bumpIdle() {
     clearTimeout(idleTimer);
+    if (session && session.remember_until) return;       // dispositivo recordado: no se cierra por inactividad
     idleTimer = setTimeout(function () { logout('Sesión cerrada tras 30 minutos sin actividad.'); }, IDLE_MS);
   }
   var IDLE_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+
+  /* Dispositivo recordado (Configuración → Seguridad) */
+  var device = {
+    until: function () { return (session && session.remember_until) || null; },
+    forget: function () {                                 // sigue dentro, pero ya como una sesión normal
+      if (!session) return;
+      var s = Object.assign({}, session);
+      delete s.remember_until;
+      writeSession(s);
+      bumpIdle();
+    },
+    logoutAll: function () {
+      return token().then(function (t) { return authPost('logout?scope=global', {}, t); })
+        .then(function () { lockScreen('Has cerrado sesión en todos los dispositivos.'); });
+    }
+  };
+  /* Otra pestaña ha cerrado sesión u olvidado el dispositivo. Al renovar también se quita y se vuelve a poner: se mira después. */
+  window.addEventListener('storage', function (e) {
+    if (e.key !== REMEMBER_KEY || !session || !session.remember_until) return;
+    setTimeout(function () {
+      if (session && session.remember_until && !readRemembered()) { session = null; lockScreen('Se ha cerrado la sesión en otra pestaña.'); }
+    }, 200);
+  });
 
   function unlockScreen() {
     els.lock.hidden = true;
@@ -1004,6 +1114,7 @@
     setAppMode(null);                   // la pantalla de acceso lleva siempre la cabecera del área privada
     els.app.hidden = true;
     els.lock.hidden = false;
+    closeMfa();
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     els.loginMsg.textContent = msg || '';
     els.loginMsg.classList.remove('is-error');
@@ -1011,7 +1122,7 @@
   }
   function logout(msg) {
     var t = session && session.access_token;
-    if (t) authPost('logout', {}, t).catch(function () {});
+    if (t) authPost('logout?scope=local', {}, t).catch(function () {});
     lockScreen(msg || 'Has cerrado sesión.');
   }
 
@@ -1026,17 +1137,22 @@
     if (!CONFIGURED) return loginMessage('El área privada todavía se está configurando.', true);
     var email = els.email.value.trim();
     var pw = els.pass.value;
+    var until = els.remember.checked ? Date.now() + REMEMBER_DAYS * 864e5 : null;
     if (!email) { loginMessage('Escribe el correo asociado a la cuenta.', true); els.email.focus(); return; }
     if (!pw) { loginMessage('Escribe la contraseña.', true); els.pass.focus(); return; }
     els.loginBtn.disabled = true;
     loginMessage('Comprobando…');
     authPost('token?grant_type=password', { email: email, password: pw }).then(function (d) {
+      return fetch(SUPABASE_URL + '/auth/v1/user', { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + d.access_token } })
+        .then(function (r) { if (!r.ok) throw httpError(r.status === 401 ? 500 : r.status); return r.json(); })
+        .then(function (u) { return { d: d, factors: verified(u) }; });
+    }).then(function (r) {
       fails = 0;
-      writeSession(toSession(d));
       els.pass.value = '';
       loginMessage('');
       els.loginBtn.disabled = false;
-      unlockScreen();
+      if (r.factors.length) return openMfa(r.d, r.factors, until);
+      enter(r.d, until);
     }).catch(function (err) {
       fails++;
       loginMessage(
@@ -1047,6 +1163,63 @@
       // espera creciente entre intentos (Supabase además limita por IP)
       setTimeout(function () { els.loginBtn.disabled = false; }, Math.min(fails * 1000, 10000));
     });
+  });
+
+  /* ── Segundo paso ── La sesión a medias solo vive en memoria: hasta que el código es correcto no se guarda nada. */
+  var pending = null;
+  function enter(d, until) {
+    var s = toSession(d);
+    if (until) s.remember_until = until;
+    els.remember.checked = false;
+    writeSession(s);
+    unlockScreen();
+  }
+  function mfaMessage(text, isError) {
+    els.mfaMsg.textContent = text;
+    els.mfaMsg.classList.toggle('is-error', !!isError);
+    els.mfaCode.setAttribute('aria-invalid', isError ? 'true' : 'false');
+  }
+  function openMfa(d, factors, until) {
+    pending = { d: d, factors: factors, until: until };
+    els.form.hidden = true;
+    els.mfaForm.hidden = false;
+    els.mfaCode.value = '';
+    mfaMessage('');
+    els.mfaCode.focus();
+  }
+  function closeMfa() {
+    pending = null;
+    els.mfaForm.hidden = true;
+    els.form.hidden = false;
+    els.mfaCode.value = '';
+    els.mfaBtn.disabled = false;
+    mfaMessage('');
+  }
+  els.mfaForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = pending, code = els.mfaCode.value.replace(/\s/g, '');
+    if (!p || els.mfaBtn.disabled) return;
+    if (!/^\d{6}$/.test(code)) { mfaMessage('Escribe las 6 cifras del código.', true); els.mfaCode.focus(); return; }
+    els.mfaBtn.disabled = true;
+    mfaMessage('Comprobando…');
+    verifyAny(p.factors, code, p.d.access_token).then(function (d) {
+      if (pending !== p) return;
+      closeMfa();
+      enter(d, p.until);
+    }).catch(function (err) {
+      if (pending !== p) return;
+      if (err.status === 401 || err.status === 403) { closeMfa(); loginMessage('El acceso ha caducado. Escribe otra vez la contraseña.', true); els.pass.focus(); return; }
+      mfaMessage(wrongCode(err) ? 'Código incorrecto o caducado. Prueba con el siguiente.'
+        : err.status === 429 ? 'Demasiados intentos. Espera unos minutos y vuelve a probar.'
+        : 'No se ha podido conectar. Revisa la conexión e inténtalo de nuevo.', true);
+      els.mfaBtn.disabled = false;
+      els.mfaCode.select();
+    });
+  });
+  els.mfaBack.addEventListener('click', function () {
+    if (pending) authPost('logout?scope=local', {}, pending.d.access_token).catch(function () {});
+    closeMfa();
+    els.email.focus();
   });
 
   els.toggle.addEventListener('click', function () {

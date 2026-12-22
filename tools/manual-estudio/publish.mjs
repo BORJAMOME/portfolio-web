@@ -22,6 +22,7 @@ import { join, resolve, dirname } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { segundoFactor } from '../segundo-factor.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -194,7 +195,8 @@ async function login(env) {
   const auth = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
   const a = await j(auth);
   if (!auth.ok || !a.access_token) throw new Error(`Inicio de sesión rechazado (HTTP ${auth.status}).`);
-  return { url, headers: { apikey: key, Authorization: `Bearer ${a.access_token}`, 'Content-Type': 'application/json' } };
+  const token = await segundoFactor({ url, key, token: a.access_token, code: env.ME_CODE });   // ME_CODE o se pide en el terminal
+  return { url, headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } };
 }
 
 async function upload(url, headers, rows, log) {

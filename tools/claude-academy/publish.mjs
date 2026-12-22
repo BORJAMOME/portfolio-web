@@ -10,6 +10,7 @@
    Contraseña: variable de entorno CM_PASSWORD o, mejor, el prompt que sale al ejecutarlo en tu terminal (no se muestra ni queda
    en el historial). Sin terminal interactivo (p. ej. dentro de una sesión de Claude Code) y sin CM_PASSWORD, no sube: es a propósito.
      CM_EMAIL      opcional; por defecto el OWNER_EMAIL de area-privada.js
+     CM_CODE       código del segundo factor, si está activado; sin él, se pide en el terminal
      CM_SUPABASE_URL / CM_SUPABASE_KEY   opcionales; por defecto los de area-privada.js
    Si el contenido no valida (tools/claude-academy/validate.mjs), no sube nada.
    ═══════════════════════════════════════════════ */
@@ -20,6 +21,7 @@ import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
 import { ROOT, loadContent, toRows } from './load.mjs';
 import { validate } from './validate.mjs';
+import { segundoFactor } from '../segundo-factor.mjs';
 import { riesgos, cargarDossiers, formatear } from './riesgos.mjs';
 
 function fromShell(name) {
@@ -42,7 +44,9 @@ async function login(env, fetchImpl) {
   });
   const a = await j(auth);
   if (!auth.ok || !a.access_token) throw new Error(`Inicio de sesión rechazado (HTTP ${auth.status}).`);
-  return { url, headers: { apikey: key, Authorization: `Bearer ${a.access_token}`, 'Content-Type': 'application/json' } };
+  const token = await segundoFactor({ url, key, token: a.access_token, code: env.CM_CODE, fetchImpl });
+  env.CM_CODE = '';   // cada código vale una vez: si hay otro inicio de sesión, se pide de nuevo
+  return { url, headers: { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } };
 }
 
 /* JSON con las claves ordenadas: jsonb no conserva el orden, y la comparación no debe depender de él */
