@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "09dec8d",
+ "huella": "d9f77ba",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -3239,7 +3239,7 @@ export default {
    "a": "d:area-privada",
    "tipo": "usa",
    "detalle": [
-    "members"
+    "is_member()"
    ]
   },
   {
@@ -3256,7 +3256,7 @@ export default {
    "a": "d:area-privada",
    "tipo": "usa",
    "detalle": [
-    "members"
+    "is_member()"
    ]
   },
   {
@@ -3264,8 +3264,8 @@ export default {
    "a": "d:area-privada",
    "tipo": "usa",
    "detalle": [
-    "items",
-    "members"
+    "is_member()",
+    "items"
    ]
   },
   {
@@ -3301,7 +3301,7 @@ export default {
    "a": "d:area-privada",
    "tipo": "usa",
    "detalle": [
-    "members"
+    "is_member()"
    ]
   },
   {

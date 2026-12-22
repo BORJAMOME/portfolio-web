@@ -298,9 +298,10 @@ test('publish: inicia sesión con la clave pública, escribe vía RLS y nunca su
   const run = { startedAt: 'a', finishedAt: 'b', status: 'ok', message: null };
   const res = await publish({ snapshot: snap, run, env, fetchImpl });
   assert.equal(res.snapshotId, 'abc');
-  assert.ok(calls[1].init.headers.Authorization === 'Bearer tok');
+  const snapCall = calls.find((c) => c.url.includes('/rest/v1/sb_snapshots'));
+  assert.ok(snapCall.init.headers.Authorization === 'Bearer tok');
   assert.ok(!calls.some((c) => JSON.stringify(c.init.headers).includes('service_role')));
-  assert.ok(!calls[1].init.body.includes('secreto-de-prueba'));
+  assert.ok(!snapCall.init.body.includes('secreto-de-prueba'));
   await assert.rejects(publish({ snapshot: analyzeDemo().r.snapshot, run, env, fetchImpl }), /demostración/);
   await assert.rejects(publish({ snapshot: snap, run, env: { ...env, SB_PASSWORD: '' }, fetchImpl }), /SB_PASSWORD/);
   const denied = async () => new Response('{}', { status: 400 });

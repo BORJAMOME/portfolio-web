@@ -35,6 +35,7 @@
   var els = {
     lock: $('ap-lock'), app: $('ap-app'), form: $('ap-login'), email: $('ap-email'), pass: $('ap-pass'),
     toggle: $('ap-pass-toggle'), loginMsg: $('ap-login-msg'), loginBtn: $('ap-login-btn'),
+    mfaForm: $('ap-mfa'), mfaCode: $('ap-mfa-code'), mfaMsg: $('ap-mfa-msg'), mfaBtn: $('ap-mfa-btn'), mfaBack: $('ap-mfa-back'),
     logout: $('ap-logout'), title: $('ap-app-title'),
     searchForm: $('ap-search-form'), search: $('ap-search'), file: $('ap-file'),
     crumbs: $('ap-crumbs'), status: $('ap-status'), uploads: $('ap-uploads'),
@@ -211,6 +212,44 @@
     });
   }
   var JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+  /* ═══════════ SEGUNDO FACTOR ═══════════
+     Códigos de una app de autenticación (TOTP) con la API de Supabase Auth. Con un factor verificado, la contraseña sola da
+     una sesión «aal1» y el código la sube a «aal2». Quien obliga a tener «aal2» es la base: is_member() en
+     supabase/segundo-factor.sql. Lo de aquí es solo la interfaz. */
+  function verified(user) {
+    return ((user && user.factors) || []).filter(function (f) { return f.factor_type === 'totp' && f.status === 'verified'; });
+  }
+  function verifyCode(factorId, code, tok) {
+    return authPost('factors/' + factorId + '/challenge', {}, tok).then(function (c) {
+      return authPost('factors/' + factorId + '/verify', { challenge_id: c.id, code: code }, tok);
+    });
+  }
+  function wrongCode(err) { return !!err && (err.code === 'mfa_verification_failed' || err.status === 422 || err.status === 400); }
+  /* Con varios dispositivos no se sabe de cuál es el código: se prueba en cada uno hasta que encaje */
+  function verifyAny(factors, code, tok) {
+    return verifyCode(factors[0].id, code, tok).catch(function (err) {
+      if (!wrongCode(err) || factors.length < 2) throw err;
+      return verifyAny(factors.slice(1), code, tok);
+    });
+  }
+  var mfa = {
+    wrongCode: wrongCode,
+    list: function () { return api('/auth/v1/user').then(verified); },
+    enroll: function (name) {
+      // los intentos a medias se quitan antes: el nombre de cada dispositivo es único
+      return api('/auth/v1/user').then(function (u) {
+        return Promise.all(((u && u.factors) || []).filter(function (f) { return f.status !== 'verified'; }).map(function (f) { return mfa.remove(f.id); }));
+      }).then(function () {
+        return api('/auth/v1/factors', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ factor_type: 'totp', friendly_name: name, issuer: 'Área privada' }) });
+      });
+    },
+    confirm: function (id, code) {
+      return token().then(function (t) { return verifyCode(id, code, t); }).then(function (d) { writeSession(toSession(d)); });
+    },
+    remove: function (id) { return api('/auth/v1/factors/' + id, { method: 'DELETE' }); },
+    refresh: function () { return refresh(); }
+  };
 
   /* ═══════════ DATOS ═══════════ */
   var db = {
@@ -644,7 +683,7 @@
       job = loadModule(r.name).then(function (mod) {
         return mod.render({
           api: api, h: h, ui: ui, ask: ask, fail: fail, module: loadModule, setStatus: setStatus, fail: fail, view: els.view, arg: r.arg, apps: APPS,
-          storage: storage, takeIntent: takeIntent,
+          storage: storage, mfa: mfa, takeIntent: takeIntent,
           isCurrent: function () { return seq === renderSeq; }
         });
       });
@@ -1004,6 +1043,7 @@
     setAppMode(null);                   // la pantalla de acceso lleva siempre la cabecera del área privada
     els.app.hidden = true;
     els.lock.hidden = false;
+    closeMfa();
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     els.loginMsg.textContent = msg || '';
     els.loginMsg.classList.remove('is-error');
@@ -1031,11 +1071,16 @@
     els.loginBtn.disabled = true;
     loginMessage('Comprobando…');
     authPost('token?grant_type=password', { email: email, password: pw }).then(function (d) {
+      return fetch(SUPABASE_URL + '/auth/v1/user', { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + d.access_token } })
+        .then(function (r) { if (!r.ok) throw httpError(r.status === 401 ? 500 : r.status); return r.json(); })
+        .then(function (u) { return { d: d, factors: verified(u) }; });
+    }).then(function (r) {
       fails = 0;
-      writeSession(toSession(d));
       els.pass.value = '';
       loginMessage('');
       els.loginBtn.disabled = false;
+      if (r.factors.length) return openMfa(r.d, r.factors);
+      writeSession(toSession(r.d));
       unlockScreen();
     }).catch(function (err) {
       fails++;
@@ -1047,6 +1092,57 @@
       // espera creciente entre intentos (Supabase además limita por IP)
       setTimeout(function () { els.loginBtn.disabled = false; }, Math.min(fails * 1000, 10000));
     });
+  });
+
+  /* ── Segundo paso ── La sesión a medias solo vive en memoria: hasta que el código es correcto no se guarda nada. */
+  var pending = null;
+  function mfaMessage(text, isError) {
+    els.mfaMsg.textContent = text;
+    els.mfaMsg.classList.toggle('is-error', !!isError);
+    els.mfaCode.setAttribute('aria-invalid', isError ? 'true' : 'false');
+  }
+  function openMfa(d, factors) {
+    pending = { d: d, factors: factors };
+    els.form.hidden = true;
+    els.mfaForm.hidden = false;
+    els.mfaCode.value = '';
+    mfaMessage('');
+    els.mfaCode.focus();
+  }
+  function closeMfa() {
+    pending = null;
+    els.mfaForm.hidden = true;
+    els.form.hidden = false;
+    els.mfaCode.value = '';
+    els.mfaBtn.disabled = false;
+    mfaMessage('');
+  }
+  els.mfaForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = pending, code = els.mfaCode.value.replace(/\s/g, '');
+    if (!p || els.mfaBtn.disabled) return;
+    if (!/^\d{6}$/.test(code)) { mfaMessage('Escribe las 6 cifras del código.', true); els.mfaCode.focus(); return; }
+    els.mfaBtn.disabled = true;
+    mfaMessage('Comprobando…');
+    verifyAny(p.factors, code, p.d.access_token).then(function (d) {
+      if (pending !== p) return;
+      closeMfa();
+      writeSession(toSession(d));
+      unlockScreen();
+    }).catch(function (err) {
+      if (pending !== p) return;
+      if (err.status === 401 || err.status === 403) { closeMfa(); loginMessage('El acceso ha caducado. Escribe otra vez la contraseña.', true); els.pass.focus(); return; }
+      mfaMessage(wrongCode(err) ? 'Código incorrecto o caducado. Prueba con el siguiente.'
+        : err.status === 429 ? 'Demasiados intentos. Espera unos minutos y vuelve a probar.'
+        : 'No se ha podido conectar. Revisa la conexión e inténtalo de nuevo.', true);
+      els.mfaBtn.disabled = false;
+      els.mfaCode.select();
+    });
+  });
+  els.mfaBack.addEventListener('click', function () {
+    if (pending) authPost('logout?scope=local', {}, pending.d.access_token).catch(function () {});
+    closeMfa();
+    els.email.focus();
   });
 
   els.toggle.addEventListener('click', function () {
