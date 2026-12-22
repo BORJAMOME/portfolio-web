@@ -1,6 +1,6 @@
 # Logotipos de las redes de transporte
 
-Archivos de Wikimedia Commons sin modificar, para identificar cada red en «Conexiones y otros transportes cercanos» (`ferro-stations.js`). La licencia se refiere al archivo; los logotipos siguen siendo marcas de sus titulares y solo se usan para nombrar su red.
+Archivos de Wikimedia Commons sin modificar (y tres de las webs de los operadores, al final), para identificar cada red en «Conexiones y otros transportes cercanos» (`ferro-stations.js`). La licencia se refiere al archivo; los logotipos siguen siendo marcas de sus titulares y solo se usan para nombrar su red.
 
 | Archivo | Origen | Licencia en Commons |
 |---|---|---|
@@ -26,3 +26,13 @@ Archivos de Wikimedia Commons sin modificar, para identificar cada red en «Cone
 | `autobus.svg` | [Spain traffic pictograms - Autobús.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_pictograms_-_Autob%C3%BAs.svg) | Dominio público |
 | `tranvia.svg` | [Spain traffic pictograms - Tranvía.svg](https://commons.wikimedia.org/wiki/File:Spain_traffic_pictograms_-_Tranv%C3%ADa.svg) | Dominio público |
 | `cercanias.svg`, `renfe.svg` | Copia de `visor-ferroviario/img/` (Renfe, en su morado) | Dominio público, según `visor-ferroviario/RUTAS_ESTADO.md` |
+
+## De la web del operador
+
+Sin versión libre actual en Commons. Son marcas de sus titulares, sin licencia abierta: se usan solo para identificar su red.
+
+| Archivo | Origen (22-12-2026) | Cambio |
+|---|---|---|
+| `tib.png` | [tib.org](https://www.tib.org/es/inicio) | Recortado a «tib»; el SVG de Wikipedia es el logotipo anterior |
+| `tussam.png` | [tussam.es](https://www.tussam.es/) | Recortado al emblema; Tussam explota el Metrocentro, que no tiene logotipo propio localizado |
+| `soller.png` | [trendesoller.com](https://trendesoller.com/) | Recortado y reducido; vale para el tren y el tranvía |
