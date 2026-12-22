@@ -38,9 +38,9 @@
   const stationsOf=new Map(),townOf=new Map(),muniById=new Map(),provById=new Map(),stationProv=new Map();
 
   /* ── colores: una sola gama por cantidad; categorías solo en Cobertura ── */
-  const LIGHT={sea:'#e9ecef',land:'#f8f7f2',border:'#8d9196',town:'#b9bcc0',net:'#a9adb3',ink:'#26251e',halo:'#ffffff',sel:'#c2410c',ramp:['#bcd3e6','#86afd2','#4b86b8','#1f5c92','#0a2f57'],dot:'#1f5c92',link:'#0f766e',
+  const LIGHT={sea:'#e9ecef',land:'#f8f7f2',border:'#8d9196',town:'#b9bcc0',net:'#a9adb3',ink:'#26251e',halo:'#ffffff',sel:'#c2410c',ramp:['#bcd3e6','#86afd2','#4b86b8','#1f5c92','#0a2f57'],flow:['#b3a88f','#dc9c22','#e07b26','#c8412f','#8c1d4f','#45063f'],dot:'#1f5c92',link:'#0f766e',
     served:'#1f5c92',inactive:'#8a4f9e',near:'#a3c8e2',far:'#eadfc8',veryfar:'#d3a26c',na:'#d9dadb'};
-  const DARK={sea:'#15171a',land:'#24272b',border:'#777d85',town:'#454a51',net:'#5d636b',ink:'#f1f0ea',halo:'#15171a',sel:'#fb923c',ramp:['#2b4a67','#3d6f9b','#5b98ca','#93c2e8','#d8ecfb'],dot:'#7db7e6',link:'#5fd0c0',
+  const DARK={sea:'#15171a',land:'#24272b',border:'#777d85',town:'#454a51',net:'#5d636b',ink:'#f1f0ea',halo:'#15171a',sel:'#fb923c',ramp:['#2b4a67','#3d6f9b','#5b98ca','#93c2e8','#d8ecfb'],flow:['#575349','#8a4b2a','#c9562f','#ee8a35','#f8c45a','#fff3c4'],dot:'#7db7e6',link:'#5fd0c0',
     served:'#6aaee0',inactive:'#c08ad4',near:'#2f5674',far:'#4b4233',veryfar:'#94693c',na:'#3a3d41'};
   const dark = () => {const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches;};
   let C=LIGHT;
@@ -49,12 +49,13 @@
   const PAGE=10, cell=(key,label,numeric=false)=>({key,label,numeric});
   let map=null,mapReady=false,ready=false,loading=false;
   let items=[],byKey=new Map(),columns=[],tableRows=[],pageStart=0,order={key:'value',dir:-1},currentMode='',selectedKey=null;
-  let thresholds=[],groups=[],legendSizes=null,context=null,lastZone='',scaleK=1;
+  let thresholds=[],groups=[],legendSizes=null,context=null,lastZone='',scaleK=1,flow=null,flowLabels=[],flowNote='';
+  const FLOW=[10,30,60,120,250],flowWidth=(min,k)=>['+',min,['*',['get','v'],k]];   // grosor: un mínimo visible más lo proporcional a los trenes
   const mode=()=>document.querySelector('[name=rh-mode]:checked').value, day=()=>+document.querySelector('[name=rh-day]:checked').value;
   const bandOf=v=>Math.min(4,thresholds.filter(t=>v>t).length);
   const radius=v=>.8+scaleK*Math.sqrt(v),zoomFactor=z=>z<=5?1:z>=11?2.6:1+1.6*(z-5)/6;   // área ∝ valor; crece al acercar
   const methods={
-    routes:'Rutas distintas que pasan por cada tramo (cada sentido cuenta como una ruta). Trazado inferido sobre la red IGN; en Cercanías, el dibujo de la línea del GTFS, que no se suma al de IGN.',
+    routes:'Trenes de viajeros programados en cada tramo el día elegido, en los dos sentidos. Media y larga distancia: recorrido inferido sobre la red IGN. Cercanías: trenes que paran en las dos estaciones que delimitan el tramo; los que pasan sin parar no se cuentan.',
     frequency:'Trenes programados con parada en cada estación el día elegido. Cada tren cuenta una vez por estación.',
     connectivity:'Estaciones distintas a las que se llega sin transbordo desde cada estación el día elegido.',
     coverage:'Municipios con estación y servicio, y distancia en línea recta desde el centro del resto hasta la estación con servicio más próxima.',
@@ -99,8 +100,10 @@
     const m=mode(),box=$('rh-legend'),ul=node('ul');box.replaceChildren();
     if(m==='coverage'){const r=+$('rh-radius').value;
       for(const [k,l] of [['served','Con estación y servicio'],['inactive','Con estación, sin servicio en la selección'],['near','Sin estación, a '+r+' km o menos'],['far','Entre '+r+' y '+3*r+' km'],['veryfar','A más de '+3*r+' km']])ul.append(swatch(C[k],l));box.append(ul);
-    }else if(m==='routes'||m==='potential'){const lines=m==='routes';box.append(node('p',lines?'Rutas por tramo':'Paradas al día por 10.000 hab.'));
-      C.ramp.forEach((c,i)=>ul.append(swatch(c,i===0?(lines?'1':'Hasta '+thresholds[0]):i===4?'Más de '+thresholds[3]:(thresholds[i-1]+(lines?1:0))+'–'+thresholds[i],lines?'is-line w'+i:'')));box.append(ul);
+    }else if(m==='routes'){box.append(node('p','Trenes al día, en los dos sentidos'));
+      C.flow.forEach((c,i)=>ul.append(swatch(c,i===0?'Hasta '+FLOW[0]:i===5?'Más de '+FLOW[4]:(FLOW[i-1]+1)+'–'+FLOW[i],'is-line f'+i)));box.append(ul,node('p','Las cifras del mapa son los trenes al día del tramo más cargado de cada zona. '+flowNote,'rh-hint'));
+    }else if(m==='potential'){box.append(node('p','Paradas al día por 10.000 hab.'));
+      C.ramp.forEach((c,i)=>ul.append(swatch(c,i===0?'Hasta '+thresholds[0]:i===4?'Más de '+thresholds[3]:thresholds[i-1]+'–'+thresholds[i])));box.append(ul);
     }else if(legendSizes?.length){box.append(node('p',m==='frequency'?'Trenes al día por estación':'Destinos sin transbordo'),sizeLegend(m==='frequency'?C.dot:C.link),node('p','Pulsa una estación para ver '+(m==='frequency'?'sus rutas.':'hasta dónde llega.'),'rh-hint'));}
   }
 
@@ -139,25 +142,41 @@
         headline(t?'El 10\u00a0% de las estaciones, las de más trenes, reúne el '+pct(share,sum)+' de las paradas':'Ninguna estación con estos filtros');}
     },
     frequency(){this.stations(false);}, connectivity(){this.stations(true);},
+    // Trenes por tramo. Media y larga distancia: cada tren hace el recorrido completo de su ruta. Cercanías: los trenes que
+    // paran en las dos estaciones con servicio que delimitan el tramo (muchos solo hacen parte de la línea).
     routes(){
-      const {rows,day:d,operators}=context,segments=new Map();let traced=0;
-      for(const r of rows){if(!r.dias[d])continue;const ids=activity.traces.routeDays?.[r.id]?.[d]||activity.traces.routes[r.id]||[];if(ids.length)traced++;const seen=new Set();
-        for(const id of ids){const points=activity.traces.geometries[id];if(!points)continue;const pieces=id.startsWith('ign:')?[[id,points]]:points.slice(1).map((p,i)=>['gtfs:'+[points[i].join(','),p.join(',')].sort().join('|'),[points[i],p]]);
-          for(const [key,xy] of pieces){if(seen.has(key))continue;seen.add(key);if(!segments.has(key))segments.set(key,{key,line:xy,coordinates:xy[Math.floor(xy.length/2)],routeIds:[]});segments.get(key).routeIds.push(r.id);}}}
-      thresholds=[1,3,10,25];columns=[cell('label','Tramo'),cell('value','Rutas',true),cell('operators','Operadores'),cell('length','Longitud (km)',true),cell('source','Trazado')];
-      const all=ST.map((s,i)=>peninsular(s)?i:-1).filter(i=>i>=0),near=new Map(),grouped=new Map(),areas=new Map();
+      const {rows,day:d,operators,routeById}=context,segments=new Map(),G=activity.traces.geometries,length=xy=>xy.slice(1).reduce((n,p,i)=>n+distance(xy[i],p),0);let unmapped=0,missing=0;
+      const add=(key,xy,r,n,cer)=>{let s=segments.get(key);if(!s)segments.set(key,s={key,line:xy,coordinates:xy[Math.floor(xy.length/2)],v:0,cer:0,routes:new Set()});s.v+=n;if(cer)s.cer+=n;s.routes.add(r.id);};
+      for(const r of rows){const n=r.dias[d];if(!n||r.fam==='Cercanías')continue;
+        const ids=activity.traces.routes[r.id]?.filter(id=>id.startsWith('ign:'))||[],all=ids.length?ids:(flow.parciales[r.id]||[]).map(k=>'ign:'+k);if(!all.length){unmapped++;missing+=n;}
+        for(const id of all){const xy=G[id]||flow.ejes[id.slice(4)];if(xy)add(id,xy,r,n,false);}}
+      const calls=new Map(),legs=flow.lineas.map(L=>{const r=routeById.get(L.id);if(!r?.dias[d])return null;
+        if(!calls.has(r.id)){const act=activity.rutas[r.id];calls.set(r.id,{at:new Map(act.calls.map(([i,c])=>[i,c[d]])),direct:new Set(act.links.filter(l=>l[2]&(1<<d)).map(([o,t])=>Math.min(o,t)+':'+Math.max(o,t)))});}
+        const {at,direct}=calls.get(r.id);
+        return {r,load:L.est.slice(1).map((_,k)=>{let i=k,j=k+1;while(i>=0&&!at.get(L.est[i]))i--;while(j<L.est.length&&!at.get(L.est[j]))j++;if(i<0||j>=L.est.length)return 0;
+          const x=L.est[i],y=L.est[j];return direct.has(Math.min(x,y)+':'+Math.max(x,y))?Math.min(at.get(x),at.get(y)):0;})};});
+      for(const [k,...on] of flow.tramos)for(const [li,leg] of on){const n=legs[li]?.load[leg];if(n)add('ign:'+k,G['ign:'+k]||flow.ejes[k],legs[li].r,n,true);}
+      flow.sueltos.forEach(([li,leg,xy],i)=>{const n=legs[li]?.load[leg];if(n)add('gtfs:'+i,xy,legs[li].r,n,true);});
+      thresholds=FLOW;columns=[cell('label','Tramo'),cell('value','Trenes al día',true),cell('cer','De Cercanías',true),cell('ld','De media y larga distancia',true),cell('routeCount','Rutas',true),cell('operators','Operadores'),cell('length','Longitud (km)',true)];
+      const all=ST.map((s,i)=>peninsular(s)?i:-1).filter(i=>i>=0),near=new Map(),grouped=new Map(),areas=new Map();let km=0,low=0,high=0,work=0;
       for(const s of segments.values()){
         const xy=s.coordinates,grid=Math.round(xy[0]*100)+':'+Math.round(xy[1]*100);if(!near.has(grid))near.set(grid,nearestStation(xy,all).index);
-        const ref=near.get(grid),set=s.routeIds.join('|'),source=s.key.startsWith('ign:')?'Red IGN':'Dibujo GTFS';
-        if(!grouped.has(set))grouped.set(set,[]);grouped.get(set).push(s);
-        // Fila de la tabla: tramos junto a la misma estación, con el mismo trazado y las mismas rutas.
-        const key=ref+'|'+source+'|'+set;if(!areas.has(key))areas.set(key,{key:'area'+areas.size,kind:'track',label:ref===null?'Tramo':'Entorno de '+ST[ref].n,value:s.routeIds.length,operators:operators(s.routeIds),routeIds:s.routeIds,source,lines:[],length:0,coordinates:xy});
-        const area=areas.get(key);area.lines.push(s.line);area.length+=s.line.slice(1).reduce((n,p,i)=>n+distance(s.line[i],p),0);s.item=area;
+        const ref=near.get(grid),len=s.km=length(s.line);km+=len;work+=len*s.v;if(s.v<=FLOW[0])low+=len;if(s.v>100)high+=len;
+        if(!grouped.has(s.v))grouped.set(s.v,[]);grouped.get(s.v).push(s);
+        // Fila de la tabla: vías junto a la misma estación con los mismos trenes y las mismas rutas.
+        const ids=[...s.routes],key=ref+'|'+s.v+'|'+ids.join('|');if(!areas.has(key))areas.set(key,{key:'area'+areas.size,kind:'track',label:ref===null?'Tramo':'Entorno de '+ST[ref].n,value:s.v,cer:s.cer,ld:s.v-s.cer,operators:operators(ids),routeIds:ids,routeCount:ids.length,lines:[],length:0,coordinates:xy});
+        const area=areas.get(key);area.lines.push(s.line);area.length+=len;s.item=area;
       }
       items=[...areas.values()];groups=[...grouped.values()];
-      const t=highest(),running=rows.filter(r=>r.dias[d]>0).length;
-      kpis([['Rutas en circulación',number(running)],['Rutas dibujadas',number(traced),pct(traced,running)+' de ellas'],['Tramo más compartido',t?plural(t.value,'ruta','rutas'):'—',t?.label],['Rutas sin trazado',number(running-traced),'no salen en el mapa']]);
-      headline(t?'El tramo más compartido, en el '+t.label.replace('Entorno','entorno')+', lo usan '+plural(t.value,'ruta','rutas'):'Ninguna ruta con estos filtros');
+      // La mitad de los trenes-km, en los tramos más cargados: ¿qué parte de la red es?
+      const ranked=[...segments.values()].sort((a,b)=>b.v-a.v);let half=0,sum=0;for(const s of ranked){if(sum>=work/2)break;sum+=s.km*s.v;half+=s.km;}
+      // Cifras sobre el mapa: el tramo más cargado de cada zona de 55 km, sin repetir una parecida a menos de 220 km.
+      const zones=[];flowLabels=[];for(const s of ranked){if(s.v<=FLOW[0])break;if(zones.some(z=>distance(z.coordinates,s.coordinates)<55))continue;
+        zones.push(s);if(!flowLabels.some(l=>l.v<s.v*1.12&&distance(l.coordinates,s.coordinates)<220))flowLabels.push(s);}
+      const t=highest();
+      kpis([['Tramo con más trenes',t?number(t.value):'—',t&&'al día · '+t.label],['La mitad del tráfico',work?pct(half,km):'—','de la red con trenes'],['Con más de 100 trenes al día',pct(high,km),number(Math.round(high))+' km de vía'],['Con 10 trenes o menos',pct(low,km),number(Math.round(low))+' km de vía']]);
+      headline(work?'La mitad del tráfico pasa por el '+pct(half,km)+' de la red; en el '+pct(low,km)+' no pasan más de 10 trenes al día':'Ningún tren con estos filtros');
+      flowNote=missing?'No '+(missing===1?'se dibuja 1 tren':'se dibujan '+number(missing)+' trenes')+' de '+plural(unmapped,'ruta','rutas')+' sin recorrido conocido.':'';
     },
     potential(){
       const {filters}=context;thresholds=[5,15,30,60];columns=[cell('label','Provincia'),cell('community','Comunidad'),cell('value','Paradas por 10.000 hab.',true),cell('trains','Paradas al día',true),cell('stationCount','Estaciones con servicio',true),cell('population','Habitantes',true),cell('date','Fecha de población')];
@@ -187,7 +206,7 @@
     const {calls,routeById,dest}=context;selectedKey=item.key;
     const at=tableRows.indexOf(byKey.get(item.key));if(at>=0)pageStart=Math.floor(at/PAGE)*PAGE;
     const box=$('rh-detail'),dl=node('dl'),fact=(k,v)=>{if(v)dl.append(node('dt',k),node('dd',v));};
-    const kind={town:'Municipio · '+item.province+' · '+item.community,province:'Provincia · '+item.community,station:'Estación'+(item.town?' · '+item.town+' ('+item.province+')':''),track:'Tramo · '+item.source}[item.kind];
+    const kind={town:'Municipio · '+item.province+' · '+item.community,province:'Provincia · '+item.community,station:'Estación'+(item.town?' · '+item.town+' ('+item.province+')':''),track:'Tramo de vía'}[item.kind];
     if(item.kind==='town'||item.kind==='province'){
       const town=item.kind==='town';
       fact('Habitantes',number(item.population));fact('Densidad',number(item.density)+' hab./km²');fact('Superficie',number(item.area)+' km²');
@@ -195,7 +214,7 @@
       if(item.trains)fact('Paradas de tren al día',number(item.trains));if(!town)fact('Por 10.000 habitantes',number(item.value));
       if(town&&!item.servedCount&&item.value!==null)fact('Estación más próxima',item.nearest+', a '+number(item.value)+' km');
     }else if(item.kind==='station'){fact('Trenes al día',number(calls.get(item.index)||0));fact('Destinos sin transbordo',number(dest.get(item.index)?.size||0));fact('Operadores',item.operators);}
-    else{fact('Rutas que pasan',number(item.value));fact('Longitud',number(item.length)+' km');fact('Operadores',item.operators);}
+    else{fact('Trenes al día',number(item.value));if(item.cer&&item.ld){fact('De Cercanías',number(item.cer));fact('De media y larga distancia',number(item.ld));}fact('Rutas que pasan',number(item.routeCount));fact('Longitud',number(item.length)+' km');fact('Operadores',item.operators);}
     box.replaceChildren(node('p',kind,'rh-kind'),node('h4',item.label),dl);
     const list=(title,nodes,open)=>{if(!nodes.length)return;const de=node('details'),ul=node('ul');de.open=!!open;de.append(node('summary',title+' ('+number(nodes.length)+')'));for(const n of nodes){const li=node('li');li.append(n);ul.append(li);}de.append(ul);box.append(de);};
     const stationBtn=(i,extra)=>{const b=node('button',ST[i].n);b.type='button';if(extra)b.append(node('span',extra));b.onclick=()=>select(stationItem(i),true);return b;};
@@ -231,7 +250,8 @@
     src('land',FC(demographics.communities.features.filter(allowed)));src('prov',FC(provinces.map(f=>feat(f.geometry,{id:f.properties.id}))),{promoteId:'id'});
     src('muni',FC(municipalities.map(f=>feat(f.geometry,{id:f.properties.id}))),{promoteId:'id',tolerance:.3});
     src('net',FC([feat({type:'MultiLineString',coordinates:Object.values(activity.traces.geometries)})]));
-    for(const id of ['tracks','stations','sel','prov-pt'])src(id,FC([]));
+    src('tracks',FC([]),{tolerance:0});   // sin simplificar: a escala de país se perdían los ejes de pocos metros
+    for(const id of ['flow-pt','stations','sel','prov-pt'])src(id,FC([]));
     src('muni-pt',FC(municipalities.map(f=>pt(f.center,{n:f.properties.name,population:f.properties.population||0}))));
     const L=(id,type,source,o={})=>map.addLayer({id,type,...(source?{source}:{}),...o}),text=(field,size,extra={})=>({'text-font':['Noto Sans Regular'],'text-field':field,'text-size':size,...extra}),halo={'text-halo-width':1.6};
     L('sea','background');L('land','fill','land');L('muni','fill','muni');L('prov','fill','prov');
@@ -239,7 +259,9 @@
     L('prov-line','line','prov',{paint:{'line-width':zoomed(.7,5,1.8,9)}});
     L('net','line','net',{paint:{'line-width':zoomed(.6,5,1.6,10)}});
     L('muni-hover','line','muni',{paint:{'line-width':2.4,'line-opacity':['case',['boolean',['feature-state','hover'],false],1,0]}});
-    L('tracks','line','tracks',{layout:{'line-cap':'round','line-join':'round','line-sort-key':['get','v']},paint:{'line-width':zoomed(byBand([1,1.7,2.8,4.2,6]),5,byBand([2.5,4,6.5,9,13]),11)}});
+    const flowLine={'line-cap':'round','line-join':'round','line-sort-key':['get','v']};
+    L('tracks-case','line','tracks',{layout:flowLine,filter:['>',['get','v'],FLOW[1]],paint:{'line-width':zoomed(['+',1.6,flowWidth(.9,.02)],5,['+',3,flowWidth(2,.045)],11)}});
+    L('tracks','line','tracks',{layout:flowLine,paint:{'line-width':zoomed(flowWidth(.9,.02),5,flowWidth(2,.045),11)}});
     L('tracks-hit','line','tracks',{paint:{'line-width':14,'line-opacity':0}});
     L('sel-zone','line','sel',{filter:is('zone'),paint:{'line-width':3}});
     L('sel-track','line','sel',{filter:is('track'),layout:{'line-cap':'round'},paint:{'line-width':8}});
@@ -249,6 +271,7 @@
     L('sel-pt','circle','sel',{filter:is('pt'),paint:{'circle-radius':7,'circle-stroke-width':3}});
     L('t-muni','symbol','muni-pt',{minzoom:7,filter:townPop,layout:text(['get','n'],zoomed(11.5,5,14,11),{'symbol-sort-key':neg('population'),'text-padding':4}),paint:halo});
     L('t-prov','symbol','prov-pt',{maxzoom:8.4,layout:text(['get','n'],zoomed(11.5,5,17,8),{'text-letter-spacing':.04,'text-max-width':7}),paint:halo});
+    L('t-flow','symbol','flow-pt',{layout:text(['get','n'],zoomed(12.5,5,15,9),{'symbol-sort-key':neg('v'),'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':.7,'text-padding':3}),paint:{'text-halo-width':2}});
     L('t-st','symbol','stations',{layout:text(['get','n'],12,{'text-offset':[0,1],'text-anchor':'top','symbol-sort-key':neg('v')}),paint:halo});
   }
   function theme(){
@@ -259,24 +282,24 @@
     P('prov','fill-color',['match',['coalesce',['feature-state','b'],-1],0,C.ramp[0],1,C.ramp[1],2,C.ramp[2],3,C.ramp[3],4,C.ramp[4],C.land]);P('prov','fill-opacity',pot?1:0);
     P('muni-line','line-color',cov?C.halo:C.town);P('muni-line','line-opacity',cov?.6:zoomed(0,6,.9,7.5));P('muni-hover','line-color',C.ink);
     P('prov-line','line-color',pot?C.halo:C.border);P('prov-line','line-opacity',.85);
-    P('net','line-color',cov?C.ink:C.net);P('net','line-opacity',m==='routes'?0:cov?.4:pot?0:.9);P('tracks','line-color',byBand(C.ramp));
-    P('sel-zone','line-color',C.sel);P('sel-track','line-color',C.sel);P('sel-link','line-color',C.link);P('sel-end','circle-color',C.link);P('sel-end','circle-stroke-color',C.halo);P('sel-pt','circle-color',C.halo);P('sel-pt','circle-stroke-color',C.sel);
+    P('net','line-color',cov?C.ink:C.net);P('net','line-opacity',m==='routes'?0:cov?.4:pot?0:.9);P('tracks','line-color',['step',['get','v'],C.flow[0],...FLOW.flatMap((t,i)=>[t+1,C.flow[i+1]])]);P('tracks-case','line-color',C.land);
+    P('sel-zone','line-color',C.sel);P('sel-track','line-color',C.link);P('sel-link','line-color',C.link);P('sel-end','circle-color',C.link);P('sel-end','circle-stroke-color',C.halo);P('sel-pt','circle-color',C.halo);P('sel-pt','circle-stroke-color',C.sel);
     const dot=m==='connectivity'?C.link:C.dot;P('stations','circle-color',cov?C.ink:dot);P('stations','circle-stroke-color',C.halo);P('stations','circle-stroke-width',.7);
-    for(const l of ['t-muni','t-prov','t-st']){P(l,'text-color',C.ink);P(l,'text-halo-color',C.halo);}
+    P('t-prov','text-opacity',m==='routes'?.6:1);for(const l of ['t-muni','t-prov','t-flow','t-st']){P(l,'text-color',C.ink);P(l,'text-halo-color',C.halo);}
     layers();legend();
   }
   function layers(){
     if(!mapReady)return;const m=mode(),pr=$('rh-l-pr').checked,mu=$('rh-l-mu').checked,V=(l,on)=>map.setLayoutProperty(l,'visibility',on?'visible':'none'),pts=m!=='routes'&&m!=='potential';
     V('prov-line',pr||m==='potential');V('t-prov',pr);V('muni-line',mu||m==='coverage');V('t-muni',mu&&m!=='potential');V('t-st',$('rh-l-st').checked&&pts);
     map.setLayoutProperty('t-prov','text-allow-overlap',m==='potential');$('rh-l-mu').disabled=m==='potential';$('rh-l-st').disabled=!pts;
-    V('tracks',m==='routes');V('tracks-hit',m==='routes');V('stations',pts);
+    V('tracks',m==='routes');V('tracks-case',m==='routes');V('t-flow',m==='routes');V('tracks-hit',m==='routes');V('stations',pts);
   }
   function paint(){
     if(!mapReady)return;const m=mode();
     if(m==='coverage'){map.removeFeatureState({source:'muni'});for(const i of items)map.setFeatureState({source:'muni',id:i.id},{c:i.color});}
     if(m==='potential'){map.removeFeatureState({source:'prov'});for(const i of items)map.setFeatureState({source:'prov',id:i.id},{b:bandOf(i.value)});}
     map.getSource('prov-pt').setData(FC(provinces.map(f=>{const it=m==='potential'&&byKey.get('p'+f.properties.id);return pt(f.center,{n:provinceLabel(f.properties.name)+(it?'\n'+number(it.value):'')});})));
-    if(m==='routes')map.getSource('tracks').setData(FC(groups.map((g,i)=>feat({type:'MultiLineString',coordinates:g.map(s=>s.line)},{g:i,v:g[0].routeIds.length,b:bandOf(g[0].routeIds.length)}))));
+    if(m==='routes'){map.getSource('flow-pt').setData(FC(flowLabels.map(s=>pt(s.coordinates,{v:s.v,n:number(s.v)}))));map.getSource('tracks').setData(FC(groups.map((g,i)=>feat({type:'MultiLineString',coordinates:g.map(s=>s.line)},{g:i,v:g[0].v}))));}
     else if(m!=='potential')map.getSource('stations').setData(FC((m==='coverage'?context.active.map(i=>({index:i,value:1})):items).map(i=>pt(ST[i.index].c,{i:i.index,n:ST[i.index].n,v:i.value,r:m==='coverage'?1.5:radius(i.value)}))));
     paintSelection(null);theme();
     // Al filtrar por comunidad o provincia, el mapa va a esa zona; al quitar el filtro, vuelve a España.
@@ -299,7 +322,7 @@
     const h=hit(e.point),box=$('rh-tip');map.getCanvas().style.cursor=h?'pointer':'';hover(h?.t==='town'?h.id:null);if(!h){box.hidden=true;return;}
     const lines=[];let title;
     if(h.t==='station'){const i=h.i,t=muniById.get(townOf.get(i))?.properties;title=ST[i].n;lines.push(t?t.name+' · '+provinceLabel(t.province):'',plural(context.calls.get(i)||0,'tren al día','trenes al día')+' · '+plural(context.dest.get(i)?.size||0,'destino directo','destinos directos'));}
-    else if(h.t==='track'){const it=trackAt(h.g,e.lngLat);title=plural(it.value,'ruta','rutas');lines.push(it.label,it.operators);}
+    else if(h.t==='track'){const it=trackAt(h.g,e.lngLat);title=plural(it.value,'tren al día','trenes al día');lines.push(it.label,it.cer&&it.ld?number(it.cer)+' de Cercanías · '+number(it.ld)+' de media y larga distancia':it.cer?'Todos de Cercanías':'Todos de media y larga distancia',plural(it.routeCount,'ruta','rutas')+' · '+it.operators);}
     else{const it=zoneItem(h.t,h.id);title=it.label;lines.push(h.t==='town'?it.province+' · '+it.community:it.community,number(it.population)+' habitantes');
       if(h.t==='province')lines.push(number(it.value)+' paradas al día por 10.000 hab.');
       else lines.push(it.servedCount?plural(it.servedCount,'estación','estaciones')+' · '+plural(it.trains,'parada','paradas')+' al día':it.stationCount?it.status:it.value===null?'':it.nearest+', a '+number(it.value)+' km');}
@@ -337,11 +360,20 @@
   });
 
   /* ── pintar y cargar ── */
+  // Los recorridos por tramo solo se descargan al abrir esa lectura.
+  let flowRequest=null;
+  function loadFlow(){
+    $('rh-status').classList.remove('visually-hidden');$('rh-status').textContent='Cargando los trenes por tramo…';
+    flowRequest??=fetch('capas/rutas-tramos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('rutas-tramos.json');return r.json();})
+      .then(f=>{if(f.referencia!==activity.referencia[0])throw Error('Los tramos y las rutas son de semanas distintas');flow=f;$('rh-status').classList.add('visually-hidden');if(mode()==='routes')draw();})
+      .catch(e=>{console.error(e);flowRequest=null;$('rh-status').textContent='No se han podido cargar los trenes por tramo. Vuelve a elegir la lectura para reintentarlo.';});
+  }
   function draw(){
     if(!ready||!window.RutasHeatmapSelection)return;
+    if(mode()==='routes'&&!flow)return loadFlow();
     const m=mode(),changed=m!==currentMode;currentMode=m;selectedKey=null;$('rh-inspector').hidden=true;$('rh-tip').hidden=true;$('rh-radius-field').hidden=m!=='coverage';hovered=null;
     compute();paint();if(!mapReady)legend();
-    $('rh-table-title').textContent={routes:'Tramos y rutas que los comparten',frequency:'Trenes por estación',connectivity:'Destinos directos por estación',coverage:'Cobertura por municipio',potential:'Oferta por provincia'}[m];
+    $('rh-table-title').textContent={routes:'Trenes por tramo',frequency:'Trenes por estación',connectivity:'Destinos directos por estación',coverage:'Cobertura por municipio',potential:'Oferta por provincia'}[m];
     $('rh-status').textContent=plural(context.rows.length,'ruta seleccionada','rutas seleccionadas')+' · '+activity.referencia[day()];
     if(changed){$('rh-search').value='';order={key:m==='coverage'?'stationCount':'value',dir:-1};}
     filterTable();window.RutasHeatmapData={mode:m,items,columns,map,select};
