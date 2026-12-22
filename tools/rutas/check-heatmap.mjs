@@ -81,7 +81,9 @@ try{
   for(const [tab,col] of [['viaje','Velocidad media'],['fiabilidad','Cancelados'],['oferta','Salidas a lo largo del día']]){await choose('rt-tab',tab);assert((await page.locator('#thead').innerText()).includes(col),tab);
     assert(await page.evaluate(()=>{const t=document.querySelector('.rt-table'),w=document.querySelector('.rt-wrap');return t.scrollWidth<=w.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth;}),'Desbordamiento: '+tab);}
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Desbordamiento móvil');
-  assert(await page.evaluate(()=>!!document.querySelector('.rt-detail')&&document.querySelector('.rt-row .rt-c-ruta').offsetWidth>150),'Con una ficha abierta, el nombre de la ruta se lee en móvil');
+  // La tabla se ajusta al procesar «resize», que en un equipo cargado puede tardar más que una espera fija.
+  assert.equal(await page.locator('.rt-detail').count(),1,'Sigue abierta la ficha de la ruta');
+  await page.waitForFunction(()=>document.querySelector('.rt-row .rt-c-ruta').offsetWidth>150,null,{timeout:15000}).catch(()=>assert.fail('Con una ficha abierta, el nombre de la ruta se lee en móvil'));
   await page.click('#f-toggle');assert(await page.locator('#f-op').isVisible());
   // En móvil el mapa se dibuja entero y el aviso de carga se retira.
   const phone=await browser.newPage({viewport:{width:390,height:844}});await phone.goto(page.url().split('#')[0]);await phone.waitForFunction(()=>window.RutasHeatmapSelection?.rows.length>0);await show(phone);await ready(phone);
