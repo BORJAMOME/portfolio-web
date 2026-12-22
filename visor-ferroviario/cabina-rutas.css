@@ -105,7 +105,7 @@ html:has(.rt-page){scroll-padding-top:calc(var(--bar-h,190px) + 12px)}
 .rt-note{margin:0 0 10px;font-size:var(--text-caption);color:var(--muted)}
 .rt-dl{margin:0;font-size:var(--fs-s)}.rt-dl dt{font-size:var(--fs-xs);color:var(--muted);margin-top:8px}.rt-dl dd{margin:0}
 .rt-stops{font-size:var(--fs-xs);color:var(--ink);line-height:1.6}
-@media(max-width:760px){.rt-dgrid{grid-template-columns:1fr}}
+@media(max-width:760px){.rt-dgrid{grid-template-columns:minmax(0,1fr)}}
 .rt-more{text-align:center;margin:12px 0 0}
 
 /* Al estrechar se retiran columnas por orden de importancia; todo sigue en el detalle, la comparación y el CSV. */
@@ -125,7 +125,7 @@ html:has(.rt-page){scroll-padding-top:calc(var(--bar-h,190px) + 12px)}
 @media(forced-colors:active){.rt-row td:first-child{box-shadow:none}}
 
 /* Cancelaciones y retrasos en tiempo real (detalle de la ruta) */
-.rt-ret-wrap{margin-top:14px}
+.rt-ret-wrap{margin-top:14px;overflow-x:auto}
 .rt-ret-t{font-size:13px;border-collapse:collapse;width:100%;min-width:520px}.rt-ret-t td.n{white-space:nowrap}
 .rt-ret-t th,.rt-ret-t td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
 .rt-ret-t td.n{text-align:right;font-variant-numeric:tabular-nums}
