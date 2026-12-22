@@ -202,12 +202,9 @@ jobs:
       - name: Manual de Claude en el área privada (interfaz con Supabase simulado, CSP real y axe)
         if: ${{ !cancelled() }}
         run: node tools/check-claude-manual.mjs
-      - name: Manual de ferrocarriles · Avisos (cuentas por periodo contra el índice, filtros, Excel, CSP real y axe)
+      - name: Manual de ferrocarriles · Incidencias (avisos y trenes contra un recálculo propio, periodo y territorio comunes, Excel, CSP real y axe)
         if: ${{ !cancelled() }}
-        run: node tools/check-avisos.mjs
-      - name: Manual de ferrocarriles · Retrasos (cifras contra un recálculo propio, día no válido, filtros, Excel, CSP real y axe)
-        if: ${{ !cancelled() }}
-        run: node tools/check-retrasos.mjs
+        run: node tools/check-manual-incidencias.mjs
       - name: Portada de Inicio (cifras, enlaces, temas, anchos, ampliación y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/ui.mjs --out "$RUNNER_TEMP/evidencia-inicio"

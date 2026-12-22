@@ -113,10 +113,10 @@ a.btn#xsvisor { text-decoration: none; display: inline-flex; align-items: center
 .xs-map .m-sel { fill: var(--accent); }
 .xs-map figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
 
-/* texto largo (tabla «Avisos») */
+/* texto largo («Incidencias», tabla de avisos) */
 .xt td.is-long{font-size:13px;color:var(--text-secondary-color)}
 
-/* ── «Estaciones» como hoja de Excel (.xs-xl): Avisos y Retrasos siguen con la rejilla de arriba ── */
+/* ── «Estaciones» como hoja de Excel (.xs-xl): «Incidencias» sigue con la rejilla de arriba ── */
 .xs-xl{--xl:#107c41;--xl-soft:#e3f1e9;--xl-bg:#fff;--xl-line:color-mix(in srgb,var(--line-2) 45%,var(--card));--xl-font:"Aptos Narrow",Calibri,Carlito,"Segoe UI",var(--sans)}
 :host([data-theme="dark"]) .xs-xl{--xl:#6fc49a;--xl-soft:#1b3328;--xl-bg:var(--card)}
 @media (prefers-color-scheme:dark){:host(:not([data-theme="light"]):not([data-theme="dark"])) .xs-xl{--xl:#6fc49a;--xl-soft:#1b3328;--xl-bg:var(--card)}}
