@@ -12,7 +12,7 @@
 -- Orden para activarlo:
 --   1. Publicar la web con el paso del código y desplegar las Edge Functions.
 --   2. Ejecutar este archivo.
---   3. Área privada → Configuración → Seguridad: añadir el móvil y otro dispositivo de respaldo.
+--   3. Área privada → Configuración → Seguridad: añadir el móvil (un segundo dispositivo es opcional).
 --   4. Cerrar sesión y volver a entrar con el código.
 --
 -- Si se pierden todos los dispositivos: segundo-factor-recuperar.sql, desde el SQL Editor. Para eso hace

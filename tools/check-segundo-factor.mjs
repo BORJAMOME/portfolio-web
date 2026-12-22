@@ -114,7 +114,7 @@ await step('Configuración: activar, añadir respaldo, cancelar y quitar', async
   await p.fill('#apx-mfa-code', '999999'); await p.click('.apx-mfa [type=submit]');
   await p.waitForFunction(() => /incorrecto/.test(document.querySelector('#apx-mfa-msg').textContent));
   await p.fill('#apx-mfa-code', '111111'); await p.click('.apx-mfa [type=submit]');
-  await p.waitForSelector('text=Añade un segundo dispositivo de respaldo'); eq(await stored(p), 'aal2', 'sesión tras activar');
+  await p.waitForSelector('text=Si pierdes este dispositivo'); eq(await stored(p), 'aal2', 'sesión tras activar');
   await add('Respaldo'); await p.click('.apx-mfa .btn-outline'); await p.waitForSelector('text=Añadir dispositivo');
   eq(auth.factors.length, 1, 'cancelar quita el intento');
   await add('Respaldo'); await p.fill('#apx-mfa-code', '333333'); await p.click('.apx-mfa [type=submit]');

@@ -121,7 +121,7 @@ window.APConfiguracion = (function () {
             h('span', { class: 'apx-act' }, [h('button', { type: 'button', class: 'ap-link-btn ap-link-btn--danger', text: 'Quitar', 'aria-label': 'Quitar «' + name + '»', onclick: function () { removeFactor(card, f, name, list.length); } })])
           ]);
         })) : null,
-        list.length === 1 ? h('p', { class: 'ape-meta', text: 'Añade un segundo dispositivo de respaldo: si pierdes este, no podrás entrar con él.' }) : null,
+        list.length === 1 ? h('p', { class: 'ape-meta', text: 'Si pierdes este dispositivo, el acceso se recupera desde el panel de Supabase (supabase/segundo-factor-recuperar.sql). Añadir otro es opcional.' }) : null,
         h('button', { type: 'button', class: 'ap-tool apx-add', onclick: function () { addFactor(card, list); } }, [h('span', { 'aria-hidden': 'true', text: '+' }), list.length ? ' Añadir dispositivo' : ' Activar segundo factor'])
       ]));
     }).catch(function (err) {
