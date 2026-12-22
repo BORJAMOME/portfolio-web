@@ -51,9 +51,10 @@ try{
   await page.click('#rh-close');assert(await page.locator('#rh-inspector').isHidden());
   // Tramo: ficha con rutas y salto a la tabla.
   await choose('rh-mode','routes');
-  // Trenes por tramo: media y larga distancia da lo mismo que el mapa de la Cabina; el sábado hay menos trenes; cada parte suma el total.
+  // Trenes por tramo: da lo mismo que el mapa de la Cabina; el sábado hay menos trenes; cada parte suma el total.
   const flow=()=>data(()=>{const i=window.RutasHeatmapData.items;return {ld:Math.max(...i.map(x=>x.ld)),top:Math.max(...i.map(x=>x.value)),sum:i.every(x=>x.ld+x.cer===x.value&&x.value>0)};}),work=await flow();
-  assert.equal(work.ld,JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/capas/analisis-mapa.json'),'utf8')).resumen.max_ld,'Máximo de media y larga distancia');assert(work.sum);
+  const cabina=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/capas/analisis-mapa.json'),'utf8')).resumen;
+  assert.equal(work.ld,cabina.max_ld,'Máximo de media y larga distancia');assert.equal(work.top,cabina.max_total,'Máximo total: Rutas y Cabina dan la misma cifra');assert(work.sum);
   await choose('rh-day','5');const saturday=await flow();assert(saturday.sum&&saturday.top<work.top,'Sábado');await choose('rh-day','2');
   await page.locator('#rh-tbody button').first().click();assert(await page.locator('#rh-inspector details').count()>0);
   await page.locator('#rh-inspector summary').first().click();await page.locator('#rh-inspector a').first().click();
@@ -80,7 +81,9 @@ try{
   for(const [tab,col] of [['viaje','Velocidad media'],['fiabilidad','Cancelados'],['oferta','Salidas a lo largo del día']]){await choose('rt-tab',tab);assert((await page.locator('#thead').innerText()).includes(col),tab);
     assert(await page.evaluate(()=>{const t=document.querySelector('.rt-table'),w=document.querySelector('.rt-wrap');return t.scrollWidth<=w.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth;}),'Desbordamiento: '+tab);}
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Desbordamiento móvil');
-  assert(await page.evaluate(()=>!!document.querySelector('.rt-detail')&&document.querySelector('.rt-row .rt-c-ruta').offsetWidth>150),'Con una ficha abierta, el nombre de la ruta se lee en móvil');
+  // La tabla se ajusta al procesar «resize», que en un equipo cargado puede tardar más que una espera fija.
+  assert.equal(await page.locator('.rt-detail').count(),1,'Sigue abierta la ficha de la ruta');
+  await page.waitForFunction(()=>document.querySelector('.rt-row .rt-c-ruta').offsetWidth>150,null,{timeout:15000}).catch(()=>assert.fail('Con una ficha abierta, el nombre de la ruta se lee en móvil'));
   await page.click('#f-toggle');assert(await page.locator('#f-op').isVisible());
   // En móvil el mapa se dibuja entero y el aviso de carga se retira.
   const phone=await browser.newPage({viewport:{width:390,height:844}});await phone.goto(page.url().split('#')[0]);await phone.waitForFunction(()=>window.RutasHeatmapSelection?.rows.length>0);await show(phone);await ready(phone);

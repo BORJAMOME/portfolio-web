@@ -271,7 +271,7 @@ function build(today){
   out.sort((a,b)=>b.sem-a.sem||String(a.id).localeCompare(String(b.id)));
   const traces=viaPorRuta(out,rows,stOut,RED,catalog,path.join(CACHE,SOURCES.cercanias.file),W);
   const activity = {version:1, referencia:W, rutas:{}, traces, tiempos, esperas};
-  for(const row of out) activity.rutas[row.id] = routeActivity(rows.get(row.id).trains, stIdx, W);
+  for(const row of out) activity.rutas[row.id] = routeActivity(rows.get(row.id).trains, stIdx, W, row.fam === 'Cercanías');
 
   const oferta=stationOffer(all,stIdx,stOut.length,W,sources);
   {const cp=capitalPairs(all,stOut,stIdx,WD);oferta.capitales=cp.pares;oferta.capitales_trenes=cp.trenes;}   // [capital A, capital B, trenes directos A→B el miércoles]

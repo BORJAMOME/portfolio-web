@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "e4cd736",
+ "huella": "09cf5e1",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 46,
   "funciones": 7,
-  "herramientas": 58,
-  "relaciones": 230,
+  "herramientas": 60,
+  "relaciones": 231,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2501,6 +2501,13 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:check-segundo-factor",
+       "tipo": "herramienta",
+       "etiqueta": "check-segundo-factor.mjs",
+       "archivo": "tools/check-segundo-factor.mjs",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:check-taxonomia",
        "tipo": "herramienta",
        "etiqueta": "check-taxonomia.mjs",
@@ -2689,6 +2696,13 @@ export default {
        "tipo": "herramienta",
        "etiqueta": "rutas/",
        "archivo": "tools/rutas/",
+       "familia": "herramienta"
+      },
+      {
+       "id": "h:segundo-factor",
+       "tipo": "herramienta",
+       "etiqueta": "segundo-factor.mjs",
+       "archivo": "tools/segundo-factor.mjs",
        "familia": "herramienta"
       },
       {
@@ -3232,7 +3246,7 @@ export default {
    "a": "d:area-privada",
    "tipo": "usa",
    "detalle": [
-    "members"
+    "is_member()"
    ]
   },
   {
@@ -3249,7 +3263,7 @@ export default {
    "a": "d:area-privada",
    "tipo": "usa",
    "detalle": [
-    "members"
+    "is_member()"
    ]
   },
   {
@@ -3257,8 +3271,8 @@ export default {
    "a": "d:area-privada",
    "tipo": "usa",
    "detalle": [
-    "items",
-    "members"
+    "is_member()",
+    "items"
    ]
   },
   {
@@ -3294,7 +3308,7 @@ export default {
    "a": "d:area-privada",
    "tipo": "usa",
    "detalle": [
-    "members"
+    "is_member()"
    ]
   },
   {
@@ -4119,6 +4133,12 @@ export default {
   {
    "de": "w:checks",
    "a": "h:check-manual-incidencias",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:check-segundo-factor",
    "tipo": "ejecuta",
    "detalle": []
   },

@@ -8,12 +8,14 @@
 
    Credenciales: SOLO por variables de entorno, nunca en archivos ni argumentos.
      SB_PASSWORD   contraseña del usuario del área privada (obligatoria)
+     SB_CODE       código del segundo factor, si está activado; sin él, se pide en el terminal
      SB_EMAIL      opcional; por defecto el OWNER_EMAIL de area-privada.js
      SB_SUPABASE_URL / SB_SUPABASE_KEY   opcionales; por defecto los de area-privada.js
    ═══════════════════════════════════════════════ */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { segundoFactor } from '../segundo-factor.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -38,7 +40,8 @@ export async function publish({ snapshot, run, env = process.env, fetchImpl = fe
   });
   const a = await j(auth);
   if (!auth.ok || !a.access_token) throw new Error(`Inicio de sesión rechazado (HTTP ${auth.status}).`);
-  const headers = { apikey: key, Authorization: `Bearer ${a.access_token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' };
+  const token = await segundoFactor({ url, key, token: a.access_token, code: env.SB_CODE, fetchImpl });
+  const headers = { apikey: key, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=representation' };
 
   let snapshotId = null;
   if (snapshot) {

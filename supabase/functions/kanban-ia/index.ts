@@ -27,8 +27,9 @@ async function isMember(req: Request) {
   if (!u.ok) return false;
   const { id } = await u.json();
   if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return false;
-  const m = await fetch(`${SUPABASE_URL}/rest/v1/members?select=user_id&user_id=eq.${id}`, { headers: admin });
-  return m.ok && (await m.json()).length > 0;
+  // is_member() se pregunta con la sesión del usuario: así también cuenta el segundo factor (supabase/segundo-factor.sql)
+  const m = await fetch(`${SUPABASE_URL}/rest/v1/rpc/is_member`, { method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: "{}" });
+  return m.ok && (await m.json()) === true;
 }
 
 function provider(): KanbanAI | null {

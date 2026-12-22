@@ -196,6 +196,9 @@ jobs:
       - name: Color Studio (flujos de interfaz con Supabase simulado)
         if: ${{ !cancelled() }}
         run: node tools/check-color.mjs
+      - name: Segundo factor del área privada (acceso, activación y publicadores con Supabase simulado)
+        if: ${{ !cancelled() }}
+        run: node tools/check-segundo-factor.mjs
       - name: Bóveda (cifrado local, acceso y Drive simulado)
         if: ${{ !cancelled() }}
         run: node tools/check-boveda.mjs

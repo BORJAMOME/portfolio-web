@@ -62,7 +62,7 @@
 <link rel="prefetch" as="script" href="./manual-estudio/incidencias.js?v=c888589a9f" data-ap-asset="me-inc-js">
 <link rel="prefetch" as="style" href="./css/manual-estudio-incidencias.css?v=80b24d55a6" data-ap-asset="me-inc-css">
 <link rel="prefetch" as="script" href="./manual-estudio/retrasos-calc.js?v=f11033478e" data-ap-asset="me-rt-calc">
-<link rel="prefetch" as="script" href="./area-privada-configuracion.js?v=148bb7f791" data-ap-module="configuracion">
+<link rel="prefetch" as="script" href="./area-privada-configuracion.js?v=2fc7c4baeb" data-ap-module="configuracion">
 <link rel="prefetch" as="script" href="./area-privada-second-brain.js?v=01c098cdb4" data-ap-module="second-brain">
 <link rel="prefetch" as="script" href="./second-brain/contract.js?v=987b693f81" data-ap-asset="sb-contract">
 <link rel="prefetch" as="script" href="./second-brain/icons.js?v=02fcb2a408" data-ap-asset="sb-icons">
@@ -71,11 +71,11 @@
 <link rel="prefetch" as="script" href="./second-brain/viewer.js?v=6c0aa3a1e3" data-ap-asset="sb-viewer">
 <link rel="prefetch" as="script" href="./area-privada-fichero.js?v=5834b6b4aa" data-ap-module="fichero">
 <link rel="prefetch" as="script" href="./area-privada-mapa.js?v=d3db579c96" data-ap-module="mapa">
-<link rel="prefetch" as="script" href="./mapa/estructura.js?v=b6455d2c13" data-ap-asset="mapa-datos">
+<link rel="prefetch" as="script" href="./mapa/estructura.js?v=e2687adf18" data-ap-asset="mapa-datos">
 <link rel="stylesheet" href="./css/second-brain.css?v=02aa895e48">
 <link rel="stylesheet" href="./css/mapa.css?v=9a1505f87b">
 <link rel="stylesheet" href="./css/color-studio.css?v=6a26d8541f">
-<link rel="stylesheet" href="./css/area-privada.css?v=89886e8fef">
+<link rel="stylesheet" href="./css/area-privada.css?v=e8263a4e81">
 </head>
 <body>
 <a href="#main-content" class="skip-link">Saltar al contenido</a>
@@ -113,8 +113,20 @@
           <input id="ap-pass" name="password" type="password" autocomplete="current-password" placeholder="Contraseña" required aria-describedby="ap-login-msg">
           <button type="button" class="ap-pass-toggle" id="ap-pass-toggle" aria-pressed="false" aria-controls="ap-pass">Mostrar</button>
         </div>
+        <label class="ap-remember"><input type="checkbox" id="ap-remember"> <span>Recordar este dispositivo durante 7 días</span></label>
         <p class="ap-msg" id="ap-login-msg" aria-live="assertive"></p>
         <button class="btn btn-primary ap-login-btn" id="ap-login-btn" type="submit" data-arrow="right">Entrar <span class="btn-arrow" aria-hidden="true">→</span></button>
+      </form>
+
+      <!-- Segundo paso: solo si la cuenta tiene un segundo factor activado (Configuración → Seguridad) -->
+      <form class="ap-login" id="ap-mfa" novalidate hidden>
+        <label class="ap-field-label" for="ap-mfa-code">Código de tu app de autenticación</label>
+        <div class="ap-pass">
+          <input id="ap-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="Código de 6 cifras" required aria-describedby="ap-mfa-msg">
+        </div>
+        <p class="ap-msg" id="ap-mfa-msg" aria-live="assertive"></p>
+        <button class="btn btn-primary ap-login-btn" id="ap-mfa-btn" type="submit">Verificar</button>
+        <button class="ap-mfa-back" id="ap-mfa-back" type="button">Volver</button>
       </form>
     </div>
   </section>
@@ -196,6 +208,6 @@
   <p class="ap-foot-copy">© 2026 Borja Mora Méndez · <a href="./privacidad.html">Privacidad</a></p>
 </footer>
 
-<script src="./area-privada.js?v=89ca8bc0ec" defer></script>
+<script src="./area-privada.js?v=c154ed5598" defer></script>
 </body>
 </html>

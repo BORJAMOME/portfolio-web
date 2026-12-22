@@ -27,6 +27,8 @@ drop policy if exists "members: ver mi fila" on public.members;
 create policy "members: ver mi fila" on public.members
   for select to authenticated using (user_id = (select auth.uid()));
 
+-- OJO: segundo-factor.sql sustituye esta función para exigir el segundo factor. Si vuelves a ejecutar
+-- este archivo, ejecuta después segundo-factor.sql o la contraseña sola volverá a bastar.
 -- security definer: consulta members sin pasar por su propia RLS (evita recursión)
 create or replace function public.is_member() returns boolean
 language sql stable security definer set search_path = '' as $$
