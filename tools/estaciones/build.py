@@ -22,10 +22,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.cache/estaciones'
 # Paradas de Wikidata que no dan servicio: propuestas sin construir (P5817 = Q811683) o cerradas, revisadas el 21/12/2026.
-# «Santa Justa» y «Errekalde» no aparecen en la consulta de estado: se excluyen porque no figuran en el horario de su red.
+# «Santa Justa» es de la línea 2 del Metro de Sevilla (en estudios: Junta de Andalucía, expediente 662669) y «Errekalde» de la
+# línea 4 de Bilbao (obras previstas para finales de 2027: Gobierno Vasco, 21/04/2026).
 NOT_IN_SERVICE = {('Santa Justa', 'Metro'), ('Estación de Plaza de España (Metro de Sevilla)', 'Metro'), ('Errekalde', 'Metro'),
                   ('Estación de Irala', 'Metro'), ('Sarratu', 'Metro'), ('Zabalburuko geltokia (Bilboko metroa)', 'Metro'),
                   ('Estación de Balmes', 'Tranvía'), ('Estación de La Farinera', 'Tranvía')}
+# Línea Zaragoza-Teruel-Sagunto (códigos 67xxx): sin trenes desde el 17/02/2025 por obras. El GTFS de Cercanías lo marca como
+# autobús; el de Media Distancia, no. Quitar al reabrir: el GTFS ha anunciado trenes que no salieron, así que no basta con él.
+NOTICES = [(re.compile(r'adif:67\d{3}'), {
+    'text': 'Sin trenes por obras: Renfe presta el servicio por carretera (autobús, microbús o taxi) desde el 17 de febrero de 2025. La parada puede no estar en la estación.',
+    'url': 'https://grupo.renfe.com/es/es/sala-de-prensa/avisos/2026/febrero/pat-zaragoza-teruel-sagunto-y-c5-valencia',
+    'checked': '2026-12-22'})]
+# Se conservan de la edición publicada aunque la semana de referencia no tenga trenes: las ocho de la C5 en obras y
+# Universidad de Cádiz, que solo tiene servicio los días lectivos.
+KEEP = {'adif:67211', 'adif:67212', 'adif:67213', 'adif:67214', 'adif:67216', 'adif:67217', 'adif:67221', 'adif:67223', 'adif:51416'}
 TODAY = dt.date(2026, 12, 5)
 END = TODAY + dt.timedelta(days=14)
 ALIASES = {'37700': '37300'}
@@ -123,6 +133,33 @@ def minute(value):
         return int(hours) * 60 + int(minutes)
     except (ValueError, AttributeError):
         return None
+
+
+def apply_notices(stations):
+    for station in stations:
+        station.pop('notice', None)
+        for pattern, notice in NOTICES:
+            if pattern.fullmatch(station['id']):
+                station['notice'] = dict(notice)
+
+
+def keep_published(records, edges, previous):
+    """Recupera las estaciones de KEEP que falten, con sus destinos en los dos sentidos."""
+    names = [s['id'] for s in previous]
+    for station in previous:
+        if station['id'] in KEEP and station['id'] not in records:
+            records[station['id']] = {k: v for k, v in station.items() if k not in ('destinations', 'notice')}
+            for i in station['destinations']:
+                edges[station['id']].add(names[i])
+                edges[names[i]].add(station['id'])
+
+
+def write_catalogue(public):
+    target = ROOT / 'estaciones'
+    target.mkdir(exist_ok=True)
+    text = json.dumps(public, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c').replace('>', '\\u003e')
+    (target / 'catalogo.js').write_text('window.FerroStationsData=' + text + ';\n', encoding='utf-8', newline='\n')
+    (target / 'catalogo.json').write_text(text + '\n', encoding='utf-8', newline='\n')
 
 
 def direct_pairs(sequence):
@@ -406,7 +443,10 @@ def main():
         record['lines'].sort()
         record['facts'] = [list(pair) for pair in dict.fromkeys(tuple(x) for x in record['facts'])]
         record['schedules'] = list({(s['operator'], s['date']): s for s in record['schedules']}.values())
+    if (ROOT / 'estaciones/catalogo.json').exists():
+        keep_published(records, edges, load(ROOT / 'estaciones/catalogo.json')['stations'])
     stations = sorted(records.values(), key=lambda s: norm(s['name']))
+    apply_notices(stations)
     ids = {station['id']: i for i, station in enumerate(stations)}
     commons = load(CACHE / 'commons.json') if (CACHE / 'commons.json').exists() else {}
     for station in stations:
@@ -433,11 +473,7 @@ def main():
     print(json.dumps({'stations': len(stations), 'networks': provenance, 'photo_candidates': sum(bool(s.get('photoCandidate')) for s in stations), 'photos': sum(bool(s.get('photo')) for s in stations), 'destinations': sum(len(s['destinations']) for s in stations)}, ensure_ascii=False), flush=True)
     if '--write' in sys.argv:
         public = {**result, 'stations': [{k: v for k, v in s.items() if k != 'photoCandidate'} for s in stations]}
-        target = ROOT / 'estaciones'
-        target.mkdir(exist_ok=True)
-        text = json.dumps(public, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c').replace('>', '\\u003e')
-        (target / 'catalogo.js').write_text('window.FerroStationsData=' + text + ';\n', encoding='utf-8')
-        (target / 'catalogo.json').write_text(text + '\n', encoding='utf-8')
+        write_catalogue(public)
         from download import SOURCES
         snapshots = []
         for key, (filename, url) in SOURCES.items():
