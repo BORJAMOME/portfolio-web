@@ -6,10 +6,11 @@
      node tools/build-cnmc.mjs --download   descarga los tres conjuntos a .cache/rutas/ y genera
      node tools/build-cnmc.mjs              genera con lo descargado
 
-   Conjuntos (datastore de catalogodatos.cnmc.es, UTF-8, punto decimal):
-   - ds_24408: viajeros y plazas de larga distancia AV por corredor y operador, trimestral (millones).
-   - ds_24406: viajeros, viajeros-km, plazas-km, tren-km por producto, corredor y operador, trimestral.
-   - ds_24410: precio medio mensual por trayecto Madrid–X y operador (LD AV comercial).
+   Conjuntos (datastore de catalogodatos.cnmc.es, UTF-8, punto decimal). La CNMC los renumeró el 21-12-2026 al publicar
+   el 3T 2026 (los identificadores antiguos dan 404); las columnas y las unidades no cambian:
+   - ds_24521 (antes ds_24408): viajeros y plazas de larga distancia AV por corredor y operador, trimestral (millones).
+   - ds_24519 (antes ds_24406): viajeros, viajeros-km, plazas-km, tren-km por producto, corredor y operador, trimestral.
+   - ds_24523 (antes ds_24410): precio medio mensual por trayecto Madrid–X y operador (LD AV comercial).
    Reglas (validadas contra la nota de prensa de la CNMC del 17-07-2026 y el análisis de manual-ferrocarriles):
    - Ocupación = viajeros-km ÷ plazas-km (no viajeros ÷ plazas: los viajeros del corredor incluyen trayectos intermedios).
    - Se excluyen las filas «Total» (si no, se cuenta dos veces).
@@ -21,9 +22,10 @@ import {fileURLToPath} from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, '.cache', 'rutas'), V = path.join(ROOT, 'visor-ferroviario'), OUT = path.join(V, 'capas', 'cnmc.json');
 const SRC = {
-  c24408: {id: 'ds_24408_1', url: 'https://catalogodatos.cnmc.es/datastore/dump/9eab841c-b915-4d53-907a-d09f600fafef', label: 'CNMC · Indicadores de larga distancia AV por corredor (ds_24408)'},
-  c24406: {id: 'ds_24406_1', url: 'https://catalogodatos.cnmc.es/datastore/dump/9ff35ab8-e3b0-420d-a71b-606578dc5287', label: 'CNMC · Indicadores trimestrales de viajeros (ds_24406)'},
-  c24410: {id: 'ds_24410_1', url: 'https://catalogodatos.cnmc.es/datastore/dump/69671e28-b299-4e45-8cf9-24d04f7e5117', label: 'CNMC · Precio medio mensual por trayecto (ds_24410)'}
+  // Las claves (c24408…) se conservan: las leen cnmc.json, la tabla de rutas e Inicio.
+  c24408: {id: 'ds_24521_1', url: 'https://catalogodatos.cnmc.es/datastore/dump/184d01be-1686-460d-b37b-c533b910d830', label: 'CNMC · Indicadores básicos de LD AV por corredor (ds_24521)'},
+  c24406: {id: 'ds_24519_1', url: 'https://catalogodatos.cnmc.es/datastore/dump/dd263746-a263-4aaa-8df3-4e31384168e1', label: 'CNMC · Indicadores trimestrales del transporte ferroviario de viajeros (ds_24519)'},
+  c24410: {id: 'ds_24523_1', url: 'https://catalogodatos.cnmc.es/datastore/dump/93efcf4c-3f07-4730-9fc8-1302bd149f0a', label: 'CNMC · Precio medio mensual por trayecto (ds_24523)'}
 };
 const file = k => path.join(CACHE, 'cnmc-' + k + '.csv');
 

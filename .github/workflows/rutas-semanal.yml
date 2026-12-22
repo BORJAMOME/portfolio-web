@@ -119,8 +119,16 @@ jobs:
           # Si el informe oficial no responde se conserva la edición publicada;
           # su mes y fecha de actualización siguen visibles en los datos.
           node -e "const fs=require('fs'),d=JSON.parse(fs.readFileSync('inicio-analisis/datos.json'));fs.writeFileSync('.cache/inicio-analisis/renfe-monthly.json',JSON.stringify(d.monthly))"
+          cp .cache/inicio-analisis/renfe-monthly.json .cache/inicio-analisis/renfe-monthly-publicado.json
           if ! python -X utf8 tools/inicio-analisis/renfe_monthly.py --refresh-templates; then
             echo '::warning::Renfe: se conserva el informe mensual anterior con su fecha original.'
+          fi
+          # Si el informe nuevo no cuadra (núcleos de Cercanías que no suman el total), se conserva el publicado
+          # y el resto de la tarea sigue; renfe-queries.json vuelve a su versión para no anunciar una fecha nueva.
+          if ! python -X utf8 tools/inicio-analisis/check_monthly.py .cache/inicio-analisis/renfe-monthly.json; then
+            echo '::warning::Renfe: el informe mensual nuevo no cuadra; se conserva el publicado con su fecha original.'
+            cp .cache/inicio-analisis/renfe-monthly-publicado.json .cache/inicio-analisis/renfe-monthly.json
+            git checkout -- tools/inicio-analisis/renfe-queries.json
           fi
           if ! python -X utf8 tools/inicio-analisis/aena.py; then
             echo '::warning::Aena: se conservan los meses ya guardados en aena-pasajeros.json.'

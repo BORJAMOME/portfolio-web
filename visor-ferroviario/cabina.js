@@ -524,7 +524,7 @@
     responsive(c,dots(P,PRICE,{tip:(r,k,name,cls)=>{const cheap=Math.min(...PRICE.map(q=>r[q[0]]).filter(v=>v!=null));
       return [corr(r.trayecto),[cls,name,eur(r[k])],r[k]===cheap?'La opción más barata':'× '+pf.format(Math.round(r[k]/cheap*100)/100)+' la más barata','Media del corredor: '+eur(r.Total)];}}),
       'Precio medio por viaje y operador en 2025. '+P.map(r=>r.trayecto+': AVE '+eur(r['Renfe-AVE'])).join('; '));
-    c.append(note('Precio medio por viaje que publica la CNMC (ds_24410); su ficha no indica si incluye IVA ni cómo se promedian las tarifas. En 2025 no hubo Avlo en Madrid–Barcelona. Los meses de 2026 no se comparan: la CNMC cambió el método de cálculo en el primer trimestre.'),
+    c.append(note('Precio medio por viaje que publica la CNMC (ds_24523); su ficha no indica si incluye IVA ni cómo se promedian las tarifas. En 2025 no hubo Avlo en Madrid–Barcelona. Los meses de 2026 no se comparan: la CNMC cambió el método de cálculo en el primer trimestre.'),
       dataTable([{label:'Trayecto',key:'t',nw:1},...PRICE.map(([k,,n])=>({label:n,key:k,n:1})),{label:'Media',key:'Total',n:1}],P.map(r=>({t:r.trayecto,...Object.fromEntries([...PRICE.map(([k])=>[k,eur(r[k])]),['Total',eur(r.Total)]])})),'Precio medio por viaje, 2025'));
   }
   /* Ocupación: resumen por operador (cinco corredores) y detalle por corredor, con cuota y viajeros en el tooltip. */
