@@ -51,8 +51,8 @@ Pruebas: `node tools/rutas/test-heatmap.mjs` y `node tools/rutas/check-heatmap.m
 | OUIGO GTFS oficial | NAP 1515 (requiere login); espejo sin login en Mobility Database mdb-2785 | Licencia de datos abiertos del MITRAMS | **Descartado**: es el plan de julio de 2026 y no está al día (ver Decisiones). Se usa el PDF oficial. |
 | iryo GTFS comunitario | `deryclem.github.io/iryo-gtfs/gtfs-iryo.zip` (mdb-3645) | CC BY 4.0 de la compilación (su `LICENSE.txt`): crédito a Clément Desouche (@deryclem) | No es oficial: sale de la web pública de iryo y no tiene relación con iryo. Servicio del 05-11-2026 al 11-12-2027. |
 | Autonómicos (NAP) | FGC 1373, Euskotren 1062, FGV 967 y 966 | Licencia MITRAMS | La descarga exige cuenta y `ApiKey` del NAP. |
-| CNMC: indicadores de viajeros | `https://catalogodatos.cnmc.es/datastore/dump/9ff35ab8-e3b0-420d-a71b-606578dc5287` (ds_24406_1) | **CC BY-SA 4.0** | Trimestral, de 2016T1 a 2026T2: viajeros, plazas, ingresos y tren-km por corredor, producto y operador (con iryo y OUIGO). |
-| CNMC: cuotas LD AV y precio | ds_24408_1 (cuotas), ds_24410_1 (precio mensual), ds_24409_1 (precio trimestral) | CC BY-SA 4.0 | Precio solo en 5 trayectos Madrid–X. |
+| CNMC: indicadores de viajeros | `https://catalogodatos.cnmc.es/datastore/dump/dd263746-a263-4aaa-8df3-4e31384168e1` (ds_24519_1; antes ds_24406_1) | **CC BY-SA 4.0** | Trimestral, desde 2016T1: viajeros, plazas, ingresos y tren-km por corredor, producto y operador (con iryo y OUIGO). |
+| CNMC: cuotas LD AV y precio | ds_24521_1 (cuotas; antes ds_24408_1), ds_24523_1 (precio mensual; antes ds_24410_1), ds_24522_1 (precio trimestral) | CC BY-SA 4.0 | Precio solo en 5 trayectos Madrid–X. La CNMC renumeró sus conjuntos el 21-12-2026 al publicar el 3T 2026: los identificadores antiguos dan 404, con las mismas columnas y unidades (comprobado: 2T 2026, 8,69 millones de viajeros y 62,3 % de Renfe, igual que antes). |
 | Puntualidad LD (comunitaria) | GitHub `josernalist/renfe-gtfsrt` | Repositorio **sin LICENSE**; los datos son de Renfe (CC BY) | Capturas cada 5 min desde el 23-03-2026. Antes de publicar un porcentaje, medir qué parte de los trenes cubre. |
 | Histórico de GTFS | GitHub `elguardagujas/renfe-gtfs-archive` | Repositorio sin LICENSE; datos de Renfe (CC BY) | Volcado diario desde el 15-03-2026. |
 | Estaciones por UIC | GitHub `trainline-eu/stations` | ODbL | Para unir operadores por código UIC. |
@@ -172,7 +172,7 @@ Con `--hoy=2026-11-21` es reproducible. El lector de GTFS (`tools/rutas/gtfs.mjs
 ## Fase 4 terminada en la tabla (21-11-2026): CNMC por corredor
 
 `tools/build-cnmc.mjs --download` → `capas/cnmc.json` (7,5 KB). Se publica con la licencia CC BY-SA 4.0 de la CNMC.
-- **Fuente:** datastore de catalogodatos.cnmc.es (UTF-8, punto decimal), conjuntos ds_24408 (viajeros y plazas por corredor y operador), ds_24406 (viajeros-km y plazas-km) y ds_24410 (precio mensual).
+- **Fuente:** datastore de catalogodatos.cnmc.es (UTF-8, punto decimal), conjuntos ds_24521 (viajeros y plazas por corredor y operador), ds_24519 (viajeros-km y plazas-km) y ds_24523 (precio mensual); hasta el 21-12-2026 eran ds_24408, ds_24406 y ds_24410.
 - **Por corredor y operador, para 2025 y los últimos 4 trimestres:** viajeros, plazas, cuota y ocupación (viajeros-km ÷ plazas-km).
 - **Ocupación de los 5 corredores juntos**, serie trimestral de la cuota de Renfe, viajeros por año y precio medio de 2025 por trayecto y producto. Para el precio solo vale 2025 completo: la CNMC cambió el método en el 1T 2026.
 - **El formato de `cnmc.json` está pactado con la sesión de la ola 2 de Cabina**, que lo lee desde `build-cabina`: no cambiar claves sin avisar.
