@@ -101,5 +101,15 @@ class PublishedCatalogue(unittest.TestCase):
         self.assertGreater(len(expected), 50000)
 
 
+    def test_nearby_stops_exist(self):
+        # Ni códigos de Wikidata sin nombre ni paradas propuestas o cerradas (NOT_IN_SERVICE en build.py).
+        from build import NOT_IN_SERVICE
+        for station in self.stations:
+            for link in station['nearby']:
+                self.assertNotRegex(link['name'], r'^Q\d+$', station['name'])
+                if not link.get('lines'):
+                    self.assertNotIn((link['name'], link['mode']), NOT_IN_SERVICE, station['name'])
+
+
 if __name__ == '__main__':
     unittest.main()

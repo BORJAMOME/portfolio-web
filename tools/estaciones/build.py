@@ -22,7 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.cache/estaciones'
 # Paradas de Wikidata que no dan servicio: propuestas sin construir (P5817 = Q811683) o cerradas, revisadas el 21/12/2026.
-# «Santa Justa» y «Errekalde» no aparecen en la consulta de estado: se excluyen porque no figuran en el horario de su red.
+# «Santa Justa» es de la línea 2 del Metro de Sevilla (en estudios: Junta de Andalucía, expediente 662669) y «Errekalde» de la
+# línea 4 de Bilbao (obras previstas para finales de 2027: Gobierno Vasco, 21/04/2026).
 NOT_IN_SERVICE = {('Santa Justa', 'Metro'), ('Estación de Plaza de España (Metro de Sevilla)', 'Metro'), ('Errekalde', 'Metro'),
                   ('Estación de Irala', 'Metro'), ('Sarratu', 'Metro'), ('Zabalburuko geltokia (Bilboko metroa)', 'Metro'),
                   ('Estación de Balmes', 'Tranvía'), ('Estación de La Farinera', 'Tranvía')}
