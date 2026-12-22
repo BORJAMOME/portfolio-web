@@ -347,6 +347,7 @@ async function sectionInfo(rendered, location) {
     "Titularidad y gestión":net.id==="none"?"Sin identificar: no coincide con el catálogo de Adif ni con los trazados oficiales de FGC, FGV, ETS, Metro Bilbao, SFM, Metropolitano de Tenerife o el CRTM. No se considera privada.":net.name+" · titular o gestor identificado por coincidencia de trazado (≤ 35 m)",
     "Tipo de red":pick("tipo",p.f_t).name,
     "Prestaciones":perf.id==="unknown"?"Sin determinar: sin correspondencia con el catálogo de Adif":perf.name+" · catálogo de Adif",
+    "Velocidad máxima de la vía":p.vmax?number.format(p.vmax)+" km/h · "+(p.vmax_src==="rinf"?"registro europeo RINF, declarada por Adif para la sección entre estaciones":"OpenStreetMap (dato comunitario, no oficial)")+". No incluye limitaciones temporales.":"Sin dato en las fuentes consultadas",
     "Estado":pick("estado",p.f_s).name+(p.f_s==="service"?" · tramo del catálogo de Adif o de una red con horario vigente":""),
     "Corredor":p.f_c?p.f_c.split(",").filter(Boolean).map(id=>AtlasEstado.CORREDOR.find(c=>c.id===id)?.name).join(" · ")+(p.line?" · línea Adif "+p.line:" · continuidad inferida por la topología (eje IGN sin correspondencia con el catálogo de Adif)"):undefined,
     "Red Ferroviaria de Interés General":rfig?"Sí":undefined,
@@ -565,7 +566,7 @@ $("#share").onclick=async()=>{
 /* GeoJSON del conjunto lógico seleccionado completo (Vías y Tren), con IDs, capa y metadatos; no es la imagen del encuadre. */
 function logicalExport(){
   const C=window.AtlasCapas,res=C.result(),features=[];
-  if(res.vias.on)for(const f of C.filteredFeatures())features.push({type:"Feature",geometry:f.geometry,properties:{capa:"vias",id:f.properties.id,ancho:f.properties.f_g,entidad:f.properties.f_e,tipo:f.properties.f_t,prestaciones:f.properties.f_p,corredor:f.properties.f_c?f.properties.f_c.split(",").filter(Boolean):[],estado:f.properties.f_s,vias:f.properties.f_v,electrificacion:f.properties.f_el,longitud_m:f.properties.length_m,con_atributos:Boolean(f.properties.attr),fuente:f.properties.hermes?"Hermes":"IGN"}});
+  if(res.vias.on)for(const f of C.filteredFeatures())features.push({type:"Feature",geometry:f.geometry,properties:{capa:"vias",id:f.properties.id,ancho:f.properties.f_g,entidad:f.properties.f_e,tipo:f.properties.f_t,prestaciones:f.properties.f_p,corredor:f.properties.f_c?f.properties.f_c.split(",").filter(Boolean):[],estado:f.properties.f_s,vias:f.properties.f_v,electrificacion:f.properties.f_el,velocidad_max_kmh:f.properties.vmax??null,velocidad_fuente:f.properties.vmax_src==="rinf"?"RINF (ERA/Adif)":f.properties.vmax_src==="osm"?"OpenStreetMap (ODbL)":null,longitud_m:f.properties.length_m,con_atributos:Boolean(f.properties.attr),fuente:f.properties.hermes?"Hermes":"IGN"}});
   if(res.tren.on){
     const chosen=new Set(res.tren.ids),edgeRoutes=new Map();
     for(const r of C.routes())if(chosen.has(r.id))for(const e of r.edges){if(!edgeRoutes.has(e))edgeRoutes.set(e,[]);edgeRoutes.get(e).push(r.id);}
@@ -644,6 +645,8 @@ const adifPromise=fetch("capas/lineas-adif.json").then(r=>r.ok?r.json():null).ca
 // Eje de Adif de cada tramo (filtro «Eje de Adif» de Vías): se descarga a la vez que la red y se asigna antes de crear la fuente,
 // para no reconstruir la capa de vías después (60.000 tramos tardan varios segundos en volver a teselarse).
 const ejesPromise=fetch("capas/ejes.json").then(r=>r.ok?r.json():null).catch(()=>null);
+// Velocidad máxima por tramo («Colorear por» y filtro de Vías): mismo motivo que los ejes para tenerla antes de crear la fuente.
+const velocidadesPromise=fetch("capas/velocidades.json").then(r=>r.ok?r.json():null).catch(()=>null);
 let adifLines=null;
 /* Tramos IGN de Adif sin electrificación o ancho: se completan con el valor de su línea cuando es uniforme
    (regla y recuento en tools/visor-atlas-adif.mjs). Se marcan con fill_e / fill_g para decirlo en la ficha. */
@@ -658,6 +661,7 @@ if(map)map.on("load",async()=>{
     applyGauge(dataset.rail.features,await gaugePromise);
     const adif=await adifPromise;adifLines=adif?.lineas||null;
     AtlasCapas.setEjes(await ejesPromise);
+    AtlasCapas.setVelocidades(await velocidadesPromise,dataset.rail.features.length);
     // Toda España: ningún tramo ni estación se descarta por estar fuera de la península (v3, MAP 09).
     dataset.rail.features.forEach((f,i)=>{fillFromLine(f.properties,adif?.relleno);AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f,i);});
     map.addSource("land",{type:"geojson",data:dataset.boundary});
@@ -677,7 +681,7 @@ if(map)map.on("load",async()=>{
         attribution:'Relieve <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen y colaboradores</a>'});
       map.addLayer({id:"hillshade",type:"hillshade",source:"terrain",maxzoom:14,paint:{"hillshade-exaggeration":.2,"hillshade-shadow-color":"#526a8e","hillshade-highlight-color":"#fbfbfb"}},"outside");
     }
-    map.addSource("rail",{type:"geojson",data:dataset.rail,tolerance:.2,attribution:'Obra derivada IGR-RT · IGN/SCNE · CC BY 4.0 · Atributos de línea: Adif vía <a href="https://atlas.eltercioviejo.com/ficha/ferrocarril/">Atlas Estratégico de España</a> · CC BY 4.0'});
+    map.addSource("rail",{type:"geojson",data:dataset.rail,tolerance:.2,attribution:'Obra derivada IGR-RT · IGN/SCNE · CC BY 4.0 · Atributos de línea: Adif vía <a href="https://atlas.eltercioviejo.com/ficha/ferrocarril/">Atlas Estratégico de España</a> · CC BY 4.0 · Velocidad máxima: <a href="https://rinf.era.europa.eu/">RINF (ERA)</a>'});
     window.AtlasBaseRailColor=["case",["boolean",["feature-state","selected"],false],"#101e36",
       ["match",AtlasFilters.expression("gauge"),...Object.entries(AtlasCartography.styles).flatMap(([key,value])=>[key,value.color]),"#76542C"]];
     // Jerarquía de la red: contorno claro (separa la vía del relieve, la ortofoto y los rellenos),

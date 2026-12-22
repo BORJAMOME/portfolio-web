@@ -79,6 +79,18 @@
     {id: 'conv', name: 'Convencional'},
     {id: 'unknown', name: 'Sin determinar'}
   ];
+  /* Velocidad máxima de la vía, en clases (capas/velocidades.json). La clase es para el color y el filtro; la ficha da
+     los km/h exactos. */
+  const VELOCIDAD = [
+    {id: 'v80', name: 'Hasta 80 km/h', max: 80},
+    {id: 'v120', name: 'De 81 a 120 km/h', max: 120},
+    {id: 'v160', name: 'De 121 a 160 km/h', max: 160},
+    {id: 'v200', name: 'De 161 a 200 km/h', max: 200},
+    {id: 'v250', name: 'De 201 a 250 km/h', max: 250},
+    {id: 'v300', name: 'Más de 250 km/h', max: Infinity},
+    {id: 'unknown', name: 'Sin dato'}
+  ];
+  const claseVelocidad = kmh => Number(kmh) > 0 ? VELOCIDAD.find(c => Number(kmh) <= c.max).id : 'unknown';
   const CORREDOR = [
     {id: 'sur', name: 'Sur'},
     {id: 'noreste', name: 'Noreste'},
@@ -105,10 +117,11 @@
     entidad: {name: 'Titularidad y gestión', items: ENTIDAD},
     tipo: {name: 'Tipo de red', items: TIPO},
     prestaciones: {name: 'Prestaciones', items: PRESTACIONES},
+    velocidad: {name: 'Velocidad máxima', items: VELOCIDAD},
     electrificacion: {name: 'Electrificación', items: ELECTRIFICACION},
     vias: {name: 'Número de vías', items: VIAS}
   };
-  const COLOR = ['prestaciones', 'entidad', 'ancho', 'tipo', 'estado'];
+  const COLOR = ['prestaciones', 'velocidad', 'entidad', 'ancho', 'tipo', 'estado'];
   const GROSOR = ['tracks', 'traffic'];
 
   /* ── grupos ────────────────────────────────────────────── */
@@ -332,9 +345,9 @@
     return {state: s, notes, version: 1};
   }
 
-  const api = {VERSION, TREN, HIJOS, GRUPOS_VIAS, ANCHO, ENTIDAD, AMBITO, TIPO, PRESTACIONES, CORREDOR, ESTADO, COLOR, GROSOR,
+  const api = {VERSION, TREN, HIJOS, GRUPOS_VIAS, ANCHO, ENTIDAD, AMBITO, TIPO, PRESTACIONES, VELOCIDAD, CORREDOR, ESTADO, COLOR, GROSOR,
     ALL, sel, matchGroup, isEmpty, initial, clone, setLayer, setGroup, toggleValue, clearGroup, setColor, setGrosor,
-    claseAncho, ambitoDe, segmentPasses, selectVias, facetCounts, metrics, routePasses, selectTren,
+    claseAncho, claseVelocidad, ambitoDe, segmentPasses, selectVias, facetCounts, metrics, routePasses, selectTren,
     serialize, deserialize, migrate};
   if (typeof module !== 'undefined') module.exports = api;
   root.AtlasEstado = api;

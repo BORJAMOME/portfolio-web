@@ -146,3 +146,14 @@ test('toggleValue desde Todos deja los demás valores; volver a marcar todo regr
   assert.equal(s.vias.groups.ancho.mode, 'all');
   assert.equal(E.clearGroup(E.setGroup(s, 'vias', 'ancho', E.sel([])), 'vias', 'ancho').vias.groups.ancho.mode, 'all');
 });
+
+/* Velocidad máxima: clases contiguas, filtro y enlace. */
+test('Velocidad máxima: los límites caen en su clase y sin dato no cuenta como lenta', () => {
+  const casos = {80: 'v80', 81: 'v120', 120: 'v120', 121: 'v160', 160: 'v160', 200: 'v200', 201: 'v250', 250: 'v250', 251: 'v300', 300: 'v300'};
+  for (const [kmh, clase] of Object.entries(casos)) assert.equal(E.claseVelocidad(Number(kmh)), clase);
+  for (const x of [undefined, null, 0, '']) assert.equal(E.claseVelocidad(x), 'unknown');
+  const segs = [{id: 'a', velocidad: 'v300', len: 1}, {id: 'b', velocidad: 'v80', len: 1}, {id: 'c', len: 1}];
+  assert.deepEqual(ids(E.selectVias(segs, vias({velocidad: ['v80']}))), ['b']);
+  const s = E.setColor(vias({velocidad: ['v250', 'v300']}), 'velocidad');
+  assert.deepEqual(E.deserialize(JSON.parse(JSON.stringify(E.serialize(s)))), s);
+});
