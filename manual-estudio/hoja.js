@@ -72,7 +72,7 @@ window.MEHoja = (function () {
     O: function (a) { return flat(a).some(B); },
     NO: function (a) { return !B(a[0]); }
   };
-  var REF = /\[(@?)\[?([^\[\]]+)\]?\]/g;
+  var REF = /"(?:[^"]|"")*"|\[(@?)\[?([^\[\]]+)\]?\]/g;   // un texto entre comillas («" [País]"») no es una referencia
   // colBy(nombre) → clave; rows() → filas. Devuelve fn(fila); lanza Error con un mensaje legible si no se entiende
   function compile(src, colBy, rows) {
     var tk = [], i = 0, s = String(src).trim().replace(/^=/, ''), m, p = 0;
@@ -158,7 +158,7 @@ window.MEHoja = (function () {
     H.load = function () { try { var d = JSON.parse(localStorage.getItem(KEY)); doc = d && d.v === 1 ? Object.assign(empty(), d) : empty(); } catch (e) { doc = empty(); } };
     H.save = function () { try { localStorage.setItem(KEY, JSON.stringify(doc)); return true; } catch (e) { return false; } };
     H.commit = function (fn) { var b = JSON.stringify(doc); fn(doc); if (JSON.stringify(doc) === b) return false; H.undo.push(b); if (H.undo.length > 40) H.undo.shift(); H.redo = []; return true; };
-    H.step = function (from, to) { if (!from.length) return false; var w = doc.w; to.push(JSON.stringify(doc)); doc = Object.assign(empty(), JSON.parse(from.pop())); doc.w = w; return true; };   // los anchos no se deshacen
+    H.step = function (from, to) { if (!from.length) return false; var w = doc.w, gl = doc.nogl, fz = doc.nofz; to.push(JSON.stringify(doc)); doc = Object.assign(empty(), JSON.parse(from.pop())); doc.w = w; doc.nogl = gl; doc.nofz = fz; return true; };   // los anchos, la cuadrícula y la inmovilización no se deshacen
     H.reset = function () { return H.commit(function () { var s = doc.seq; doc = empty(); doc.seq = s; }); };
 
     /* columnas: originales + añadidas en su sitio, sin las eliminadas; las ocultas solo faltan en pantalla */
@@ -175,8 +175,8 @@ window.MEHoja = (function () {
       return hit ? hit.k : null;
     };
     // las fórmulas se guardan con la clave de la columna, así que cambiarle el nombre no las rompe
-    H.toKeys = function (f, before) { return f.replace(REF, function (m, at, n) { var k = H.colBy(n.trim(), before); return k ? '[' + at + '#' + k + ']' : m; }); };
-    H.toLabels = function (f) { return f.replace(REF, function (m, at, n) { if (n.charAt(0) !== '#') return m; var c = all.filter(function (x) { return '#' + x.k === n; })[0]; return '[' + at + (c ? c.l : '¿eliminada?') + ']'; }); };
+    H.toKeys = function (f, before) { return f.replace(REF, function (m, at, n) { if (!n) return m; var k = H.colBy(n.trim(), before); return k ? '[' + at + '#' + k + ']' : m; }); };
+    H.toLabels = function (f) { return f.replace(REF, function (m, at, n) { if (!n || n.charAt(0) !== '#') return m; var c = all.filter(function (x) { return '#' + x.k === n; })[0]; return '[' + at + (c ? c.l : '¿eliminada?') + ']'; }); };
     H.check = function (f, before) { compile(f, function (n) { return H.colBy(n, before); }, function () { return rows; }); };
 
     H.blankRow = function (id) { var r = { _id: id }; o.cols.forEach(function (c) { r[c.k] = c.t === 'list' ? [] : ''; }); return r; };
@@ -317,6 +317,7 @@ window.MEHoja = (function () {
           return (seen[key] = xfs.length + 3);
         },
         cond: function (cols, colL, n) {   // reglas nativas de Excel: siguen vivas al editar el archivo
+          H.prepare();   // media y corte de toda la hoja, como en pantalla: el archivo puede llevar solo las filas filtradas
           var pr = 0, out = '';
           doc.cf.forEach(function (f) { f.k.forEach(function (k) {
             var i = cols.findIndex(function (c) { return c.k === k; }); if (i < 0) return;
@@ -328,8 +329,7 @@ window.MEHoja = (function () {
             else if (f.t === 'tx') { at = 'type="containsText" operator="containsText" text="' + xml(f.a) + '"'; inner = '<formula>NOT(ISERROR(SEARCH(' + q(f.a) + ',' + cell + ')))</formula>'; }
             else if (f.t === 'bl') { at = 'type="containsBlanks"'; inner = '<formula>LEN(TRIM(' + cell + '))=0</formula>'; }
             else if (f.t === 'dp') at = 'type="duplicateValues"';
-            else if (f.t === 'tp') at = 'type="top10" rank="' + f.a + '"';
-            else if (f.t === 'av' || f.t === 'bv') at = 'type="aboveAverage"' + (f.t === 'bv' ? ' aboveAverage="0"' : '');
+            else if (/^(tp|av|bv)$/.test(f.t)) { var t = (rules[k] || []).filter(function (x) { return x.f === f; })[0], lim = !t ? 0 : f.t === 'tp' ? t.cut : t.avg; at = 'type="expression"'; inner = '<formula>AND(ISNUMBER(' + cell + '),' + cell + { tp: '&gt;=', av: '&gt;', bv: '&lt;' }[f.t] + (isFinite(lim) ? lim : '1E+300') + ')</formula>'; }
             else { at = f.t === 'sc' ? 'type="colorScale"' : 'type="dataBar"'; inner = f.t === 'sc' ? '<colorScale><cfvo type="min"/><cfvo type="max"/><color rgb="' + rgb(SCALE[0]) + '"/><color rgb="' + rgb(SCALE[1]) + '"/></colorScale>' : '<dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="' + rgb(BAR) + '"/></dataBar>'; }
             out += '<conditionalFormatting sqref="' + cell + ':' + L + n + '"><cfRule ' + at + dx + ' priority="' + (++pr) + '">' + inner + '</cfRule></conditionalFormatting>';
           }); });

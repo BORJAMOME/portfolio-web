@@ -349,7 +349,7 @@ window.MEHojaUI = (function () {
       if (e.target !== grid || locked() || !ready()) return; e.preventDefault();
       var t = e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').replace(/\n$/, ''), m = t.split('\n').map(function (l) { return l.split('\t'); }), g = A.range(), one = m.length === 1 && m[0].length === 1, ch = [], r1 = one ? g.r1 : Math.min(A.list.length - 1, g.r0 + m.length - 1), cm = g.c0;
       for (var r = g.r0; r <= r1; r++) { var line = m[one ? 0 : r - g.r0], c1 = one ? g.c1 : Math.min(A.cols.length - 1, g.c0 + line.length - 1); cm = Math.max(cm, c1); for (var j = g.c0; j <= c1; j++) ch.push([A.list[r], A.cols[j], parse(A.cols[j], one ? t : line[j - g.c0])]); }
-      write(ch, plural(ch.length, 'celda pegada', 'celdas pegadas') + (!one && g.r0 + m.length > A.list.length ? ': el resto no cabía en las filas a la vista.' : '.')); A.select([g.r0, g.c0], [r1, cm]);
+      write(ch, plural(ch.length, 'celda pegada', 'celdas pegadas') + (!one && g.r0 + m.length > A.list.length ? ': el resto no cabía en las filas a la vista.' : '.') + (!one && m.some(function (l) { return g.c0 + l.length > A.cols.length; }) ? ' Las columnas que sobraban por la derecha no se han pegado.' : '')); A.select([g.r0, g.c0], [r1, cm]);
     });
     A.table.addEventListener('dblclick', function (e) { if (e.target.closest('tbody td') && e.target.tagName !== 'INPUT') edit(); });
     A.body.addEventListener('contextmenu', function (e) {

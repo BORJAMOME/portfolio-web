@@ -451,6 +451,17 @@ await step('pegar: punto decimal en coordenadas, valores fuera de rango y listas
   const i = DATA.rows.findIndex((r) => r[C.listas].join() === 'AV, LD y MD'), k = DATA.rows[i][C.codigo];
   await P.click(cell(i + 1, 'listas')); await paste('Cercanías, AV, LD y MD'); eq((await saved())[k].listas, ['Cercanías', 'AV, LD y MD'], 'lista'); await paste('AV, LD y MD'); ok(!('listas' in ((await saved())[k] || {})), 'su propio valor no es un cambio');
 });
+await step('motor: textos con corchetes, límites del formato condicional y deshacer con la cuadrícula', async () => {
+  const r = await S(() => {
+    const M = window.MEHoja, col = [{ k: 'pais', l: 'País' }, { k: 'n', l: 'N', t: 'int' }], base = [1, 2, 9].map((n) => ({ _id: 'z' + n, codigo: 'z' + n, pais: 'P', n }));
+    const keep = localStorage.getItem(M.KEY); localStorage.removeItem(M.KEY);
+    const H = M.create({ cols: col, base, shown: (c, v) => String(v == null ? '' : v) }); H.load(); H.columns(); H.build();
+    const out = [H.toKeys('=[País]&" [País]"')]; H.commit((d) => { d.cf.push({ t: 'av', k: ['n'], p: 'rojo' }); }); H.doc.nogl = true; H.build();
+    out.push(H.book((s) => s).cond(col, (i) => 'AB'[i], 3).match(/<formula>(.*?)<\/formula>/)[1]); H.step(H.undo, H.redo); out.push(H.doc.nogl, H.doc.cf.length);
+    if (keep === null) localStorage.removeItem(M.KEY); else localStorage.setItem(M.KEY, keep); return out;
+  });
+  eq(r, ['=[#pais]&" [País]"', 'AND(ISNUMBER(B2),B2&gt;4)', true, 0], 'motor');
+});
 await step('otra pestaña: los cambios se suman, no se pisan', async () => {
   const o = await c.ctx.newPage(); await o.goto(BASE + '#/estudio/estaciones'); await o.waitForSelector('.xt tbody tr'); await o.click('#xsedit');
   const write = async (pg, r, t) => { await pg.click(cell(r, 'direccion')); await pg.keyboard.type(t); await pg.keyboard.press('Enter'); };
