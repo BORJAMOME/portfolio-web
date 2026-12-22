@@ -217,7 +217,8 @@
   "datos": {
     "ignorarSql": [
       "rollback",
-      "keepalive"
+      "keepalive",
+      "segundo-factor"
     ],
     "notaFunciones": "se ejecutan en Supabase, no en el navegador",
     "etiquetaFunciones": "functions/"
