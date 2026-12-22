@@ -3,7 +3,7 @@ import hashlib
 import json
 import unittest
 from pathlib import Path
-from build import direct_pairs, service_days, TODAY, END, inside, datevalue
+from build import direct_pairs, service_days, TODAY, END, KEEP, inside, datevalue
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -99,6 +99,31 @@ class PublishedCatalogue(unittest.TestCase):
         else:
             self.assertLessEqual(len(missing), len(expected) // 100, f'{len(missing)} de {len(expected)} pares directos fuera del catálogo: {sorted(missing)[:10]}')
         self.assertGreater(len(expected), 50000)
+
+
+    def test_service_notices_and_kept_stations(self):
+        # Avisan toda la línea Zaragoza-Teruel-Sagunto (sin trenes) y La Garriga y Figaró (tren solo hacia Puigcerdà), y ninguna otra.
+        for station in self.stations:
+            partial = station['id'] in ('adif:77102', 'adif:77103')
+            self.assertEqual('notice' in station, partial or station['id'].startswith('adif:67'), station['name'])
+            if 'notice' in station:
+                self.assertEqual(station['notice']['trains'], partial, station['name'])
+        self.assertTrue(KEEP <= set(self.by_id))
+        for identity in ['adif:77102', 'adif:77103', 'adif:79005', 'adif:79011']:
+            station = self.by_id[identity]
+            self.assertTrue(station['destinations'], identity)
+            position = self.stations.index(station)
+            for i in station['destinations']:
+                self.assertIn(position, self.stations[i]['destinations'], self.stations[i]['name'])
+
+    def test_nearby_stops_exist(self):
+        # Ni códigos de Wikidata sin nombre ni paradas propuestas o cerradas (NOT_IN_SERVICE en build.py).
+        from build import NOT_IN_SERVICE
+        for station in self.stations:
+            for link in station['nearby']:
+                self.assertNotRegex(link['name'], r'^Q\d+$', station['name'])
+                if not link.get('lines'):
+                    self.assertNotIn((link['name'], link['mode']), NOT_IN_SERVICE, station['name'])
 
 
 if __name__ == '__main__':
