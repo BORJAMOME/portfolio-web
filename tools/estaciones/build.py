@@ -30,8 +30,15 @@ NOT_IN_SERVICE = {('Santa Justa', 'Metro'), ('Estación de Plaza de España (Met
 # Línea Zaragoza-Teruel-Sagunto (códigos 67xxx): sin trenes desde el 17/02/2025 por obras. El GTFS de Cercanías lo marca como
 # autobús; el de Media Distancia, no. Quitar al reabrir: el GTFS ha anunciado trenes que no salieron, así que no basta con él.
 NOTICES = [(re.compile(r'adif:67\d{3}'), {
+    'title': 'Servicio en autobús', 'source': 'Aviso de Renfe', 'trains': False,
     'text': 'Sin trenes por obras: Renfe presta el servicio por carretera (autobús, microbús o taxi) desde el 17 de febrero de 2025. La parada puede no estar en la estación.',
     'url': 'https://grupo.renfe.com/es/es/sala-de-prensa/avisos/2026/febrero/pat-zaragoza-teruel-sagunto-y-c5-valencia',
+    'checked': '2026-12-22'}),
+    # R3, aviso de Renfe AVISO_521823: trenes solo entre La Garriga y Puigcerdà.
+    (re.compile(r'adif:7710[23]'), {
+    'title': 'Hacia Barcelona, en autobús', 'source': 'Información del Ayuntamiento de la Garriga', 'trains': True,
+    'text': 'Por las obras de la R3, los trenes solo circulan entre La Garriga y Puigcerdà. Entre La Garriga y Fabra i Puig (Barcelona), Renfe presta el servicio por carretera.',
+    'url': 'https://lagarriga.cat/actualitat/noticies/actualitat-obres-desdoblament-r3',
     'checked': '2026-12-22'})]
 # Se conservan de la edición publicada aunque la semana de referencia no tenga trenes: las ocho de la C5 en obras y
 # Universidad de Cádiz, que solo tiene servicio los días lectivos.
