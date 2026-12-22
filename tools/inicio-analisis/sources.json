@@ -1,32 +1,32 @@
 {
-  "updated": "2026-12-14",
+  "updated": "2026-12-22",
   "offerDates": [
-    "2026-12-14",
-    "2026-12-15",
-    "2026-12-16",
-    "2026-12-17",
-    "2026-12-18",
-    "2026-12-19",
-    "2026-12-20"
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03"
   ],
   "inputs": [
     {
       "id": "euro-passengers",
       "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/rail_pa_total?lang=EN&freq=A&unit=THS_PAS&sinceTimePeriod=2000",
       "file": "euro-passengers.json",
-      "sha256": "abed338cdec9be460b4a38817c2a43aff035645ad48a371d7ad53547fdced336"
+      "sha256": "61b6fb83244e16638e8f212fa556f8913ead59f57229e66216502e821ac7b8f1"
     },
     {
       "id": "euro-highspeed",
       "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/rail_if_line_sp?lang=EN&freq=A&geo=ES&unit=KM&sinceTimePeriod=1990",
       "file": "euro-highspeed.json",
-      "sha256": "02fa112ca45343d30a0868dd92de1a263c200c68ba00afd546a70134fd602945"
+      "sha256": "cf139da3971a2e210501fb00500a9f6e3c19da2c887c5130b4c13a525b9f28df"
     },
     {
       "id": "euro-highspeed-all",
       "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/rail_if_line_sp?lang=EN&freq=A&unit=KM&tra_infr=RL_DHSPD&sinceTimePeriod=1990",
       "file": "euro-highspeed-all.json",
-      "sha256": "4ca90ff996b251cb50611113dc097f3e914f48ee4f5da3dfb9c79af2c7e31e91"
+      "sha256": "6a27d94d7218b2e97971caf5bd7f86510bef824f2ae7a721ecd316e668e74758"
     },
     {
       "id": "euro-modal",
@@ -68,13 +68,13 @@
       "id": "renfe-gtfs",
       "url": "https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip",
       "file": "renfe-gtfs.zip",
-      "sha256": "d9949ee69769aa241163931b418c01c4945b597937614fc5ee2d9c951009981e"
+      "sha256": "7430b96ca1b081391bbe704f34c05473ca198834b9f71430679cec70ccbf2e2b"
     },
     {
       "id": "cercanias-gtfs",
       "url": "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip",
       "file": "cercanias-gtfs.zip",
-      "sha256": "34a5f7f346ec2c361d1d71be6848850d31c17b677e7675b387e912a86c1fd010"
+      "sha256": "e4287c3bf0e2f590685e21523115210e17e3322042f0a767dc825140c9ec651b"
     },
     {
       "id": "iryo-gtfs",

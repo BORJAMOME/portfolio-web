@@ -1,19 +1,19 @@
 {
  "output": "servicios.json",
- "sha256": "06bfa704a31301203c8aef45cc521210fa09404c62dbc8568770c1d38e5c9a93",
- "cutoff": "2026-12-14",
+ "sha256": "5e6cbd022e3a5b2003bb8c35d8ffdc00e445c9305a79de59e43bc5a0bf2086a3",
+ "cutoff": "2026-12-22",
  "inputs": {
   "renfe-national": {
-   "sha256": "d9949ee69769aa241163931b418c01c4945b597937614fc5ee2d9c951009981e",
-   "valid_from": "20261213",
+   "sha256": "7430b96ca1b081391bbe704f34c05473ca198834b9f71430679cec70ccbf2e2b",
+   "valid_from": "20261221",
    "valid_to": "20270929"
   },
   "renfe-commuter": {
-   "sha256": "34a5f7f346ec2c361d1d71be6848850d31c17b677e7675b387e912a86c1fd010",
-   "valid_from": "20261214",
-   "valid_to": "20270112"
+   "sha256": "e4287c3bf0e2f590685e21523115210e17e3322042f0a767dc825140c9ec651b",
+   "valid_from": "20261222",
+   "valid_to": "20270120"
   }
  },
- "variants": 1288,
+ "variants": 1264,
  "stations": 1296
 }
