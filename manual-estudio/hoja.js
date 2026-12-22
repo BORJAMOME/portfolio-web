@@ -5,6 +5,7 @@
    columnas añadidas o eliminadas, columnas calculadas, reglas de formato condicional y tabla dinámica.
    Se guarda en localStorage de este navegador (bm_estaciones_hoja); «Restaurar original» la vacía.
    La interfaz (cinta, edición, menús) está en manual-estudio/hoja-ui.js.
+   Con cada cambio se guarda también el dato oficial que tapa: si la siguiente edición de Renfe trae otro, se avisa (H.stale).
    · Fórmulas con analizador propio (la CSP no admite eval), por columna y con la sintaxis de tablas de Excel:
      [@Columna] es la celda de la misma fila y [Columna], la columna entera.
    ═══════════════════════════════════════════════ */
@@ -14,7 +15,7 @@ window.MEHoja = (function () {
   function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function blank(v) { return v === '' || v == null || (Array.isArray(v) && !v.length); }
   function num(v) { return typeof v === 'number' && isFinite(v); }
-  function empty() { return { v: 1, e: {}, s: {}, cs: {}, add: [], del: {}, cols: [], dc: {}, hid: {}, lab: {}, cf: [], pv: null, w: null, seq: 0 }; }
+  function empty() { return { v: 1, e: {}, s: {}, cs: {}, o: {}, add: [], del: {}, cols: [], dc: {}, hid: {}, lab: {}, cf: [], pv: null, w: null, seq: 0 }; }
 
   /* ══ números escritos en español ══ */
   function toNum(t) {
@@ -25,11 +26,18 @@ window.MEHoja = (function () {
   function parse(c, t) {   // texto tecleado o pegado → valor según el tipo de columna
     var s = String(t).trim(), n;
     if (!s) return c.t === 'list' ? [] : '';
-    if (c.t === 'list') return s.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    // un valor puede llevar coma («AV, LD y MD»): los conocidos (c.commas) no se parten; con «;» se separa solo por «;»
+    if (c.t === 'list' && s.indexOf(';') > -1) return s.split(';').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (c.t === 'list') { (c.commas || []).forEach(function (v) { s = s.split(v).join(v.replace(/,/g, '\u0001')); }); s = s.split(',').map(function (x) { return x.replace(/\u0001/g, ','); }).join('\u0002'); }
+    if (c.t === 'list') return s.split('\u0002').map(function (x) { return x.trim(); }).filter(Boolean);
     if (c.t === 'bool') { n = norm(s); return n === 'si' ? 'SI' : n === 'no' ? 'NO' : s; }
+    if (c.t === 'num' && /^[-+]?\d{1,3}\.\d+$/.test(s)) return Number(s);   // en una coordenada el punto es el decimal (40.416), nunca los miles
     if (c.t === 'num' || c.t === 'int' || (c.t === 'any' && !/^0\d/.test(s))) { n = toNum(s); return n == null ? s : n; }
     return s;
   }
+
+  /* valor admisible: una coordenada fuera de rango o un texto en su columna es casi siempre un pegado equivocado */
+  function valid(c, v) { return blank(v) || c.t !== 'num' || (num(v) && (!c.max || Math.abs(v) <= c.max)); }
 
   /* ══ fórmulas ══ */
   function fail(code) { throw { xl: code }; }
@@ -147,7 +155,7 @@ window.MEHoja = (function () {
     o.base.forEach(function (r) { baseBy[r._id] = r; });
     var H = { get doc() { return doc; }, get rows() { return rows; }, get all() { return all; }, undo: [], redo: [] };
 
-    H.load = function () { try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 1) doc = Object.assign(empty(), d); } catch (e) { doc = empty(); } };
+    H.load = function () { try { var d = JSON.parse(localStorage.getItem(KEY)); doc = d && d.v === 1 ? Object.assign(empty(), d) : empty(); } catch (e) { doc = empty(); } };
     H.save = function () { try { localStorage.setItem(KEY, JSON.stringify(doc)); return true; } catch (e) { return false; } };
     H.commit = function (fn) { var b = JSON.stringify(doc); fn(doc); if (JSON.stringify(doc) === b) return false; H.undo.push(b); if (H.undo.length > 40) H.undo.shift(); H.redo = []; return true; };
     H.step = function (from, to) { if (!from.length) return false; var w = doc.w; to.push(JSON.stringify(doc)); doc = Object.assign(empty(), JSON.parse(from.pop())); doc.w = w; return true; };   // los anchos no se deshacen
@@ -186,20 +194,26 @@ window.MEHoja = (function () {
       return rows;
     };
     H.index = function (r) {   // texto para la búsqueda global; _void = fila añadida y aún vacía (no la esconde ningún filtro)
-      r._s = norm(all.filter(function (c) { return c.t !== 'num' && c.t !== 'int'; }).map(function (c) { return o.shown(c, r[c.k]); }).join(' '));
+      r._s = norm(all.filter(function (c) { return c.t !== 'num'; }).map(function (c) { return o.shown(c, r[c.k]); }).join(' '));
       r._void = !!r._own && all.every(function (c) { return c.f || blank(r[c.k]); });
     };
     H.original = function (r, k) { var b = baseBy[r._id] || H.blankRow(''); return b[k] == null ? '' : b[k]; };
     H.edited = function (r, k) { var e = doc.e[r._id]; return !!(e && k in e && baseBy[r._id] && k in baseBy[r._id]); };
     H.set = function (r, k, v) {
       var e = doc.e[r._id] || (doc.e[r._id] = {}), b = H.original(r, k);
-      if (JSON.stringify(v) === JSON.stringify(b) || (blank(v) && blank(b))) delete e[k]; else e[k] = v;
-      if (!Object.keys(e).length) delete doc.e[r._id];
+      var was = doc.o[r._id] || (doc.o[r._id] = {});   // dato oficial que se está tapando: si Renfe lo cambia, hay que avisar
+      if (JSON.stringify(v) === JSON.stringify(b) || (blank(v) && blank(b))) { delete e[k]; delete was[k]; } else { e[k] = v; if (baseBy[r._id] && k in baseBy[r._id]) was[k] = b; }
+      if (!Object.keys(e).length) delete doc.e[r._id]; if (!Object.keys(was).length) delete doc.o[r._id];
       r[k] = v;
     };
+    /* el dato oficial ha cambiado desde que el usuario lo tapó con el suyo */
+    H.stale = function (r, k) { var w = doc.o[r._id]; return H.edited(r, k) && !!w && k in w && JSON.stringify(w[k]) !== JSON.stringify(H.original(r, k)); };
     H.changes = function () {
-      var n = 0; Object.keys(doc.e).forEach(function (id) { if (!doc.del[id] && baseBy[id]) n += Object.keys(doc.e[id]).filter(function (k) { return k in baseBy[id]; }).length; });
-      return { cells: n, added: doc.add.filter(function (a) { return !doc.del[a.id]; }).length, deleted: Object.keys(doc.del).filter(function (id) { return baseBy[id]; }).length, cols: doc.cols.filter(function (c) { return !doc.dc[c.k]; }).length };
+      var n = 0, stale = 0, lost = 0, own = {};
+      doc.add.forEach(function (a) { own[a.id] = 1; });
+      Object.keys(doc.e).forEach(function (id) { if (!baseBy[id]) { if (!own[id]) lost++; return; } if (!doc.del[id]) Object.keys(doc.e[id]).forEach(function (k) { if (H.stale({ _id: id }, k)) stale++; }); }); Object.keys(doc.e).forEach(function (id) { if (!doc.del[id] && baseBy[id]) n += Object.keys(doc.e[id]).filter(function (k) { return k in baseBy[id]; }).length; });
+      return { cells: n, added: doc.add.filter(function (a) { return !doc.del[a.id]; }).length, deleted: Object.keys(doc.del).filter(function (id) { return baseBy[id]; }).length, cols: doc.cols.filter(function (c) { return !doc.dc[c.k]; }).length,
+        dropped: o.cols.filter(function (c) { return doc.dc[c.k]; }).length, renamed: o.cols.filter(function (c) { return doc.lab[c.k] && !doc.dc[c.k]; }).length, hidden: o.cols.filter(function (c) { return doc.hid[c.k] && !doc.dc[c.k]; }).length, stale: stale, lost: lost };
     };
 
     /* estilos: los de columna entera y, encima, los de celda ('' en una celda anula lo que pone la columna) */
@@ -249,7 +263,7 @@ window.MEHoja = (function () {
     H.painted = function (k) { return !!(rules[k] || doc.cs[k]); };
 
     /* ── tabla dinámica ── */
-    H.label = function (c, k) { if (k === '(Vacías)') return k; var n = c.t === 'num' || c.t === 'int' ? Number(k) : NaN; return o.shown(c, isFinite(n) ? n : k); };
+    H.label = function (c, k) { if (k === '(Vacías)') return k; var n = c.t === 'num' || c.t === 'int' ? Number(k) : NaN; return o.shown(c, k !== '' && isFinite(n) ? n : k); };
     H.pivot = function (list, cfg) {   // cfg: { r, r2, c, v, op, pct }
       var by = {}; all.forEach(function (c) { by[c.k] = c; });
       var R = by[cfg.r]; if (!R) return { error: 'Elige un campo para las filas.' };
@@ -331,5 +345,5 @@ window.MEHoja = (function () {
     };
     return H;
   }
-  return { create: create, KEY: KEY, parse: parse, toNum: toNum, compile: compile, norm: norm, blank: blank, num: num, text: T, ink: ink, PRE: PRE, CFT: CFT, BAR: BAR, FN: Object.keys(FN) };
+  return { create: create, KEY: KEY, parse: parse, valid: valid, toNum: toNum, compile: compile, norm: norm, blank: blank, num: num, text: T, ink: ink, PRE: PRE, CFT: CFT, BAR: BAR, FN: Object.keys(FN) };
 })();

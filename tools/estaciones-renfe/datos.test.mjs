@@ -1,0 +1,57 @@
+/* node --test tools/estaciones-renfe/datos.test.mjs
+   Los datos de la tabla «Estaciones» (estaciones/renfe.js) cuadran con los horarios del visor y no repiten errores ya corregidos. Sin red. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { hhmm, leerOferta } from './oferta.mjs';
+import { revisar } from './calidad.mjs';
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const D = (() => { const w = {}; new Function('window', readFileSync(join(ROOT, 'estaciones', 'renfe.js'), 'utf8'))(w); return w.RenfeEstaciones; })();
+const rows = D.rows.map((r) => Object.fromEntries(D.cols.map((k, i) => [k, r[i]]))), by = Object.fromEntries(rows.map((r) => [r.codigo, r]));
+const O = JSON.parse(readFileSync(join(ROOT, 'visor-ferroviario', 'capas', 'estaciones-oferta.json'), 'utf8')), of = leerOferta(ROOT);
+const REGENERA = 'ejecuta node tools/estaciones-renfe/build.mjs y node tools/version-assets.mjs';
+
+test('misma semana que el visor', () => {
+  assert.equal(D.offer.weekday, O.referencia.laborable, REGENERA);
+  assert.equal(D.offer.week, of.ref.semana, REGENERA);
+});
+test('toda estación con trenes está en la tabla y sus paradas, primer y último tren son los de su propio código', () => {
+  let n = 0;
+  O.fichas.forEach((f) => {
+    const [k, nombre] = O.estaciones[f[0]], r = by[k];
+    assert.ok(r, k + ' ' + nombre + ' tiene trenes y no está en la tabla: ' + REGENERA);
+    assert.deepEqual([r.paradas, r.primero, r.ultimo, r.estado], [f[1], hhmm(f[4]), hhmm(f[5]), 'Con trenes'], k + ' ' + nombre + ': ' + REGENERA); n++;
+  });
+  assert.ok(n > 1300, 'solo ' + n + ' estaciones con trenes');
+});
+test('estado y oferta son coherentes', () => {
+  assert.ok(rows.length > 1500 && rows.filter((r) => r.apertura).length > 100, 'cobertura hundida: ' + rows.length + ' estaciones');
+  rows.forEach((r) => {
+    if (r.estado !== 'Con trenes') assert.deepEqual([r.paradas, r.primero, r.servicios.filter((s) => s !== 'Regional autonómico')], ['', '', []], r.codigo);
+    else assert.ok(r.operadores.length, r.codigo + ' con trenes y sin operador');
+    if (r.estado === 'Fuera de España') assert.notEqual(r.pais, 'ESPAÑA');
+  });
+  assert.equal(Object.values(D.offer.states).reduce((a, b) => a + b, 0), rows.length);
+});
+test('el primer tren no es el último de la noche anterior', () => assert.deepEqual(rows.filter((r) => /^0[0-3]:/.test(r.primero)).map((r) => r.codigo), []));
+test('códigos distintos no se funden', () => {
+  // cada pareja comparte nombre o UIC en Wikidata y en el catálogo salía con la oferta de la otra
+  for (const [a, b] of [['37300', '37700'], ['10500', '08240'], ['67206', '67207']]) for (const k of [a, b]) assert.equal(by[k].paradas === '' ? 0 : by[k].paradas, of.by[k] ? of.by[k].paradas : 0, k);
+});
+test('municipios y ancho corregidos', () => {
+  for (const k of ['12009', '12010', '12011']) assert.equal(by[k].poblacion, 'EL ESPINAR');
+  assert.deepEqual([by['05807'].poblacion, by['05807'].provincia, by['05807'].ccaa], ['GARRAFE DE TORÍO', 'LEÓN', 'Castilla y León']);
+  assert.match(by['05807'].avisos, /SANTANDER/);
+  assert.ok(rows.every((r) => !r.listas.some((l) => /FEVE/.test(l)) || r.ancho === 'SI'));
+});
+test('calidad: solo se corrige el municipio si está lejos y el CP coincide', () => {
+  const fila = (cp) => ({ codigo: '1', estacion: 'X', poblacion: 'LEJOS', provincia: 'SEGOVIA', pais: 'ESPAÑA', cp, direccion: 'C/ A, 1', lat: 1, lon: 1 }), carto = { 1: { found: true, cp: '40410', muni: 'El Espinar', prov: 'Segovia' } };
+  const caso = (cp, km) => { const r = fila(cp); revisar([r], carto, {}, { km: () => km }); return [r.poblacion, r.calidad]; };
+  assert.deepEqual(caso('40410', 300), ['EL ESPINAR', 'Corregido']);
+  assert.deepEqual(caso('40410', 1), ['LEJOS', 'Revisar']);
+  assert.deepEqual(caso('40001', 300), ['LEJOS', 'Revisar']);
+  assert.deepEqual(caso('40410', null), ['LEJOS', 'Revisar']);
+});

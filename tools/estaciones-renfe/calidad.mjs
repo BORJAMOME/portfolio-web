@@ -5,7 +5,9 @@
    · CP vacío, «00000» o con un prefijo que no es el de su provincia → se sustituye por el CP que da CartoCiudad (IGN)
      en las coordenadas de la estación, SOLO si el municipio del IGN coincide con la población de Renfe.
    · Provincia distinta de la del IGN con el MISMO municipio → se corrige la provincia (p. ej. Salou está en Tarragona).
-     Si el municipio también es distinto (estaciones en el límite entre términos), no se corrige: queda para revisar.
+   · Municipio distinto del del IGN → se mide lo lejos que queda el término que publica Renfe (municipios.mjs). A más de
+     LEJOS km y con el mismo CP en las dos fuentes, es un error y se corrige (San Rafael, en Segovia, figuraba en Castro del
+     Río). Más cerca es una estación junto al límite entre términos: no se corrige y queda el aviso.
    · Correcciones manuales con motivo y fuente en correcciones.json (p. ej. estaciones fuera de España).
    · Avisos sin corrección: población «DESCONOCIDO», dirección vacía o solo «S/N», CP sin fuente para completarlo,
      coordenadas idénticas a las de otra estación.
@@ -25,16 +27,18 @@ function variants(s) {
 }
 export function same(a, b) { const va = variants(a); return variants(b).some((x) => x && va.includes(x)); }
 /* municipio: Renfe escribe «ROMERAL (EL)» o «ELCHE/ELX»; el IGN «Elx/Elche» */
-function sameMuni(renfe, ign) { return same(String(renfe).replace(/\s*\((EL|LA|LOS|LAS|L'|A|O|OS|AS|ELS|LES)\)\s*$/i, (m, a) => ', ' + a), ign); }
+export function sameMuni(renfe, ign) { return same(String(renfe).replace(/\s*\((EL|LA|LOS|LAS|L'|A|O|OS|AS|ELS|LES)\)\s*$/i, (m, a) => ', ' + a), ign); }
 /* nombre del IGN → forma de Renfe (para escribir la provincia corregida) */
 function provRenfe(ign) { for (const p of Object.values(CP_PROV)) if (same(p, ign)) return p; return null; }
 
 /**
  * @param rows   filas como objetos con las claves de las columnas (se modifican)
  * @param carto  { codigo: { found, cp, muni, prov } } (caché de CartoCiudad)
+ * @param muni   { km(lon, lat, test) } de municipios.mjs
  * @param manual { codigo: { campo: valor, motivo, fuente } } (correcciones.json)
  */
-export function revisar(rows, carto, manual) {
+const LEJOS = 3;
+export function revisar(rows, carto, manual, muni) {
   const byPos = {};
   rows.forEach((r) => { const k = r.lat + ',' + r.lon; (byPos[k] = byPos[k] || []).push(r); });
   const resumen = { corregidas: 0, revisar: 0, porTipo: {} };
@@ -58,7 +62,16 @@ export function revisar(rows, carto, manual) {
       else { warn.push('Sin provincia: Renfe no la publica y CartoCiudad (IGN) no encuentra dirección en sus coordenadas.'); cuenta('provincia-sin'); }
     }
     if (c && c.found) {
-      const muniOk = sameMuni(r.poblacion, c.muni);
+      let muniOk = sameMuni(r.poblacion, c.muni);
+      if (!muniOk && r.poblacion && !/^DESCONOCID/.test(r.poblacion)) {
+        const km = muni.km(r.lon, r.lat, (n) => sameMuni(r.poblacion, n)), p = provRenfe(c.prov), ign = c.muni.replace(/"/g, "'");
+        if (km !== null && km > LEJOS && p && r.cp && r.cp === c.cp) {
+          fix.push('Población corregida (Renfe publica «' + r.poblacion + (same(r.provincia, c.prov) ? '' : ', ' + r.provincia) + '», a ' + Math.round(km) + ' km): las coordenadas y el CP ' + c.cp + ' son de ' + ign + ' (' + c.prov + ') según CartoCiudad (IGN).');
+          r.poblacion = ign.toUpperCase(); r.provincia = p; muniOk = true; cuenta('poblacion-corregida');
+        } else if (same(r.provincia, c.prov)) {
+          warn.push('Las coordenadas caen en ' + ign + ' según CartoCiudad (IGN), no en ' + r.poblacion + (km === null ? ': nombre que no coincide con ningún municipio actual.' : ': estación junto al límite entre términos o dato impreciso.')); cuenta(km === null ? 'municipio-nombre' : 'limite');
+        }
+      }
       if (!same(r.provincia, c.prov)) {
         const p = provRenfe(c.prov);
         if (muniOk && p) { fix.push('Provincia corregida (Renfe publica «' + r.provincia + '»): ' + c.muni + ' está en ' + c.prov + ' según CartoCiudad (IGN).'); r.provincia = p; cuenta('provincia'); }
