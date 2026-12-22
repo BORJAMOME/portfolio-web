@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   manual-estudio/retrasos-calc.js: cuentas de la tabla «Retrasos» (AV/LD/MD de Renfe) por día, semana, mes y año
+   manual-estudio/retrasos-calc.js: cuentas de los trenes de la página «Incidencias» (AV/LD/MD de Renfe) por día, semana, mes y año
    ─────────────────────────────────────────────────
    Datos: visor-ferroviario/capas/retrasos/indice.json (tools/rutas/retrasos-indice.mjs). Periodos: manual-estudio/avisos-calc.js.
    Navegador: window.MERetrasosCalc (necesita window.MEAvisosCalc); Node (pruebas): module.exports.

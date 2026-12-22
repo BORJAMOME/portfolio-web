@@ -16,7 +16,7 @@ window.APEstudio = (function () {
 
   var P = 'bm_me_', TTL = 5 * 60 * 1000;
   var ctx = null, cache = null, D = null;
-  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null, estTable = null, estP = null, avTable = null, avP = null, rtTable = null, rtP = null;
+  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null, estTable = null, estP = null, incPage = null, avP = null, rtP = null;
   var PROG = {};
   var temasState = { q: '' }, glosState = { q: '', f: '' }, indState = { q: '', f: '', m: 'fichas' };
   var tocObs = null, qk = null, qkSel = 0, qkRes = [], qkPrev = null, listening = false;
@@ -835,7 +835,7 @@ window.APEstudio = (function () {
     d.INDIC.forEach(function (x) { idx.push({ k: 'Indicador', n: x.n, d: x.q, h: R('indicadores/' + x.id), s: indText(x), txt: '' }); });
     d.ALLG.forEach(function (g) { idx.push({ k: 'Glosario', n: g.k, d: plain(g.d), h: gHref(g), s: d.GBY ? gText(g) : norm(g.k + ' ' + g.d), txt: '' }); });
     if (d.GBY) d.SIGLAS.forEach(function (r) { idx.push({ k: 'Sigla', n: r.s, d: r.d, h: R('glosario/' + (r.g && d.GBY[r.g] ? r.g : 'siglas')), s: norm(r.s + ' ' + r.d), txt: '' }); });
-    [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Avisos', 'avisos'], ['Retrasos', 'retrasos']] : []).forEach(function (v) { idx.push({ k: 'Sección', n: v[0], d: 'Ir a la sección', h: R(v[1]), s: norm(v[0]), txt: '' }); });
+    [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Incidencias (avisos, cancelaciones y retrasos)', 'incidencias']] : []).forEach(function (v) { idx.push({ k: 'Sección', n: v[0], d: 'Ir a la sección', h: R(v[1]), s: norm(v[0]), txt: '' }); });
     return idx;
   }
 
@@ -846,7 +846,7 @@ window.APEstudio = (function () {
     /* Inicio del manual de ferrocarriles: solo necesita la ficha meta (unos bytes), no los ~2,4 MB del manual.
        Se pinta con ella y el manual completo se descarga en segundo plano para el resto de vistas y la búsqueda. */
     var first = (c.arg || '').split('/')[0];
-    if (!fresh() && (!first || first === 'estaciones' || first === 'avisos' || first === 'retrasos')) {   // «Estaciones», «Avisos» y «Retrasos» tampoco necesitan el manual completo
+    if (!fresh() && (!first || first === 'estaciones' || first === 'incidencias' || INC_OLD[first])) {   // «Estaciones» e «Incidencias» tampoco necesitan el manual completo
       return ctx.api('/rest/v1/me_docs?select=data&kind=eq.meta&limit=1').then(function (rows) {
         var meta = rows && rows[0] && rows[0].data;
         if (!meta || typeof meta !== 'object' || !isRailManual(meta)) return full();
@@ -875,7 +875,7 @@ window.APEstudio = (function () {
     var title = esc(D.M.title || 'Manual de estudio');
     return '<a class="skip-link" href="#" data-skip>Saltar al contenido</a>' +
       '<header class="appbar"><div class="appbar-in"><a class="brand" href="' + R('') + '" aria-label="' + title + ', ir al inicio">' + title + '</a>' +
-      '<nav class="topnav" aria-label="Secciones del manual"><a class="tnb" href="' + R('') + '" data-v="home">Inicio</a><a class="tnb" href="' + R('temas') + '" data-v="temas">Capítulos</a><a class="tnb" href="' + R('indicadores') + '" data-v="indicadores">Indicadores</a><a class="tnb" href="' + R('glosario') + '" data-v="glosario">Glosario</a>' + (isRailManual(D.M) ? '<a class="tnb" href="' + R('estaciones') + '" data-v="estaciones">Estaciones</a><a class="tnb" href="' + R('avisos') + '" data-v="avisos">Avisos</a><a class="tnb" href="' + R('retrasos') + '" data-v="retrasos">Retrasos</a>' : '') + '</nav>' +
+      '<nav class="topnav" aria-label="Secciones del manual"><a class="tnb" href="' + R('') + '" data-v="home">Inicio</a><a class="tnb" href="' + R('temas') + '" data-v="temas">Capítulos</a><a class="tnb" href="' + R('indicadores') + '" data-v="indicadores">Indicadores</a><a class="tnb" href="' + R('glosario') + '" data-v="glosario">Glosario</a>' + (isRailManual(D.M) ? '<a class="tnb" href="' + R('estaciones') + '" data-v="estaciones">Estaciones</a><a class="tnb" href="' + R('incidencias') + '" data-v="incidencias">Incidencias</a>' : '') + '</nav>' +
       '<div class="appbar-r"><a class="iconbtn iconbtn--symbol" href="#/portfolio" aria-label="Volver al portfolio" title="Volver al portfolio"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6-6 6 6 6M3 12h12a5 5 0 0 0 5-5V4"/></svg></a>' +
       '<button class="iconbtn" id="qkBtn" type="button" aria-label="Buscar Ctrl K, un capítulo, un indicador o un término"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="qk-l">Buscar</span> <kbd>Ctrl K</kbd></button>' +
       '<button class="iconbtn iconbtn--symbol" id="themeBtn" type="button" aria-label="Activar tema oscuro" title="Activar tema oscuro"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.1A8.4 8.4 0 0 1 9.9 3.8 8.5 8.5 0 1 0 20.2 14.1Z"/></svg></button></div></div></header>' +
@@ -886,8 +886,7 @@ window.APEstudio = (function () {
   function paint() {
     if (ferroHome) { ferroHome.destroy(); ferroHome = null; }
     if (estTable) { estTable.destroy(); estTable = null; }
-    if (avTable) { avTable.destroy(); avTable = null; }
-    if (rtTable) { rtTable.destroy(); rtTable = null; }
+    if (incPage) { incPage.destroy(); incPage = null; }
     Marcas.unmount(); Marcas.unpinBar(); Marcas.removeTop();
     ctx.view.textContent = '';
     host = document.createElement('div'); host.className = 'cm-host me-host'; host.hidden = true;
@@ -907,7 +906,9 @@ window.APEstudio = (function () {
     $('[data-skip]').addEventListener('click', function (e) { e.preventDefault(); $('#main').focus(); });
     if (!listening) { listening = true; document.addEventListener('keydown', onKey); }
 
-    var parts = (ctx.arg || '').split('/'), view = parts[0] || 'home', isTopic = view === 'tema';
+    var parts = (ctx.arg || '').split('/');
+    if (INC_OLD[parts[0]] && isRailManual(D.M)) { parts = ['incidencias', INC_OLD[parts[0]]]; setIncTab(parts[1]); }
+    var view = parts[0] || 'home', isTopic = view === 'tema';
     host.classList.toggle('detail-open', isTopic);
     $('#detail').classList.toggle('hidden', !isTopic);
     $$('.tnb').forEach(function (a) { var on = a.dataset.v === (isTopic ? 'temas' : view); a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -917,8 +918,7 @@ window.APEstudio = (function () {
     else if (view === 'indicadores') anchor = renderIndicadores(v, parts[1]);
     else if (view === 'glosario') anchor = renderGlosario(v, parts[1]);
     else if (view === 'estaciones' && isRailManual(D.M)) renderEstaciones(v);
-    else if (view === 'avisos' && isRailManual(D.M)) renderAvisos(v);
-    else if (view === 'retrasos' && isRailManual(D.M)) renderRetrasos(v);
+    else if (view === 'incidencias' && isRailManual(D.M)) renderIncidencias(v, parts[1]);
     else renderHome(v);
     setWidths(root);
     if (anchor) {
@@ -1064,61 +1064,41 @@ window.APEstudio = (function () {
     });
   }
 
-  /* ══ AVISOS (solo Manual de ferrocarriles) ══ */
-  /* Registro de avisos de Renfe: manual-estudio/avisos.js + avisos-calc.js y el índice público visor-ferroviario/capas/avisos/indice.json
-     (tools/avisos/indice.mjs). Carga también estaciones.js, cuyo escritor de .xlsx reutiliza. */
-  function loadAvisos() {
-    if (!avP) avP = Promise.all([
-      loadScript('me-av-calc', './manual-estudio/avisos-calc.js', function () { return !!window.MEAvisosCalc; }).then(function () {
-        return loadScript('me-av-js', './manual-estudio/avisos.js', function () { return !!window.MEAvisos; });
-      }),
-      loadScript('me-est-js', './manual-estudio/estaciones.js', function () { return !!window.MEEstaciones; }),
-      fetch('visor-ferroviario/capas/avisos/indice.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    ]).then(function (x) { return x[2]; }).catch(function (e) { avP = null; throw e; });
-    return avP;
-  }
-  function renderAvisos(v) {
-    var styles = Promise.all([['me-est-css', './css/manual-estudio-estaciones.css'], ['me-av-css', './css/manual-estudio-avisos.css']].map(function (a) {
-      return new Promise(function (resolve) { var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = assetUrl(a[0], a[1]); css.onload = resolve; css.onerror = resolve; root.appendChild(css); });
-    }));
-    v.innerHTML = '<p role="status" class="lead">Cargando avisos…</p>';
-    Promise.all([styles, loadAvisos()]).then(function (x) {
-      if (!v.isConnected) return;
-      avTable = window.MEAvisos.mount(v, { root: root, data: x[1] });
-    }).catch(function () {
-      if (!v.isConnected) return;
-      v.innerHTML = '<p role="status">No se han podido cargar los avisos.</p><button class="btn" type="button" data-av-retry>Reintentar</button>';
-      $('[data-av-retry]', v).addEventListener('click', function () { renderAvisos(v); });
-    });
-  }
-
-  /* ══ RETRASOS (solo Manual de ferrocarriles) ══ */
-  /* Cancelaciones y retrasos de AV/LD/MD: manual-estudio/retrasos.js + retrasos-calc.js (usa los periodos de avisos-calc.js
-     y el Excel de avisos.js/estaciones.js) y el índice público visor-ferroviario/capas/retrasos/indice.json (tools/rutas/retrasos-indice.mjs). */
-  function loadRetrasos() {
-    if (!rtP) rtP = Promise.all([
+  /* ══ INCIDENCIAS (solo Manual de ferrocarriles) ══ */
+  /* Avisos de Cercanías y cancelaciones y retrasos de AV/LD/MD en una página: manual-estudio/incidencias.js, con las cuentas de
+     avisos-calc.js y retrasos-calc.js y dos índices públicos (visor-ferroviario/capas/avisos/indice.json y capas/retrasos/indice.json).
+     Carga también estaciones.js, cuyo escritor de .xlsx reutiliza. Si falla uno de los índices, la página sale con el otro.
+     #/estudio/incidencias/avisos y /trenes abren esa tabla; las rutas antiguas #/estudio/avisos y /retrasos llevan a ellas. */
+  var INC_OLD = { avisos: 'avisos', retrasos: 'trenes' };
+  function setIncTab(tab) { try { history.replaceState(history.state, '', R('incidencias/' + tab)); } catch (e) { /* sin historial: la página funciona igual */ } }
+  function capa(name) { return fetch('visor-ferroviario/capas/' + name + '/indice.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+  function loadIncidencias() {
+    if (!avP) avP = capa('avisos').catch(function () { avP = null; return null; });
+    if (!rtP) rtP = capa('retrasos').catch(function () { rtP = null; return null; });
+    return Promise.all([avP, rtP,
       loadScript('me-av-calc', './manual-estudio/avisos-calc.js', function () { return !!window.MEAvisosCalc; })
         .then(function () { return loadScript('me-rt-calc', './manual-estudio/retrasos-calc.js', function () { return !!window.MERetrasosCalc; }); })
-        .then(function () { return loadScript('me-rt-js', './manual-estudio/retrasos.js', function () { return !!window.MERetrasos; }); }),
-      loadScript('me-av-js', './manual-estudio/avisos.js', function () { return !!window.MEAvisos; }),
-      loadScript('me-est-js', './manual-estudio/estaciones.js', function () { return !!window.MEEstaciones; }),
-      fetch('visor-ferroviario/capas/retrasos/indice.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    ]).then(function (x) { return x[3]; }).catch(function (e) { rtP = null; throw e; });
-    return rtP;
+        .then(function () { return loadScript('me-inc-js', './manual-estudio/incidencias.js', function () { return !!window.MEIncidencias; }); }),
+      loadScript('me-est-js', './manual-estudio/estaciones.js', function () { return !!window.MEEstaciones; })
+    ]).then(function (x) { if (!x[0] && !x[1]) throw new Error('sin datos'); return x; });
   }
-  function renderRetrasos(v) {
-    var styles = Promise.all([['me-est-css', './css/manual-estudio-estaciones.css'], ['me-av-css', './css/manual-estudio-avisos.css']].map(function (a) {
+  function renderIncidencias(v, tab) {
+    var styles = Promise.all([['me-est-css', './css/manual-estudio-estaciones.css'], ['me-inc-css', './css/manual-estudio-incidencias.css']].map(function (a) {
       return new Promise(function (resolve) { var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = assetUrl(a[0], a[1]); css.onload = resolve; css.onerror = resolve; root.appendChild(css); });
     }));
-    v.innerHTML = '<p role="status" class="lead">Cargando retrasos…</p>';
-    Promise.all([styles, loadRetrasos()]).then(function (x) {
-      if (!v.isConnected) return;
-      rtTable = window.MERetrasos.mount(v, { root: root, data: x[1] });
-    }).catch(function () {
-      if (!v.isConnected) return;
-      v.innerHTML = '<p role="status">No se han podido cargar los retrasos.</p><button class="btn" type="button" data-rt-retry>Reintentar</button>';
-      $('[data-rt-retry]', v).addEventListener('click', function () { renderRetrasos(v); });
-    });
+    function show() {
+      v.innerHTML = '<p role="status" class="lead">Cargando incidencias…</p>';
+      Promise.all([styles, loadIncidencias()]).then(function (x) {
+        if (!v.isConnected) return;
+        if (incPage) incPage.destroy();
+        incPage = window.MEIncidencias.mount(v, { root: root, avisos: x[1][0], trenes: x[1][1], tab: tab, onTab: setIncTab, retry: show });
+      }).catch(function () {
+        if (!v.isConnected) return;
+        v.innerHTML = '<p role="status">No se han podido cargar las incidencias.</p><button class="btn" type="button" data-inc-retry>Reintentar</button>';
+        $('[data-inc-retry]', v).addEventListener('click', show);
+      });
+    }
+    show();
   }
 
   /* ══ CAPÍTULOS ═══════════════════════════ */

@@ -1,4 +1,4 @@
-// Pruebas del índice y las cuentas de la tabla «Retrasos»: node --test tools/rutas/retrasos-indice.test.mjs
+// Pruebas del índice y las cuentas de trenes de la página «Incidencias»: node --test tools/rutas/retrasos-indice.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';

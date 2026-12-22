@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* tools/rutas/retrasos-indice.mjs: índice de la tabla «Retrasos» del Manual de ferrocarriles (AV/LD/MD de Renfe)
+/* tools/rutas/retrasos-indice.mjs: índice de trenes de la página «Incidencias» del Manual de ferrocarriles (AV/LD/MD de Renfe)
    ─────────────────────────────────────────────────
      node tools/rutas/retrasos-indice.mjs           escribe visor-ferroviario/capas/retrasos/indice.json
      node tools/rutas/retrasos-indice.mjs --check   falla si el índice no está al día con los meses y rutas.json

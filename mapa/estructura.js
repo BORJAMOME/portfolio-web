@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "6af1ae8",
+ "huella": "09cf5e1",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 46,
   "funciones": 7,
-  "herramientas": 61,
-  "relaciones": 232,
+  "herramientas": 60,
+  "relaciones": 231,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2431,13 +2431,6 @@ export default {
        "familia": "herramienta"
       },
       {
-       "id": "h:check-avisos",
-       "tipo": "herramienta",
-       "etiqueta": "check-avisos.mjs",
-       "archivo": "tools/check-avisos.mjs",
-       "familia": "herramienta"
-      },
-      {
        "id": "h:check-boveda",
        "tipo": "herramienta",
        "etiqueta": "check-boveda.mjs",
@@ -2501,10 +2494,10 @@ export default {
        "familia": "herramienta"
       },
       {
-       "id": "h:check-retrasos",
+       "id": "h:check-manual-incidencias",
        "tipo": "herramienta",
-       "etiqueta": "check-retrasos.mjs",
-       "archivo": "tools/check-retrasos.mjs",
+       "etiqueta": "check-manual-incidencias.mjs",
+       "archivo": "tools/check-manual-incidencias.mjs",
        "familia": "herramienta"
       },
       {
@@ -4091,12 +4084,6 @@ export default {
   },
   {
    "de": "w:checks",
-   "a": "h:check-avisos",
-   "tipo": "ejecuta",
-   "detalle": []
-  },
-  {
-   "de": "w:checks",
    "a": "h:check-boveda",
    "tipo": "ejecuta",
    "detalle": []
@@ -4145,7 +4132,7 @@ export default {
   },
   {
    "de": "w:checks",
-   "a": "h:check-retrasos",
+   "a": "h:check-manual-incidencias",
    "tipo": "ejecuta",
    "detalle": []
   },
