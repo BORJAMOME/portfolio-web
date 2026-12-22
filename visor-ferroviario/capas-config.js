@@ -122,6 +122,11 @@
   const viasColor={
     prestaciones:{name:'Prestaciones',prop:'f_p',items:[
       {id:'hs',name:'Alta velocidad',color:'#C45C00'},{id:'conv',name:'Convencional',color:'#0072B2'},{id:'unknown',name:'Sin determinar',color:'#A0A7B2'}]},
+    // Escala ordenada (de ámbar claro a violeta oscuro): la luminosidad baja al subir la velocidad, también sin distinguir tonos.
+    velocidad:{name:'Velocidad máxima',prop:'f_vm',items:[
+      {id:'v80',name:'Hasta 80 km/h',color:'#D99A1C'},{id:'v120',name:'De 81 a 120 km/h',color:'#E0702A'},{id:'v160',name:'De 121 a 160 km/h',color:'#CC4060'},
+      {id:'v200',name:'De 161 a 200 km/h',color:'#9C2C8C'},{id:'v250',name:'De 201 a 250 km/h',color:'#5F2596'},{id:'v300',name:'Más de 250 km/h',color:'#21106B'},
+      {id:'unknown',name:'Sin dato',color:'#A0A7B2'}]},
     entidad:{name:'Titularidad y gestión',prop:'f_e',items:[
       {id:'adif',name:'Adif',color:'#0072B2'},{id:'adifav',name:'Adif AV',color:'#C45C00'},{id:'port',name:'Autoridades portuarias',color:'#0B4F6C'},
       {id:'lfp',name:'LFP Perthus',color:'#D55E00'},{id:'other',name:'Otros titulares',color:'#56B4E9'},{id:'fgc',name:'FGC',color:'#00856A'},
