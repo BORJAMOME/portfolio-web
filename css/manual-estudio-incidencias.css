@@ -1,0 +1,120 @@
+/* ═══════════════════════════════════════════════
+   css/manual-estudio-incidencias.css: página «Incidencias» del Manual de ferrocarriles (manual-estudio/incidencias.js)
+   Las tablas reutilizan css/manual-estudio-estaciones.css (xs-/xt/xf); aquí, el periodo y el territorio comunes, los dos
+   bloques, sus gráficos y las pestañas (in-). Tokens del manual (manual-estudio-base.css). Los días sin captura completa se
+   marcan con trama y texto, nunca solo con color.
+   ═══════════════════════════════════════════════ */
+.in-scope{margin:12px 0 0;font-size:var(--text-caption);color:var(--muted);max-width:var(--reading-max-width,72ch)}
+.in-scope b{color:var(--text);font-weight:var(--weight-semibold)}
+.in-note{margin:8px 0 0;font-size:var(--text-caption);color:var(--muted)}
+
+/* periodo y territorio de toda la página */
+.in-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:16px 0;border-top:1px solid var(--line-2)}
+.in-per{margin-right:auto}
+.in-per .in-note{margin:0}
+.in-per-l{margin:0;font-size:1.375rem;font-weight:var(--weight-semibold);line-height:1.3;font-variant-numeric:tabular-nums}
+.in-per-l span{color:var(--muted);font-weight:400}
+.in-seg{display:inline-flex;border:1px solid var(--border-control);border-radius:var(--radius-control);overflow:hidden}
+.in-seg button{min-height:44px;padding:0 14px;border:0;border-right:1px solid var(--line-2);background:var(--card);color:var(--text);font:inherit;font-size:var(--text-caption);cursor:pointer}
+.in-seg button:last-child{border-right:0}
+.in-seg button:hover{background:var(--surface-panel)}
+.in-seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink);font-weight:var(--weight-semibold)}
+.in-sel{display:inline-flex;align-items:center;gap:8px;font-size:var(--text-caption);color:var(--label)}
+.in-sel select{min-height:44px;max-width:240px;padding:0 8px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--card);color:var(--text);font:inherit}
+.in-sel.on select{background:var(--accent-soft);color:var(--accent-ink);font-weight:var(--weight-semibold)}
+
+/* bloques: misma rejilla en los dos, para que los periodos queden uno debajo del otro */
+.in-blk{border:1px solid var(--line-2);border-radius:var(--r-lg);background:var(--card);padding:20px;margin:0 0 16px}
+.in-blk-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 24px}
+.in-blk-h h2{margin:0;font-size:1.15rem;line-height:1.3}
+.in-blk-h .btn{flex:none}
+.in-lead{margin:4px 0 0;font-size:var(--text-caption);color:var(--muted);max-width:72ch}
+.in-lead b{color:var(--text)}
+.in-cob{margin:12px 0 0;font-size:var(--text-caption);color:var(--text)}
+.in-blk-g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;margin:12px 0 0}
+.in-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.in-kp{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:12px;border:1px solid var(--line-2);border-radius:var(--radius-control);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.in-kp:hover{background:var(--surface-panel)}
+.in-kp[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.in-kp-l{font-size:var(--text-caption);color:var(--label)}
+.in-kp[aria-pressed="true"] .in-kp-l{color:var(--accent-ink);font-weight:var(--weight-semibold)}
+.in-kp-n{font-size:1.5rem;font-weight:var(--weight-semibold);font-variant-numeric:tabular-nums;line-height:1.2}
+.in-kp-s{font-size:12px;color:var(--text-secondary-color)}
+.in-empty{margin:16px 0 0;padding:16px;border:1px dashed var(--border-control);border-radius:var(--radius-control)}
+.in-empty p{margin:0;max-width:72ch}
+.in-empty .btn{margin:12px 0 0}
+
+/* gráfico: un botón por periodo, con valor, barra y etiqueta en filas de alto fijo (misma línea base) */
+.in-chart{display:flex;flex-direction:column;min-width:0}
+.in-chart h3{margin:0 0 8px;font-size:var(--text-caption);font-weight:var(--weight-semibold);color:var(--label)}
+.in-bars{flex:1;display:flex;gap:4px;min-height:168px;overflow-x:auto;padding:2px}
+.in-bar{flex:1 0 40px;min-width:0;max-width:96px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:18px minmax(0,1fr) 22px;padding:0;border:0;border-radius:var(--radius-control);background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.in-bars.denso{gap:2px}
+.denso .in-bar{flex-basis:20px}
+.in-bar:hover{background:var(--surface-panel)}
+.in-bv,.in-bl{font-size:12px;line-height:18px;color:var(--text-secondary-color);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.in-bv i{font-style:normal}
+.denso .in-bv{visibility:hidden}
+.denso .in-bar.on .in-bv,.denso .in-bar:hover .in-bv{visibility:visible}
+.in-bar>span{min-width:0}
+.denso .in-bv,.denso .in-bl{justify-self:center;width:max-content}
+.in-bp{display:flex;align-items:flex-end;padding:0 2px;border-bottom:1px solid var(--border-control)}
+.in-bb{flex:1;border-radius:3px 3px 0 0;background:var(--accent);opacity:.55}
+.in-bar.on .in-bb,.in-bar:hover .in-bb{opacity:1}
+.in-bar.part .in-bb,.in-key.part{background:repeating-linear-gradient(135deg,var(--accent) 0 3px,var(--accent-soft) 3px 6px)}
+.in-bl{line-height:22px}
+.dias .in-bar{grid-template-rows:18px minmax(0,1fr) 34px}
+.dias .in-bl{align-self:start;padding-bottom:3px;line-height:16px}
+.in-bar.on .in-bv,.in-bar.on .in-bl{color:var(--text);font-weight:var(--weight-semibold)}
+.in-bar.on .in-bl{box-shadow:inset 0 -2px 0 var(--accent)}
+.in-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 32px;padding:0;list-style:none;font-size:12px;color:var(--text-secondary-color)}
+.in-key{flex:none;width:12px;height:12px;border-radius:2px;background:var(--accent)}
+.in-legend li{display:flex;align-items:center;gap:6px;margin:0}
+.in-seg button:focus-visible,.in-bar:focus-visible,.in-kp:focus-visible,.in-tabs button:focus-visible{outline:2px solid var(--focus-color);outline-offset:-2px}
+
+/* detalle: dos tablas en pestañas */
+.in-det{scroll-margin-top:80px}
+.in-det-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.in-det-h h2{margin:0;font-size:1.375rem}
+.in-tabs{display:flex;gap:4px;margin:12px 0 0;border-bottom:1px solid var(--line-2)}
+.in-tabs button{min-height:44px;padding:0 16px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--text-secondary-color);font:inherit;font-size:var(--text-ui);cursor:pointer}
+.in-tabs button:hover{background:var(--surface-panel);color:var(--text)}
+.in-tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--text);font-weight:var(--weight-semibold)}
+.in-n{margin-left:4px;font-size:var(--text-caption);font-weight:400;font-variant-numeric:tabular-nums;color:var(--text-secondary-color)}
+.in-what{margin:16px 0 12px;font-weight:var(--weight-semibold)}
+
+/* desglose y fuentes */
+.in-piv,.in-met{margin:24px 0 0;border-top:1px solid var(--line-2);padding-top:12px}
+.in-piv summary,.in-met summary{min-height:44px;line-height:44px;font-weight:var(--weight-semibold);cursor:pointer}
+.in-piv-g{overflow-x:auto;margin:8px 0 0}
+.in-piv-g:focus-visible{outline:2px solid var(--focus-color);outline-offset:2px}
+.in-pt{border-collapse:collapse;font-size:13px;min-width:100%}
+.in-pt caption{text-align:left;padding:4px 0 8px;font-size:var(--text-caption);color:var(--muted)}
+.in-pt th,.in-pt td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.in-pt thead th{font-size:12px;color:var(--label);font-weight:var(--weight-semibold);border-bottom:1px solid var(--line-2)}
+.in-pt tbody th{font-weight:400;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.in-pt .is-num{text-align:right;font-variant-numeric:tabular-nums}
+.in-pt .on{background:var(--accent-soft)}
+.in-pt .tot{font-weight:var(--weight-semibold)}
+.in-met h3{margin:12px 0 4px;font-size:1rem}
+.in-met p{margin:0 0 8px;font-size:var(--text-caption);max-width:var(--reading-max-width,72ch)}
+
+/* columnas fijas: Inicio (176 px) en los avisos y Servicio (140 px) en los trenes, tras el número de fila (52 px) */
+@media (min-width:900px){ .xa .xt .fz1{left:228px} .xr .xt .fz1{left:192px} }
+.xt td.is-st::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle;background:var(--line-2)}
+.xt td.st-on::before{background:var(--negative)}
+.xt td.st-on{font-weight:var(--weight-medium,500)}
+.xt td.st-off{color:var(--muted)}
+.xf-multi{color:var(--muted)}
+
+@media (max-width:980px){ .in-blk-g{grid-template-columns:minmax(0,1fr);gap:16px} }
+@media (max-width:640px){
+  .in-blk{padding:16px}
+  .in-blk-h{flex-direction:column}
+  .in-per{flex-basis:100%}
+  .in-ctl .in-seg{display:flex;flex:1 1 100%}
+  .in-ctl .in-seg button{flex:1}
+  .in-ctl .in-sel{flex:1 1 100%}
+  .in-ctl .in-sel select{flex:1;max-width:none}
+  .in-tabs button{flex:1 1 auto;padding:0 4px;font-size:var(--text-caption)}
+}

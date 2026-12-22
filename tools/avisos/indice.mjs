@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Índice de avisos para la tabla «Avisos» del Manual de ferrocarriles: un solo archivo con cada aviso ya enriquecido
+/* Índice de avisos para la página «Incidencias» del Manual de ferrocarriles: un solo archivo con cada aviso ya enriquecido
    (tipo, causa, servicio, núcleo, líneas, territorio) y la cobertura de cada día.
 
      node tools/avisos/indice.mjs            escribe visor-ferroviario/capas/avisos/indice.json

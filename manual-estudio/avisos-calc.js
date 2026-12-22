@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   manual-estudio/avisos-calc.js: cuentas de la tabla «Avisos» por día, semana, mes y año (lógica pura, sin DOM)
+   manual-estudio/avisos-calc.js: cuentas de los avisos de la página «Incidencias» por día, semana, mes y año (lógica pura, sin DOM)
    ─────────────────────────────────────────────────
    Datos: visor-ferroviario/capas/avisos/indice.json (tools/avisos/indice.mjs). Navegador: window.MEAvisosCalc;
    Node (pruebas): module.exports.
