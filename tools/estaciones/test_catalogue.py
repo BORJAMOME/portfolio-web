@@ -102,9 +102,12 @@ class PublishedCatalogue(unittest.TestCase):
 
 
     def test_service_notices_and_kept_stations(self):
-        # Línea Zaragoza-Teruel-Sagunto en autobús: todas sus estaciones avisan, y ninguna otra.
+        # Avisan toda la línea Zaragoza-Teruel-Sagunto (sin trenes) y La Garriga y Figaró (tren solo hacia Puigcerdà), y ninguna otra.
         for station in self.stations:
-            self.assertEqual('notice' in station, station['id'].startswith('adif:67'), station['name'])
+            partial = station['id'] in ('adif:77102', 'adif:77103')
+            self.assertEqual('notice' in station, partial or station['id'].startswith('adif:67'), station['name'])
+            if 'notice' in station:
+                self.assertEqual(station['notice']['trains'], partial, station['name'])
         self.assertTrue(KEEP <= set(self.by_id))
         for identity in ['adif:77102', 'adif:77103', 'adif:79005', 'adif:79011']:
             station = self.by_id[identity]
