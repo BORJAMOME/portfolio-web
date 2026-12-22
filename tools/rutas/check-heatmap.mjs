@@ -51,9 +51,10 @@ try{
   await page.click('#rh-close');assert(await page.locator('#rh-inspector').isHidden());
   // Tramo: ficha con rutas y salto a la tabla.
   await choose('rh-mode','routes');
-  // Trenes por tramo: media y larga distancia da lo mismo que el mapa de la Cabina; el sábado hay menos trenes; cada parte suma el total.
+  // Trenes por tramo: da lo mismo que el mapa de la Cabina; el sábado hay menos trenes; cada parte suma el total.
   const flow=()=>data(()=>{const i=window.RutasHeatmapData.items;return {ld:Math.max(...i.map(x=>x.ld)),top:Math.max(...i.map(x=>x.value)),sum:i.every(x=>x.ld+x.cer===x.value&&x.value>0)};}),work=await flow();
-  assert.equal(work.ld,JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/capas/analisis-mapa.json'),'utf8')).resumen.max_ld,'Máximo de media y larga distancia');assert(work.sum);
+  const cabina=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/capas/analisis-mapa.json'),'utf8')).resumen;
+  assert.equal(work.ld,cabina.max_ld,'Máximo de media y larga distancia');assert.equal(work.top,cabina.max_total,'Máximo total: Rutas y Cabina dan la misma cifra');assert(work.sum);
   await choose('rh-day','5');const saturday=await flow();assert(saturday.sum&&saturday.top<work.top,'Sábado');await choose('rh-day','2');
   await page.locator('#rh-tbody button').first().click();assert(await page.locator('#rh-inspector details').count()>0);
   await page.locator('#rh-inspector summary').first().click();await page.locator('#rh-inspector a').first().click();

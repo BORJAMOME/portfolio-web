@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Análisis de la Cabina (cabina-analisis.html): precalcula las diez lecturas de la página en
-   visor-ferroviario/capas/analisis.json el mapa de trenes por tramo en capas/analisis-mapa.json
+   visor-ferroviario/capas/analisis.json, el mapa de trenes por tramo en capas/analisis-mapa.json
    y los recorridos que usa el mapa de la página Rutas en capas/rutas-tramos.json.
    Solo usa datos que ya están en el proyecto (sin red):
      - capas/rutas.json, capas/rutas-actividad.json y capas/oferta.json (tools/build-rutas.mjs): oferta del miércoles de
@@ -206,9 +206,9 @@ const densidad = {
    - media y larga distancia (alta velocidad, larga y media distancia, OUIGO e iryo): cada fila de rutas.json es un
      origen → destino de una marca y todos sus trenes hacen el recorrido completo, así que un tramo suma los trenes de las
      filas que pasan por él. Las filas con el trazado incompleto (huecos) suman en los tramos que sí se conocen;
-   - Cercanías: los dibujos de línea del GTFS con los trenes que ocupan cada trozo (rutas-actividad.json · carga), ida y
-     vuelta sumadas, casados con el eje IGN por el que circulan (a ≤ 35 m y con la misma dirección). Las líneas que
-     comparten vía (C2, C7 y C8 en Madrid) se suman. Lo que no casa con ningún eje se dibuja aparte con su dibujo GTFS. */
+   - Cercanías: los dibujos de línea del GTFS, casados con el eje IGN por el que circulan (a ≤ 35 m y con la misma
+     dirección), con los trenes que recorren cada intervalo entre estaciones, paren o no en ellas. Las líneas que comparten vía (C2, C7 y
+     C8 en Madrid) se suman. Lo que no casa con ningún eje se dibuja aparte con su dibujo GTFS. */
 const simplify = (pts, tol) => {   // Douglas-Peucker en grados (tol ≈ 0,002° ≈ 200 m)
   if (pts.length <= 2) return pts; const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; const st = [[0, pts.length - 1]];
   while (st.length) { const [a, b] = st.pop(); let mi = -1, md = tol; const [x1, y1] = pts[a], [x2, y2] = pts[b], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1e-12;
@@ -229,95 +229,48 @@ for (const r of ld) {
   for (const f of ids) { ldLoad.set(f, (ldLoad.get(f) || 0) + r.lab); if (!marcasOf.has(f)) marcasOf.set(f, new Set()); marcasOf.get(f).add(r.marca); }
 }
 
-// 2 · Cercanías: carga por trozo de cada línea (dibujo de ida + vuelta en el punto más cercano, ≤ 300 m).
-const perPoint = id => { const g = A.traces.geometries[id], runs = A.traces.carga?.[id]; if (!g || !runs) return null; const n = []; for (const [c, len] of runs) for (let k = 0; k < len; k++) n.push(c); return {g, n}; };
-const cerLines = [];
-for (const id of Object.keys(A.traces.carga || {})) {
-  if (id.endsWith('_INV') && A.traces.carga[id.slice(0, -4)]) continue;
-  const fw = perPoint(id), bw = perPoint(id + '_INV'); if (!fw) continue;
-  const n = fw.n.map((c, i) => { if (!bw) return c; const mid = [(fw.g[i][0] + fw.g[i + 1][0]) / 2, (fw.g[i][1] + fw.g[i + 1][1]) / 2]; let bi = -1, bd = 300;
-    for (let j = 0; j < bw.n.length; j++) { const d = metres(mid, bw.g[j]); if (d < bd) { bd = d; bi = j; } } return c + (bi >= 0 ? bw.n[Math.min(bi, bw.n.length - 1)] : 0); });
-  cerLines.push({id, g: fw.g, n});
-}
-// Geometría local en metros y rejilla de trozos de Cercanías.
+// 2 · Cercanías. Geometría local en metros y rejilla de trozos de Cercanías.
 const CELL = .0008, cellOf = (x, y) => Math.floor(x / CELL) + ':' + Math.floor(y / CELL);
 const KX = lat => 111320 * Math.cos(lat * Math.PI / 180), KY = 110540;
 const segDist = (p, a, b) => { const kx = KX(p[1]), ax = (a[0] - p[0]) * kx, ay = (a[1] - p[1]) * KY, bx = (b[0] - p[0]) * kx, by = (b[1] - p[1]) * KY, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0; return Math.hypot(ax + t * dx, ay + t * dy); };
 const parallel = (u, v) => { const c = Math.abs(u[0] * v[1] - u[1] * v[0]) / ((Math.hypot(...u) * Math.hypot(...v)) || 1); return c < .42; };   // < 25°
 const dirOf = (a, b) => [(b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]];
-// Un trozo por cada par de puntos seguidos del dibujo de una línea. `leg` (opcional) es el intervalo entre estaciones.
+// Un trozo por cada par de puntos seguidos del dibujo de una línea. `leg` es el intervalo entre estaciones.
 const trozos = lines => { const cerSeg = [];
 lines.forEach((L, li) => { for (let i = 0; i < L.n.length; i++) { if (!(L.n[i] > 0)) continue; const a = L.g[i], b = L.g[i + 1]; if (!b) continue;
-  cerSeg.push({li, i, a, b, n: L.n[i], leg: L.leg?.[i], len: metres(a, b), covered: false}); } });
+  cerSeg.push({li, i, a, b, leg: L.leg[i], len: metres(a, b), covered: false}); } });
 return cerSeg; };
-const cerSeg = trozos(cerLines);
 const near = (grid, p) => { const gx = Math.floor(p[0] / CELL), gy = Math.floor(p[1] / CELL), out = new Set(); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const k of grid.get((gx + dx) + ':' + (gy + dy)) || []) out.add(k); return out; };
 // Cada trozo de Cercanías se muestrea cada 25 m y cada punto se asigna SOLO al eje IGN más cercano (≤ 35 m, en paralelo y
 // con ancho compatible: Cercanías no circula por ancho estándar, el de la alta velocidad). Asignarlo a todos los ejes
 // cercanos sumaba Cercanías a la vía de alta velocidad que va pegada a la convencional (el GTFS tiene decenas de metros de
-// imprecisión). Por eje y línea cuenta la carga máxima de sus puntos; las líneas que comparten eje se suman.
+// imprecisión). Las líneas que comparten eje se suman.
 const MATCH = 35, ignGrid = new Map(), peninsularFeat = FEAT.map((f, k) => k).filter(k => CFG.peninsular(FEAT[k].geometry.coordinates[0]) && FEAT[k].properties.attr !== 0 && F.value(FEAT[k], 'gauge') !== '1435');
 for (const k of peninsularFeat) { const g = FEAT[k].geometry.coordinates;
   for (let i = 1; i < g.length; i++) { const a = g[i - 1], b = g[i];
     for (let gx = Math.floor(Math.min(a[0], b[0]) / CELL); gx <= Math.floor(Math.max(a[0], b[0]) / CELL); gx++) for (let gy = Math.floor(Math.min(a[1], b[1]) / CELL); gy <= Math.floor(Math.max(a[1], b[1]) / CELL); gy++) { const key = gx + ':' + gy; if (!ignGrid.has(key)) ignGrid.set(key, []); ignGrid.get(key).push([k, i]); } } }
-// Devuelve eje → (línea → carga máxima, metros y metros por intervalo) y marca en cada trozo si ha casado.
+// Devuelve eje → (línea → metros, y metros por intervalo) y marca en cada trozo si ha casado.
 const casar = segs => { const cerByEdge = new Map();
 for (const S of segs) {
   const steps = Math.max(1, Math.ceil(S.len / 25)), d = dirOf(S.a, S.b); let hits = 0;
   for (let t = 0; t < steps; t++) { const f = (t + .5) / steps, p = [S.a[0] + (S.b[0] - S.a[0]) * f, S.a[1] + (S.b[1] - S.a[1]) * f];
     let best = null, bd = MATCH; for (const [k, i] of near(ignGrid, p)) { const g = FEAT[k].geometry.coordinates, dist = segDist(p, g[i - 1], g[i]); if (dist < bd && parallel(d, dirOf(g[i - 1], g[i]))) { bd = dist; best = k; } }
     if (best === null) continue; hits++;
-    if (!cerByEdge.has(best)) cerByEdge.set(best, new Map()); const m = cerByEdge.get(best), x = m.get(S.li) || {n: 0, m: 0}; x.n = Math.max(x.n, S.n); x.m += S.len / steps; if (S.leg !== undefined) { x.legs ??= new Map(); x.legs.set(S.leg, (x.legs.get(S.leg) || 0) + S.len / steps); } m.set(S.li, x); }
+    if (!cerByEdge.has(best)) cerByEdge.set(best, new Map()); const m = cerByEdge.get(best), x = m.get(S.li) || {m: 0, legs: new Map()}; x.m += S.len / steps; x.legs.set(S.leg, (x.legs.get(S.leg) || 0) + S.len / steps); m.set(S.li, x); }
   S.covered = hits * 2 >= steps;
 }
 return cerByEdge; };
-const cerByEdge = casar(cerSeg);
 // Una línea cuenta en un eje solo si lo recorre en al menos el 40 % de su longitud (o 150 m): unos pocos puntos en la boca
 // de una estación no bastan (la R2 de Rodalies se sumaba al túnel Sants – Plaça de Catalunya, que no usa).
 const edgeLen = k => Number(FEAT[k].properties.length_m) || 0;
 const recorre = k => x => x.m >= Math.min(.4 * edgeLen(k), 150);
-const cerLoad = new Map([...cerByEdge].map(([k, m]) => [k, [...m.values()].filter(recorre(k)).reduce((a, x) => a + x.n, 0)]).filter(([, n]) => n > 0));
-const cerLen = cerSeg.reduce((a, S) => a + S.len, 0), cerCovered = cerSeg.filter(S => S.covered).reduce((a, S) => a + S.len, 0);
-// Control: km de alta velocidad (prestaciones «hs») que reciben trenes de Cercanías. Debería ser casi nada.
-const kmAvConCer = [...cerLoad.keys()].filter(k => FEAT[k].properties.perf === 'hs').reduce((a, k) => a + (Number(FEAT[k].properties.length_m) || 0) / 1000, 0);
-// Trozos sin casar: se dibujan con su dibujo GTFS (tramos seguidos de la misma línea y la misma carga).
-const cerExtra = [];
-cerLines.forEach((L, li) => { const segsL = cerSeg.filter(S => S.li === li && !S.covered); let run = null;
-  for (const S of segsL) { if (run && run.n === S.n && run.end === S.i) { run.pts.push(S.b); run.end = S.i + 1; } else { if (run) cerExtra.push(run); run = {n: S.n, pts: [S.a, S.b], end: S.i + 1}; } }
-  if (run) cerExtra.push(run); });
-
-// Salida: un elemento por eje IGN con trenes [media y larga distancia, Cercanías, geometría].
-const edges = [...new Set([...ldLoad.keys(), ...cerLoad.keys()])].map(k => ({k, ld: ldLoad.get(k) || 0, cer: cerLoad.get(k) || 0, g: simplify(FEAT[k].geometry.coordinates, .002).map(q)}))
-  .filter(e => e.g.length >= 2);
-const nearestSt = (() => { const st = E.map((s, i) => ({s, i})).filter(x => x.s.c && CFG.peninsular(x.s.c)); return c => { let b = null, bd = Infinity; for (const x of st) { const d = metres(c, x.s.c); if (d < bd) { bd = d; b = x.s.n; } } return b; }; })();
-// El tramo más cargado de cada zona: se descartan los que están a menos de `radio` km de uno ya elegido (si no, la lista
-// entera sería el mismo corredor, tramo a tramo).
-const top = (list, val, k, radio) => { const picked = [], out = [];
-  for (const x of [...list].filter(x => val(x) > 0).sort((a, b) => val(b) - val(a))) { const mid = x.g[Math.floor(x.g.length / 2)];
-    if (picked.some(p => metres(p, mid) < radio * 1000)) continue; picked.push(mid);
-    const ends = [nearestSt(x.g[0]), nearestSt(x.g.at(-1))].filter((v, i, a) => a.indexOf(v) === i);
-    out.push({trenes: val(x), ld: x.ld || 0, cer: x.cer || 0, entre: ends.join(' – '), marcas: x.k !== undefined && marcasOf.has(x.k) ? [...marcasOf.get(x.k)].sort() : []}); if (out.length >= k) break; }
-  return out; };
-const mapa = {
-  version: 2, referencia: WD,
-  nota: 'Trenes programados el miércoles en los dos sentidos, por eje IGN: media y larga distancia y Cercanías (casada con el eje por el que circula).',
-  regiones: datos.regions.features.filter(f => !['Canarias', 'Illes Balears', 'Ciudad de Ceuta', 'Ciudad de Melilla', 'Ceuta', 'Melilla'].includes(f.properties.NAME_LATN))
-    .map(f => polysOf(f.geometry).map(p => simplify(p[0], .01).map(q)).filter(r => r.length > 3)),
-  ign: edges.sort((a, b) => (a.ld + a.cer) - (b.ld + b.cer)).map(e => [e.ld, e.cer, e.g]),
-  cer_extra: cerExtra.map(r => [r.n, simplify(r.pts, .002).map(q)]).filter(r => r[1].length >= 2),
-  resumen: {tramos: edges.length, max_total: Math.max(...edges.map(e => e.ld + e.cer)), max_ld: Math.max(...edges.map(e => e.ld)), max_cer: Math.max(...edges.map(e => e.cer), ...cerExtra.map(r => r.n)),
-    filas_sin_trazado: filasSinTrazado, trenes_sin_trazado: trenesSinTrazado, filas_parcial: filasParcial, trenes_parcial: trenesParcial,
-    cobertura_cer: round(100 * cerCovered / cerLen, 1), km_cer_sin_casar: round((cerLen - cerCovered) / 1000, 0), km_av_con_cer: round(kmAvConCer, 1)},
-  top: {total: top(edges, x => x.ld + x.cer, 10, 30), ld: top(edges, x => x.ld, 10, 40), cer: top(edges, x => x.cer, 10, 15)}
-};
-
 /* ── Trenes por tramo de la página Rutas (capas/rutas-tramos.json) ──
    Aquí no se guardan trenes, sino por dónde pasa cada línea, para que la página los sume con sus filtros y el día elegido:
-   - lineas: cada línea de Cercanías con sus estaciones en el orden del dibujo;
+   - lineas: cada línea de Cercanías con sus estaciones en el orden del dibujo y los trenes de cada intervalo, de lunes a domingo;
    - tramos: [eje IGN, [línea, intervalo entre estaciones], …]; sueltos: lo que no casa con ningún eje, con su dibujo;
    - parciales: ejes conocidos de las rutas de media y larga distancia con el trazado incompleto;
    - ejes: dibujo de los ejes que no están ya en rutas-actividad.json.
-   Los trenes de un intervalo salen de las paradas de sus dos estaciones y no de `carga`: hay líneas (R2 de Rodalies) en las
+   Los trenes de un intervalo salen de las paradas de cada tren (rutas-actividad.json · pasos) y no de `carga`: hay líneas (R2 de Rodalies) en las
    que la mayoría de los trenes no traen dibujo en el GTFS y `carga` se queda muy corta. */
 const lineRow = new Map(Object.entries(A.traces.routes).flatMap(([row, ids]) => ids.map(id => [id, row])));
 const tramoLines = [], enDibujo = new Map();
@@ -356,8 +309,54 @@ for (const row of new Set(lineRow.values())) { if (!row.startsWith('cer|')) cont
     const li = tramoLines.push({row, est: [a, b]}) - 1; for (const k of via) (porEje.get(k) || porEje.set(k, []).get(k)).push([li, 0]); } }
 const tramos = [...porEje].map(([k, l]) => [k, ...l]).filter(t => t.length > 1).sort((a, b) => a[0] - b[0]);
 const faltan = [...new Set([...tramos.map(t => t[0]), ...Object.values(parciales).flat()])].filter(k => !A.traces.geometries['ign:' + k]).sort((a, b) => a - b), q5 = p => [round(p[0], 5), round(p[1], 5)];
-const rutasTramos = {version: 1, generado_con: 'tools/build-cabina-analisis.mjs', referencia: R.referencia.semana, lineas: tramoLines.map(L => ({id: L.row, est: L.est})), tramos,
+// Trenes de cada intervalo y día (lunes a domingo). Cada paso «parada → siguiente parada del tren» se reparte por los
+// intervalos que atraviesa: el camino más corto entre las dos estaciones por los dibujos y ramales de su línea. Así cuentan
+// también los trenes semidirectos en las estaciones que se saltan, y un intervalo con dos dibujos no cuenta doble.
+const pasosFuera = [];
+for (const L of tramoLines) L.trenes = L.est.slice(1).map(() => Array(7).fill(0));
+for (const row of new Set(tramoLines.map(L => L.row))) { const red = new Map(), une = (a, b, x) => (red.get(a) || red.set(a, []).get(a)).push([b, x]);
+  for (const L of tramoLines) if (L.row === row) L.est.slice(1).forEach((b, k) => { const a = L.est[k], x = {n: L.trenes[k], m: metres(E[a].c, E[b].c)}; une(a, b, x); une(b, a, x); });
+  for (const [a, b, n] of A.rutas[row].pasos) { const dist = new Map([[a, 0]]), prev = new Map(), pend = new Set([a]);
+    while (pend.size) { const x = [...pend].reduce((p, y) => dist.get(y) < dist.get(p) ? y : p); pend.delete(x); if (x === b) break;
+      for (const [y, e] of red.get(x) || []) { const d = dist.get(x) + e.m; if (d < (dist.get(y) ?? Infinity)) { dist.set(y, d); prev.set(y, [x, e]); pend.add(y); } } }
+    if (!prev.has(b)) { pasosFuera.push([row, E[a].n, E[b].n, n[2]]); continue; }
+    for (let y = b; y !== a;) { const [x, e] = prev.get(y); n.forEach((c, d) => { e.n[d] += c; }); y = x; } } }
+const rutasTramos = {version: 1, generado_con: 'tools/build-cabina-analisis.mjs', referencia: R.referencia.semana, lineas: tramoLines.map(L => ({id: L.row, est: L.est, trenes: L.trenes})), tramos,
   sueltos: sueltos.map(([li, leg, pts]) => [li, leg, pts.map(q5)]), parciales, ejes: Object.fromEntries(faltan.map(k => [k, FEAT[k].geometry.coordinates.map(q5)]))};
+
+const DIA = 2, trenesEn = ([li, leg]) => rutasTramos.lineas[li].trenes[leg][DIA];   // miércoles
+const cerLoad = new Map(tramos.map(([k, ...on]) => [k, on.reduce((a, x) => a + trenesEn(x), 0)]).filter(([, n]) => n > 0));
+const cerLen = tramoSeg.reduce((a, S) => a + S.len, 0), cerCovered = tramoSeg.filter(S => S.covered).reduce((a, S) => a + S.len, 0);
+// Control: km de alta velocidad (prestaciones «hs») que reciben trenes de Cercanías. Debería ser casi nada.
+const kmAvConCer = [...cerLoad.keys()].filter(k => FEAT[k].properties.perf === 'hs').reduce((a, k) => a + (Number(FEAT[k].properties.length_m) || 0) / 1000, 0);
+// Trozos sin casar: se dibujan con su dibujo GTFS.
+const cerExtra = sueltos.map(x => ({n: trenesEn(x), pts: x[2]})).filter(x => x.n > 0);
+
+// Salida: un elemento por eje IGN con trenes [media y larga distancia, Cercanías, geometría].
+const edges = [...new Set([...ldLoad.keys(), ...cerLoad.keys()])].map(k => ({k, ld: ldLoad.get(k) || 0, cer: cerLoad.get(k) || 0, g: simplify(FEAT[k].geometry.coordinates, .002).map(q)}))
+  .filter(e => e.g.length >= 2);
+const nearestSt = (() => { const st = E.map((s, i) => ({s, i})).filter(x => x.s.c && CFG.peninsular(x.s.c)); return c => { let b = null, bd = Infinity; for (const x of st) { const d = metres(c, x.s.c); if (d < bd) { bd = d; b = x.s.n; } } return b; }; })();
+// El tramo más cargado de cada zona: se descartan los que están a menos de `radio` km de uno ya elegido (si no, la lista
+// entera sería el mismo corredor, tramo a tramo).
+const top = (list, val, k, radio) => { const picked = [], out = [];
+  for (const x of [...list].filter(x => val(x) > 0).sort((a, b) => val(b) - val(a))) { const mid = x.g[Math.floor(x.g.length / 2)];
+    if (picked.some(p => metres(p, mid) < radio * 1000)) continue; picked.push(mid);
+    const ends = [nearestSt(x.g[0]), nearestSt(x.g.at(-1))].filter((v, i, a) => a.indexOf(v) === i);
+    out.push({trenes: val(x), ld: x.ld || 0, cer: x.cer || 0, entre: ends.join(' – '), marcas: x.k !== undefined && marcasOf.has(x.k) ? [...marcasOf.get(x.k)].sort() : []}); if (out.length >= k) break; }
+  return out; };
+const mapa = {
+  version: 2, referencia: WD,
+  nota: 'Trenes programados el miércoles en los dos sentidos, por eje IGN: media y larga distancia y Cercanías (casada con el eje por el que circula).',
+  regiones: datos.regions.features.filter(f => !['Canarias', 'Illes Balears', 'Ciudad de Ceuta', 'Ciudad de Melilla', 'Ceuta', 'Melilla'].includes(f.properties.NAME_LATN))
+    .map(f => polysOf(f.geometry).map(p => simplify(p[0], .01).map(q)).filter(r => r.length > 3)),
+  ign: edges.sort((a, b) => (a.ld + a.cer) - (b.ld + b.cer)).map(e => [e.ld, e.cer, e.g]),
+  cer_extra: cerExtra.map(r => [r.n, simplify(r.pts, .002).map(q)]).filter(r => r[1].length >= 2),
+  resumen: {tramos: edges.length, max_total: Math.max(...edges.map(e => e.ld + e.cer)), max_ld: Math.max(...edges.map(e => e.ld)), max_cer: Math.max(...edges.map(e => e.cer), ...cerExtra.map(r => r.n)),
+    filas_sin_trazado: filasSinTrazado, trenes_sin_trazado: trenesSinTrazado, filas_parcial: filasParcial, trenes_parcial: trenesParcial,
+    cobertura_cer: round(100 * cerCovered / cerLen, 1), km_cer_sin_casar: round((cerLen - cerCovered) / 1000, 0), km_av_con_cer: round(kmAvConCer, 1)},
+  top: {total: top(edges, x => x.ld + x.cer, 10, 30), ld: top(edges, x => x.ld, 10, 40), cer: top(edges, x => x.cer, 10, 15)}
+};
+
 const analisis = {
   version: 1, generado_con: 'tools/build-cabina-analisis.mjs', referencia: R.referencia,
   fuentes: {rutas: 'Horarios publicados (Renfe, OUIGO, iryo): tools/build-rutas.mjs', poblacion: 'INE · ' + densidad.fecha_poblacion + (densidad.provisional ? ' (provisional)' : '')},
@@ -374,4 +373,5 @@ if (process.argv.includes('--check')) {
   console.log('  capitales', capitales.length, '· rutas con velocidad', velRows.length, '· rodeo', rodeoRows.length, '· relaciones con paradas distintas', paradaRows.length, '· líneas de Cercanías con espera', espera.lineas.length);
   console.log('  red asignada', densidad.total.km, 'de', densidad.total.km_red, 'km · sin comunidad', densidad.total.km_sin_comunidad, 'km');
   console.log('  mapa', JSON.stringify(mapa.resumen));
+  if (pasosFuera.length) console.log('  Cercanías: pasos entre estaciones sin recorrido', pasosFuera.length, '·', pasosFuera.reduce((a, x) => a + x[3], 0), 'trenes el miércoles', JSON.stringify(pasosFuera.slice(0, 8)));
 }
