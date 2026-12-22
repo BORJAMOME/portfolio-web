@@ -55,7 +55,7 @@
   const bandOf=v=>Math.min(4,thresholds.filter(t=>v>t).length);
   const radius=v=>.8+scaleK*Math.sqrt(v),zoomFactor=z=>z<=5?1:z>=11?2.6:1+1.6*(z-5)/6;   // área ∝ valor; crece al acercar
   const methods={
-    routes:'Trenes de viajeros programados en cada tramo el día elegido, en los dos sentidos. Media y larga distancia: recorrido inferido sobre la red IGN. Cercanías: trenes que paran en las dos estaciones que delimitan el tramo; los que pasan sin parar no se cuentan.',
+    routes:'Trenes de viajeros programados en cada tramo el día elegido, en los dos sentidos. Media y larga distancia: recorrido inferido sobre la red IGN. Cercanías: trenes que recorren cada intervalo entre estaciones, paren o no en ellas.',
     frequency:'Trenes programados con parada en cada estación el día elegido. Cada tren cuenta una vez por estación.',
     connectivity:'Estaciones distintas a las que se llega sin transbordo desde cada estación el día elegido.',
     coverage:'Municipios con estación y servicio, y distancia en línea recta desde el centro del resto hasta la estación con servicio más próxima.',
@@ -143,18 +143,14 @@
     },
     frequency(){this.stations(false);}, connectivity(){this.stations(true);},
     // Trenes por tramo. Media y larga distancia: cada tren hace el recorrido completo de su ruta. Cercanías: los trenes que
-    // paran en las dos estaciones con servicio que delimitan el tramo (muchos solo hacen parte de la línea).
+    // recorren cada intervalo entre estaciones, ya contados en rutas-tramos.json (muchos solo hacen parte de la línea).
     routes(){
       const {rows,day:d,operators,routeById}=context,segments=new Map(),G=activity.traces.geometries,length=xy=>xy.slice(1).reduce((n,p,i)=>n+distance(xy[i],p),0);let unmapped=0,missing=0;
       const add=(key,xy,r,n,cer)=>{let s=segments.get(key);if(!s)segments.set(key,s={key,line:xy,coordinates:xy[Math.floor(xy.length/2)],v:0,cer:0,routes:new Set()});s.v+=n;if(cer)s.cer+=n;s.routes.add(r.id);};
       for(const r of rows){const n=r.dias[d];if(!n||r.fam==='Cercanías')continue;
         const ids=activity.traces.routes[r.id]?.filter(id=>id.startsWith('ign:'))||[],all=ids.length?ids:(flow.parciales[r.id]||[]).map(k=>'ign:'+k);if(!all.length){unmapped++;missing+=n;}
         for(const id of all){const xy=G[id]||flow.ejes[id.slice(4)];if(xy)add(id,xy,r,n,false);}}
-      const calls=new Map(),legs=flow.lineas.map(L=>{const r=routeById.get(L.id);if(!r?.dias[d])return null;
-        if(!calls.has(r.id)){const act=activity.rutas[r.id];calls.set(r.id,{at:new Map(act.calls.map(([i,c])=>[i,c[d]])),direct:new Set(act.links.filter(l=>l[2]&(1<<d)).map(([o,t])=>Math.min(o,t)+':'+Math.max(o,t)))});}
-        const {at,direct}=calls.get(r.id);
-        return {r,load:L.est.slice(1).map((_,k)=>{let i=k,j=k+1;while(i>=0&&!at.get(L.est[i]))i--;while(j<L.est.length&&!at.get(L.est[j]))j++;if(i<0||j>=L.est.length)return 0;
-          const x=L.est[i],y=L.est[j];return direct.has(Math.min(x,y)+':'+Math.max(x,y))?Math.min(at.get(x),at.get(y)):0;})};});
+      const legs=flow.lineas.map(L=>{const r=routeById.get(L.id);return r?.dias[d]?{r,load:L.trenes.map(t=>t[d])}:null;});
       for(const [k,...on] of flow.tramos)for(const [li,leg] of on){const n=legs[li]?.load[leg];if(n)add('ign:'+k,G['ign:'+k]||flow.ejes[k],legs[li].r,n,true);}
       flow.sueltos.forEach(([li,leg,xy],i)=>{const n=legs[li]?.load[leg];if(n)add('gtfs:'+i,xy,legs[li].r,n,true);});
       thresholds=FLOW;columns=[cell('label','Tramo'),cell('value','Trenes al día',true),cell('cer','De Cercanías',true),cell('ld','De media y larga distancia',true),cell('routeCount','Rutas',true),cell('operators','Operadores'),cell('length','Longitud (km)',true)];
