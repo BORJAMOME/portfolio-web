@@ -105,3 +105,40 @@ test('importación del histórico semanal: tramos por consultas consecutivas y f
   assert.equal(B.fin_hasta,null);assert.deepEqual(B.estaciones,['18002']);
   assert.deepEqual(m['2026-12'].dias['2026-12-07'],{n:1,valido:false,semanal:true});
 });
+
+/* ── captura en Supabase (supabase/functions/avisos-captura) y reproducción ── */
+import fs from 'node:fs';
+import {reproducirCapturas,inicioDeDia,localMin} from './avisos.mjs';
+import {reducir,huella} from '../../supabase/functions/avisos-captura/reducir.ts';
+
+const real=JSON.parse(fs.readFileSync(new URL('./muestras/alerts-2026-12-23.json',import.meta.url),'utf8'));   // 12 avisos reales de Renfe
+
+test('el feed reducido se lee igual que el completo (feed real de Renfe)',()=>{
+  const ts=Number(real.header.timestamp)*1000+60e3,r=reducir(real);
+  assert.ok(r.entity.length>=5);
+  assert.deepEqual(leerFeed({header:real.header,entity:r.entity},ts),leerFeed(real,ts));
+});
+
+test('reproducir las capturas guardadas equivale a anotarlas directamente, y las no válidas no cuentan',async()=>{
+  const t0=Date.parse('2026-12-23T08:00:00Z'),cuerpo=reducir(real),hash=await huella(cuerpo);
+  const vacio=reducir({entity:[]}),hv=await huella(vacio);
+  const caps=[0,1,2,3,4].map(i=>({ts:new Date(t0+i*300e3).toISOString(),feed_ts:new Date(t0+i*300e3-20e3).toISOString(),ok:true,motivo:null,hash:i<3?hash:hv}));
+  caps.splice(2,0,{ts:new Date(t0+450e3).toISOString(),feed_ts:null,ok:false,motivo:'descarga: HTTP 500',hash:null});
+  const directo=estadoVacio();
+  for(const c of caps){const ts=Date.parse(c.ts);anotar(directo,c.ok?leerFeed({header:{timestamp:String(Math.floor(Date.parse(c.feed_ts)/1000))},entity:(c.hash===hash?cuerpo:vacio).entity},ts):{ok:false,motivo:c.motivo},ts);}
+  const repro=estadoVacio(),res=reproducirCapturas(repro,[...caps].reverse(),{[hash]:cuerpo,[hv]:vacio});   // llegan desordenadas: se ordenan
+  assert.equal(res.capturas,6);assert.equal(res.validas,3);   // la caída de descarga y las 2 capturas vacías (≥ 5 avisos abiertos: caída del feed) no cuentan
+  const {reproducido,...resto}=repro;
+  assert.deepEqual(resto,directo);assert.equal(reproducido,caps.at(-1).ts);
+  // los avisos siguen abiertos: una captura vacía no los cierra
+  assert.equal(Object.values(repro.avisos).filter(a=>a.fin_hasta).length,0);
+});
+
+test('una captura ok sin cuerpo guardado no cuenta (nunca se inventa el contenido)',()=>{
+  const e=estadoVacio(),res=reproducirCapturas(e,[{ts:'2026-12-23T08:00:00Z',feed_ts:'2026-12-23T07:59:50Z',ok:true,motivo:null,hash:'x'}],{});
+  assert.deepEqual(res,{capturas:1,validas:0});assert.deepEqual(e.capturas,{});
+});
+
+test('inicio de un día peninsular: medianoche local, también en verano',()=>{
+  for(const d of ['2026-12-23','2026-07-15','2026-03-29']){const t=inicioDeDia(d);assert.equal(localDay(t),d);assert.equal(localMin(t),0);assert.equal(localDay(t-60e3)<d,true);}
+});

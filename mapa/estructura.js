@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "7ecff9f",
+ "huella": "0cddf77",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -9,10 +9,10 @@ export default {
   "capitulos": 10,
   "plataformas": 11,
   "pestanas": 10,
-  "tablas": 46,
-  "funciones": 7,
+  "tablas": 48,
+  "funciones": 8,
   "herramientas": 62,
-  "relaciones": 237,
+  "relaciones": 238,
   "sinExplicar": 0
  },
  "columnas": [
@@ -1825,6 +1825,27 @@ export default {
      "familia": "dato"
     },
     {
+     "id": "d:avisos",
+     "tipo": "esquema",
+     "etiqueta": "avisos.sql",
+     "archivo": "supabase/avisos.sql",
+     "hijos": [
+      {
+       "id": "q:rt_av_cuerpos",
+       "tipo": "tabla",
+       "etiqueta": "rt_av_cuerpos",
+       "familia": "dato"
+      },
+      {
+       "id": "q:rt_av_capturas",
+       "tipo": "tabla",
+       "etiqueta": "rt_av_capturas",
+       "familia": "dato"
+      }
+     ],
+     "familia": "dato"
+    },
+    {
      "id": "d:calendario",
      "tipo": "esquema",
      "etiqueta": "calendario.sql",
@@ -2280,6 +2301,13 @@ export default {
      "etiqueta": "functions/",
      "nota": "se ejecutan en Supabase, no en el navegador",
      "hijos": [
+      {
+       "id": "f:avisos-captura",
+       "tipo": "funcion",
+       "etiqueta": "avisos-captura",
+       "archivo": "supabase/functions/avisos-captura/",
+       "familia": "dato"
+      },
       {
        "id": "f:calendario-sync",
        "tipo": "funcion",
@@ -3253,6 +3281,14 @@ export default {
    "tipo": "aloja",
    "detalle": [
     "02-Python/01-analisis-exploratorio/03-riesgo-salud-pacientes"
+   ]
+  },
+  {
+   "de": "f:avisos-captura",
+   "a": "d:avisos",
+   "tipo": "usa",
+   "detalle": [
+    "rt_av_anotar()"
    ]
   },
   {
