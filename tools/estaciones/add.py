@@ -15,6 +15,8 @@ def merge(published, draft, wanted):
     source = {s['id']: s for s in draft}
     links = {s['id']: {published[i]['id'] for i in s['destinations']} for s in published}
     records = {s['id']: dict(s) for s in published}
+    for i in links:
+        links[i] -= wanted   # los sentidos de llegada también se rehacen con el borrador
     for identity in wanted:
         if identity not in source:
             raise SystemExit(identity + ' no está en el borrador')

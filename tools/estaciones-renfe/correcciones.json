@@ -14,6 +14,12 @@
     "motivo": "Cerbère está en Francia (coordenadas 42,442; 3,163; dirección «Rue Lamartine»); Renfe la asigna a Portbou (Girona).",
     "fuente": "coordenadas y dirección del propio fichero; CartoCiudad (IGN) no la encuentra en España"
   },
+  "08240": {
+    "lat": 41.290633,
+    "lon": -4.923183,
+    "motivo": "Renfe publica las coordenadas de la estación convencional (10500), pero la de alta velocidad está en la carretera de las Salinas, unos 3 km al sur.",
+    "fuente": "dirección del propio fichero y Wikidata Q24568348 (UIC 7108240)"
+  },
   "97200": {
     "poblacion": "MADRID",
     "motivo": "la estación Mirasierra-Paco de Lucía está en el barrio de Mirasierra, en la capital; Renfe la asigna a Canencia, en la sierra.",
