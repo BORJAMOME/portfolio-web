@@ -77,6 +77,9 @@ jobs:
       - name: Cancelaciones y retrasos en tiempo real (reglas y cortes)
         if: ${{ !cancelled() }}
         run: node --test tools/rutas/retrasos.test.mjs
+      - name: CNMC (localización de los conjuntos por título)
+        if: ${{ !cancelled() }}
+        run: node --test tools/cnmc-catalogo.test.mjs
       - name: Registro histórico de avisos de Renfe (captura, cierre diario, tipos, territorio y cuentas por periodo)
         if: ${{ !cancelled() }}
         run: node --test tools/avisos/avisos.test.mjs tools/avisos/enriquecer.test.mjs tools/avisos/calc.test.mjs

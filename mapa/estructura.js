@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "d508051",
+ "huella": "7ecff9f",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 46,
   "funciones": 7,
-  "herramientas": 60,
-  "relaciones": 235,
+  "herramientas": 62,
+  "relaciones": 237,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2580,6 +2580,20 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:cnmc-catalogo",
+       "tipo": "herramienta",
+       "etiqueta": "cnmc-catalogo.mjs",
+       "archivo": "tools/cnmc-catalogo.mjs",
+       "familia": "herramienta"
+      },
+      {
+       "id": "h:cnmc-catalogo.test",
+       "tipo": "herramienta",
+       "etiqueta": "cnmc-catalogo.test.mjs",
+       "archivo": "tools/cnmc-catalogo.test.mjs",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:color-studio",
        "tipo": "herramienta",
        "etiqueta": "color-studio/",
@@ -4156,6 +4170,12 @@ export default {
   },
   {
    "de": "w:checks",
+   "a": "h:cnmc-catalogo.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
    "a": "h:estaciones-renfe",
    "tipo": "ejecuta",
    "detalle": []
@@ -4325,6 +4345,12 @@ export default {
   {
    "de": "w:rutas-semanal",
    "a": "h:check-taxonomia",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:rutas-semanal",
+   "a": "h:cnmc-catalogo",
    "tipo": "ejecuta",
    "detalle": []
   },

@@ -350,6 +350,15 @@ Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.js
 
 **Pendiente de decidir.** Tratar también como esperada la captura vacía con menos de 5 trenes en marcha (Renfe solo informa de una parte). Es un umbral elegido mirando tres días.
 
+## Tarea semanal: una fuente caída ya no la bloquea (23-12-2026)
+
+**Qué pasó.** La ejecución programada del 21-12 falló porque la CNMC renumeró sus conjuntos (ds_24408 → ds_24521, etc.) y la URL guardada daba 404. Como un fallo en cualquier paso impide publicar, la semana del 21-12 no se publicó hasta el día 22 (la anterior, el 14-12). Una segunda ejecución manual del 22-12 falló por otra causa, una comprobación de datos de Inicio («No sumar dos veces el total de Cercanías»); esa se dejó bloqueante a propósito: un dato que no cuadra no debe publicarse.
+
+**Qué cambia.**
+- `tools/cnmc-catalogo.mjs` localiza cada conjunto de la CNMC por su título exacto (API CKAN `package_search`) y usa su volcado del datastore. Si hay 0 o más de 1 conjuntos con ese título, o la API no responde, usa el último volcado guardado y avisa. No «adivina» un conjunto parecido. Pruebas: `node --test tools/cnmc-catalogo.test.mjs`.
+- `rutas-semanal.yml`: el paso de la CNMC es `continue-on-error`. `build-cnmc.mjs` no escribe `cnmc.json` hasta tenerlo todo descargado (comprobado simulando una CNMC caída: sale con error y deja el fichero intacto), así que se publica el resto con el `cnmc.json` de la semana anterior y un paso final **deja la ejecución en rojo** para que GitHub avise. Se publica lo bueno y se avisa; no se oculta.
+- **Lo que no se ha hecho:** `build-cabina-mercado.mjs` (ya `continue-on-error`) sigue con el UUID de mercancías y de corredores fijos; los UUID no cambiaron con la renumeración. Tampoco se ha hecho tolerante el resto de pasos (GTFS, rutas, Cabina): sin ellos no hay datos que publicar.
+
 ## Retraso: contraste de la métrica y Cercanías sin dato (23-12-2026)
 
 **Qué se comprobó (larga distancia, 21 y 22-12, ~1.130 trenes por día):**
