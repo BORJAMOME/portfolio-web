@@ -125,7 +125,7 @@ const p = c.page;
 await step('vista: ordenada por paradas, 8 columnas, 100 filas y la primera a la vista', async () => {
   const max = Math.max(...R.map((r) => r.paradas || 0)), top = R.find((r) => r.paradas === max);
   eq((await codes(p))[0], top.codigo, 'primera estación'); eq((await codes(p)).length, 100, 'filas');
-  eq(await p.$$eval('.ev thead th', (x) => x.length), 8, 'columnas'); eq(await cuenta(p), R.length);
+  eq(await p.$$eval('.ev-t thead th', (x) => x.length), 8, 'columnas'); eq(await cuenta(p), R.length);
   const y = await p.$eval(EV, (e) => e.getBoundingClientRect().bottom); ok(y < 950, 'la primera fila acaba en ' + y);
   await sinDesborde(p); await shot(p, 'vista-inicio');
 });
@@ -166,13 +166,38 @@ await step('vista: ficha con teclado, enlace propio, foto con licencia, destinos
   eq(await p.evaluate(() => document.querySelector('.me-host').shadowRoot.activeElement.id), 'evname', 'foco en la ficha'); await sinDesborde(p); await shot(p, 'vista-ficha');
   await p.keyboard.press('Escape'); ok(await p.isHidden('#evcard'), 'Escape cierra'); eq(await p.evaluate(() => document.querySelector('.me-host').shadowRoot.activeElement.getAttribute('data-open')), '17000', 'el foco vuelve');
 });
+const OF = JSON.parse(readFileSync(join(ROOT, 'visor-ferroviario', 'capas', 'estaciones-oferta.json'), 'utf8')), FI = Object.fromEntries(OF.fichas.map((f) => [OF.estaciones[f[0]][0], f]));
+await step('vista: perfil por horas y destinos principales salen de la oferta semanal', async () => {
+  eq(OF.referencia.laborable, DATA.offer.weekday, 'misma semana');
+  await p.goto(BASE + '#/estudio/estaciones/ver/e=17000'); await p.waitForSelector('#evhours .ev-hours');
+  const f = FI['17000'], q = L.profile(f); eq(q.h[0], f[6][4]); eq(q.h[23], f[6][3]); eq(q.max, Math.max(...f[6]));
+  eq(await p.$$eval('#evhours .ev-hours i', (x) => x.length), 24); ok((await p.textContent('#evhours')).includes(fmt(f[8][0][1]) + ' trenes'), 'trenes al primer destino');
+  eq([L.mins(45), L.mins(60), L.mins(135)], ['45 min', '1 h', '2 h 15 min']);
+});
+await step('vista: comparación de dos estaciones, en el enlace y con las cifras de la tabla', async () => {
+  await p.click('[data-cmp="17000"]'); await p.keyboard.press('Escape'); await p.click('.ev [data-open="71801"]'); await p.click('[data-cmp="71801"]'); await p.waitForSelector('[data-hx="71801"] .ev-hours');
+  const t = await p.$$eval('#evcmp tbody tr:first-child td', (x) => x.map((e) => e.textContent)); eq(t, ['17000', '71801'].map((k) => fmt(R.find((r) => r.codigo === k).paradas)));
+  ok(/c=17000%2C71801/.test(p.url()), p.url()); await p.keyboard.press('Escape'); await sinDesborde(p); await shot(p, 'vista-comparar');
+  await p.click('[data-uncmp="17000"]'); eq(await p.$$eval('#evcmp table', (x) => x.length), 0); await p.click('[data-cmpclear]'); ok(await p.isHidden('#evcmp'));
+});
+await step('vista: el mapa sigue a los filtros y abre la ficha', async () => {
+  await p.click('#evmap'); const n = () => p.$$eval('#evsvg .s', (x) => x.length), all = await n(); ok(all > 1400, all + ' puntos');
+  await p.click('[data-rule="nudo"]'); await espera(p, vivas.filter(L.RULES[2].f).length); eq(await n(), vivas.filter(L.RULES[2].f).length); ok(/m=1/.test(p.url()));
+  await p.$eval('#evsvg', (e) => e.scrollIntoView({ block: 'center' })); const b = await p.$eval('#evsvg .s:last-of-type', (e) => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await p.mouse.click(b[0], b[1]); await p.waitForSelector('#evcard h2'); ok(/e=/.test(p.url()), p.url()); await p.keyboard.press('Escape'); await shot(p, 'vista-mapa');
+  await p.click('#evmap'); await p.click('#evclear'); await espera(p, R.length);
+});
+await step('vista: cobertura contada sobre los datos', async () => {
+  await p.click('.ev-cov summary'); const t = await p.$$eval('.ev-cov tbody tr', (x) => x.map((e) => e.lastElementChild.textContent)); eq(t.length, 9);
+  ok(t[8].startsWith(fmt(R.filter((r) => r.renta !== '').length) + ' '), 'renta: ' + t[8]); await p.click('.ev-cov summary');
+});
 await step('vista: lo filtrado pasa a la hoja de Excel', async () => {
-  await p.click('#evclear'); await espera(p, R.length); await p.click('[data-rule="nudo"]'); const n = vivas.filter(L.RULES[2].f).length; await espera(p, n);
+  await p.click('[data-rule="nudo"]'); const n = vivas.filter(L.RULES[2].f).length; await espera(p, n);
   await p.click('#evsheet'); await p.waitForSelector('.xt tbody tr'); eq(await rows(p), n, 'filas en la hoja'); eq(await p.getAttribute('th[data-k="paradas"]', 'aria-sort'), 'descending');
   await p.click('a:has-text("Vista de consulta")'); await p.waitForSelector(EV); await p.click('#evsheet'); await p.waitForSelector('.xt tbody tr'); eq(await rows(p), DATA.rows.length, 'sin filtro heredado');
 });
 await step('vista: sin errores, CSP limpia y axe sin incidencias', async () => {
-  await p.goto(BASE + '#/estudio/estaciones/ver/e=17000'); await p.reload(); await p.waitForSelector('#evextra h3');
+  await p.goto(BASE + '#/estudio/estaciones/ver/m=1&c=17000%2C71801&e=17000'); await p.reload(); await p.click('.ev-cov summary'); await p.waitForSelector('#evextra h3');
   eq(c.errors, []); eq(await p.evaluate(() => window.__csp || []), []); await p.evaluate(AXE);
   const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map((x) => x.id + ': ' + x.nodes[0].target.join(' ') + ' ' + (x.nodes[0].any[0] || {}).message));
   eq(v, []);

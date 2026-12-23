@@ -374,3 +374,37 @@ a.btn#xsvisor { text-decoration: none; display: inline-flex; align-items: center
   .ev-t thead th{white-space:normal}
   .ev-mp{display:inline}
 }
+
+/* mapa, comparación, perfil por horas y cobertura */
+.ev-mo{display:none}
+.ev-tools .btn[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.ev-map{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card)}
+.ev-map svg{display:block;width:100%;height:auto;max-height:62vh;cursor:pointer}
+.ev-map figcaption{margin-top:8px;font-size:12.5px;color:var(--muted)}
+.ev-map .p{fill:var(--line-2);opacity:.45}
+.ev-map .s{fill:var(--accent);fill-opacity:.35;stroke:var(--accent);stroke-width:.8}
+.ev-map .e{fill:none;stroke:var(--ink);stroke-width:2.5}
+.ev-map text{font:600 18px var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+.ev-cmp{margin:16px 0 0;padding:4px 16px 16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card)}
+.ev-cmp h2{margin:0;font-size:1.125rem;color:var(--ink)}
+.ev-cmp table,.ev-cov table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.4;color:var(--text)}
+.ev-cmp th,.ev-cmp td,.ev-cov th,.ev-cov td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-weight:400}
+.ev-cmp tbody th{width:170px;color:var(--muted)}
+.ev-cmp td{min-width:130px;color:var(--ink);font-variant-numeric:tabular-nums}
+.ev-cmp thead td{min-width:0}
+.ev-cmp small,.ev-cov small{color:var(--muted);font-size:12px}
+.ev-lk,.ev-rm{border:0;background:none;color:var(--accent-ink);font:inherit;font-weight:var(--weight-semibold);text-align:left;cursor:pointer;padding:0;min-height:24px}
+.ev-rm{min-width:28px;text-align:center;color:var(--muted)}
+.ev-scroll{overflow-x:auto}
+.ev-main>.ev-scroll{overflow:visible}
+.ev-hours{display:flex;align-items:flex-end;gap:1px;height:56px;border-bottom:1px solid var(--line-2)}
+.ev-hours i{flex:1;min-width:0;background:var(--accent)}
+.ev-hx{display:grid;grid-template-columns:repeat(4,1fr);font-size:11.5px;color:var(--muted)}
+.ev-cmp .ev-hours{height:40px;max-width:190px}
+.ev-cmp .ev-hx{max-width:190px}
+.ev-cov{margin-top:12px}
+.ev-cov summary{padding:10px 0;font-size:var(--text-caption);color:var(--accent-ink);cursor:pointer}
+.ev-cov .is-num{text-align:right;white-space:nowrap}
+.ev-act{display:flex;flex-wrap:wrap;gap:8px}
+.ev-act .btn[disabled]{opacity:.6;cursor:not-allowed}
+@media (max-width:767px){.ev-mo{display:inline}.ev-cmp tbody th{width:110px}}

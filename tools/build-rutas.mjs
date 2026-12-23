@@ -93,7 +93,7 @@ function trainsFrom(src,g,opts){
     if(com.length<2){bad.incomplete.push(days.get(t.service_id));continue;}
     const cc=com.map(x=>x.c);
     const dep=cc[0][3]??cc[0][2],arr=cc.at(-1)[2]??cc.at(-1)[3];
-    out.push({src,...opts.describe(r,t,cc),dep,arr,stops:cc.map(c=>c[1]),times:cc.map(c=>c[3]??c[2]),board:com.map(x=>x.board),alight:com.map(x=>x.alight),pasos:via.length,
+    out.push({src,...opts.describe(r,t,cc),dep,arr,stops:cc.map(c=>c[1]),times:cc.map(c=>c[3]??c[2]),lleg:cc.map(c=>c[2]??c[3]),board:com.map(x=>x.board),alight:com.map(x=>x.alight),pasos:via.length,
       number:opts.number?.(t)||null,trip:src+':'+t.trip_id,days:days.get(t.service_id)||new Set()});
   }
   return {trains:out,bad};
@@ -286,12 +286,15 @@ function build(today){
    calcula nada en el navegador. Un tren cuenta una vez en cada estación donde para (llegue, salga o ambas cosas). */
 export const FAMILIES=['Alta velocidad','Avant','Intercity','Regional','Cercanías'];
 const AV_KEY={'AVE':'ave','AVE Euromed':'ave','Avlo':'avlo','iryo':'iryo','OUIGO':'ouigo','Avant':'avant','Avant Exprés':'avant'};
+export function mayorEspera(m){const s=[...m].sort((a,b)=>a-b);return s.length<2?null:Math.max(...s.slice(1).map((x,i)=>x-s[i]));}
 function stationOffer(all,stIdx,n,W,sources){
   const WD=W[2],SA=W[5],SU=W[6],AVK=['ave','avlo','avant','ouigo','iryo'];
   const st=[...Array(n)].map(()=>({lab:0,sab:0,dom:0,fam:[0,0,0,0,0],av:[0,0,0,0,0],pri:null,ult:null,dest:new Set(),
     // Para las fichas del visor (capas/estaciones-oferta.json), solo el laborable: trenes por hora, por servicio y por destino,
     // y el primer tren en el que se puede subir (no cuenta el que termina aquí).
-    horas:new Array(24).fill(0),serv:new Map(),destN:new Map(),sube:null}));
+    horas:new Array(24).fill(0),serv:new Map(),destN:new Map(),sube:null,salidas:[],madrid:null}));
+  // Atocha (alta velocidad y Cercanías) y Chamartín: para el tiempo directo a Madrid de la ficha.
+  const MAD=new Set(['60000','18000','17000']);
   // Por familia: los tres días de referencia, los siete días de la semana (lunes a domingo) y las salidas por hora de
   // cada día de referencia. Por marca (AVE, Avlo, OUIGO, iryo…): los mismos tres días y la semana.
   const fam=Object.fromEntries(FAMILIES.map(f=>[f,{lab:0,sab:0,dom:0,dias:new Array(7).fill(0),horas:new Array(24).fill(0),horas_sab:new Array(24).fill(0),horas_dom:new Array(24).fill(0)}]));
@@ -310,8 +313,10 @@ function stationOffer(all,stIdx,n,W,sources){
       const tm=t.times[i];if(tm!==null&&tm!==undefined){x.pri=x.pri===null?tm:Math.min(x.pri,tm);x.ult=x.ult===null?tm:Math.max(x.ult,tm);
         // Primero y último de la ficha: el día empieza a las 04:00 (un tren de las 00:26 es el último de la noche, no el primero).
         const tf=tm%1440<240?tm%1440+1440:tm;
-        x.horas[Math.floor(tm/60)%24]++;if(i<t.stops.length-1)x.sube=x.sube===null?tf:Math.min(x.sube,tf);x.ultF=x.ultF==null?tf:Math.max(x.ultF,tf);}
+        x.horas[Math.floor(tm/60)%24]++;if(i<t.stops.length-1){x.sube=x.sube===null?tf:Math.min(x.sube,tf);if(t.board?.[i]!==false)x.salidas.push(tf);}x.ultF=x.ultF==null?tf:Math.max(x.ultF,tf);}
       const sv=t.operador==='Renfe'?t.familia:t.operador;x.serv.set(sv,(x.serv.get(sv)||0)+1);
+      // El viaje directo más corto a Madrid, solo entre paradas donde se puede subir y bajar.
+      if(!MAD.has(String(code)))for(let j=i+1;j<t.stops.length;j++){if(!MAD.has(String(t.stops[j]))||t.board?.[i]===false||t.alight?.[j]===false)continue;const ta=t.lleg?.[j]??t.times[j],m=ta-tm;if(tm!=null&&ta!=null&&m>0)x.madrid=x.madrid===null?m:Math.min(x.madrid,m);}
       const ahead=new Set();
       for(let j=i+1;j<t.stops.length;j++){if(t.board?.[i]===false||t.alight?.[j]===false)continue;const d=stIdx.get(t.stops[j]);x.dest.add(d);if(d===k||ahead.has(d))continue;ahead.add(d);x.destN.set(d,(x.destN.get(d)||0)+1);}});
   }
@@ -324,9 +329,10 @@ function stationOffer(all,stIdx,n,W,sources){
     por_estacion:st.map((x,k)=>[x.lab,x.sab,x.dom,x.fam,x.av,x.pri,x.ult,(x.dest.delete(k),x.dest.size)]),
     /* Fichas del visor (oferta.js): por estación con trenes, [índice, laborable, sábado, domingo, primer tren en el que se
        puede subir, último que pasa, trenes por hora (24), [[servicio, trenes]], [[índice de destino, trenes]] (los 8 más
-       servidos), destinos directos]. Se escribe aparte (capas/estaciones-oferta.json) para que el visor no cargue oferta.json. */
+       servidos), destinos directos, mayor espera en minutos entre dos trenes seguidos en los que se puede subir (en cualquier
+       sentido, de la primera a la última salida) y minutos del tren directo más rápido a Madrid]. Se escribe aparte (capas/estaciones-oferta.json) para que el visor no cargue oferta.json. */
     fichas:st.map((x,k)=>x.lab||x.sab||x.dom?[k,x.lab,x.sab,x.dom,x.sube,x.ultF??null,x.horas,[...x.serv].sort((a,b)=>b[1]-a[1]),
-      [...x.destN].sort((a,b)=>b[1]-a[1]).slice(0,8),x.dest.size]:null).filter(Boolean)
+      [...x.destN].sort((a,b)=>b[1]-a[1]).slice(0,8),x.dest.size,mayorEspera(x.salidas),x.madrid]:null).filter(Boolean)
   };
 }
 /* Tiempo directo más corto entre dos capitales de provincia, con cualquier tren que pare en las dos (no solo los que
@@ -585,7 +591,7 @@ async function main(){
   const used=new Set(fichas.flatMap(f=>[f[0],...f[8].map(d=>d[0])])),idx=[...used].sort((a,b)=>a-b),re=new Map(idx.map((k,i)=>[k,i]));
   const ftxt=JSON.stringify({generado:today,generado_con:'tools/build-rutas.mjs',referencia:oferta.referencia,universo:oferta.universo,fuentes:oferta.fuentes,
     estaciones:idx.map(k=>{const e=data.estaciones[k];return [e.k,e.n,e.c?.[0]??null,e.c?.[1]??null];}),
-    fichas:fichas.map(f=>[re.get(f[0]),...f.slice(1,8),f[8].map(([d,n])=>[re.get(d),n]),f[9]])})+'\n';
+    fichas:fichas.map(f=>[re.get(f[0]),...f.slice(1,8),f[8].map(([d,n])=>[re.get(d),n]),...f.slice(9)])})+'\n';
   const files=[...timetableFiles(ROOT),[path.join(V,'capas','rutas-actividad.json'),JSON.stringify(activity)+'\n'],
     [OUT,txt],[path.join(V,'capas','estaciones-oferta.json'),ftxt],[path.join(V,'capas','oferta.json'),otxt]];
   atomicFiles(files);
