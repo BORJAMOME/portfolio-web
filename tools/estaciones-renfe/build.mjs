@@ -39,7 +39,9 @@ const COLS = [[0, 'codigo'], [1, 'estacion'], [6, 'poblacion'], [7, 'provincia']
   // listas por servicio y viajeros de Cercanías de data.renfe.com (listas.json, de listas.mjs)
   [-1, 'origen'], [-1, 'listas'], [-1, 'nucleo'], [-1, 'subidas'], [-1, 'bajadas'],
   // oferta de la semana de referencia (oferta.mjs) y ficha física del catálogo del manual (estaciones/catalogo.js)
-  [-1, 'estado'], [-1, 'servicios'], [-1, 'operadores'], [-1, 'lineas'], [-1, 'paradas'], [-1, 'primero'], [-1, 'ultimo'], [-1, 'apertura'], [-1, 'vias']];
+  [-1, 'estado'], [-1, 'servicios'], [-1, 'operadores'], [-1, 'lineas'], [-1, 'paradas'], [-1, 'primero'], [-1, 'ultimo'], [-1, 'apertura'], [-1, 'vias'],
+  // solo en la vista de consulta: fin de semana, destinos directos y municipio (INE)
+  [-1, 'sabado'], [-1, 'domingo'], [-1, 'destinos'], [-1, 'ine'], [-1, 'muni'], [-1, 'habitantes'], [-1, 'mayores'], [-1, 'renta'],];
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LIST_CSV = new Set();   // códigos del listado completo (para la columna «origen»)
 
@@ -130,6 +132,8 @@ async function main() {
   const carto = existsSync(cartoFile) ? JSON.parse(readFileSync(cartoFile, 'utf8')).stations : {};
   const soloHorarios = anadirDeHorarios(objs, oferta, muni, carto);
   const manual = JSON.parse(readFileSync(join(HERE, 'correcciones.json'), 'utf8'));
+  // las coordenadas corregidas a mano van primero: CartoCiudad y el resto de la revisión parten de ellas
+  objs.forEach((o) => { const m = manual[o.codigo]; if (m && 'lat' in m) { o._pub = { lat: o.lat, lon: o.lon }; o.lat = m.lat; o.lon = m.lon; } });
   const sinCarto = objs.filter((o) => o.pais === 'ESPAÑA' && (!carto[o.codigo] || carto[o.codigo].lat !== o.lat || carto[o.codigo].lon !== o.lon)).length;
   if (sinCarto) console.warn('Aviso: ' + sinCarto + ' estaciones sin contrastar con CartoCiudad. Ejecuta node tools/estaciones-renfe/cartociudad.mjs y vuelve a generar.');
   const resumen = revisar(objs, carto, manual, muni);
@@ -143,6 +147,7 @@ async function main() {
   if (sinCcaa.size) throw new Error('Provincias españolas sin comunidad autónoma en la tabla CCAA: ' + [...sinCcaa].join(', '));
   // 4. oferta de la semana de referencia y ficha física del catálogo
   const cruce = cruzar(objs, oferta);
+  objs.forEach((o) => { const d = o.pais === 'ESPAÑA' && muni.datos(o.lon, o.lat, o.poblacion); if (d) Object.assign(o, d); });
   const rows = objs.map((o) => COLS.map(([, k]) => o[k]));
   const codes = new Set(rows.map((r) => r[0]));
   if (codes.size !== rows.length) throw new Error('Códigos de estación repetidos');
@@ -167,7 +172,8 @@ async function main() {
       calidad: 'Revisión propia: correcciones demostrables con CartoCiudad (IGN) o con el propio fichero, y avisos de lo que queda por resolver',
     },
     quality: { corrected: resumen.corregidas, review: resumen.revisar, byType: resumen.porTipo },
-    offer: { label: 'Horarios publicados de Renfe, OUIGO e iryo', week: oferta.ref.semana, weekday: oferta.ref.laborable, added: soloHorarios, states: cruce.states },
+    offer: { label: 'Horarios publicados de Renfe, OUIGO e iryo', week: oferta.ref.semana, weekday: oferta.ref.laborable, saturday: oferta.ref.sabado, sunday: oferta.ref.domingo, added: soloHorarios, states: cruce.states },
+    ine: muni.ine,
     catalog: cruce.meta,
     lists: listas.meta,
     cols: COLS.map(([, k]) => k),
@@ -272,6 +278,7 @@ function cruzar(objs, oferta) {
   objs.forEach((o) => {
     const t = oferta.by[o.codigo], s = by[o.codigo], xy = [o.lon, o.lat];
     const serv = new Set(t ? t.servicios : []), oper = new Set(t ? t.operadores : []), lin = new Set(t ? t.lineas : []);
+    ['sabado', 'domingo', 'destinos'].forEach((k) => { o[k] = t ? t[k] : ''; });
     o.paradas = t ? t.paradas : ''; o.primero = t ? t.primero : ''; o.ultimo = t ? t.ultimo : ''; o.apertura = ''; o.vias = '';
     if (s) {
       matched++;
@@ -286,7 +293,9 @@ function cruzar(objs, oferta) {
     }
     o.servicios = SERVICIOS.filter((x) => serv.has(x)); o.operadores = [...oper].sort(coll.compare); o.lineas = [...lin].sort(coll.compare);
     const cerca = (list, pos, nombre) => list.some((x) => x !== o && distance(xy, pos(x)) <= CERCA && same(o.estacion, nombre(x)));
-    o.estado = t && t.semana ? 'Con trenes'
+    // aviso del catálogo (NOTICES en tools/estaciones/build.py): los horarios anuncian trenes que hoy hace un autobús
+    o.estado = s && s.notice && !s.notice.trains ? 'En autobús por obras'
+      : t && t.semana ? 'Con trenes'
       : o.pais !== 'ESPAÑA' ? 'Fuera de España'
       : cerca(conTren, (x) => [x.lon, x.lat], (x) => x.estacion) ? 'Con trenes en otro código'
       : otras.some((x) => distance(xy, x.location) <= CERCA) ? 'De otra red'
