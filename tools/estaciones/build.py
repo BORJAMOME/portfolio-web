@@ -29,9 +29,19 @@ CACHE = ROOT / '.cache/estaciones'
 NOT_IN_SERVICE = {('Santa Justa', 'Metro'), ('Estación de Plaza de España (Metro de Sevilla)', 'Metro'), ('Errekalde', 'Metro'),
                   ('Estación de Irala', 'Metro'), ('Sarratu', 'Metro'), ('Zabalburuko geltokia (Bilboko metroa)', 'Metro'),
                   ('Estación de Balmes', 'Tranvía'), ('Estación de La Farinera', 'Tranvía')}
+# Línea Guadalajara-Plasencia de Jalón: paradas del plan por carretera de Renfe, de Yunquera a Grisén. Ni Guadalajara ni
+# Calatayud, que conservan otros trenes. El GTFS las marca como tren y deja de traerlas el 06/01/2027: por eso van en KEEP.
+JALON = {'adif:' + code for code in (
+    '70202 70204 70207 70208 70209 70210 70300 70302 70400 70401 70403 70404 70405 70500 70501 70502 70503 70504 70505 '
+    '70602 70603 70604 70605 70606 70607 70700 70701 70702 70703 70704 70705 70706').split()}
 # Línea Zaragoza-Teruel-Sagunto (códigos 67xxx): sin trenes desde el 17/02/2025 por obras. El GTFS de Cercanías lo marca como
 # autobús; el de Media Distancia, no. Quitar al reabrir: el GTFS ha anunciado trenes que no salieron, así que no basta con él.
-NOTICES = [(re.compile(r'adif:67\d{3}'), {
+NOTICES = [(re.compile('|'.join(sorted(JALON))), {
+    'title': 'Servicio en autobús', 'source': 'Aviso de Renfe', 'trains': False,
+    'text': 'Sin trenes por obras entre Guadalajara y Plasencia de Jalón: Renfe presta el servicio por carretera desde el 1 de abril de 2025. La parada puede no estar en la estación.',
+    'url': 'https://grupo.renfe.com/es/es/sala-de-prensa/avisos/2025/abril/pat-zaragoza-guadalajara',
+    'checked': '2026-12-23'}),
+    (re.compile(r'adif:67\d{3}'), {
     'title': 'Servicio en autobús', 'source': 'Aviso de Renfe', 'trains': False,
     'text': 'Sin trenes por obras: Renfe presta el servicio por carretera (autobús, microbús o taxi) desde el 17 de febrero de 2025. La parada puede no estar en la estación.',
     'url': 'https://grupo.renfe.com/es/es/sala-de-prensa/avisos/2026/febrero/pat-zaragoza-teruel-sagunto-y-c5-valencia',
@@ -44,7 +54,7 @@ NOTICES = [(re.compile(r'adif:67\d{3}'), {
     'checked': '2026-12-22'})]
 # Se conservan de la edición publicada aunque la semana de referencia no tenga trenes: las ocho de la C5 en obras y
 # Universidad de Cádiz, que solo tiene servicio los días lectivos.
-KEEP = {'adif:67211', 'adif:67212', 'adif:67213', 'adif:67214', 'adif:67216', 'adif:67217', 'adif:67221', 'adif:67223', 'adif:51416'}
+KEEP = JALON | {'adif:67211', 'adif:67212', 'adif:67213', 'adif:67214', 'adif:67216', 'adif:67217', 'adif:67221', 'adif:67223', 'adif:51416'}
 TODAY = dt.date(2026, 12, 5)
 END = TODAY + dt.timedelta(days=14)
 # Coordenadas equivocadas en el origen: Renfe sitúa Medina del Campo AV sobre la estación convencional. Wikidata Q24568348

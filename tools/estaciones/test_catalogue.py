@@ -3,7 +3,7 @@ import hashlib
 import json
 import unittest
 from pathlib import Path
-from build import direct_pairs, service_days, TODAY, END, KEEP, inside, datevalue
+from build import direct_pairs, service_days, TODAY, END, JALON, KEEP, inside, datevalue
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -102,13 +102,15 @@ class PublishedCatalogue(unittest.TestCase):
 
 
     def test_service_notices_and_kept_stations(self):
-        # Avisan toda la línea Zaragoza-Teruel-Sagunto (sin trenes) y La Garriga y Figaró (tren solo hacia Puigcerdà), y ninguna otra.
+        # Avisan toda la línea Zaragoza-Teruel-Sagunto y Guadalajara-Plasencia de Jalón (sin trenes) y La Garriga y Figaró (tren solo hacia Puigcerdà), y ninguna otra.
         for station in self.stations:
             partial = station['id'] in ('adif:77102', 'adif:77103')
-            self.assertEqual('notice' in station, partial or station['id'].startswith('adif:67'), station['name'])
+            self.assertEqual('notice' in station, partial or station['id'].startswith('adif:67') or station['id'] in JALON, station['name'])
             if 'notice' in station:
                 self.assertEqual(station['notice']['trains'], partial, station['name'])
         self.assertTrue(KEEP <= set(self.by_id))
+        for identity in ['adif:70200', 'adif:70600']:  # Guadalajara y Calatayud conservan trenes
+            self.assertNotIn(identity, JALON)
         for identity in ['adif:77102', 'adif:77103', 'adif:79005', 'adif:79011']:
             station = self.by_id[identity]
             self.assertTrue(station['destinations'], identity)
