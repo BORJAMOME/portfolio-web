@@ -349,3 +349,17 @@ Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.js
 - 13-12: **sigue sin validez** en AV/LD/MD (hueco de 40 min). Había entre 1 y 3 trenes en marcha sin aparecer en el feed hasta las 05:25.
 
 **Pendiente de decidir.** Tratar también como esperada la captura vacía con menos de 5 trenes en marcha (Renfe solo informa de una parte). Es un umbral elegido mirando tres días.
+
+## Avisos de Cercanías: la captura pasa a Supabase (23-12-2026)
+
+**Problema.** `capas/avisos/indice.json` mostraba entre 1 y 6 capturas al día de 288 esperadas, y ningún día era válido: el programador de GitHub no lanzaba la tarea de 5 minutos (el mismo fallo que ya tuvieron los retrasos, 11-12-2026).
+
+**Diseño.** La función no interpreta nada; las reglas siguen en un solo sitio (`tools/avisos/avisos.mjs`).
+- **Captura (Supabase):** Edge Function `avisos-captura` (pg_cron, cada 5 min) descarga `alerts.json`, lo reduce a los campos que lee `leerFeed` (id, un texto, líneas, estaciones y periodos) y lo guarda con su huella en `rt_av_cuerpos` (un cuerpo por huella) y la captura en `rt_av_capturas`. SQL: `supabase/avisos.sql`; revertir: `avisos-rollback.sql`. Lectura pública, escritura solo de la función. Retención de 14 días (`avisos-limpiar`, lunes).
+- **Reproducción (GitHub):** `node tools/avisos/avisos.mjs reproducir` (cada hora, `retrasos-rt.yml`) lee las capturas posteriores a `estado.reproducido` y las pasa por `leerFeed` y `anotar`, igual que hacía la captura directa. Sin marca (primera vez o caché perdida) empieza el día siguiente al último archivado, para no contar dos veces un día cerrado.
+- **Comprobado:** el feed reducido da exactamente lo mismo en `leerFeed` que el completo (con 12 avisos reales de Renfe, `tools/avisos/muestras/`), y reproducir equivale a anotar directamente (`node --test tools/avisos/avisos.test.mjs`, 16 pruebas). Con Supabase real: 1 captura → 67 avisos abiertos; una segunda ejecución no repite nada.
+
+**Qué no hay.**
+- Los días anteriores al 23-12 no se recuperan: los avisos no se pueden reconstruir hacia atrás.
+- **Tamaño:** el cuerpo reducido pesa unos 38 KB (los textos son lo que más ocupa). Si el feed cambiara en cada captura, serían hasta 11 MB al día; con 14 días de retención, unos 150 MB. Hay que mirar cuántas huellas distintas salen en una semana (`select count(*) from rt_av_cuerpos`).
+- `reducir.test.ts` (Deno) no se ha ejecutado aquí (no hay Deno); su lógica sí se ha probado desde Node con las mismas entradas.

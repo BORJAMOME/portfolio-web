@@ -1,19 +1,20 @@
 # Avisos de Cercanías y Rodalies del tiempo real de Renfe (GTFS-RT alerts, CC BY 4.0, tools/avisos/avisos.mjs).
 # Las cancelaciones y retrasos por ruta ya no se capturan aquí: el programador de GitHub lanzó esta tarea de 5 min solo 3 veces
 # en 53 horas (09 al 11-12-2026). Ahora los captura Supabase con pg_cron (supabase/retrasos.sql, Edge Function
-# retrasos-captura) y los cierra una vez al día .github/workflows/retrasos-diario.yml. Los avisos tienen el mismo problema de
-# frecuencia: ver visor-ferroviario/RUTAS_ESTADO.md.
+# retrasos-captura) y los cierra una vez al día .github/workflows/retrasos-diario.yml.
+# Los avisos tenían el mismo problema (1-6 capturas al día de 288): ahora los captura Supabase cada 5 min (supabase/avisos.sql,
+# Edge Function avisos-captura) y esta tarea, cada hora, reproduce lo capturado (avisos.mjs reproducir) y cierra los días.
 #
 # No usa ningún modelo de IA: no gasta tokens. Repositorio público: los minutos de Actions de los runners estándar son gratis.
 #
-# En el mismo job se captura el feed de avisos de Cercanías y Rodalies (GTFS-RT alerts, tools/avisos/avisos.mjs): estado en
+# Avisos de Cercanías y Rodalies (GTFS-RT alerts, tools/avisos/avisos.mjs): estado en
 # .cache/rt/avisos-estado.json y, al cerrar cada día (a partir de las 07:00), un archivo por mes en
 # visor-ferroviario/capas/avisos/. Sus pasos no hacen fallar la tarea.
 name: Rutas · avisos de Cercanías en tiempo real
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '11 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -46,9 +47,9 @@ jobs:
           key: retrasos-${{ github.run_id }}
           restore-keys: retrasos-
 
-      - name: Avisos · captura
+      - name: Avisos · reproducir las capturas de Supabase
         continue-on-error: true
-        run: node tools/avisos/avisos.mjs captura
+        run: node tools/avisos/avisos.mjs reproducir
 
       - name: Avisos · cerrar los días terminados
         if: ${{ !cancelled() }}
