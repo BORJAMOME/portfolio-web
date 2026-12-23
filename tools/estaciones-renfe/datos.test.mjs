@@ -65,3 +65,12 @@ test('fin de semana, destinos y datos del municipio (vista de consulta) salen de
     assert.deepEqual([r.habitantes, r.renta], [m.p[ip], m.r[ir] ?? ''], r.codigo); assert.ok(Math.abs(r.mayores - 100 * m.o[ip] / m.p[ip]) < .06, r.codigo);
   });
 });
+test('mayor espera y tiempo directo a Madrid (los añade la tarea semanal) son posibles', async () => {
+  const { mayorEspera } = await import('../build-rutas.mjs');
+  assert.equal(mayorEspera([600, 360, 375]), 225); assert.equal(mayorEspera([600]), null);
+  O.fichas.filter((f) => f.length > 10).forEach((f) => {
+    const [k, n] = O.estaciones[f[0]];
+    if (f[10] != null) assert.ok(f[10] >= 0 && f[10] <= f[5] - f[4], k + ' ' + n + ': espera ' + f[10]);
+    if (f[11] != null) assert.ok(f[11] > 0 && f[11] < 900 && !['60000', '18000', '17000', '10000'].includes(k), k + ' ' + n + ': ' + f[11] + ' min a Madrid');
+  });
+});

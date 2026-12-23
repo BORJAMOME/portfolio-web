@@ -293,8 +293,8 @@ function stationOffer(all,stIdx,n,W,sources){
     // Para las fichas del visor (capas/estaciones-oferta.json), solo el laborable: trenes por hora, por servicio y por destino,
     // y el primer tren en el que se puede subir (no cuenta el que termina aquí).
     horas:new Array(24).fill(0),serv:new Map(),destN:new Map(),sube:null,salidas:[],madrid:null}));
-  // Atocha (alta velocidad y Cercanías) y Chamartín: para el tiempo directo a Madrid de la ficha.
-  const MAD=new Set(['60000','18000','17000']);
+  // Atocha (alta velocidad y Cercanías), Chamartín y Príncipe Pío: para el tiempo directo a Madrid de la ficha.
+  const MAD=new Set(['60000','18000','17000','10000']);
   // Por familia: los tres días de referencia, los siete días de la semana (lunes a domingo) y las salidas por hora de
   // cada día de referencia. Por marca (AVE, Avlo, OUIGO, iryo…): los mismos tres días y la semana.
   const fam=Object.fromEntries(FAMILIES.map(f=>[f,{lab:0,sab:0,dom:0,dias:new Array(7).fill(0),horas:new Array(24).fill(0),horas_sab:new Array(24).fill(0),horas_dom:new Array(24).fill(0)}]));

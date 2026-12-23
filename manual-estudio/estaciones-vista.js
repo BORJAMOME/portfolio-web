@@ -280,7 +280,7 @@ window.MEEstacionesVista = (function () {
       fichas().then(function (F) {
         var x = F[r.codigo], box = $('#evhours'), p; if (!alive || st.e !== r.codigo || !x || !r.paradas) return;
         p = profile(x.f);
-        box.innerHTML = (has(x.f[10]) || has(x.f[11]) ? '<dl class="ev-facts">' + (has(x.f[10]) ? fact('Mayor espera entre trenes', mins(x.f[10]), 'en cualquier sentido') : '') + (has(x.f[11]) ? fact('Tren directo a Madrid', mins(x.f[11]), 'el más rápido') : '') + '</dl>' : '') +
+        box.innerHTML = (x.f[10] || x.f[11] ? '<dl class="ev-facts">' + (x.f[10] ? fact('Mayor espera entre trenes', mins(x.f[10]), 'en cualquier sentido') : '') + (x.f[11] ? fact('Tren directo a Madrid', mins(x.f[11]), 'el más rápido a Atocha, Chamartín o Príncipe Pío') : '') + '</dl>' : '') +
           (p.max ? '<h3>Trenes por hora, ' + esc(wd) + '</h3>' + bars(x.f) + '<p class="ev-n">Máximo: ' + p.max + (p.max === 1 ? ' tren' : ' trenes') + ' entre las ' + p.at + ' y las ' + (p.at + 1) % 24 + ' h.</p>' : '') +
           (x.to.length ? '<h3>Destinos con más trenes directos</h3><ul class="ev-jump">' + x.to.filter(function (d) { return by[d[0]]; }).map(function (d) { return '<li><button type="button" data-open="' + esc(d[0]) + '">' + esc(by[d[0]]._name) + '</button><span>' + nf.format(d[1]) + (d[1] === 1 ? ' tren' : ' trenes') + '</span></li>'; }).join('') + '</ul>' : '');
         sizeBars(box);
@@ -303,7 +303,7 @@ window.MEEstacionesVista = (function () {
     }
 
     /* ── mapa: gris = todas, color = las filtradas, superficie proporcional a las paradas ── */
-    var PTS = ROWS.filter(function (r) { return typeof r.lat === 'number' && typeof r.lon === 'number' && r.lat > 35 && r.lat < 44.5 && r.lon > -10 && r.lon < 4.5; });
+    var PTS = ROWS.filter(function (r) { return typeof r.lat === 'number' && typeof r.lon === 'number' && r.lat > 35 && r.lat < 43.9 && r.lon > -10 && r.lon < 3.4; });
     var K = (function () {
       var la = PTS.map(function (r) { return r.lat; }), lo = PTS.map(function (r) { return r.lon; }), y0 = Math.min.apply(null, la), y1 = Math.max.apply(null, la), x0 = Math.min.apply(null, lo), x1 = Math.max.apply(null, lo);
       var k = Math.cos((y0 + y1) / 2 * Math.PI / 180), s = 976 / ((x1 - x0) * k), top = Math.max.apply(null, PTS.map(function (r) { return r.paradas || 0; }));
@@ -316,7 +316,7 @@ window.MEEstacionesVista = (function () {
       on = PTS.filter(function (r) { return pass(r, st); }).sort(function (a, c) { return (c.paradas || 0) - (a.paradas || 0); });
       svg.setAttribute('viewBox', '0 0 1000 ' + K.h); svg.setAttribute('aria-label', 'Mapa con ' + nf.format(on.length) + ' estaciones de la selección. La tabla contiene los mismos datos.');
       svg.innerHTML = PTS.map(function (r) { return '<circle class="p" cx="' + r._x.toFixed(1) + '" cy="' + r._y.toFixed(1) + '" r="1.6"/>'; }).join('') + on.map(function (r) { return '<circle class="s" cx="' + r._x.toFixed(1) + '" cy="' + r._y.toFixed(1) + '" r="' + K.r(r.paradas).toFixed(1) + '"/>'; }).join('') + (e && has(e._x) ? '<circle class="e" cx="' + e._x.toFixed(1) + '" cy="' + e._y.toFixed(1) + '" r="' + (K.r(e.paradas) + 4).toFixed(1) + '"/>' : '') + '<g id="evhot"></g>';
-      $('#evmapcap').textContent = 'En color, las ' + nf.format(on.length) + ' estaciones de la selección' + (on.length < list.length ? ' que caben en el encuadre' : '') + '; en gris, el resto. La superficie del círculo es proporcional a las paradas al día. Pulsa un círculo para abrir su ficha.';
+      $('#evmapcap').textContent = 'En color, las ' + nf.format(on.length) + ' estaciones de la selección' + (on.length < list.length ? ' que caben en el encuadre (península)' : '') + '; en gris, el resto. La superficie del círculo es proporcional a las paradas al día. Pulsa un círculo para abrir su ficha.';
       svg._on = on;
     }
     function spot(ev) {   // la estación de la selección más cercana al puntero

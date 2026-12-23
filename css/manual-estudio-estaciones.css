@@ -408,3 +408,5 @@ a.btn#xsvisor { text-decoration: none; display: inline-flex; align-items: center
 .ev-act{display:flex;flex-wrap:wrap;gap:8px}
 .ev-act .btn[disabled]{opacity:.6;cursor:not-allowed}
 @media (max-width:767px){.ev-mo{display:inline}.ev-cmp tbody th{width:110px}}
+.ev .search input:focus-visible{outline:0}
+.ev .search:focus-within{outline:2px solid var(--focus-color);outline-offset:1px}
