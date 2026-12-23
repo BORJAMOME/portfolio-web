@@ -715,7 +715,7 @@
       return '<li><p><strong>Coche ' + esc(c.n) + ' · ' + esc(c.l) + '</strong> <span>' + esc(info) + '</span></p><div class="ferro-home__plan-coaches">' + coachSVG(g, 0, cols * 9 + 14) + '</div></li>';
     }).join('');
     return '<details class="ferro-home__series-full ferro-home__seatplan"><summary>Plazas por coche · ' + total + '</summary>' +
-      '<figure class="ferro-home__plan"><figcaption>' + esc(p.year) + '</figcaption>' +
+      '<figure class="ferro-home__plan is-series"><figcaption>' + esc(p.year) + '</figcaption>' +
       '<div class="ferro-home__plan-strip" aria-hidden="true">' + head('first') + p.cars.map(function (c) { return '<span class="is-' + c.k + '">' + esc(c.n) + '</span>'; }).join('') + head('last') + '</div>' +
       '<ul class="ferro-home__plan-groups">' + rows + '</ul>' +
       '<p class="ferro-home__train-note">' + esc(p.note) + ' ' + esc(p.cert) + ' Cada cuadro es una plaza física; el de otro color, la PMR. Es un esquema: no sitúa mesas, aseos ni puertas, y no es el plano del billete. Fuentes: ' +

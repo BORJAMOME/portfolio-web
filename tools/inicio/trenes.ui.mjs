@@ -98,8 +98,11 @@ try {
             await fleet.locator('details').evaluateAll(nodes => nodes.forEach(e => { e.open = true; }));
             assert.equal(await fleet.locator('.ferro-home__train-details table:not(.ferro-home__fares):visible').count(), 8);
             // Planta de los coches en las ocho; en las que publican plazas, el dibujo suma lo mismo que la ficha.
-            assert.equal(await fleet.locator('.ferro-home__plan').count(), 8);
-            assert.deepEqual(await fleet.locator('.ferro-home__plan').evaluateAll(n => n.slice(0, 6).map(p => [...p.querySelectorAll('.is-seat,.is-pmr')].reduce((a, e) => a + e.getAttribute('d').split('M').length - 1, 0))), [404, 581, 237, 299, 261, 277]);
+            assert.equal(await fleet.locator('.ferro-home__plan:not(.is-series)').count(), 8);
+            const seatsDrawn = n => n.map(p => [...p.querySelectorAll('.is-seat,.is-pmr')].reduce((a, e) => a + e.getAttribute('d').split('M').length - 1, 0));
+            // Plazas por coche de las series AVE: cada cuadro, una plaza física (S-106 también en Avlo).
+            assert.deepEqual(await fleet.locator('.ferro-home__plan.is-series').evaluateAll(seatsDrawn), [347, 316, 365, 404, 507, 507]);
+            assert.deepEqual(await fleet.locator('.ferro-home__plan:not(.is-series)').evaluateAll(n => n.slice(0, 6).map(p => [...p.querySelectorAll('.is-seat,.is-pmr')].reduce((a, e) => a + e.getAttribute('d').split('M').length - 1, 0))), [404, 581, 237, 299, 261, 277]);
             // Rutas y zonas en todas las series; los textos retirados no vuelven.
             assert.equal(await fleet.locator('.ferro-home__routes').count(), await fleet.locator('.ferro-home__series-card').count());
             assert.ok(!/Cifras que no cuadran|Revisada 2026|Actualizada 2026|datos abiertos \(2020\)/.test(await fleet.textContent()));
