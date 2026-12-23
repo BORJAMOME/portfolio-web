@@ -23,14 +23,16 @@ test('toda estación con trenes está en la tabla y sus paradas, primer y últim
   O.fichas.forEach((f) => {
     const [k, nombre] = O.estaciones[f[0]], r = by[k];
     assert.ok(r, k + ' ' + nombre + ' tiene trenes y no está en la tabla: ' + REGENERA);
-    assert.deepEqual([r.paradas, r.primero, r.ultimo, r.estado], [f[1], hhmm(f[4]), hhmm(f[5]), 'Con trenes'], k + ' ' + nombre + ': ' + REGENERA); n++;
+    assert.ok(/^(Con trenes|En autobús por obras)$/.test(r.estado), k + ': ' + r.estado);
+    assert.deepEqual([r.paradas, r.primero, r.ultimo], [f[1], hhmm(f[4]), hhmm(f[5])], k + ' ' + nombre + ': ' + REGENERA); n++;
   });
   assert.ok(n > 1300, 'solo ' + n + ' estaciones con trenes');
 });
 test('estado y oferta son coherentes', () => {
   assert.ok(rows.length > 1500 && rows.filter((r) => r.apertura).length > 100, 'cobertura hundida: ' + rows.length + ' estaciones');
   rows.forEach((r) => {
-    if (r.estado !== 'Con trenes') assert.deepEqual([r.paradas, r.primero, r.servicios.filter((s) => s !== 'Regional autonómico')], ['', '', []], r.codigo);
+    if (r.estado === 'En autobús por obras') assert.match(r.codigo, /^67/);
+    else if (r.estado !== 'Con trenes') assert.deepEqual([r.paradas, r.primero, r.servicios.filter((s) => s !== 'Regional autonómico')], ['', '', []], r.codigo);
     else assert.ok(r.operadores.length, r.codigo + ' con trenes y sin operador');
     if (r.estado === 'Fuera de España') assert.notEqual(r.pais, 'ESPAÑA');
   });
@@ -54,4 +56,21 @@ test('calidad: solo se corrige el municipio si está lejos y el CP coincide', ()
   assert.deepEqual(caso('40410', 1), ['LEJOS', 'Revisar']);
   assert.deepEqual(caso('40001', 300), ['LEJOS', 'Revisar']);
   assert.deepEqual(caso('40410', null), ['LEJOS', 'Revisar']);
+});
+test('fin de semana, destinos y datos del municipio (vista de consulta) salen de sus fuentes', () => {
+  O.fichas.forEach((f) => { const r = by[O.estaciones[f[0]][0]]; assert.deepEqual([r.sabado, r.domingo, r.destinos], [f[2], f[3], f[9]], r.codigo + ': ' + REGENERA); });
+  const I = JSON.parse(readFileSync(join(ROOT, 'visor-ferroviario', 'capas', 'cruces-ine.json'), 'utf8')), ip = I.meta.years.indexOf(D.ine.poblacion), ir = I.meta.years.indexOf(D.ine.renta);
+  rows.filter((r) => r.pais === 'ESPAÑA').forEach((r) => {
+    const m = I.rows[r.ine]; assert.ok(m, r.codigo + ' ' + r.estacion + ' sin municipio del INE');
+    assert.deepEqual([r.habitantes, r.renta], [m.p[ip], m.r[ir] ?? ''], r.codigo); assert.ok(Math.abs(r.mayores - 100 * m.o[ip] / m.p[ip]) < .06, r.codigo);
+  });
+});
+test('mayor espera y tiempo directo a Madrid (los añade la tarea semanal) son posibles', async () => {
+  const { mayorEspera } = await import('../build-rutas.mjs');
+  assert.equal(mayorEspera([600, 360, 375]), 225); assert.equal(mayorEspera([600]), null);
+  O.fichas.filter((f) => f.length > 10).forEach((f) => {
+    const [k, n] = O.estaciones[f[0]];
+    if (f[10] != null) assert.ok(f[10] >= 0 && f[10] <= f[5] - f[4], k + ' ' + n + ': espera ' + f[10]);
+    if (f[11] != null) assert.ok(f[11] > 0 && f[11] < 900 && !['60000', '18000', '17000', '10000'].includes(k), k + ' ' + n + ': ' + f[11] + ' min a Madrid');
+  });
 });

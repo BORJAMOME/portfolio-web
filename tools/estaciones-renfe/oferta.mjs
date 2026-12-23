@@ -12,15 +12,15 @@ import { join } from 'node:path';
 const read = (root, f) => JSON.parse(readFileSync(join(root, 'visor-ferroviario', 'capas', f), 'utf8'));
 export const hhmm = (min) => (min == null ? '' : String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'));
 
-/** → { ref: { semana, laborable, sabado, domingo }, by: { código: { nombre, lon, lat, paradas, semana, primero, ultimo, servicios, operadores, lineas } } } */
+/** → { ref: { semana, laborable, sabado, domingo }, by: { código: { nombre, lon, lat, paradas, sabado, domingo, destinos, semana, primero, ultimo, servicios, operadores, lineas } } } */
 export function leerOferta(root) {
   const O = read(root, 'estaciones-oferta.json'), R = read(root, 'rutas.json'), A = read(root, 'rutas-actividad.json');
   for (const k of ['laborable', 'sabado', 'domingo']) if (O.referencia[k] !== R.referencia[k]) throw new Error('estaciones-oferta.json y rutas.json no son de la misma semana');
   const by = {};
-  const at = (k, n, c) => by[k] || (by[k] = { nombre: n, lon: c[0], lat: c[1], paradas: 0, semana: false, primero: '', ultimo: '', servicios: new Set(), operadores: new Set(), lineas: new Set() });
+  const at = (k, n, c) => by[k] || (by[k] = { nombre: n, lon: c[0], lat: c[1], paradas: 0, sabado: 0, domingo: 0, destinos: 0, semana: false, primero: '', ultimo: '', servicios: new Set(), operadores: new Set(), lineas: new Set() });
   O.fichas.forEach((f) => {
     const [k, n, lon, lat] = O.estaciones[f[0]], s = at(k, n, [lon, lat]);
-    s.paradas = f[1]; s.semana = true; s.primero = hhmm(f[4]); s.ultimo = hhmm(f[5]);
+    s.paradas = f[1]; s.sabado = f[2]; s.domingo = f[3]; s.destinos = f[9]; s.semana = true; s.primero = hhmm(f[4]); s.ultimo = hhmm(f[5]);
   });
   R.rutas.forEach((r) => {
     const act = A.rutas[r.id]; if (!act) return;
