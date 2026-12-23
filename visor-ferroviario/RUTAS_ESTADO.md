@@ -363,3 +363,25 @@ Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.js
 - Los días anteriores al 23-12 no se recuperan: los avisos no se pueden reconstruir hacia atrás.
 - **Tamaño:** el cuerpo reducido pesa unos 38 KB (los textos son lo que más ocupa). Si el feed cambiara en cada captura, serían hasta 11 MB al día; con 14 días de retención, unos 150 MB. Hay que mirar cuántas huellas distintas salen en una semana (`select count(*) from rt_av_cuerpos`).
 - `reducir.test.ts` (Deno) no se ha ejecutado aquí (no hay Deno); su lógica sí se ha probado desde Node con las mismas entradas.
+
+## Tarea semanal: una fuente caída ya no la bloquea (23-12-2026)
+
+**Qué pasó.** La ejecución programada del 21-12 falló porque la CNMC renumeró sus conjuntos (ds_24408 → ds_24521, etc.) y la URL guardada daba 404. Como un fallo en cualquier paso impide publicar, la semana del 21-12 no se publicó hasta el día 22 (la anterior, el 14-12). Una segunda ejecución manual del 22-12 falló por otra causa, una comprobación de datos de Inicio («No sumar dos veces el total de Cercanías»); esa se dejó bloqueante a propósito: un dato que no cuadra no debe publicarse.
+
+**Qué cambia.**
+- `tools/cnmc-catalogo.mjs` localiza cada conjunto de la CNMC por su título exacto (API CKAN `package_search`) y usa su volcado del datastore. Si hay 0 o más de 1 conjuntos con ese título, o la API no responde, usa el último volcado guardado y avisa. No «adivina» un conjunto parecido. Pruebas: `node --test tools/cnmc-catalogo.test.mjs`.
+- `rutas-semanal.yml`: el paso de la CNMC es `continue-on-error`. `build-cnmc.mjs` no escribe `cnmc.json` hasta tenerlo todo descargado (comprobado simulando una CNMC caída: sale con error y deja el fichero intacto), así que se publica el resto con el `cnmc.json` de la semana anterior y un paso final **deja la ejecución en rojo** para que GitHub avise. Se publica lo bueno y se avisa; no se oculta.
+- **Lo que no se ha hecho:** `build-cabina-mercado.mjs` (ya `continue-on-error`) sigue con el UUID de mercancías y de corredores fijos; los UUID no cambiaron con la renumeración. Tampoco se ha hecho tolerante el resto de pasos (GTFS, rutas, Cabina): sin ellos no hay datos que publicar.
+
+## Retraso: contraste de la métrica y Cercanías sin dato (23-12-2026)
+
+**Qué se comprobó (larga distancia, 21 y 22-12, ~1.130 trenes por día):**
+- El «último retraso informado» sirve de aproximación al retraso de llegada: el 75-78 % de los trenes se ve por última vez a ±10 min de su llegada prevista más ese retraso (mediana −3 min); entre el 10 y el 13 % desaparece más de 10 min antes de llegar y otro 10-12 % se sigue viendo más de 10 min después.
+- El nivel es compatible con lo que cuenta la prensa para el primer semestre de 2026 (entre el 25 y el 29 % de los trenes de alta velocidad y larga distancia con más de 15 min, según [Merca2](https://www.merca2.es/2026/09/07/renfe-retraso-alta-velocidad-2446611/) y [Moncloa](https://www.moncloa.com/2026/07/21/renfe-pierde-viajeros-media-distancia-cnmc-3403274/); estimaciones de prensa, no cifras oficiales). Aquí, entre el 24 y el 34 % por día sobre AV/LD/MD.
+- **No** se puede presentar como puntualidad de Renfe: no es el retraso en destino, no cubre los trenes que el feed no informa y no hay puntualidad oficial en datos abiertos con la que compararlo.
+
+**Fallo encontrado.** Renfe dejó de publicar `delay` en el feed de Cercanías el 18-12-2026 (el 18 solo lo traía el 37 % de los trenes; desde el 19, ninguno). `cerrarDia` lo contaba como tren sin retraso, y el detalle mostraba, por ejemplo, «0 (0 %)» para la C5 el 21-12 y diluía el porcentaje de los 7 días (11,4 % cuando, sobre los días con dato, es el 32,7 %).
+- **Corrección:** nuevo campo `conret` (vistos con retraso informado), que es el denominador de ret5 y ret15 en la tabla, el detalle, la comparación y el CSV. Los cierres antiguos (8 campos) se interpretan así: Cercanías desde el 18-12, sin dato de retraso; el resto, `conret` = vistos (en larga distancia el 98-99 % tenía retraso).
+- **No reconstruido:** se probó a calcular el retraso como hora prevista del feed menos hora programada de la parada. En larga distancia no reproduce el `delay` oficial (desfase de −53 a −195 min, no constante), así que `arrival.time` no es un sustituto fiable. En Cercanías sale una distribución verosímil (mediana 0, p95 13 min), pero no hay verdad con la que validarla; no se publica.
+- **Sin contrastar:** en Cercanías, antes del 18-12, la mediana del último retraso informado es de 5 min y el 19-26 % de los trenes supera los 15 (14-17 de diciembre). Parece alto para Cercanías; no se ha podido comprobar con una fuente.
+- **Historial del manual:** `ferro-analysis.js` dividía entre vistos e incluía Cercanías, y desde el 18-12 la tasa total caía del ~50 % al ~12 % por mezclar Cercanías sin dato como puntual. Se corrige en el PR siguiente (#295) con la misma regla (`conret`).
