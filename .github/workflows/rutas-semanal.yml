@@ -168,6 +168,14 @@ jobs:
           node --test tools/inicio-analisis/data.test.mjs
           node tools/version-assets.mjs
 
+      # Página «Incidencias» del manual: horario por número de tren y trazados de las cuatro semanas siguientes. El índice se
+      # repite aquí porque toma nombres de la tabla de estaciones que se acaba de regenerar.
+      - name: Mapa de incidencias del manual (capas/retrasos/mapa.json)
+        run: |
+          node tools/rutas/retrasos-indice.mjs
+          node tools/rutas/incidencias-mapa.mjs
+          node --test tools/rutas/incidencias-mapa.test.mjs
+
       - name: Control de cordura frente a los datos anteriores
         run: node tools/rutas/sanity.mjs
 
@@ -198,7 +206,7 @@ jobs:
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json visor-ferroviario/capas/cruces-oferta.json \
                   visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html visor-ferroviario/capas/cercanias.json                   visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json                   visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json \
-                  visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
+                  visor-ferroviario/capas/retrasos/mapa.json visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos: no se confirma nada." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
