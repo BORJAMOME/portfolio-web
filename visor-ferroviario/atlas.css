@@ -597,8 +597,6 @@ main{--chips-bottom:36px;--chips-height:52px}
   .active-chips:not([hidden])~#legend{max-height:min(45%,calc(100% - var(--chips-bottom) - var(--chips-height) - var(--rb-h,52px) - 32px))}
 }
 @media(max-height:520px) and (orientation:landscape){main{--chips-bottom:8px}}
-@supports not ((backdrop-filter:none}
-}
 @media(prefers-reduced-transparency:reduce){.active-chips .chip,.active-chips .chip-clear{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Cabecera: «Plano / Inclinado» son dos vistas del mismo mapa; el explorador 3D es otra herramienta. */
@@ -623,7 +621,7 @@ main{--chips-bottom:36px;--chips-height:52px}
 .basemap-ctrl{position:relative}
 .basemap-ctrl .basemap-ctrl-toggle{display:grid;place-items:center;width:29px;height:29px;min-height:0;padding:0;border:0;border-radius:4px;background:var(--surface-card);color:var(--navy)}
 .basemap-ctrl .basemap-ctrl-toggle:hover{background:var(--wash)}
-.basemap-ctrl .basemap-ctrl-toggle[aria-expanded="true"]{background:var(--navy);color:var(--surface-page)}
+.basemap-ctrl .basemap-ctrl-toggle[aria-expanded="true"],.basemap-ctrl .basemap-ctrl-toggle[aria-expanded="true"]:hover{background:var(--navy);color:var(--surface-page)}
 .basemap-ctrl-panel{position:absolute;top:0;right:calc(100% + 8px);width:300px;max-height:calc(100vh - 220px);overflow:auto;box-sizing:border-box;padding:10px;background:var(--surface-card);border:1px solid var(--line);border-radius:8px;box-shadow:none;z-index:6}
 .basemap-ctrl-panel[hidden]{display:none}
 .basemap-ctrl-title{margin:0 2px 8px;font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}

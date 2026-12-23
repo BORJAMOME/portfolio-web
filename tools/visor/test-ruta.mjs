@@ -91,6 +91,27 @@ test('cambiar de estación requiere tiempo para el desplazamiento',()=>{
   const r=core.planTimed(f.graph,core.timetable(f.h),{key:'c:O'},{key:'c:D'},'2026-11-28',480).options[0];
   assert.equal(r.rides[1].number,'valido');assert(r.legs.some(l=>l.type==='walk'));
 });
+test('desde el origen se cambia de estación sin dar un rodeo en tren para volver a él',()=>{
+  // Caso Chamartín → Barcelona: el directo sale de otra estación próxima (Y), no del origen.
+  const f=fixture([['ida',['O','X'],[482,500]],['vuelta',['X','O'],[515,540]],['pronto',['Y','D'],[530,600]],['tarde',['Y','D'],[590,660]]]);
+  f.services.stations[sid('Y')].coordinates=[...f.services.stations[sid('O')].coordinates];
+  f.services.stations[sid('Y')].coordinates[0]+=.003;
+  f.graph=core.build(f.services,[]);
+  const r=core.planTimed(f.graph,core.timetable(f.h),{key:'c:O'},{key:'c:D'},'2026-11-28',480).options[0];
+  assert.equal(r.rides.length,1);assert.equal(r.rides[0].number,'pronto');
+  assert.equal(r.legs[0].type,'walk');
+  // El enlace se ajusta a la salida del tren: la duración no cuenta la espera previa y nunca se sale antes de lo pedido.
+  assert.equal(r.legs[0].arr,527);assert(r.dep>=480);assert.equal(r.minutes,600-r.legs[0].dep);
+});
+test('con un enlace inicial nunca se propone salir antes de la hora pedida',()=>{
+  let n=0;const f=fixture([['O-X',['O','X'],[900,960]],['justo',['Y','D'],[486,560]],['valido',['Y','D'],[498,570]]]);
+  f.services.stations[sid('Y')].coordinates=[...f.services.stations[sid('O')].coordinates];
+  f.services.stations[sid('Y')].coordinates[0]+=.003;
+  f.graph=core.build(f.services,[]);
+  for(let t0=470;t0<=490;t0++)for(const o of core.planTimed(f.graph,core.timetable(f.h),{key:'c:O'},{key:'c:D'},'2026-11-28',t0).options||[]){
+    n++;assert(o.dep>=t0,t0+' → '+o.dep);assert(Number.isInteger(o.dep),'hora con decimales: '+o.dep);}
+  assert(n);
+});
 test('un horario de otra secuencia de paradas no se utiliza con la variante actual',()=>{
   const f=fixture([['A',['O','D'],[480,600]]]);f.h.calls={A:[[sid('O'),0,0],[sid('X'),0,0]]};
   assert.equal(f.run().error,'none');

@@ -334,10 +334,12 @@
       }
       for(const e of links){
         const duration=Number.isFinite(e.publishedMinutes)?e.publishedMinutes:linkMin(e),arr=x.arr+duration;
-        put({...x,group:e.b,arr,prev:x,onlyRule:e.onlyRule,step:{type:e.type,from:x.group,to:e.b,m:e.m,dep:x.arr,arr}});
+        // Antes del primer tren, el mismo margen de 3 min que tras el paseo inicial.
+        put({...x,group:e.b,arr:arr+(x.n?0:3),prev:x,onlyRule:e.onlyRule,step:{type:e.type,from:x.group,to:e.b,m:e.m,dep:x.arr,arr}});
       }
     };
-    for(const s of src)put({group:s.key,arr:t0+walkMin(s.walk||0)+((s.walk||0)>30?3:0),n:0,first:Infinity,start:s.key,prev:null,step:null});
+    // publish (no put): también desde el origen se puede cambiar de estación antes del primer tren.
+    for(const s of src)publish({group:s.key,arr:t0+walkMin(s.walk||0)+((s.walk||0)>30?3:0),n:0,first:Infinity,start:s.key,prev:null,step:null});
     for(const c of conns){
       if(c.dep<t0)continue;
       if(c.dep>t0+1440)break;
@@ -401,8 +403,10 @@
         dep:s.board.dep,arr:s.exit.arr,minutes:s.exit.arr-s.board.dep});
     }
     const firstRide=legs.find(l=>l.type==='ride');
-    if(startWalk>30){const w=walkMin(startWalk);legs.unshift({type:'walk',m:startWalk,from:origin.name,to:g(r.start).name,coords:[origin.coords,g(r.start).coords],dep:firstRide.dep-w-3,arr:firstRide.dep-3,minutes:w});}
-    if(endWalk>30){const last=legs.at(-1),w=walkMin(endWalk);legs.push({type:'walk',m:endWalk,from:g(r.end).name,to:destination.name,coords:[g(r.end).coords,destination.coords],dep:last.arr,arr:last.arr+w,minutes:w});}
+    // Los enlaces previos al primer tren se retrasan para llegar 3 min antes de su salida, sin esperas de más y en minutos enteros.
+    for(let k=legs.indexOf(firstRide)-1,t=firstRide.dep-3;k>=0;k--){legs[k].arr=t;t-=legs[k].minutes=Math.ceil(legs[k].minutes);legs[k].dep=t;}
+    if(startWalk>30){const w=Math.ceil(walkMin(startWalk)),next=legs[0]===firstRide?firstRide.dep-3:legs[0].dep;legs.unshift({type:'walk',m:startWalk,from:origin.name,to:g(r.start).name,coords:[origin.coords,g(r.start).coords],dep:next-w,arr:next,minutes:w});}
+    if(endWalk>30){const last=legs.at(-1),w=Math.ceil(walkMin(endWalk));legs.push({type:'walk',m:endWalk,from:g(r.end).name,to:destination.name,coords:[g(r.end).coords,destination.coords],dep:last.arr,arr:last.arr+w,minutes:w});}
     const rides=legs.filter(l=>l.type==='ride');
     const dep=legs[0].dep,arr=legs.at(-1).arr;
     return {timed:true,legs,rides,transfers:Math.max(0,rides.length-1),dep,arr,minutes:arr-dep,recommendationScore:r.score,

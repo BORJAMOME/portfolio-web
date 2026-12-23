@@ -330,6 +330,8 @@ await run('T15', 'Accesibilidad y móvil', async () => {
   for (const [name, viewport, mobile] of [['escritorio', {width: 1440, height: 1000}, false], ['movil', {width: 390, height: 844}, true], ['horizontal', {width: 844, height: 390}, true]]) {
     const {page, ctx} = await open(h({v: 2, tr: {on: 1, g: {familia: ['alta', 'regional']}}, vi: {on: 1, g: {ancho: ['1000']}}}), {viewport, mobile});
     if (mobile) { if (await page.isHidden('#tools')) await page.click('#toggle-panel'); await page.click('#rail button[data-cat="tren"]'); }
+    // Una llave o un paréntesis sin cerrar hace que el navegador descarte el resto de la hoja sin avisar.
+    assert(await page.evaluate(() => [...document.styleSheets].some(s => /\/atlas\.css/.test(s.href || '') && [...s.cssRules].some(r => r.selectorText === '.basemap-ctrl-grid'))), 'atlas.css no se ha cargado completa');
     await page.addScriptTag({path: axePath});
     const axe = await page.evaluate(async () => (await axe.run(document, {resultTypes: ['violations']})).violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => v.id + ':' + v.nodes.length));
     const layout = await page.evaluate(() => ({scrollX: document.scrollingElement.scrollWidth - innerWidth, foco: (() => { document.querySelector('#tren-panel input,#vias-panel input')?.focus(); const e = document.activeElement; return e && getComputedStyle(e).outlineStyle; })()}));
