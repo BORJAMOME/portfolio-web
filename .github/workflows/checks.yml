@@ -122,6 +122,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           node --test tools/estaciones-renfe/datos.test.mjs
+          node tools/estaciones-renfe/rutas-mapa.mjs --check
           python3 tools/estaciones/oferta.py --check
       - name: Exportación · resolución, esperas, cancelación y paginación
         if: ${{ !cancelled() }}

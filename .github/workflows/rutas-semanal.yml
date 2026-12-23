@@ -160,6 +160,7 @@ jobs:
           else
             echo '::warning::CartoCiudad no responde: las estaciones nuevas quedan sin contrastar esta semana.'
           fi
+          node tools/estaciones-renfe/rutas-mapa.mjs   # rutas y trazados de su mapa
           node --test tools/estaciones-renfe/datos.test.mjs
           # Tarjetas de estaciones de Inicio y su gráfico de ciudades: misma semana
           python -X utf8 tools/estaciones/oferta.py
@@ -192,7 +193,7 @@ jobs:
 
       - name: Publicar en main si hay cambios
         run: |
-          git add estaciones/renfe.js estaciones/catalogo.js estaciones/catalogo.json tools/estaciones-renfe/cartociudad.json
+          git add estaciones/renfe.js estaciones/rutas-mapa.json estaciones/catalogo.js estaciones/catalogo.json tools/estaciones-renfe/cartociudad.json
           git add visor-ferroviario/capas/inicio-resumen.json visor-ferroviario/capas/inicio-resumen.js
           git add inicio-analisis/datos.js inicio-analisis/datos.json inicio-analisis/oferta-semanas.json tools/inicio-analisis/sources.json tools/inicio-analisis/aena-pasajeros.json tools/inicio-analisis/renfe-queries.json area-privada.html
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
