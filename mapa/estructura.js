@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "4518b0d",
+ "huella": "6e6232f",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -12,7 +12,7 @@ export default {
   "tablas": 48,
   "funciones": 8,
   "herramientas": 60,
-  "relaciones": 235,
+  "relaciones": 236,
   "sinExplicar": 0
  },
  "columnas": [
@@ -4367,6 +4367,12 @@ export default {
   {
    "de": "w:rutas-semanal",
    "a": "h:estaciones-renfe",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:rutas-semanal",
+   "a": "h:estaciones",
    "tipo": "ejecuta",
    "detalle": []
   },

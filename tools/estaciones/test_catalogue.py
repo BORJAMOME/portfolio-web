@@ -116,6 +116,22 @@ class PublishedCatalogue(unittest.TestCase):
             for i in station['destinations']:
                 self.assertIn(position, self.stations[i]['destinations'], self.stations[i]['name'])
 
+    def test_state_offer_matches_timetables_by_code(self):
+        # Códigos distintos no se funden (Medina del Campo y su AV); el recinto único de Puertollano suma sus dos códigos.
+        from oferta import OPERATOR, state_schedules
+        offer = json.loads((ROOT / 'visor-ferroviario/capas/estaciones-oferta.json').read_text(encoding='utf-8'))
+        expected = state_schedules(offer)
+        calls = {offer['estaciones'][row[0]][0]: row[1] for row in offer['fichas']}
+        self.assertEqual(expected['adif:37300']['calls'], calls['37300'] + calls['37700'])
+        for identity in ['adif:10500', 'adif:08240', 'adif:67206', 'adif:67207']:
+            self.assertIn(identity, self.by_id)
+        for identity, value in expected.items():
+            if identity in self.by_id:
+                published = next(s for s in self.by_id[identity]['schedules'] if s['operator'] == OPERATOR)
+                self.assertEqual(published, value, identity + ': python tools/estaciones/oferta.py')
+        self.assertNotEqual(self.by_id['adif:08240'].get('photo'), self.by_id['adif:10500'].get('photo'))
+        self.assertEqual(self.by_id['adif:12009']['municipality'], 'El Espinar')
+
     def test_nearby_stops_exist(self):
         # Ni códigos de Wikidata sin nombre ni paradas propuestas o cerradas (NOT_IN_SERVICE en build.py).
         from build import NOT_IN_SERVICE
