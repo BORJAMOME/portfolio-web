@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* Registro histórico de avisos de Renfe (GTFS-RT alerts, CC BY 4.0 · Origen de los datos: Renfe Operadora).
 
-     node tools/avisos/avisos.mjs captura     una captura del feed de avisos; cada 5 min (job de .github/workflows/retrasos-rt.yml)
+     node tools/avisos/avisos.mjs reproducir  pasa por anotar() las capturas que guarda Supabase cada 5 min (avisos-captura, pg_cron) desde la última
+     node tools/avisos/avisos.mjs captura     una captura directa del feed (ya no la usa el job: el programador de GitHub la lanzaba 1-6 veces al día de 288)
      node tools/avisos/avisos.mjs cierre      vuelca los días terminados a visor-ferroviario/capas/avisos/AAAA-MM.json (a partir de las 07:00)
      node tools/avisos/avisos.mjs importar    una sola vez: incorpora el histórico semanal de visor-ferroviario/capas/incidencias.json
 
@@ -28,6 +29,7 @@ import {fileURLToPath} from 'node:url';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..');
 const STATE_FILE=path.join(ROOT,'.cache','rt','avisos-estado.json');
+const SUPA_URL=process.env.RT_SUPABASE_URL||'https://rvizmzjkxunkbqomsvcv.supabase.co',SUPA_KEY=process.env.RT_SUPABASE_KEY||'sb_publishable_rozvXk1dBTGMHmd1h7j6Zw_AW2mIWJv';
 const OUTDIR=path.join(ROOT,'visor-ferroviario','capas','avisos');
 const SEMANAL=path.join(ROOT,'visor-ferroviario','capas','incidencias.json');
 export const FEED='https://gtfsrt.renfe.com/alerts.json';
@@ -96,6 +98,22 @@ export function anotar(estado,lectura,ts,previos={}){
   return {ok:true,activos:presentes.size,nuevos,terminados};
 }
 
+/* ── reproducción de las capturas guardadas en Supabase (supabase/avisos.sql, función avisos-captura) ──
+   capturas: filas de rt_av_capturas {ts, feed_ts, ok, motivo, hash}; cuerpos: {hash: cuerpo reducido}. Se pasan por leerFeed y anotar
+   en orden, igual que lo hacía una captura directa; las que no son válidas se anotan como tales. estado.reproducido = ts de la última. */
+export function reproducirCapturas(estado,capturas,cuerpos,previos={}){
+  let n=0,validas=0;
+  for(const c of [...capturas].sort((a,b)=>ms(a.ts)-ms(b.ts))){
+    const ts=ms(c.ts);let lectura;
+    if(!c.ok||!cuerpos[c.hash])lectura={ok:false,motivo:c.motivo||'sin cuerpo guardado'};
+    else lectura=leerFeed({header:{timestamp:String(Math.floor(ms(c.feed_ts)/1000))},entity:cuerpos[c.hash].entity},ts);
+    if(anotar(estado,lectura,ts,previos).ok)validas++;
+    estado.reproducido=c.ts;n++;}
+  return {capturas:n,validas};
+}
+// Inicio de un día peninsular en ms (para retomar tras una caché perdida sin duplicar días ya archivados).
+export function inicioDeDia(day){const [y,m,d]=day.split('-').map(Number);let t=Date.UTC(y,m-1,d)-2*3600e3;while(localDay(t)<day)t+=60e3;return t;}
+
 /* ── validez de un día de capturas ── */
 export function validez(caps){
   const m=[...new Set(caps||[])].sort((a,b)=>a-b);
@@ -160,6 +178,32 @@ async function captura(){
   writeJson(STATE_FILE,estado);
   console.log(iso(ts),'avisos',JSON.stringify(res));
 }
+async function supa(tabla,query){
+  const out=[];
+  for(let desde=0;;desde+=1000){
+    const r=await fetch(SUPA_URL+'/rest/v1/'+tabla+'?'+query,{headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,Range:desde+'-'+(desde+999),'Range-Unit':'items'},signal:AbortSignal.timeout(60000)});
+    if(!r.ok)throw new Error('Supabase '+tabla+': HTTP '+r.status+' '+await r.text());
+    const a=await r.json();out.push(...a);if(a.length<1000)return out;
+  }
+}
+async function reproducir(){
+  const existe=fs.existsSync(STATE_FILE),estado=existe?readJson(STATE_FILE,estadoVacio()):estadoVacio();
+  const meses=leerMeses(),previos={};for(const M of Object.values(meses))Object.assign(previos,M.avisos);
+  if(!existe)for(const r of Object.values(previos))if(!r.fin_hasta)estado.avisos[r.id]=structuredClone(r);
+  let desde=estado.reproducido;
+  if(!desde){
+    // Sin marca (primera vez o caché perdida): desde el día siguiente al último archivado, para no contar dos veces un día cerrado.
+    const archivados=Object.values(meses).flatMap(M=>Object.keys(M.dias)).sort(),inicio=archivados.length?addDays(archivados.at(-1),1):null;
+    desde=inicio?new Date(inicioDeDia(inicio)).toISOString():'1970-01-01T00:00:00Z';
+    if(inicio)for(const d of Object.keys(estado.capturas))if(d>=inicio)delete estado.capturas[d];   // las de la captura directa antigua
+  }
+  const caps=await supa('rt_av_capturas','ts=gt.'+encodeURIComponent(desde)+'&select=ts,feed_ts,ok,motivo,hash&order=ts');
+  const hashes=[...new Set(caps.filter(c=>c.ok&&c.hash).map(c=>c.hash))],cuerpos={};
+  for(let i=0;i<hashes.length;i+=20){for(const r of await supa('rt_av_cuerpos','hash=in.('+hashes.slice(i,i+20).join(',')+')&select=hash,cuerpo'))cuerpos[r.hash]=r.cuerpo;}
+  const res=reproducirCapturas(estado,caps,cuerpos,previos);
+  writeJson(STATE_FILE,estado);
+  console.log('Avisos: reproducidas',JSON.stringify(res),'desde',desde,'· última',estado.reproducido||'—');
+}
 function cierre(){
   const ts=Date.now(),estado=readJson(STATE_FILE,null);
   if(!estado){console.log('Avisos: sin estado que cerrar');return;}
@@ -180,8 +224,9 @@ function importar(){
 
 if(process.argv[1]&&fileURLToPath(import.meta.url)===path.resolve(process.argv[1])){
   const cmd=process.argv[2];
-  if(cmd==='captura')await captura();
+  if(cmd==='reproducir')await reproducir();
+  else if(cmd==='captura')await captura();
   else if(cmd==='cierre')cierre();
   else if(cmd==='importar')importar();
-  else{console.error('Uso: avisos.mjs captura | cierre | importar');process.exit(2);}
+  else{console.error('Uso: avisos.mjs reproducir | captura | cierre | importar');process.exit(2);}
 }
