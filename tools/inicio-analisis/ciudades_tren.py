@@ -136,7 +136,7 @@ def cities_rail(catalog, demography, cities, offer=None):
                      'destinations': len(reach),
                      'networks': sorted({n for i in own for n in stations[i].get('operators') or []}, key=_norm)})
     rows.sort(key=lambda r: _norm(r['name']))
-    days = sorted({x['operator'] + ' · ' + x['date'] for s in stations for x in s.get('schedules') or []})
+    days = sorted({x['operator'] + ' · ' + x['date'] for s, o in zip(stations, owner) if o is not None for x in s.get('schedules') or []})
     return {'version': 1, 'catalogUpdated': catalog['updated'], 'populationDate': demography['meta']['municipalityDate'],
             'populationSource': demography['meta']['municipalitySource'], 'ecepovGroup': total_key,
             'scheduleDays': days, 'assignedStations': sum(o is not None for o in owner), 'rows': rows,

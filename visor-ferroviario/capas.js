@@ -278,14 +278,17 @@
     const tr=p.filter_tracks;p.f_v=/^\d+$/.test(tr)?tr:'unknown';
     const el=p.filter_electric;p.f_el=el==='yes'||el==='no'?el:'unknown';
     p.f_ej=(i!==undefined&&ejes?.lectura[i])||p.f_ej||'unknown';   // eje de Adif: capas/ejes.json (setEjes), por índice del tramo
+    const vm=i!==undefined&&velocidades?.byFid.get(i);     // velocidad máxima: capas/velocidades.json (setVelocidades)
+    if(vm){p.vmax=vm[0];p.vmax_src=vm[1];}
+    p.f_vm=E.claseVelocidad(p.vmax);
     return f;
   }
   const NEVER=['==',['get','f_g'],'__ninguno__'];
-  const PROP={ancho:'f_g',entidad:'f_e',tipo:'f_t',prestaciones:'f_p',corredor:'f_c',eje:'f_ej',estado:'f_s',vias:'f_v',electrificacion:'f_el'};
+  const PROP={ancho:'f_g',entidad:'f_e',tipo:'f_t',prestaciones:'f_p',corredor:'f_c',eje:'f_ej',estado:'f_s',vias:'f_v',electrificacion:'f_el',velocidad:'f_vm'};
   function canonical(f){
     const p=f.properties;
     return {id:f.properties.id,ancho:p.f_g,titular:p.f_e==='none'?null:p.f_e,gestor:p.f_e==='none'?null:p.f_e,tipo:p.f_t,prestaciones:p.f_p,
-      corredores:p.f_c?p.f_c.split(',').filter(Boolean):[],eje:p.f_ej||'unknown',estado:p.f_s,vias:p.f_v,electrificacion:p.f_el,len:p.attr?Number(p.length_m)||0:0,confirmado:!p.f_inf};
+      corredores:p.f_c?p.f_c.split(',').filter(Boolean):[],eje:p.f_ej||'unknown',estado:p.f_s,vias:p.f_v,electrificacion:p.f_el,velocidad:p.f_vm||'unknown',len:p.attr?Number(p.length_m)||0:0,confirmado:!p.f_inf};
   }
   /* Expresión MapLibre equivalente a E.segmentPasses para tramos de valor único (tools/visor/test-vias-expr.mjs lo comprueba). */
   function viasExpression(state=S){
@@ -311,7 +314,7 @@
     if(extra)return extra;
     if(!data.corridors)return [];
     extra=data.corridors.features.filter(f=>f.properties.status!=='service').map(f=>({type:'Feature',geometry:f.geometry,
-      properties:{id:f.properties.id,f_g:'unknown',f_e:'none',f_t:'rail',f_p:'unknown',f_c:','+f.properties.corridor+',',cor1:f.properties.corridor,f_s:f.properties.status,f_v:'unknown',f_el:'unknown',attr:1,length_m:(f.properties.km||0)*1000,hermes:1,name:f.properties.name,branch:f.properties.branch,line_code:f.properties.line_code,status_source:f.properties.status_source,source_url:f.properties.source_url,source_date:f.properties.source_date}}));
+      properties:{id:f.properties.id,f_g:'unknown',f_e:'none',f_t:'rail',f_p:'unknown',f_c:','+f.properties.corridor+',',cor1:f.properties.corridor,f_s:f.properties.status,f_v:'unknown',f_el:'unknown',f_vm:'unknown',attr:1,length_m:(f.properties.km||0)*1000,hermes:1,name:f.properties.name,branch:f.properties.branch,line_code:f.properties.line_code,status_source:f.properties.status_source,source_url:f.properties.source_url,source_date:f.properties.source_date}}));
     segIndex=null;
     return extra;
   }
@@ -576,15 +579,17 @@
       const l=document.createElement('label'),i=document.createElement('input');i.type='radio';i.name='vias-color';i.value=id;i.checked=S.color===id;
       i.onchange=()=>setState(E.setColor(S,id));l.append(i,document.createTextNode(' '+d.name));seg.append(l);}
     const h=document.createElement('p');h.className='type-group';h.textContent='Colorear por';box.append(h,seg);
-    const segs=segments(),order=['corredor','eje','estado','ancho','entidad','tipo','prestaciones','electrificacion','vias'];
+    if(S.color==='velocidad')box.append(note(velocidadNote()));
+    const segs=segments(),order=['corredor','eje','estado','ancho','entidad','tipo','prestaciones','velocidad','electrificacion','vias'];
     for(const key of order){
       const def=E.GRUPOS_VIAS[key];
       const counts=E.facetCounts(segs,S,key);
-      const palette=CFG.viasColor[{ancho:'ancho',entidad:'entidad',tipo:'tipo',prestaciones:'prestaciones',estado:'estado'}[key]]?.items||[];
+      const palette=CFG.viasColor[{ancho:'ancho',entidad:'entidad',tipo:'tipo',prestaciones:'prestaciones',estado:'estado',velocidad:'velocidad'}[key]]?.items||[];
       const items=def.items.map(i=>({...i,color:palette.find(p=>p.id===i.id)?.color||(key==='corredor'?CFG.corridors.find(c=>c.id===i.id)?.color:undefined),name:i.name+(key==='entidad'?' · '+E.AMBITO.find(a=>a.id===i.ambito)?.name.replace('Ámbito ',''):'')}));
       const fs=groupControl({layer:'vias',group:key,title:def.name,items,counts});
       if(key==='entidad')fs.append(note('Coincide con el titular o el gestor documentado. «Privada» depende del titular; «Sin identificar» no se cuenta como privada.'));
       if(key==='ancho')fs.append(note('Solo una medida confirmada (Adif o IGN) da Métrico, Estándar o Ibérico. El ancho inferido por la topología queda «Sin determinar» y se indica en la ficha.'));
+      if(key==='velocidad')fs.append(note(velocidadNote()));
       if(key==='eje')fs.append(note(ejesState==='ok'?'Eje de lectura del catálogo de Adif (diccionario único). Las redes que no son de Adif quedan «Sin eje».':ejesState==='error'?'No se han podido cargar los ejes: todos los tramos cuentan como «Sin eje».':'Cargando los ejes de Adif…'));
       if(key==='estado')fs.append(note('En servicio: tramo del catálogo de Adif o de una red con horario vigente. En obras y en proyecto: Hermes 2024. Sin acreditar no entra al elegir un estado.'));
       box.append(fs);
@@ -609,7 +614,7 @@
     const items=legendItems().filter(item=>item.group!=='urban');
     const h=document.createElement('strong');h.textContent=[S.tren.on&&'Tren',S.vias.on&&'Vías coloreadas por '+colorDim().name.toLowerCase()].filter(Boolean).join(' · ')||'Sin capas ferroviarias';container.append(h);
     const ul=document.createElement('ul'),row=document.createElement('ul');ul.className='legend-cols';row.className='legend-row';
-    for(const item of items){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+(item.dash?' dashed':'');sw.style.setProperty('--c',item.color);li.append(sw,document.createTextNode(item.name));ul.append(li);}
+    for(const item of items){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+(item.dash?' dashed':'');sw.style.setProperty('--c',item.color);li.append(sw,document.createTextNode(S.color==='velocidad'&&!S.tren.on?item.name.replace(/^Vías · [^:]+: /,''):item.name));ul.append(li);}   // el título ya dice «velocidad máxima»
     if(S.vias.on){
       for(const [name,cls] of [['En obras (Hermes)',' dashed'],['En proyecto (Hermes)',' dotted']]){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
       if(S.grosor!=='traffic')for(const [name,cls] of [['Vía doble (trazo grueso)',' thick'],['Electrificada (marcas al acercar)',' ticks']]){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
@@ -711,7 +716,7 @@
     if(!silent)onChange?.();
   }
   function presentClasses(v){
-    const d=colorDim(),key={f_g:'ancho',f_e:'titular',f_t:'tipo',f_p:'prestaciones',f_s:'estado'}[d.prop];
+    const d=colorDim(),key={f_g:'ancho',f_e:'titular',f_t:'tipo',f_p:'prestaciones',f_s:'estado',f_vm:'velocidad'}[d.prop];
     const ids=new Set(v.ids),out=new Set();
     for(const s of segments())if(ids.has(s.id))out.add(key==='titular'?(s.titular||'none'):s[key]);
     return [...out];
@@ -720,6 +725,22 @@
      Se carga en segundo plano: hasta entonces todo tramo cuenta como «Sin eje» y el filtro lo indica. */
   let ejesState='loading',ejes=null;
   // atlas.js la llama con capas/ejes.json antes de preparar los tramos (null si no se ha podido descargar).
+  /* Velocidad máxima de cada tramo (capas/velocidades.json, tools/visor/build-velocidades.mjs): por fuente y velocidad,
+     índices de tramo en saltos. Se asigna antes de preparar los tramos, como los ejes. */
+  let velocidades=null;
+  function setVelocidades(j,size){
+    if(!j||j.red!==size){velocidades=null;return;}
+    const byFid=new Map();
+    for(const [src,groups] of Object.entries(j.tramos))for(const [v,jumps] of Object.entries(groups)){let fid=0;for(const s of jumps){fid+=s;byFid.set(fid,[Number(v),src]);}}
+    velocidades={...j,byFid};
+  }
+  function velocidadNote(){
+    if(!velocidades)return 'No se han podido cargar las velocidades: todos los tramos cuentan como «Sin dato».';
+    const c=velocidades.cobertura;
+    return 'Velocidad máxima de la vía, no la del tren ni la media del viaje, y sin limitaciones temporales. '+number.format(c.rinf_km)+' km salen del registro europeo RINF, declarados por Adif para cada sección entre estaciones'+
+      (c.osm_km?'; '+number.format(c.osm_km)+' km, de OpenStreetMap (comunitario), donde Adif no publica el dato o la red no es suya. La ficha del tramo dice cuál es.'
+        :'. En gris, «Sin dato»: Adif aún no lo publica (por ejemplo, en buena parte de Madrid–Barcelona y Madrid–València), la red no es suya o la sección no se ha podido situar en el mapa. No significa que sea lenta.');
+  }
   function setEjes(e){ejes=e;ejesState=e?'ok':'error';}
   function init(options){
     ({map,dataset,showInfo,onChange,legacy}=options);
@@ -761,6 +782,6 @@
   const filteredFeatures=()=>{const ids=new Set(lastVias?.ids||[]);return [...dataset.rail.features,...extraFeatures()].filter(f=>ids.has(f.properties.id));};
   root.AtlasCapas={init,scene3d,hasStation,loadServices,legend,legendItems,transitLegend,getState,getCanonical,restore,result,selection,clearSelection,bandsReady:()=>!S.tren.on||!bandEdges.size||!bandsUpdating,
     setState:(next,o)=>setState(next,o),setWidth,trafficOn,trafficFor,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
-    filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
+    filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,setVelocidades,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);
