@@ -6,7 +6,7 @@
    "id": "madrid-andalucia-2026-10",
    "nombre": "Línea de alta velocidad Madrid–Andalucía",
    "desde": "2026-10-28",
-   "hasta": null,
+   "hasta": "2026-12-16",
    "entre": [
     [
      "Madrid"
@@ -25,8 +25,8 @@
     ]
    ],
    "aplicar": false,
-   "motivo_aplicar": "El GTFS de Renfe y el de iryo traen trenes el 25-11-2026 con la línea cortada y no se sabe si Renfe desvía alguno. Se activa cuando se confirme con la oferta vigente.",
-   "fuente": "Adif, 05-11-2026: cortada sin fecha de reapertura. OUIGO e iryo publican cancelaciones hasta el 03-12-2026.",
+   "motivo_aplicar": "No se aplicó: el GTFS de Renfe y el de iryo traían trenes con la línea cortada y no se sabía si Renfe desviaba alguno. Ya no procede: la línea reabrió el 17-12-2026 y esos trenes circulan (el 17-12, 43 de 46 vistos en el tiempo real de Renfe; del 14 al 16, ninguno de 61 a 65 al día).",
+   "fuente": "Adif, 05-11-2026: cortada sin fecha de reapertura. Reabierta el 17-12-2026 con el 60 % de las circulaciones: https://www.vozpopuli.com/economia/transporte/adif-reabre-este-jueves-17-de-diciembre-la-linea-de-alta-velocidad-madrid-sevilla-tras-el-accidente-de-urda.html y https://es.euronews.com/2026/12/17/un-60-de-trenes-circulan-por-la-lav-madrid-andalucia-en-su-reapertura-tras-el-accidente-de. OUIGO e iryo publicaban cancelaciones hasta el 03-12-2026.",
    "ver": "P",
    "suspensiones": [
     {

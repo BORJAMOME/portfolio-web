@@ -917,7 +917,7 @@ window.APEstudio = (function () {
     else if (view === 'temas') renderTemas(v);
     else if (view === 'indicadores') anchor = renderIndicadores(v, parts[1]);
     else if (view === 'glosario') anchor = renderGlosario(v, parts[1]);
-    else if (view === 'estaciones' && isRailManual(D.M)) renderEstaciones(v);
+    else if (view === 'estaciones' && isRailManual(D.M)) renderEstaciones(v, parts[1] === 'hoja');
     else if (view === 'incidencias' && isRailManual(D.M)) renderIncidencias(v, parts[1]);
     else renderHome(v);
     setWidths(root);
@@ -1040,6 +1040,13 @@ window.APEstudio = (function () {
       document.head.appendChild(s);
     });
   }
+  function catalogo() { return loadScript('ferro-stations-data', './estaciones/catalogo.js', function () { return !!window.FerroStationsData; }).then(function () { return window.FerroStationsData; }); }
+  function loadVista() {
+    return Promise.all([
+      loadScript('me-est-vista', './manual-estudio/estaciones-vista.js', function () { return !!window.MEEstacionesVista; }),
+      loadScript('me-est-data', './estaciones/renfe.js', function () { return !!window.RenfeEstaciones; })
+    ]);
+  }
   function loadEstaciones() {
     if (!estP) estP = Promise.all([
       loadScript('me-hoja-js', './manual-estudio/hoja.js', function () { return !!window.MEHoja; }).then(function () { return loadScript('me-hoja-ui', './manual-estudio/hoja-ui.js', function () { return !!window.MEHojaUI; }); }),
@@ -1048,19 +1055,20 @@ window.APEstudio = (function () {
     ]).catch(function (e) { estP = null; throw e; });
     return estP;
   }
-  function renderEstaciones(v) {
+  /* #/estudio/estaciones = vista de consulta (con su estado en /ver/…); #/estudio/estaciones/hoja = tabla completa con cinta de Excel */
+  function renderEstaciones(v, hoja) {
     var styles = new Promise(function (resolve) {
       var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = assetUrl('me-est-css', './css/manual-estudio-estaciones.css');
       css.onload = resolve; css.onerror = resolve; root.appendChild(css);
     });
     v.innerHTML = '<p role="status" class="lead">Cargando estaciones…</p>';
-    Promise.all([styles, loadEstaciones()]).then(function () {
+    Promise.all([styles, hoja ? loadEstaciones() : loadVista()]).then(function () {
       if (!v.isConnected) return;
-      estTable = window.MEEstaciones.mount(v, { root: root });
+      estTable = hoja ? window.MEEstaciones.mount(v, { root: root }) : window.MEEstacionesVista.mount(v, { root: root, catalog: catalogo });
     }).catch(function () {
       if (!v.isConnected) return;
       v.innerHTML = '<p role="status">No se han podido cargar las estaciones.</p><button class="btn" type="button" data-est-retry>Reintentar</button>';
-      $('[data-est-retry]', v).addEventListener('click', function () { renderEstaciones(v); });
+      $('[data-est-retry]', v).addEventListener('click', function () { renderEstaciones(v, hoja); });
     });
   }
 

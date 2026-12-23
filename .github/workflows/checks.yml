@@ -117,7 +117,9 @@ jobs:
           node --test tools/visor/test-cruces.mjs
       - name: Tabla de estaciones del manual (cuadra con los horarios del visor)
         if: ${{ !cancelled() }}
-        run: node --test tools/estaciones-renfe/datos.test.mjs
+        run: |
+          node --test tools/estaciones-renfe/datos.test.mjs
+          python3 tools/estaciones/oferta.py --check
       - name: Exportación · resolución, esperas, cancelación y paginación
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-exportar-logica.mjs
@@ -233,7 +235,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [tabla, hoja, fiable]
+        parte: [vista, tabla, hoja, fiable]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
