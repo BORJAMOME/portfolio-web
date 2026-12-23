@@ -12,6 +12,7 @@
 window.MEIncidenciasMapa = (function () {
   'use strict';
   var L = window.MEIncidenciasVivo;
+  var LIMITE = [[-19, 31], [14, 48]], HOLGURA = [[-27, 23], [22, 54]];   // si un globo no cabe, el mapa cede más; «Ver toda España» recupera el límite
   var CASA = [[-9.6, 35.8], [4.4, 43.95]], TIPOS = ['bus', 'canc', 'leve', 'medio', 'grave'];   // de menos a más: el último manda en el color
   var CIUDADES = [['Madrid', -3.69, 40.42, 1], ['Barcelona', 2.14, 41.38, 1], ['València', -0.38, 39.47, 1], ['Sevilla', -5.98, 37.39, 1], ['Zaragoza', -0.91, 41.66, 1], ['Málaga', -4.43, 36.71, 1], ['Bilbao', -2.93, 43.26, 1], ['A Coruña', -8.41, 43.35, 1],
     ['Valladolid', -4.73, 41.64, 2], ['Alicante', -0.49, 38.34, 2], ['Córdoba', -4.79, 37.89, 2], ['Murcia', -1.13, 37.97, 2], ['Granada', -3.61, 37.18, 2], ['Oviedo', -5.85, 43.37, 2], ['Santander', -3.81, 43.46, 2], ['Pamplona', -1.66, 42.82, 2], ['Badajoz', -6.94, 38.89, 2], ['Vigo', -8.71, 42.23, 2], ['León', -5.58, 42.6, 2], ['Albacete', -1.85, 39, 2],
@@ -24,14 +25,14 @@ window.MEIncidenciasMapa = (function () {
   function create(stage, o) {
     var gl = window.maplibregl, M = o.M, tramos = M.tramos.map(function (t) { return L.descifrar(t, 1e4); }), bus = M.autobus.map(function (b) { return L.descifrar(b.linea, 1e4); });
     var box = document.createElement('div'); box.className = 'im-map'; stage.appendChild(box);
-    var map, listo = false, vivo = null, ver = {}, puntos = [], globo = null, vuelta = null, muerto = false, pend = null;
+    var map, listo = false, vivo = null, ver = {}, puntos = [], sitios = [], globo = null, vuelta = null, muerto = false, pend = null;
     var css = function () { var s = getComputedStyle(stage); return function (k) { return s.getPropertyValue('--im-' + k).trim(); }; };
     // En ancho, España se centra en lo que deja libre la leyenda.
     var margen = function () { var w = stage.clientWidth; return w > 900 ? { top: 12, bottom: 12, right: 12, left: 288 } : 12; };
     try {
       map = new gl.Map({
         container: box, style: { version: 8, glyphs: new URL('visor-ferroviario/fonts/', document.baseURI).href + '{fontstack}/{range}.pbf', sources: {}, layers: [] },
-        bounds: CASA, fitBoundsOptions: { padding: margen() }, minZoom: 3.6, maxZoom: 13, maxBounds: [[-19, 31], [14, 48]], attributionControl: false, dragRotate: false, pitchWithRotate: false, cooperativeGestures: true,
+        bounds: CASA, fitBoundsOptions: { padding: margen() }, minZoom: 3.6, maxZoom: 13, maxBounds: LIMITE, attributionControl: false, dragRotate: false, pitchWithRotate: false, cooperativeGestures: true,
         locale: { 'NavigationControl.ZoomIn': 'Acercar', 'NavigationControl.ZoomOut': 'Alejar', 'FullscreenControl.Enter': 'Pantalla completa', 'FullscreenControl.Exit': 'Salir de pantalla completa', 'Popup.Close': 'Cerrar', 'Map.Title': 'Mapa de incidencias', 'AttributionControl.ToggleAttribution': 'Ver las fuentes', 'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + rueda para acercar el mapa', 'CooperativeGesturesHandler.MacHelpText': '⌘ + rueda para acercar el mapa', 'CooperativeGesturesHandler.MobileHelpText': 'Usa dos dedos para mover el mapa' }
       });
     } catch (e) { box.remove(); throw e; }
@@ -46,7 +47,7 @@ window.MEIncidenciasMapa = (function () {
       map.addLayer({ id: 'mar', type: 'background', paint: {} });
       map.addSource('prov', { type: 'geojson', data: col(M.provincias.map(function (p) { return feat({ type: 'Polygon', coordinates: [L.descifrar(p, 1e3)] }); })) });
       map.addSource('red', { type: 'geojson', data: col(tramos.map(function (t) { return feat(linea(t)); })) });
-      map.addSource('inc', vacio); map.addSource('bus', vacio); map.addSource('sel', vacio); map.addSource('pts', vacio);
+      map.addSource('inc', vacio); map.addSource('bus', vacio); map.addSource('sel', vacio);
       map.addSource('ciu', { type: 'geojson', data: col(CIUDADES.map(function (c) { return feat({ type: 'Point', coordinates: [c[1], c[2]] }, { n: c[0], r: c[3] }); })) });
       map.addLayer({ id: 'tierra', type: 'fill', source: 'prov', paint: {} });
       map.addLayer({ id: 'lim', type: 'line', source: 'prov', paint: { 'line-width': .7 } });
@@ -55,7 +56,6 @@ window.MEIncidenciasMapa = (function () {
       TIPOS.slice(1).forEach(function (k) { map.addLayer({ id: 'inc-' + k, type: 'line', source: 'inc', filter: ['==', ['get', 'k'], k], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-width': k === 'leve' ? W(1.6, 2.4, 4) : W(2.4, 3.4, 5) } }); });
       map.addLayer({ id: 'bus-f', type: 'line', source: 'bus', layout: { 'line-join': 'round' }, paint: { 'line-width': W(4.4, 5.6, 8) } });
       map.addLayer({ id: 'bus', type: 'line', source: 'bus', layout: { 'line-join': 'round' }, paint: { 'line-width': W(2.6, 3.4, 5), 'line-dasharray': [1.6, 1.1] } });
-      map.addLayer({ id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': 11, 'circle-opacity': 0 } });
       map.addLayer({ id: 'ciu', type: 'symbol', source: 'ciu', layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': ['match', ['get', 'r'], 1, 13, 11.5], 'symbol-sort-key': ['get', 'r'], 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': .7, 'text-padding': 4 }, paint: { 'text-halo-width': 1.4 } });
       tema();
     }
@@ -91,7 +91,7 @@ window.MEIncidenciasMapa = (function () {
       });
       // Marker pone su propio aria-label y role en el elemento: fuera, porque el punto es decorativo.
       puntos.forEach(function (m) { var e = m.getElement(); e.removeAttribute('aria-label'); e.removeAttribute('role'); e.removeAttribute('tabindex'); });
-      map.getSource('pts').setData(col(P.map(function (p) { return feat({ type: 'Point', coordinates: p[0] }, p[2]); })));
+      sitios = P;
     }
 
     /* ── globo ── */
@@ -100,7 +100,7 @@ window.MEIncidenciasMapa = (function () {
     function encajar() {   // el globo cabe entero en el mapa: si se sale, se mueve el mapa
       if (!globo) return;
       var a = globo.getElement().getBoundingClientRect(), b = box.getBoundingClientRect(), m = 10, x = a.left < b.left + m ? a.left - b.left - m : a.right > b.right - m ? a.right - b.right + m : 0, y = a.top < b.top + m ? a.top - b.top - m : a.bottom > b.bottom - m ? a.bottom - b.bottom + m : 0;
-      if (x || y) map.panBy([x, y], { duration: quieto() ? 0 : 250 });
+      if (x || y) map.setMaxBounds(HOLGURA).panBy([x, y], { duration: quieto() ? 0 : 250 });
     }
     function abrir(donde, html, ruta) {
       var div = document.createElement('div'); div.className = 'im-globo'; div.innerHTML = html;
@@ -122,7 +122,9 @@ window.MEIncidenciasMapa = (function () {
     function volver() { return vuelta ? '<button type="button" class="im-volver" data-gvolver>← Todas las de este punto</button>' : ''; }
     function en(pt) {
       var q = function (capas, m) { return map.queryRenderedFeatures([[pt.x - m, pt.y - m], [pt.x + m, pt.y + m]], { layers: capas }); };
-      var f = q(['pts'], 2); if (!f.length) f = q(['bus', 'inc-canc', 'inc-leve', 'inc-medio', 'inc-grave'], 5);
+      // Los puntos, por distancia: preguntar a una capa falla mientras el mapa la prepara tras moverse.
+      var f = sitios.filter(function (p) { var x = map.project(p[0]); return Math.hypot(x.x - pt.x, x.y - pt.y) < 13; }).map(function (p) { return { properties: p[2] }; });
+      if (!f.length) f = q(['bus', 'inc-canc', 'inc-leve', 'inc-medio', 'inc-grave'], 5);
       var r = {}, b = {};
       f.forEach(function (x) { var p = x.properties; if (p.b != null) b[p.b] = 1; else String(p.r).split(',').forEach(function (i) { r[i] = 1; }); });
       return { r: Object.keys(r).map(Number), b: Object.keys(b).map(Number) };
@@ -159,7 +161,7 @@ window.MEIncidenciasMapa = (function () {
     var ro = window.ResizeObserver ? new ResizeObserver(function () { map.resize(); }) : null; if (ro) ro.observe(stage);
     return {
       pintar: pintar, enfocar: enfocar, tema: tema, cerrar: cerrar,
-      casa: function () { cerrar(); map.fitBounds(CASA, { padding: margen(), duration: quieto() ? 0 : 400 }); },
+      casa: function () { cerrar(); map.setMaxBounds(LIMITE).fitBounds(CASA, { padding: margen(), duration: quieto() ? 0 : 400 }); },
       _map: map,
       destroy: function () { muerto = true; if (ro) ro.disconnect(); cerrar(); map.remove(); box.remove(); }
     };

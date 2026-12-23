@@ -107,6 +107,13 @@ const kp = (page) => page.$$eval('.in-kp', (ks) => Object.fromEntries(ks.map((k)
 const bars = (page) => page.$$eval('.in-bar', (bs) => bs.map((b) => ({ k: b.dataset.per, v: b.querySelector('.in-bv').textContent, on: b.getAttribute('aria-checked') === 'true', part: b.classList.contains('part') })));
 const filas = (page) => page.$$eval('.it-r', (t) => t.map((r) => ({ id: r.querySelector('[data-ver]').dataset.ver, afect: (r.querySelector('.it-p') || {}).textContent || '', ahora: r.querySelector('.c-ahora').textContent, vs: r.querySelector('.c-vs').textContent })));
 const cuenta = (page) => page.$eval('.xs-count b', (b) => +b.textContent.replace(/\./g, ''));
+// La ficha acaba entera dentro del mapa. Se espera a que lo esté (el mapa se mueve para hacerle sitio y sin GPU tarda), no un tiempo fijo.
+async function cabe(page, msg) {
+  await page.waitForSelector('.im-globo');
+  const fuera = () => page.$eval('.maplibregl-popup-content', (e) => { const a = e.getBoundingClientRect(), b = e.getRootNode().querySelector('.im-map').getBoundingClientRect(); return Math.round(Math.max(b.top - a.top, a.bottom - b.bottom, b.left - a.left, a.right - b.right)); });
+  let n = await fuera(); for (let i = 0; n > 1 && i < 50; i++) { await page.waitForTimeout(100); n = await fuera(); }
+  ok(n <= 1, `la ficha se sale ${n} px del mapa` + (msg ? ' en ' + msg : ''));
+}
 async function axe(page, msg, solo) {
   await page.evaluate(AXE);
   const r = await page.evaluate((s) => window.axe.run(s ? { include: [{ fromShadowDom: ['.me-host', s] }] } : document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }), solo);
@@ -166,16 +173,16 @@ await step('el mayor retraso abre su ruta en el mapa: tren, historial = recálcu
   await p.click('.in-now [data-mapa]'); await p.waitForSelector('.im-globo .if-t'); const t = await p.textContent('.im-globo');
   ok(t.includes('Tren ' + enRuta[2]) && t.includes('+1 h 17 min'), 'tren: ' + t.slice(0, 200));
   if (iPeor >= 0) { const v = realRuta(iPeor); if (conDato(v)) ok(t.includes(`${fmt(afect(v))} de ${fmt(conDato(v))} trenes afectados`), 'historial: ' + t); }
-  const g = await p.$eval('.maplibregl-popup-content', (e) => { const a = e.getBoundingClientRect(), b = e.getRootNode().querySelector('.im-map').getBoundingClientRect(); return a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && a.left >= b.left - 1 && a.right <= b.right + 1; });
-  await p.waitForTimeout(400); ok(g || await p.$eval('.maplibregl-popup-content', (e) => { const a = e.getBoundingClientRect(), b = e.getRootNode().querySelector('.im-map').getBoundingClientRect(); return a.top >= b.top - 1 && a.bottom <= b.bottom + 1; }), 'la ficha se sale del mapa'); await shot(p, 'incidencias-ficha');
+  await cabe(p); await shot(p, 'incidencias-ficha');
 });
 await step('de la ficha a la tabla: la ruta sale la primera, abierta y con el foco', async () => {
   await p.click('.im-globo [data-gtabla]'); eq((await filas(p))[0].id, peor.id); eq(await p.$eval('.it-r button', (b) => b.getAttribute('aria-expanded')), 'true');
   eq(await p.evaluate(() => { const r = document.querySelector('.me-host').shadowRoot; return r.activeElement && r.activeElement.dataset.ver; }), peor.id, 'foco'); await shot(p, 'incidencias-detalle');
 });
 await step('pinchar un punto del mapa abre su ficha o la lista de las de ese punto', async () => {
-  await p.click('[data-casa]'); await p.waitForTimeout(700); await p.locator('.im-stage').scrollIntoViewIfNeeded(); await p.waitForTimeout(700);
-  const b = await p.$eval('.im-pt.k-bus i', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await p.click('[data-casa]'); await p.locator('.im-stage').scrollIntoViewIfNeeded();
+  const donde = () => p.$eval('.im-pt.k-bus i', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  let b = await donde(); for (let i = 0, q = 0; q < 5 && i < 60; i++) { await p.waitForTimeout(150); const n = await donde(); q = Math.hypot(n[0] - b[0], n[1] - b[1]) < 1 ? q + 1 : 0; b = n; }   // hasta que el mapa y la página paran
   await p.mouse.click(...b); await p.waitForSelector('.im-globo'); if (await p.locator('.im-globo [data-gbus]').count()) await p.locator('.im-globo [data-gbus]').first().click();
   const t = await p.textContent('.im-globo'); ok(/Sin trenes: servicio en autobús/.test(t) && /comprobado el/.test(t), 'ficha del autobús: ' + t.slice(0, 160)); ok(await p.$eval('.im-globo a', (a) => /^https:/.test(a.href) && a.rel === 'noopener'), 'fuente');
 });
@@ -244,8 +251,15 @@ await c.ctx.close();
 c = await open({ viewport: { width: 390, height: 844 } }); p = c.page;
 await step('móvil: sin desbordar la página, ficha dentro del mapa y axe', async () => {
   await p.waitForSelector('.im-pt', { state: 'attached' }); eq(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'desborde'); await shot(p, 'incidencias-movil', true);
-  await p.click('.in-now [data-mapa]'); await p.waitForSelector('.im-globo'); await p.waitForTimeout(400);
-  ok(await p.$eval('.maplibregl-popup-content', (e) => { const a = e.getBoundingClientRect(), b = e.getRootNode().querySelector('.im-map').getBoundingClientRect(); return a.top >= b.top - 1 && a.bottom <= b.bottom + 1 && a.left >= b.left - 1 && a.right <= b.right + 1; }), 'la ficha se sale'); eq(c.errors, []); await axe(p, 'móvil');
+  await p.click('.in-now [data-mapa]'); await cabe(p); eq(c.errors, []); await axe(p, 'móvil');
+});
+await step('móvil: la ficha cabe entera en todas las rutas con incidencia', async () => {
+  await p.click('[data-vista="ahora"]'); const ids = (await filas(p)).map((f) => f.id); ok(ids.length > 10, 'pocas rutas: ' + ids.length);
+  for (const id of ids) { const b = p.locator(`.it-r [data-ver="${id}"]`); if (await b.getAttribute('aria-expanded') !== 'true') await b.click(); await p.click('.it-f [data-mapa]'); await cabe(p, id); }
+  // Al cerrarla y al volver a toda España los puntos siguen sobre su sitio: si el mapa se recoloca sin avisar, se quedan atrás.
+  const sitio = () => p.$$eval('.im-pt', (e) => e.map((x) => { const r = x.getBoundingClientRect(), m = x.getRootNode().querySelector('.im-map').getBoundingClientRect(); return [Math.round(r.left - m.left), Math.round(r.top - m.top)]; }));
+  await p.click('.maplibregl-popup-close-button'); await p.waitForTimeout(300); const a = await sitio(); await p.click('.maplibregl-ctrl-zoom-in'); await p.click('.maplibregl-ctrl-zoom-out'); await p.waitForTimeout(300); const b = await sitio();
+  ok(a.length === b.length && a.every((q, i) => Math.abs(q[0] - b[i][0]) <= 2 && Math.abs(q[1] - b[i][1]) <= 2), 'puntos descolocados al cerrar la ficha');
 });
 await c.ctx.close();
 
