@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   tools/check-estaciones.mjs: prueba de la tabla «Estaciones» del Manual de ferrocarriles (#/estudio/estaciones)
+   tools/check-estaciones.mjs: prueba de la tabla «Estaciones» del Manual de ferrocarriles (#/estudio/estaciones y …/hoja)
    ─────────────────────────────────────────────────
      node tools/check-estaciones.mjs [tabla|hoja|fiable]     (requiere: npm i --no-save playwright axe-core && npx playwright install chromium)
      CLAUDE_SHOTS=<carpeta> → guarda capturas · KEEP_XLSX=<carpeta> → guarda el Excel descargado
@@ -45,7 +45,7 @@ async function route(r) {
   if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
   if (/\/auth\/v1\/token/.test(url.pathname)) return json(200, { access_token: 'x', refresh_token: 'y', expires_in: 3600 });
   if (/\/auth\/v1\/user$/.test(url.pathname)) return json(200, { id: 'u', email: 'x@ejemplo.org' });
-  if (/\/rest\/v1\/me_docs/.test(url.pathname)) return json(200, url.searchParams.get('kind') === 'eq.meta' ? [{ data: META }] : [{ kind: 'meta', pos: 0, data: META }]);
+  if (/\/rest\/v1\/me_docs/.test(url.pathname)) return url.searchParams.get('kind') === 'eq.meta' ? json(200, [{ data: META }]) : json(500, {});   // sin el manual completo: al cambiar de ruta se vuelve a usar solo la ficha meta
   return json(200, []);
 }
 
@@ -56,7 +56,7 @@ async function step(name, fn) { try { await fn(); results.push(['✔', name]); }
 const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((msg || 'distinto') + ': esperado ' + JSON.stringify(b) + ', recibido ' + JSON.stringify(a)); };
 const ok = (c, msg) => { if (!c) throw new Error(msg); };
 const shot = async (page, name) => { if (process.env.CLAUDE_SHOTS) await page.screenshot({ path: join(process.env.CLAUDE_SHOTS, name + '.png') }); };
-async function open(viewport) {
+async function open(viewport, path = '/hoja', ready = '.xt tbody tr') {
   const ctx = await browser.newContext({ viewport: viewport || { width: 1440, height: 950 }, acceptDownloads: true, reducedMotion: 'reduce', hasTouch: !!(viewport && viewport.width < 600) });
   await ctx.route(/googletagmanager|google-analytics|fonts\.(googleapis|gstatic)/, (r) => r.abort());
   await ctx.route(/supabase\.co/, route);
@@ -68,8 +68,8 @@ async function open(viewport) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-  await page.goto(BASE + '#/estudio/estaciones');
-  await page.waitForSelector('.xt tbody tr', { timeout: 15000 });
+  await page.goto(BASE + '#/estudio/estaciones' + path);
+  await page.waitForSelector(ready, { timeout: 15000 });
   return { ctx, page, errors };
 }
 const rows = (page) => page.$$eval('#xsbody tr', (trs) => trs.length);
@@ -110,8 +110,84 @@ function readXlsx(buf) {
 }
 
 /* ══ Escritorio ══ */
-const PART = process.argv[2] || '';   // tabla | hoja | fiable: por separado se pueden lanzar a la vez
+const PART = process.argv[2] || '';   // vista | tabla | hoja | fiable: por separado se pueden lanzar a la vez
 let c;
+/* ══ Vista de consulta ══ */
+if (!PART || PART === 'vista') {
+const EV = '.ev tbody tr[data-code]', L = (() => { const w = { matchMedia() {} }; new Function('window', readFileSync(join(ROOT, 'manual-estudio', 'estaciones-vista.js'), 'utf8'))(w); return w.MEEstacionesVista.logic; })();
+const R = L.rowsOf(DATA), vivas = R.filter((r) => r.estado === 'Con trenes');
+const codes = (page) => page.$$eval(EV, (t) => t.map((x) => x.getAttribute('data-code')));
+const cuenta = async (page) => Number((await page.$eval('#evcount b', (b) => b.textContent)).replace(/\D/g, ''));
+const espera = (page, n) => page.waitForFunction((t) => document.querySelector('.me-host').shadowRoot.querySelector('#evcount b').textContent === t, fmt(n), { timeout: 4000 });
+const sinDesborde = async (page) => ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'hay desplazamiento horizontal');
+c = await open(null, '', EV);
+const p = c.page;
+await step('vista: ordenada por paradas, 8 columnas, 100 filas y la primera a la vista', async () => {
+  const max = Math.max(...R.map((r) => r.paradas || 0)), top = R.find((r) => r.paradas === max);
+  eq((await codes(p))[0], top.codigo, 'primera estación'); eq((await codes(p)).length, 100, 'filas');
+  eq(await p.$$eval('.ev thead th', (x) => x.length), 8, 'columnas'); eq(await cuenta(p), R.length);
+  const y = await p.$eval(EV, (e) => e.getBoundingClientRect().bottom); ok(y < 950, 'la primera fila acaba en ' + y);
+  await sinDesborde(p); await shot(p, 'vista-inicio');
+});
+await step('vista: las cifras salen de los datos', async () => {
+  const s = vivas.map((r) => r.paradas).sort((a, b) => b - a), tot = s.reduce((a, b) => a + b, 0), n10 = Math.ceil(s.length / 10);
+  const f = L.figures(R), k = await p.$$eval('.ev-kpis strong', (x) => x.map((e) => e.textContent));
+  eq(f.live, DATA.offer.states['Con trenes']); eq(f.total, tot); eq(Math.round(1e6 * f.share10), Math.round(1e6 * s.slice(0, n10).reduce((a, b) => a + b, 0) / tot));
+  eq(k[0], fmt(f.live)); ok(k[2].startsWith(new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(100 * f.share10)), 'concentración ' + k[2]);
+  const dom = vivas.reduce((a, r) => a + r.domingo, 0) / tot - 1; ok(k[3].includes(new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(100 * Math.abs(dom))), 'domingo ' + k[3]);
+});
+await step('vista: rangos, reglas y enlace compartible', async () => {
+  await p.fill('[data-f="pmin"]', '1'); await p.fill('[data-f="pmax"]', '4');
+  await espera(p, R.filter((r) => r.paradas !== '' && r.paradas >= 1 && r.paradas <= 4).length);
+  await p.selectOption('[data-f="ccaa"]', 'Andalucía');
+  const n = R.filter((r) => r.paradas !== '' && r.paradas >= 1 && r.paradas <= 4 && r.ccaa === 'Andalucía').length; await espera(p, n);
+  const url = p.url(); ok(/pmin=1&pmax=4/.test(url), url);
+  const o = await c.ctx.newPage(); await o.goto(url); await o.waitForSelector(EV); eq(await cuenta(o), n, 'la vista compartida'); eq(await o.inputValue('[data-f="pmax"]'), '4'); await o.close();
+  await p.click('#evclear'); await espera(p, R.length);
+  for (const r of L.RULES) { await p.click(`[data-rule="${r.k}"]`); await espera(p, vivas.filter(r.f).length); }
+  ok(await p.isVisible('#evrd'), 'la regla se explica'); await shot(p, 'vista-regla'); await p.click('#evclear'); await espera(p, R.length);
+});
+await step('vista: una búsqueda con «&» y «%» sobrevive al enlace', async () => {
+  const st = L.read('#/estudio/estaciones'); st.q = 'a&b 100% ñ/c'; eq(L.read(L.link(st)).q, st.q);
+  await p.fill('#evq', 'sol&%'); await espera(p, 0); await p.reload(); await p.waitForSelector('.ev-none'); eq(await p.inputValue('#evq'), 'sol&%');
+  await p.click('#evclear'); await espera(p, R.length);
+});
+await step('vista: orden por cabecera con los vacíos al final', async () => {
+  await p.click('[data-sort="habitantes"]'); eq(await p.getAttribute('th[data-c="habitantes"]', 'aria-sort'), 'descending');
+  eq(await codes(p), L.sorted(R, '-habitantes').slice(0, 100).map((r) => r.codigo));
+  ok(L.sorted(R, 'habitantes')[0].habitantes !== '', 'vacíos al final'); await p.click('[data-sort="paradas"]');
+});
+await step('vista: ficha con teclado, enlace propio, foto con licencia, destinos y Escape', async () => {
+  await p.fill('#evq', 'chamartin'); await p.waitForFunction(() => document.querySelector('.me-host').shadowRoot.querySelectorAll('.ev tbody tr[data-code]').length < 5);
+  await p.focus('.ev [data-open="17000"]'); await p.keyboard.press('Enter'); await p.waitForSelector('#evextra h3');
+  const t = await p.textContent('#evcard'), r = R.find((x) => x.codigo === '17000');
+  ok(t.includes('puesto ' + fmt(vivas.filter((x) => x.paradas > r.paradas).length + 1) + ' de ' + fmt(vivas.length)), 'puesto en la red'); ok(t.includes(fmt(r.habitantes)), 'municipio');
+  ok(await p.$('#evphoto figcaption a[href*="creativecommons"]') !== null || !(await p.$('#evphoto img')), 'licencia'); ok(/e=17000/.test(p.url()), p.url());
+  eq(await p.evaluate(() => document.querySelector('.me-host').shadowRoot.activeElement.id), 'evname', 'foco en la ficha'); await sinDesborde(p); await shot(p, 'vista-ficha');
+  await p.keyboard.press('Escape'); ok(await p.isHidden('#evcard'), 'Escape cierra'); eq(await p.evaluate(() => document.querySelector('.me-host').shadowRoot.activeElement.getAttribute('data-open')), '17000', 'el foco vuelve');
+});
+await step('vista: lo filtrado pasa a la hoja de Excel', async () => {
+  await p.click('#evclear'); await espera(p, R.length); await p.click('[data-rule="nudo"]'); const n = vivas.filter(L.RULES[2].f).length; await espera(p, n);
+  await p.click('#evsheet'); await p.waitForSelector('.xt tbody tr'); eq(await rows(p), n, 'filas en la hoja'); eq(await p.getAttribute('th[data-k="paradas"]', 'aria-sort'), 'descending');
+  await p.click('a:has-text("Vista de consulta")'); await p.waitForSelector(EV); await p.click('#evsheet'); await p.waitForSelector('.xt tbody tr'); eq(await rows(p), DATA.rows.length, 'sin filtro heredado');
+});
+await step('vista: sin errores, CSP limpia y axe sin incidencias', async () => {
+  await p.goto(BASE + '#/estudio/estaciones/ver/e=17000'); await p.reload(); await p.waitForSelector('#evextra h3');
+  eq(c.errors, []); eq(await p.evaluate(() => window.__csp || []), []); await p.evaluate(AXE);
+  const v = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map((x) => x.id + ': ' + x.nodes[0].target.join(' ') + ' ' + (x.nodes[0].any[0] || {}).message));
+  eq(v, []);
+});
+await c.ctx.close();
+for (const w of [390, 820]) {
+  c = await open({ width: w, height: 844 }, '', EV);
+  await step('vista a ' + w + ' px: sin desbordes, ficha a pantalla completa y se cierra', async () => {
+    await sinDesborde(c.page); const y = await c.page.$eval(EV, (e) => e.getBoundingClientRect().top); ok(y < 844, 'la primera fila empieza en ' + y); await shot(c.page, 'vista-' + w);
+    await c.page.click(EV + ' [data-open]'); await c.page.waitForSelector('#evextra h3'); eq(await c.page.$eval('#evcard', (e) => Math.round(e.getBoundingClientRect().width)), w); await shot(c.page, 'vista-ficha-' + w);
+    await c.page.click('#evcard [data-close]'); ok(await c.page.isHidden('#evcard')); eq(c.errors, []);
+  });
+  await c.ctx.close();
+}
+}
 if (!PART || PART === 'tabla') {
 c = await open();
 await step('carga: menú «Estaciones», todas las filas y recuento', async () => {
@@ -463,7 +539,7 @@ await step('motor: textos con corchetes, límites del formato condicional y desh
   eq(r, ['=[#pais]&" [País]"', 'AND(ISNUMBER(B2),B2&gt;4)', true, 0], 'motor');
 });
 await step('otra pestaña: los cambios se suman, no se pisan', async () => {
-  const o = await c.ctx.newPage(); await o.goto(BASE + '#/estudio/estaciones'); await o.waitForSelector('.xt tbody tr'); await o.click('#xsedit');
+  const o = await c.ctx.newPage(); await o.goto(BASE + '#/estudio/estaciones/hoja'); await o.waitForSelector('.xt tbody tr'); await o.click('#xsedit');
   const write = async (pg, r, t) => { await pg.click(cell(r, 'direccion')); await pg.keyboard.type(t); await pg.keyboard.press('Enter'); };
   await write(o, 3, 'DESDE B'); await P.waitForFunction((s) => document.querySelector('.me-host').shadowRoot.querySelector(s).textContent === 'DESDE B', cell(3, 'direccion'));
   await write(P, 4, 'DESDE A'); const e = await saved(); eq([e[DATA.rows[2][0]].direccion, e[DATA.rows[3][0]].direccion], ['DESDE B', 'DESDE A'], 'los dos'); await o.close();

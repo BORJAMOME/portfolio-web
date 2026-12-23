@@ -235,7 +235,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [tabla, hoja, fiable]
+        parte: [vista, tabla, hoja, fiable]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

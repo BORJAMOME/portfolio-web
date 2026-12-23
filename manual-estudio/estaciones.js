@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   manual-estudio/estaciones.js: tabla «Estaciones» del Manual de ferrocarriles (#/estudio/estaciones)
+   manual-estudio/estaciones.js: tabla «Estaciones» del Manual de ferrocarriles (#/estudio/estaciones/hoja)
    ─────────────────────────────────────────────────
    Hoja tipo Excel con el listado oficial de estaciones de Renfe (estaciones/renfe.js, generado por
    tools/estaciones-renfe/build.mjs). Búsqueda global, filtro y orden por columna desde la cabecera
@@ -106,11 +106,12 @@ window.MEEstaciones = (function () {
 
     view.innerHTML =
       '<div class="xs xs-xl">' +
-      '<div class="modehead"><div class="eyebrow">Estaciones</div><h1 class="th-title">Estaciones de tren</h1>' +
+      '<div class="modehead"><div class="eyebrow">Estaciones · hoja</div><h1 class="th-title">Estaciones de tren</h1>' +
       '<p class="th-sub">' + nf.format(BASEROWS.length) + ' estaciones que Renfe publica o que aparecen en sus horarios: ' + nf.format(D.offer.states['Con trenes']) + ' tienen trenes en la semana del ' + day(D.offer.week) + '; el resto no tiene esa semana, va en autobús por obras, está duplicado, es de otra red o queda fuera de España (columna «Estado»). Fuente: datos abiertos de Renfe y horarios de Renfe, OUIGO e iryo. Filtra y ordena desde cada cabecera y descarga lo que estés viendo.</p></div>' +
       '<div class="xs-bar">' +
       '<label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr">Buscar en la tabla (todas las columnas menos las coordenadas)</span><input id="xsq" type="search" placeholder="Buscar estación, población, código…" autocomplete="off"></label>' +
       '<p class="xs-count" id="xscount" role="status" aria-live="polite"></p>' +
+      '<a class="btn" href="#/estudio/estaciones">← Vista de consulta</a>' +
       '<button class="btn" type="button" id="xsclear">Quitar filtros</button>' +
       '<button class="btn" type="button" id="xsedit" aria-pressed="false">Editar</button>' +
       '<button class="btn" type="button" id="xsfit" hidden>Ajustar columnas a la página</button>' +
@@ -151,6 +152,12 @@ window.MEEstaciones = (function () {
     function prune() {   // deshacer o eliminar puede llevarse la columna por la que se ordenaba o filtraba
       if (state.sort && !colOf(state.sort.k)) state.sort = null;
       Object.keys(state.f).forEach(function (k) { if (!H.all.some(function (c) { return c.k === k; })) delete state.f[k]; });
+    }
+    /* lo filtrado y ordenado en la vista de consulta llega como filtro de códigos */
+    var got = window.MEEstacionesSel; window.MEEstacionesSel = null;
+    if (got) {
+      state.q = ''; state.f = got.codes ? { codigo: got.codes } : {};
+      state.sort = { k: got.sort.replace('-', ''), dir: got.sort.charAt(0) === '-' ? -1 : 1 };
     }
     prune(); head();
 
