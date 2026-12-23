@@ -18,21 +18,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {resolver} from './cnmc-catalogo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, '.cache', 'rutas'), V = path.join(ROOT, 'visor-ferroviario'), OUT = path.join(V, 'capas', 'cnmc.json');
 const SRC = {
   // Las claves (c24408…) se conservan: las leen cnmc.json, la tabla de rutas e Inicio.
-  c24408: {id: 'ds_24521_1', url: 'https://catalogodatos.cnmc.es/datastore/dump/184d01be-1686-460d-b37b-c533b910d830', label: 'CNMC · Indicadores básicos de LD AV por corredor (ds_24521)'},
-  c24406: {id: 'ds_24519_1', url: 'https://catalogodatos.cnmc.es/datastore/dump/dd263746-a263-4aaa-8df3-4e31384168e1', label: 'CNMC · Indicadores trimestrales del transporte ferroviario de viajeros (ds_24519)'},
-  c24410: {id: 'ds_24523_1', url: 'https://catalogodatos.cnmc.es/datastore/dump/93efcf4c-3f07-4730-9fc8-1302bd149f0a', label: 'CNMC · Precio medio mensual por trayecto (ds_24523)'}
+  c24408: {id: 'ds_24521_1', titulo: 'Evolución de los indicadores básicos de LD AV por CORREDORES', url: 'https://catalogodatos.cnmc.es/datastore/dump/184d01be-1686-460d-b37b-c533b910d830', label: 'CNMC · Indicadores básicos de LD AV por corredor (ds_24521)'},
+  c24406: {id: 'ds_24519_1', titulo: 'Indicadores trimestrales del transporte ferroviario de viajeros', url: 'https://catalogodatos.cnmc.es/datastore/dump/dd263746-a263-4aaa-8df3-4e31384168e1', label: 'CNMC · Indicadores trimestrales del transporte ferroviario de viajeros (ds_24519)'},
+  c24410: {id: 'ds_24523_1', titulo: 'Indicador del precio medio mensual por trayecto', url: 'https://catalogodatos.cnmc.es/datastore/dump/93efcf4c-3f07-4730-9fc8-1302bd149f0a', label: 'CNMC · Precio medio mensual por trayecto (ds_24523)'}
 };
 const file = k => path.join(CACHE, 'cnmc-' + k + '.csv');
 
 async function download() {
   fs.mkdirSync(CACHE, {recursive: true});
   for (const [k, s] of Object.entries(SRC)) {
-    const r = await fetch(s.url, {headers: {'user-agent': 'borjamora.es visor ferroviario (portfolio)'}});
+    // Por título, no por número: la CNMC renumera los conjuntos al publicar un trimestre (tools/cnmc-catalogo.mjs).
+    const dump = await resolver({titulo: s.titulo, url: s.url});
+    if (dump.via === 'título' && dump.url !== s.url) console.warn(k + ': la CNMC ha cambiado el volcado (' + dump.paquete + '); actualiza SRC.' + k + '.url');
+    const r = await fetch(dump.url, {headers: {'user-agent': 'borjamora.es visor ferroviario (portfolio)'}});
     if (!r.ok) throw new Error(k + ': HTTP ' + r.status);
     fs.writeFileSync(file(k), Buffer.from(await r.arrayBuffer()));
   }

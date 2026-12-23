@@ -92,7 +92,12 @@ jobs:
       - name: Trenes por tramo (grosor «por trenes al día» del visor; genera trafico-tramos.json)
         run: node tools/visor/trafico-tramos.mjs
 
+      # La CNMC renumera sus conjuntos al publicar un trimestre y ya dejó la tarea sin publicar durante ocho días (21-12-2026).
+      # Los conjuntos se buscan por título (tools/cnmc-catalogo.mjs). Si aun así falla, cnmc.json no se toca (el script no escribe
+      # hasta tenerlo todo descargado), se publica el resto y la tarea termina en rojo al final para avisar.
       - name: CNMC (descarga y genera cnmc.json)
+        id: cnmc
+        continue-on-error: true
         run: node tools/build-cnmc.mjs --download
 
       # Solo escribe mercado.json al final, con todo descargado y validado: si una API falla, queda el de la semana
@@ -203,6 +208,12 @@ jobs:
             sleep $((intento * 15))
           done
           echo "::error::No se ha podido subir el commit a main."
+          exit 1
+
+      - name: Avisar si la CNMC no se ha podido actualizar
+        if: always() && steps.cnmc.outcome == 'failure'
+        run: |
+          echo "::error::La CNMC no se ha podido descargar: el resto de los datos se ha publicado con el cnmc.json de la semana anterior. Revisa el paso «CNMC»."
           exit 1
 
       - name: Evitar que GitHub desactive esta tarea programada
