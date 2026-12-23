@@ -15,12 +15,19 @@
    Listas por servicio y viajeros (listas.json, de listas.mjs): el listado completo no trae todas las estaciones; las que
    solo están en las listas AV/LD/MD, FEVE o de Cercanías se añaden como filas («origen»), con lista, núcleo y viajeros 2018.
    Orden al actualizar: listas.mjs → build.mjs → cartociudad.mjs (contrasta las nuevas) → build.mjs.
+   Oferta (oferta.mjs): paradas, primer y último tren, servicios, operadores y líneas salen de los horarios de la semana de
+   referencia del visor, por código. La tarea semanal (.github/workflows/rutas-semanal.yml) ejecuta este script después de
+   build-rutas. Las estaciones con trenes que no están en ninguna lista de Renfe se añaden con origen «Solo en horarios».
+   Pruebas: node --test tools/estaciones-renfe/datos.test.mjs
    Sin dependencias. Después: node tools/version-assets.mjs
    ═══════════════════════════════════════════════ */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { revisar } from './calidad.mjs';
+import { revisar, same } from './calidad.mjs';
+import { leerOferta } from './oferta.mjs';
+import { leerMunicipios } from './municipios.mjs';
+import { distance } from '../visor/build-cruces.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'estaciones', 'renfe.js');
@@ -31,8 +38,8 @@ const HEAD = ['CODIGO', 'DESCRIPCION', 'LATITUD', 'LONGITUD', 'DIRECION', 'CP', 
 const COLS = [[0, 'codigo'], [1, 'estacion'], [6, 'poblacion'], [7, 'provincia'], [-1, 'ccaa'], [8, 'pais'], [5, 'cp'], [4, 'direccion'], [9, 'cercanias'], [10, 'ancho'], [11, 'comun'], [2, 'lat'], [3, 'lon'], [-1, 'calidad'], [-1, 'avisos'],
   // listas por servicio y viajeros de Cercanías de data.renfe.com (listas.json, de listas.mjs)
   [-1, 'origen'], [-1, 'listas'], [-1, 'nucleo'], [-1, 'subidas'], [-1, 'bajadas'],
-  // cruce con el catálogo del manual (estaciones/catalogo.js), por código de estación
-  [-1, 'servicios'], [-1, 'operadores'], [-1, 'lineas'], [-1, 'paradas'], [-1, 'primero'], [-1, 'ultimo'], [-1, 'apertura'], [-1, 'vias']];
+  // oferta de la semana de referencia (oferta.mjs) y ficha física del catálogo del manual (estaciones/catalogo.js)
+  [-1, 'estado'], [-1, 'servicios'], [-1, 'operadores'], [-1, 'lineas'], [-1, 'paradas'], [-1, 'primero'], [-1, 'ultimo'], [-1, 'apertura'], [-1, 'vias']];
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LIST_CSV = new Set();   // códigos del listado completo (para la columna «origen»)
 
@@ -117,13 +124,15 @@ async function main() {
   const LIST_CSV_ = new Set(objs.map((o) => o.codigo)); LIST_CSV.clear(); LIST_CSV_.forEach((c) => LIST_CSV.add(c));
   // 1b. listas por servicio: en qué listas sale cada estación, las que faltan en el listado completo y viajeros 2018
   const listas = unirListas(objs);
+  const oferta = leerOferta(ROOT), muni = leerMunicipios(ROOT);
   // 2. calidad: correcciones demostrables y avisos (calidad.mjs)
   const cartoFile = join(HERE, 'cartociudad.json');
   const carto = existsSync(cartoFile) ? JSON.parse(readFileSync(cartoFile, 'utf8')).stations : {};
+  const soloHorarios = anadirDeHorarios(objs, oferta, muni, carto);
   const manual = JSON.parse(readFileSync(join(HERE, 'correcciones.json'), 'utf8'));
   const sinCarto = objs.filter((o) => o.pais === 'ESPAÑA' && (!carto[o.codigo] || carto[o.codigo].lat !== o.lat || carto[o.codigo].lon !== o.lon)).length;
   if (sinCarto) console.warn('Aviso: ' + sinCarto + ' estaciones sin contrastar con CartoCiudad. Ejecuta node tools/estaciones-renfe/cartociudad.mjs y vuelve a generar.');
-  const resumen = revisar(objs, carto, manual);
+  const resumen = revisar(objs, carto, manual, muni);
   // 3. comunidad autónoma (derivada, con la provincia ya corregida; solo España)
   const sinCcaa = new Set();
   objs.forEach((o) => {
@@ -132,8 +141,8 @@ async function main() {
     if (!o.ccaa) sinCcaa.add(o.provincia || '(vacía)');
   });
   if (sinCcaa.size) throw new Error('Provincias españolas sin comunidad autónoma en la tabla CCAA: ' + [...sinCcaa].join(', '));
-  // 4. cruce con el catálogo del manual: oferta de la semana de referencia y ficha física
-  const cruce = cruzarCatalogo(objs);
+  // 4. oferta de la semana de referencia y ficha física del catálogo
+  const cruce = cruzar(objs, oferta);
   const rows = objs.map((o) => COLS.map(([, k]) => o[k]));
   const codes = new Set(rows.map((r) => r[0]));
   if (codes.size !== rows.length) throw new Error('Códigos de estación repetidos');
@@ -158,6 +167,7 @@ async function main() {
       calidad: 'Revisión propia: correcciones demostrables con CartoCiudad (IGN) o con el propio fichero, y avisos de lo que queda por resolver',
     },
     quality: { corrected: resumen.corregidas, review: resumen.revisar, byType: resumen.porTipo },
+    offer: { label: 'Horarios publicados de Renfe, OUIGO e iryo', week: oferta.ref.semana, weekday: oferta.ref.laborable, added: soloHorarios, states: cruce.states },
     catalog: cruce.meta,
     lists: listas.meta,
     cols: COLS.map(([, k]) => k),
@@ -176,7 +186,8 @@ async function main() {
   const n = (k, v) => rows.filter((r) => r[COLS.findIndex((c) => c[1] === k)] === v).length;
   console.log('estaciones/renfe.js: ' + rows.length + ' estaciones (' + origen + ', actualizado ' + updated + ')');
   console.log('  Listas por servicio: ' + listas.meta.added + ' estaciones añadidas (no están en el listado completo) · viajeros ' + listas.meta.viajeros.matched + ' estaciones (' + listas.meta.viajeros.year + ')');
-  console.log('  Catálogo del manual: ' + cruce.meta.matched + ' estaciones cruzadas · ' + cruce.meta.missing + ' en España sin entrada');
+  console.log('  Catálogo del manual: ' + cruce.meta.matched + ' estaciones con ficha física');
+  console.log('  Oferta (semana del ' + oferta.ref.semana + '): ' + JSON.stringify(cruce.states) + ' · ' + soloHorarios + ' añadidas desde los horarios');
   console.log('  Calidad: ' + resumen.corregidas + ' con correcciones · ' + resumen.revisar + ' para revisar · ' + JSON.stringify(resumen.porTipo));
   console.log('  España ' + n('pais', 'ESPAÑA') + ' · Francia ' + n('pais', 'FRANCIA') + ' · Portugal ' + n('pais', 'PORTUGAL') + ' · Cercanías ' + n('cercanias', 'SI') + ' · Ancho métrico ' + n('ancho', 'SI'));
 }
@@ -218,34 +229,71 @@ function unirListas(objs) {
     const v = V[o.codigo];
     if (v) { o.subidas = v.subidas; o.bajadas = v.bajadas; vm++; }
   });
+  // Oviedo, Santander, Gijón…: el listado completo dice «NO» y la lista FEVE de la propia Renfe las incluye
+  objs.forEach((o) => { if (o.listas.some((x) => /FEVE/.test(x))) o.ancho = 'SI'; });
   objs.forEach((o) => { if (L.stations[o.codigo] && !LIST_CSV.has(o.codigo)) o.origen = 'Solo en listas por servicio'; });
   return { meta: { generated: L.generated, added, sources: L.sources.map((x) => ({ title: x.title, url: x.url, updated: x.updated, count: x.count })), viajeros: { title: L.viajeros.title, url: L.viajeros.url, year: L.viajeros.year, notes: L.viajeros.notes, matched: vm } } };
 }
 
-/* ── cruce con estaciones/catalogo.js (catálogo del inicio del manual; id «adif:<código>») ── */
+/* ── estaciones con trenes que Renfe no publica en ninguna de sus listas (Trambahía de Cádiz, Albal…) ── */
+function anadirDeHorarios(objs, oferta, muni, carto) {
+  const have = new Set(objs.map((o) => o.codigo));
+  let n = 0;
+  for (const [c, s] of Object.entries(catalogo().by)) if (!have.has(c) && !oferta.by[c] && s.operators.some((x) => ESTATALES.includes(x))) sumar(c, s.name, s.location[0], s.location[1]);   // sin trenes esta semana, pero conocidas
+  for (const [c, s] of Object.entries(oferta.by)) if (!have.has(c)) sumar(c, s.nombre, s.lon, s.lat);
+  function sumar(codigo, nombre, lon, lat) {
+    const m = muni.en(lon, lat), o = {};
+    if (!m) { console.warn('Aviso: ' + codigo + ' ' + nombre + ' tiene trenes, no está en las listas de Renfe y sus coordenadas no caen en ningún municipio español: no se añade.'); return; }
+    COLS.forEach(([, k]) => { o[k] = ''; });
+    Object.assign(o, { codigo, estacion: nombre.toUpperCase(), poblacion: m.nombre.toUpperCase(), provincia: provinciaRenfe(m.provincia), pais: 'ESPAÑA', cp: (carto[codigo] && carto[codigo].cp) || '', lat, lon, origen: 'Solo en horarios', listas: [], nucleo: [] });
+    objs.push(o); have.add(codigo); n++;
+  }
+  return n;
+}
+
+/* ── oferta de la semana (oferta.mjs) y ficha física de estaciones/catalogo.js (catálogo del inicio; id «adif:<código>») ── */
 const SERVICIOS = ['Alta velocidad', 'Avant', 'Intercity', 'Regional', 'Regional autonómico', 'Cercanías'];   // OUIGO e iryo van en Operadores
+const ESTATALES = ['Renfe', 'OUIGO', 'iryo'];
+const CERCA = 0.3;   // km: a esa distancia dos códigos son el mismo lugar
 const coll = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
-function hhmm(min) { return min == null ? '' : String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
-function cruzarCatalogo(objs) {
+let CAT = null;
+function catalogo() {
+  if (CAT) return CAT;
   const w = {}; new Function('window', readFileSync(join(ROOT, 'estaciones', 'catalogo.js'), 'utf8'))(w);
-  const F = w.FerroStationsData, ref = (F.sources.find((x) => x.id === 'red-estatal') || {}).reference || {};
-  const by = {}; F.stations.forEach((s) => { const m = /^adif:(\d{5})$/.exec(s.id); if (m) by[m[1]] = s; });
+  const F = w.FerroStationsData, by = {};
+  F.stations.forEach((s) => { const m = /^adif:(\d{5})$/.exec(s.id); if (m) by[m[1]] = s; });
+  CAT = { F, by, otras: F.stations.filter((s) => s.operators.every((x) => !ESTATALES.includes(x))) };
+  return CAT;
+}
+function cruzar(objs, oferta) {
+  const { F, by, otras } = catalogo(), states = {};
   let matched = 0;
+  const conTren = objs.filter((o) => oferta.by[o.codigo] && oferta.by[o.codigo].semana);
   objs.forEach((o) => {
-    const s = by[o.codigo];
-    o.servicios = []; o.operadores = []; o.lineas = []; o.paradas = ''; o.primero = ''; o.ultimo = ''; o.apertura = ''; o.vias = '';
-    if (!s) return;
-    matched++;
-    o.servicios = SERVICIOS.filter((x) => s.services.includes(x));
-    o.operadores = s.operators.slice().sort(coll.compare);
-    o.lineas = [...new Set(s.lines.map((l) => l.split(' · ')[0]))].sort(coll.compare);
-    const of = s.schedules.find((x) => x.operator === 'Renfe / OUIGO / iryo');
-    if (of) { o.paradas = of.calls; o.primero = hhmm(of.first); o.ultimo = hhmm(of.last); }
-    const fact = (k) => { const f = s.facts.find((x) => x[0] === k); return f ? Number(f[1]) : ''; };
-    o.apertura = fact('Año de apertura documentado'); o.vias = fact('Vías con andén documentadas');
+    const t = oferta.by[o.codigo], s = by[o.codigo], xy = [o.lon, o.lat];
+    const serv = new Set(t ? t.servicios : []), oper = new Set(t ? t.operadores : []), lin = new Set(t ? t.lineas : []);
+    o.paradas = t ? t.paradas : ''; o.primero = t ? t.primero : ''; o.ultimo = t ? t.ultimo : ''; o.apertura = ''; o.vias = '';
+    if (s) {
+      matched++;
+      const fact = (k) => { const f = s.facts.find((x) => x[0] === k); return f ? Number(f[1]) : ''; };
+      o.apertura = fact('Año de apertura documentado'); o.vias = fact('Vías con andén documentadas');
+      // redes autonómicas que comparten la estación (FGC, Euskotren): no están en los horarios estatales
+      const ajenos = s.operators.filter((x) => !ESTATALES.includes(x));
+      if (ajenos.length) {
+        ajenos.forEach((x) => oper.add(x)); if (s.services.includes('Regional autonómico')) serv.add('Regional autonómico');
+        s.lines.filter((l) => !l.includes(' · ')).forEach((l) => lin.add(l));   // las de Cercanías llevan « · núcleo»
+      }
+    }
+    o.servicios = SERVICIOS.filter((x) => serv.has(x)); o.operadores = [...oper].sort(coll.compare); o.lineas = [...lin].sort(coll.compare);
+    const cerca = (list, pos, nombre) => list.some((x) => x !== o && distance(xy, pos(x)) <= CERCA && same(o.estacion, nombre(x)));
+    o.estado = t && t.semana ? 'Con trenes'
+      : o.pais !== 'ESPAÑA' ? 'Fuera de España'
+      : cerca(conTren, (x) => [x.lon, x.lat], (x) => x.estacion) ? 'Con trenes en otro código'
+      : otras.some((x) => distance(xy, x.location) <= CERCA) ? 'De otra red'
+      : 'Sin trenes esa semana';
+    states[o.estado] = (states[o.estado] || 0) + 1;
   });
-  const missing = objs.filter((o) => o.pais === 'ESPAÑA' && !by[o.codigo]).length;
-  return { meta: { label: 'Catálogo de estaciones del Manual de ferrocarriles (estaciones/catalogo.js)', updated: F.updated, weekday: ref.laborable || '', week: ref.semana || '', matched, missing } };
+  return { states, meta: { label: 'Catálogo de estaciones del Manual de ferrocarriles (estaciones/catalogo.js)', updated: F.updated, matched } };
 }
 
 main().catch((e) => { console.error(e.message); process.exit(1); });

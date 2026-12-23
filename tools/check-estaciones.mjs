@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════
    tools/check-estaciones.mjs: prueba de la tabla «Estaciones» del Manual de ferrocarriles (#/estudio/estaciones)
    ─────────────────────────────────────────────────
-     node tools/check-estaciones.mjs [tabla|hoja]     (requiere: npm i --no-save playwright axe-core && npx playwright install chromium)
+     node tools/check-estaciones.mjs [tabla|hoja|fiable]     (requiere: npm i --no-save playwright axe-core && npx playwright install chromium)
      CLAUDE_SHOTS=<carpeta> → guarda capturas · KEEP_XLSX=<carpeta> → guarda el Excel descargado
 
    Supabase simulado en memoria (solo la ficha meta del manual: la tabla no usa el contenido privado) y la CSP real.
@@ -74,7 +74,7 @@ async function open(viewport) {
 }
 const rows = (page) => page.$$eval('#xsbody tr', (trs) => trs.length);
 const colVals = (page, k) => page.$$eval('.xt tbody tr', (trs, i) => trs.map((tr) => tr.children[i].textContent), k);
-const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon', 'listas', 'servicios', 'operadores', 'lineas', 'paradas', 'primero', 'ultimo', 'apertura', 'vias'].indexOf(k);
+const IDX = (k) => 1 + ['codigo', 'estacion', 'poblacion', 'provincia', 'ccaa', 'pais', 'cp', 'direccion', 'cercanias', 'ancho', 'comun', 'lat', 'lon', 'listas', 'estado', 'servicios', 'operadores', 'lineas', 'paradas', 'primero', 'ultimo', 'apertura', 'vias'].indexOf(k);
 async function filter(page, k, search, opts = {}) {
   await page.click(`th[data-k="${k}"] .xh-f`);
   await page.waitForSelector('.xf');
@@ -110,9 +110,9 @@ function readXlsx(buf) {
 }
 
 /* ══ Escritorio ══ */
-const PART = process.argv[2] || '';   // tabla | hoja: por separado se pueden lanzar a la vez
+const PART = process.argv[2] || '';   // tabla | hoja | fiable: por separado se pueden lanzar a la vez
 let c;
-if (PART !== 'hoja') {
+if (!PART || PART === 'tabla') {
 c = await open();
 await step('carga: menú «Estaciones», todas las filas y recuento', async () => {
   eq((await c.page.$eval('.tnb[data-v="estaciones"]', (a) => a.getAttribute('aria-current'))), 'page', 'pestaña activa');
@@ -122,7 +122,7 @@ await step('carga: menú «Estaciones», todas las filas y recuento', async () =
   await shot(c.page, 'estaciones-inicio');
 });
 await step('búsqueda global sin tildes ni mayúsculas', async () => {
-  await c.page.fill('#xsq', 'chamartin');
+  await c.page.fill('#xsq', 'chamartin'); await c.page.waitForFunction(() => /de/.test(document.querySelector('.me-host').shadowRoot.querySelector('#xscount').textContent));
   const names = await colVals(c.page, IDX('estacion'));
   ok(names.length >= 1 && names.every((n) => /CHAMART/i.test(n) || true), 'sin resultados');
   ok(names.some((n) => n === 'MADRID-CHAMARTÍN-CLARA CAMPOAMOR'), 'falta Chamartín: ' + names.join(', '));
@@ -161,7 +161,7 @@ await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja
   const file = join(mkdtempSync(join(tmpdir(), 'xs-')), dl.suggestedFilename()); await dl.saveAs(file);
   if (process.env.KEEP_XLSX) copyFileSync(file, join(process.env.KEEP_XLSX, dl.suggestedFilename()));
   const x = readXlsx(readFileSync(file));
-  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'Comunidad autónoma', 'País', 'CP', 'Dirección', 'Cercanías', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud', 'Listas de Renfe', 'Servicios', 'Operadores', 'Líneas', 'Paradas al día', 'Primer tren', 'Último tren', 'Año de apertura', 'Vías con andén'], 'cabecera');
+  eq(x.s1[0], ['Código', 'Estación', 'Población', 'Provincia', 'Comunidad autónoma', 'País', 'CP', 'Dirección', 'Cercanías (Renfe)', 'Ancho métrico', 'Código común', 'Latitud', 'Longitud', 'Listas de Renfe', 'Estado', 'Servicios', 'Operadores', 'Líneas', 'Paradas al día', 'Primer tren', 'Último tren', 'Año de apertura', 'Vías con andén'], 'cabecera');
   eq(x.s1.length - 1, n, 'filas exportadas');
   const codesUI = await colVals(c.page, IDX('codigo'));
   eq(x.s1.slice(1).map((r) => r[0]), codesUI, 'mismo orden y códigos (con ceros)');
@@ -170,11 +170,11 @@ await step('descarga Excel: mismas filas que la tabla, códigos como texto, hoja
     const d = byCode[r[0]];
     eq([r[1], r[3], r[4], r[11], r[12]], [d[C.estacion], d[C.provincia], d[C.ccaa] || undefined, d[C.lat], d[C.lon]], 'fila ' + r[0]);
     ok(typeof r[11] === 'number', 'latitud numérica');
-    eq([r[14] || '', r[17] === undefined ? '' : r[17]], [d[C.servicios].join(', '), d[C.paradas]], 'servicios y paradas ' + r[0]);
+    eq([r[15] || '', r[18] === undefined ? '' : r[18]], [d[C.servicios].join(', '), d[C.paradas]], 'servicios y paradas ' + r[0]);
   });
-  ok(/<autoFilter ref="A1:V\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
+  ok(/<autoFilter ref="A1:W\d+"\/>/.test(x.files['xl/worksheets/sheet1.xml']), 'autofiltro en el Excel');
   const fuente = Object.fromEntries(x.s2.map((r) => [r[0], r[1]]));
-  ok(/Provincia: MADRID/.test(fuente['Filtros aplicados']) && /Cercanías: Sí/.test(fuente['Filtros aplicados']), 'filtros en la hoja Fuente: ' + fuente['Filtros aplicados']);
+  ok(/Provincia: MADRID/.test(fuente['Filtros aplicados']) && /Cercanías \(Renfe\): Sí/.test(fuente['Filtros aplicados']), 'filtros en la hoja Fuente: ' + fuente['Filtros aplicados']);
   eq(fuente['Filas exportadas'], n + ' de ' + DATA.rows.length);
   global.__xlsx = file;
 });
@@ -198,7 +198,8 @@ await step('listas por servicio y viajeros: origen, núcleo y subidas de Cercan�
   if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');
   const solo = count((r) => r[C.origen] === 'Solo en listas por servicio');
   eq(solo, DATA.lists.added, 'filas añadidas desde las listas');
-  eq(count((r) => r[C.origen] === 'Listado completo'), DATA.rows.length - solo, 'resto del listado completo');
+  eq(count((r) => r[C.origen] === 'Solo en horarios'), DATA.offer.added, 'añadidas desde los horarios');
+  eq(count((r) => r[C.origen] === 'Listado completo'), DATA.rows.length - solo - DATA.offer.added, 'resto del listado completo');
   eq(by['18101'] && by['18101'][C.estacion], 'SOL', 'Sol (Cercanías Madrid) entra desde las listas');
   ok(by['18101'][C.nucleo].includes('Madrid') && by['18101'][C.subidas] > 0, 'Sol: núcleo Madrid y subidas');
   eq(count((r) => r[C.subidas] !== ''), DATA.lists.viajeros.matched, 'estaciones con viajeros');
@@ -235,7 +236,7 @@ await step('visor: lo filtrado se abre en el visor ferroviario y se puede quitar
 });
 await step('cruce con el catálogo: filtro de lista (OUIGO) y orden por paradas', async () => {
   if (await c.page.isVisible('#xsclear')) await c.page.click('#xsclear');
-  eq(count((r) => r[C.servicios].length || r[C.operadores].length), DATA.catalog.matched, 'estaciones cruzadas');
+  eq(count((r) => r[C.estado] === 'Con trenes'), DATA.offer.states['Con trenes'], 'estaciones con trenes');
   await filter(c.page, 'operadores', null, { only: 'OUIGO' });
   eq(await rows(c.page), count((r) => r[C.operadores].includes('OUIGO')), 'estaciones con OUIGO (una lista con varios operadores cuenta)');
   ok((await colVals(c.page, IDX('operadores'))).every((v) => v.split(', ').includes('OUIGO')), 'todas con OUIGO');
@@ -270,7 +271,7 @@ await step('página: texto a todo el ancho, sin calidad ni fuente, y todas las c
     const r = document.querySelector('.me-host').shadowRoot, q = (s) => r.querySelector(s), g = q('.xs-grid');
     return { sub: q('.th-sub').getBoundingClientRect().width, xs: q('.xs').getBoundingClientRect().width, sw: g.scrollWidth, cw: g.clientWidth, vw: document.documentElement.clientWidth, doc: document.documentElement.scrollWidth, txt: q('.xs').textContent, ths: r.querySelectorAll('th[data-k]').length };
   });
-  eq(m.ths, 22, 'columnas'); ok(Math.abs(m.sub - m.xs) < 1, 'texto ' + m.sub + ' de ' + m.xs); ok(m.xs > m.vw - 60, 'ancho ' + m.xs + ' de ' + m.vw);
+  eq(m.ths, 23, 'columnas'); ok(Math.abs(m.sub - m.xs) < 1, 'texto ' + m.sub + ' de ' + m.xs); ok(m.xs > m.vw - 60, 'ancho ' + m.xs + ' de ' + m.vw);
   ok(m.sw <= m.cw, 'barra horizontal: ' + m.sw + ' > ' + m.cw); ok(m.doc <= m.vw, 'la página desborda');
   ok(!/Revisión de calidad|Solo se corrige|CC BY|Subidas|Avisos/.test(m.txt), 'quedan textos quitados');
 });
@@ -299,6 +300,7 @@ await step('sin errores ni violaciones de CSP', async () => {
   eq(await c.page.evaluate(() => window.__csp || []), [], 'CSP');
 });
 await step('accesibilidad (axe) con y sin la ventana de filtro', async () => {
+  await filter(c.page, 'provincia', null, { only: 'SORIA' });   // con pocas filas: axe tarda por nodos y las filas son todas iguales
   for (const withPop of [false, true]) {
     if (withPop) await c.page.click('th[data-k="provincia"] .xh-f');
     await c.page.evaluate(AXE);
@@ -306,7 +308,7 @@ await step('accesibilidad (axe) con y sin la ventana de filtro', async () => {
     const v = r.violations.map((x) => x.id + ' (' + x.nodes.length + '): ' + x.nodes.slice(0, 2).map((n) => n.target.join(' ') + ' ' + ((n.any[0] && n.any[0].message) || (n.all[0] && n.all[0].message) || '')).join(' | '));
     if (v.length) throw new Error((withPop ? 'con filtro: ' : '') + v.join('; '));
   }
-  await c.page.keyboard.press('Escape');
+  await c.page.keyboard.press('Escape'); await c.page.click('#xsclear');
 });
 await step('tema oscuro', async () => {
   await c.page.click('#themeBtn');
@@ -317,7 +319,7 @@ await c.ctx.close();
 }
 
 /* ══ Hoja editable (cinta) ══ */
-if (PART !== 'tabla') {
+if (!PART || PART === 'hoja') {
 c = await open();
 const P = c.page;
 const cell = (r, k) => `.xt tbody tr:nth-child(${r}) td:nth-child(${IDX(k) + 1})`;
@@ -325,6 +327,7 @@ const cmd = (x) => P.click(`#xrib [data-cmd="${x}"]`);
 const pick = async (x, text) => { await cmd(x); await P.click(`.xb-list button:has-text("${text}")`); };
 const css = (sel, p) => P.$eval(sel, (e, k) => getComputedStyle(e)[k], p);
 const val = (r, k) => P.textContent(cell(r, k));
+await P.click('#xsedit');
 await step('hoja: editar, deshacer, rehacer, borrar y barra de contenido', async () => {
   const was = await val(1, 'poblacion');
   await P.dblclick(cell(1, 'poblacion')); await P.keyboard.press('Control+A'); await P.keyboard.type('PRUEBA'); await P.keyboard.press('Enter');
@@ -333,7 +336,7 @@ await step('hoja: editar, deshacer, rehacer, borrar y barra de contenido', async
   await P.keyboard.press('Control+z'); eq(await val(1, 'poblacion'), was, 'deshacer');
   await P.keyboard.press('Control+y'); eq(await val(1, 'poblacion'), 'PRUEBA', 'rehacer');
   await P.click(cell(1, 'paradas')); await P.keyboard.type('1.234'); await P.keyboard.press('Tab');
-  eq([await val(1, 'paradas'), await P.inputValue('#xlname')], ['1234', 'S1'].map((x, i) => i ? x : fmt(1234)), 'número y Tab');
+  eq([await val(1, 'paradas'), await P.inputValue('#xlname')], ['1234', 'T1'].map((x, i) => i ? x : fmt(1234)), 'número y Tab');
   await P.click(cell(2, 'direccion')); await P.fill('#xlfx', 'Calle Nueva, 1'); await P.press('#xlfx', 'Enter'); eq(await val(2, 'direccion'), 'Calle Nueva, 1', 'barra de contenido');
   await P.keyboard.press('Delete'); eq(await val(2, 'direccion'), '', 'Supr');
   await P.keyboard.press('Control+z'); eq(await val(2, 'direccion'), 'Calle Nueva, 1');
@@ -376,11 +379,11 @@ await step('hoja: buscar, reemplazar, ir a y pegar desde Excel', async () => {
 await step('hoja: columna calculada, formato condicional y su lista de reglas', async () => {
   await P.click(cell(1, 'vias')); await cmd('calc'); await P.fill('.xb-p [data-l]', 'Paradas por vía'); await P.fill('.xb-p [data-f]', '=SI.ERROR([@Paradas al día]/[@Nada];"")'); await P.click('.xb-p [data-ok]');
   ok(/No hay ninguna columna «Nada»/.test(await P.textContent('.xb-p .xf-msg')), 'error claro'); await P.fill('.xb-p [data-f]', '=SI.ERROR([@Paradas al día]/[@Vías con andén];"")'); await P.click('.xb-p [data-ok]');
-  const v = await P.$$eval('.xt tbody tr', (t) => t.map((r) => [r.cells[18].textContent, r.cells[22].textContent, r.cells[23].textContent]));
+  const v = await P.$$eval('.xt tbody tr', (t) => t.map((r) => [r.cells[19].textContent, r.cells[23].textContent, r.cells[24].textContent]));
   const z = (x) => Number(x.replace(/\./g, '').replace(/[^\d,]/g, '').replace(',', '.')); let k = 0;
   v.forEach(([p, q, r]) => { if (Number(q)) { k++; ok(Math.abs(z(p) / Number(q) - z(r)) < .001, p + '/' + q + ' = ' + r); } else ok(r === '', 'sin vías debe quedar vacía: ' + r); }); ok(k > 50, 'pocas filas calculadas');
   await P.click(cell(1, 'paradas')); await cmd('cf'); await P.selectOption('.xb-p [data-t]', 'gt'); await P.fill('.xb-p [data-a]', '100'); await P.click('.xb-p [data-ok]'); await P.keyboard.press('Escape');
-  const red = await P.$$eval('.xt tbody tr', (t) => t.map((r) => [r.cells[18].textContent, r.cells[18].style.backgroundColor === 'rgb(255, 199, 206)']));
+  const red = await P.$$eval('.xt tbody tr', (t) => t.map((r) => [r.cells[19].textContent, r.cells[19].style.backgroundColor === 'rgb(255, 199, 206)']));
   ok(red.every(([t, on]) => (z(t || '0') > 100) === on), 'regla > 100');
   await P.click(cell(1, 'apertura')); await cmd('cf'); await P.selectOption('.xb-p [data-t]', 'sc'); await P.click('.xb-p [data-ok]'); eq(await P.$$eval('.xb-rules div', (x) => x.length), 2, 'dos reglas'); await shot(P, 'hoja-condicional'); await P.keyboard.press('Escape');
   await P.click(cell(1, 'lat')); await cmd('cf'); await P.selectOption('.xb-p [data-t]', 'br'); await P.click('.xb-p [data-ok]'); await P.keyboard.press('Escape');
@@ -397,24 +400,86 @@ await step('hoja: tabla dinámica cuadra con los datos y filtra al pulsar', asyn
 function by_first() { return DATA.rows[0][C.paradas] || 0; }
 await step('hoja: el Excel lleva cambios, estilos, reglas y la tabla dinámica', async () => {
   const [dl] = await Promise.all([P.waitForEvent('download'), P.click('#xsxl')]); const file = join(mkdtempSync(join(tmpdir(), 'xs-')), 'hoja.xlsx'); await dl.saveAs(file); if (process.env.KEEP_XLSX) copyFileSync(file, join(process.env.KEEP_XLSX, 'hoja.xlsx'));
-  const x = readXlsx(readFileSync(file)); eq([x.s1[1][2], x.s1[0][22]], ['PRUEBA', 'Paradas por vía'], 'valores'); eq((x.files['xl/worksheets/sheet1.xml'].match(/<cfRule/g) || []).length, 3, 'reglas'); ok(/Tabla dinámica/.test(x.files['xl/workbook.xml']) && x.files['xl/worksheets/sheet3.xml'], 'hoja dinámica');
+  const x = readXlsx(readFileSync(file)); eq([x.s1[1][2], x.s1[0][23]], ['PRUEBA', 'Paradas por vía'], 'valores'); eq((x.files['xl/worksheets/sheet1.xml'].match(/<cfRule/g) || []).length, 3, 'reglas'); ok(/Tabla dinámica/.test(x.files['xl/workbook.xml']) && x.files['xl/worksheets/sheet3.xml'], 'hoja dinámica');
   ok(/FF002060/.test(x.files['xl/styles.xml']), 'relleno'); ok(/celdas con el valor cambiado/.test(Object.fromEntries(x.s2.map((r) => [r[0], r[1]]))['Cambios propios']), 'cambios declarados');
 });
 await step('hoja: se conserva al recargar y se restaura el original', async () => {
-  await P.reload(); await P.waitForSelector('.xt tbody tr'); eq([await val(1, 'poblacion'), await css(cell(1, 'estacion'), 'fontWeight')], ['PRUEBA', '700'], 'guardado');
+  await P.reload(); await P.waitForSelector('.xt tbody tr'); eq([await val(1, 'poblacion'), await css(cell(1, 'estacion'), 'fontWeight')], ['PRUEBA', '700'], 'guardado'); ok(await P.isHidden('#xrib'), 'al recargar vuelve al modo lectura'); await P.click('#xsedit');
   await P.click(cell(1, 'provincia'), { button: 'right' }); ok(await P.isVisible('.xb-list button:has-text("Eliminar filas")'), 'menú contextual'); await P.keyboard.press('Escape');
-  await pick('clear', 'Todos mis cambios'); eq([await val(1, 'poblacion'), await rows(P), await P.$$eval('th[data-k]', (x) => x.length), await P.$$eval('.xt tbody td[style*="background"]', (x) => x.length)], [DATA.rows[0][C.poblacion], DATA.rows.length, 22, 0], 'original');
+  await pick('clear', 'Todos mis cambios'); eq([await val(1, 'poblacion'), await rows(P), await P.$$eval('th[data-k]', (x) => x.length), await P.$$eval('.xt tbody td[style*="background"]', (x) => x.length)], [DATA.rows[0][C.poblacion], DATA.rows.length, 23, 0], 'original');
   eq(c.errors, [], 'errores'); eq(await P.evaluate(() => window.__csp || []), [], 'CSP');
 });
 await step('hoja: accesibilidad (axe) en la tabla dinámica y en una ventana de la cinta', async () => {
-  await cmd('cf');
+  await filter(P, 'provincia', null, { only: 'SORIA' }); await cmd('cf');
   await P.evaluate(AXE); const r = await P.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })); eq(r.violations.map((x) => x.id + ' ' + x.nodes[0].target.join(' ')), [], 'axe en la cinta');
   await P.keyboard.press('Escape'); await cmd('pivot'); const q = await P.evaluate(() => window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })); eq(q.violations.map((x) => x.id + ' ' + x.nodes[0].target.join(' ')), [], 'axe en la tabla dinámica');
 });
 await c.ctx.close();
 }
 
+/* ══ Fiabilidad: nada cambia sin querer, y lo que se cambia se sabe ══ */
+if (!PART || PART === 'fiable') {
+c = await open();
+const P = c.page, S = (fn, a) => P.evaluate(fn, a);
+const cell = (r, k) => `.xt tbody tr:nth-child(${r}) td:nth-child(${IDX(k) + 1})`, val = (r, k) => P.textContent(cell(r, k));
+const paste = (t) => S((x) => { const g = document.querySelector('.me-host').shadowRoot.querySelector('#xsgrid'), d = new DataTransfer(); d.setData('text/plain', x); g.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, t);
+const pick = async (x, text) => { await P.click(`#xrib [data-cmd="${x}"]`); await P.click(`.xb-list button:has-text("${text}")`); };
+const saved = () => S(() => JSON.parse(localStorage.getItem('bm_estaciones_hoja') || '{"e":{}}').e);
+await step('modo lectura: teclear, borrar, pegar, cortar y doble clic no cambian nada', async () => {
+  ok(await P.isHidden('#xrib'), 'cinta oculta'); const was = await val(1, 'estacion');
+  await P.click(cell(1, 'estacion')); await P.keyboard.type('atocha'); await P.keyboard.press('Enter'); await P.click(cell(1, 'estacion'));
+  await P.keyboard.press('Delete'); await paste('OTRO'); await P.dblclick(cell(1, 'estacion')); await P.keyboard.press('F2'); await P.keyboard.press('Control+d');
+  eq([await val(1, 'estacion'), await saved(), await P.$('.xl-ed')], [was, {}, null], 'sin cambios');
+  ok(/modo lectura/.test(await P.textContent('#xrmsg')), 'explica por qué'); ok(await P.isHidden('#xsmine'), 'sin aviso de cambios');
+});
+await step('búsqueda por año y textos de ayuda con la semana de los datos', async () => {
+  await P.fill('#xsq', '1992'); await P.waitForFunction(() => /de/.test(document.querySelector('.me-host').shadowRoot.querySelector('#xscount').textContent));
+  ok(count((r) => r[C.apertura] === 1992) > 0 && (await colVals(P, IDX('apertura'))).filter((v) => v === '1992').length === count((r) => r[C.apertura] === 1992), 'todas las de 1992'); await P.click('#xsclear');
+  const tips = await P.$$eval('th[data-k][title]', (t) => t.map((x) => x.title)); ok(!tips.some((t) => /[{}]/.test(t)), 'marcadores sin rellenar');
+  ok(tips.filter((t) => t.includes(new Date(DATA.offer.week + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }))).length >= 4, 'semana de referencia');
+});
+await P.click('#xsedit');
+await step('deshacer con orden y filtro en la columna que desaparece', async () => {
+  await P.click(cell(1, 'poblacion')); await pick('ins', 'Columna a la izquierda'); await P.click(cell(1, 'poblacion')); await P.keyboard.type('x'); await P.keyboard.press('Enter');
+  await P.click('th[data-k="x1"] .xh-s'); await filter(P, 'x1', null, { only: 'x' }); eq(await rows(P), 1, 'filtrada por la columna propia');
+  await P.click('#xrib [data-cmd="undo"]'); await P.click('#xrib [data-cmd="undo"]');
+  eq([await rows(P), await P.$$eval('.xs-chip', (x) => x.length), await P.$('th[aria-sort]')], [DATA.rows.length, 0, null], 'tabla completa'); eq(c.errors, [], 'errores');
+});
+await step('pegar: punto decimal en coordenadas, valores fuera de rango y listas con coma', async () => {
+  await P.click(cell(1, 'lat')); await paste('40.416\t-3.703'); eq([await val(1, 'lat'), await val(1, 'lon')], ['40,416000', '-3,703000'], 'coordenadas');
+  await paste('404.16\tnorte'); eq([await val(1, 'lat'), await val(1, 'lon')], ['40,416000', '-3,703000'], 'descartados'); ok(/descartado/.test(await P.textContent('#xrmsg')), 'lo dice');
+  const i = DATA.rows.findIndex((r) => r[C.listas].join() === 'AV, LD y MD'), k = DATA.rows[i][C.codigo];
+  await P.click(cell(i + 1, 'listas')); await paste('Cercanías, AV, LD y MD'); eq((await saved())[k].listas, ['Cercanías', 'AV, LD y MD'], 'lista'); await paste('AV, LD y MD'); ok(!('listas' in ((await saved())[k] || {})), 'su propio valor no es un cambio');
+});
+await step('motor: textos con corchetes, límites del formato condicional y deshacer con la cuadrícula', async () => {
+  const r = await S(() => {
+    const M = window.MEHoja, col = [{ k: 'pais', l: 'País' }, { k: 'n', l: 'N', t: 'int' }], base = [1, 2, 9].map((n) => ({ _id: 'z' + n, codigo: 'z' + n, pais: 'P', n }));
+    const keep = localStorage.getItem(M.KEY); localStorage.removeItem(M.KEY);
+    const H = M.create({ cols: col, base, shown: (c, v) => String(v == null ? '' : v) }); H.load(); H.columns(); H.build();
+    const out = [H.toKeys('=[País]&" [País]"')]; H.commit((d) => { d.cf.push({ t: 'av', k: ['n'], p: 'rojo' }); }); H.doc.nogl = true; H.build();
+    out.push(H.book((s) => s).cond(col, (i) => 'AB'[i], 3).match(/<formula>(.*?)<\/formula>/)[1]); H.step(H.undo, H.redo); out.push(H.doc.nogl, H.doc.cf.length);
+    if (keep === null) localStorage.removeItem(M.KEY); else localStorage.setItem(M.KEY, keep); return out;
+  });
+  eq(r, ['=[#pais]&" [País]"', 'AND(ISNUMBER(B2),B2&gt;4)', true, 0], 'motor');
+});
+await step('otra pestaña: los cambios se suman, no se pisan', async () => {
+  const o = await c.ctx.newPage(); await o.goto(BASE + '#/estudio/estaciones'); await o.waitForSelector('.xt tbody tr'); await o.click('#xsedit');
+  const write = async (pg, r, t) => { await pg.click(cell(r, 'direccion')); await pg.keyboard.type(t); await pg.keyboard.press('Enter'); };
+  await write(o, 3, 'DESDE B'); await P.waitForFunction((s) => document.querySelector('.me-host').shadowRoot.querySelector(s).textContent === 'DESDE B', cell(3, 'direccion'));
+  await write(P, 4, 'DESDE A'); const e = await saved(); eq([e[DATA.rows[2][0]].direccion, e[DATA.rows[3][0]].direccion], ['DESDE B', 'DESDE A'], 'los dos'); await o.close();
+});
+await step('cambios propios a la vista y aviso si el dato oficial cambia', async () => {
+  ok(/no son datos oficiales/.test(await P.textContent('#xsmine')), 'aviso'); const id = DATA.rows[2][0];
+  await S((k) => { const d = JSON.parse(localStorage.bm_estaciones_hoja); d.o[k].direccion = 'LA DE LA EDICIÓN ANTERIOR'; localStorage.bm_estaciones_hoja = JSON.stringify(d); }, id);
+  await P.reload(); await P.waitForSelector('.xt tbody tr'); ok(/en 1 celda el dato oficial ha cambiado/.test(await P.textContent('#xsmine')), await P.textContent('#xsmine'));
+  await P.click('#xsmine [data-next]'); eq(await P.inputValue('#xlname'), 'H3', 'lleva a la celda'); ok(/dato oficial/.test(await P.textContent('#xlsay')), 'se anuncia'); eq(c.errors, [], 'errores'); eq(await S(() => window.__csp || []), [], 'CSP');
+  await S(() => { document.querySelector('.me-host').shadowRoot.querySelector('#xsmine').scrollIntoView(); }); await shot(P, 'estaciones-cambios');
+});
+await c.ctx.close();
+}
+
 /* ══ Móvil ══ */
+if (!PART || PART === 'tabla') {
 c = await open({ width: 390, height: 844 });
 await step('móvil: la tabla se desplaza y el filtro es una hoja inferior', async () => {
   const sw = await c.page.$eval('.xs-grid', (g) => g.scrollWidth > g.clientWidth);
@@ -427,6 +492,7 @@ await step('móvil: la tabla se desplaza y el filtro es una hoja inferior', asyn
   eq(c.errors, [], 'errores');
 });
 await c.ctx.close();
+}
 
 await browser.close();
 server.close();

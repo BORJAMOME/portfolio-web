@@ -4873,6 +4873,150 @@
    "prov": "Cádiz",
    "date": "2026-12-11"
   },
+  "51419": {
+   "lat": 36.45749,
+   "lon": -6.22363,
+   "found": true,
+   "cp": "11100",
+   "muni": "San Fernando",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51450": {
+   "lat": 36.40876,
+   "lon": -6.13432,
+   "found": true,
+   "cp": "11130",
+   "muni": "Chiclana de la Frontera",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51451": {
+   "lat": 36.41124,
+   "lon": -6.13909,
+   "found": true,
+   "cp": "11130",
+   "muni": "Chiclana de la Frontera",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51452": {
+   "lat": 36.41441,
+   "lon": -6.14319,
+   "found": true,
+   "cp": "11130",
+   "muni": "Chiclana de la Frontera",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51453": {
+   "lat": 36.4204,
+   "lon": -6.14475,
+   "found": true,
+   "cp": "11130",
+   "muni": "Chiclana de la Frontera",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51454": {
+   "lat": 36.42538,
+   "lon": -6.14452,
+   "found": true,
+   "cp": "11130",
+   "muni": "Chiclana de la Frontera",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51455": {
+   "lat": 36.42864,
+   "lon": -6.14337,
+   "found": true,
+   "cp": "11130",
+   "muni": "Chiclana de la Frontera",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51456": {
+   "lat": 36.44052,
+   "lon": -6.14457,
+   "found": true,
+   "cp": "11130",
+   "muni": "Chiclana de la Frontera",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51457": {
+   "lat": 36.46652,
+   "lon": -6.17571,
+   "found": true,
+   "cp": "11100",
+   "muni": "Puerto Real",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51458": {
+   "lat": 36.46774,
+   "lon": -6.19106,
+   "found": true,
+   "cp": "11100",
+   "muni": "San Fernando",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51459": {
+   "lat": 36.46622,
+   "lon": -6.19555,
+   "found": true,
+   "cp": "11100",
+   "muni": "San Fernando",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51460": {
+   "lat": 36.46394,
+   "lon": -6.19834,
+   "found": true,
+   "cp": "11100",
+   "muni": "San Fernando",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51461": {
+   "lat": 36.46044,
+   "lon": -6.20101,
+   "found": true,
+   "cp": "11100",
+   "muni": "San Fernando",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51462": {
+   "lat": 36.45816,
+   "lon": -6.20349,
+   "found": true,
+   "cp": "11100",
+   "muni": "San Fernando",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51463": {
+   "lat": 36.45591,
+   "lon": -6.20962,
+   "found": true,
+   "cp": "11100",
+   "muni": "San Fernando",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
+  "51464": {
+   "lat": 36.45625,
+   "lon": -6.21603,
+   "found": true,
+   "cp": "11100",
+   "muni": "San Fernando",
+   "prov": "Cádiz",
+   "date": "2026-12-22"
+  },
   "54400": {
    "lat": 37.037073,
    "lon": -4.727942,
@@ -4962,6 +5106,15 @@
    "muni": "Málaga",
    "prov": "Málaga",
    "date": "2026-12-11"
+  },
+  "54500": {
+   "lat": 36.71139,
+   "lon": -4.43289,
+   "found": true,
+   "cp": "29002",
+   "muni": "Málaga",
+   "prov": "Málaga",
+   "date": "2026-12-22"
   },
   "54501": {
    "lat": 36.6962281,
@@ -5937,6 +6090,15 @@
    "muni": "Benetússer",
    "prov": "València/Valencia",
    "date": "2026-12-11"
+  },
+  "64210": {
+   "lat": 39.39184,
+   "lon": -0.40263,
+   "found": true,
+   "cp": "46470",
+   "muni": "Albal",
+   "prov": "València/Valencia",
+   "date": "2026-12-22"
   },
   "65000": {
    "lat": 39.4669305,
@@ -8124,6 +8286,15 @@
    "muni": "Cerdanyola del Vallès",
    "prov": "Barcelona",
    "date": "2026-12-11"
+  },
+  "72508": {
+   "lat": 41.52623,
+   "lon": 2.18634,
+   "found": true,
+   "cp": "08130",
+   "muni": "Santa Perpètua de Mogoda",
+   "prov": "Barcelona",
+   "date": "2026-12-22"
   },
   "73001": {
    "lat": 41.5537015,
@@ -11728,6 +11899,24 @@
    "prov": "Asturias",
    "date": "2026-12-11"
   },
+  "05426": {
+   "lat": 43.30546,
+   "lon": -5.6889,
+   "found": true,
+   "cp": "33930",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-22"
+  },
+  "05427": {
+   "lat": 43.29671,
+   "lon": -5.68036,
+   "found": true,
+   "cp": "33900",
+   "muni": "Langreo",
+   "prov": "Asturias",
+   "date": "2026-12-22"
+  },
   "05429": {
    "lat": 43.298761,
    "lon": -5.683358,
@@ -13820,5 +14009,5 @@
    "date": "2026-12-11"
   }
  },
- "updated": "2026-12-11"
+ "updated": "2026-12-22"
 }

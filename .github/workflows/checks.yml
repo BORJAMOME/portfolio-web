@@ -115,6 +115,9 @@ jobs:
         run: |
           node tools/visor/build-cruces.mjs --check
           node --test tools/visor/test-cruces.mjs
+      - name: Tabla de estaciones del manual (cuadra con los horarios del visor)
+        if: ${{ !cancelled() }}
+        run: node --test tools/estaciones-renfe/datos.test.mjs
       - name: Exportación · resolución, esperas, cancelación y paginación
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-exportar-logica.mjs
@@ -222,6 +225,26 @@ jobs:
       - name: Análisis de Inicio (gráficos, filtros, CSV, puntualidad, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio-analisis/analysis.ui.mjs --out "$RUNNER_TEMP/evidencia-analisis"
+
+  estaciones:
+    name: Tabla de estaciones del manual (${{ matrix.parte }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [tabla, hoja, fiable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar Playwright y axe-core
+        run: |
+          npm i --no-save --no-package-lock playwright@1.56.1 axe-core@4.13.0
+          npx playwright install --with-deps chromium
+      - name: Datos, filtros, edición, Excel, CSP real y axe
+        run: node tools/check-estaciones.mjs ${{ matrix.parte }}
 
   funciones:
     name: Edge Functions (Deno)

@@ -144,6 +144,20 @@ jobs:
       - name: Análisis de la oferta (analisis.json, analisis-mapa.json y rutas-tramos.json)
         run: node --max-old-space-size=6144 tools/build-cabina-analisis.mjs
 
+      # Tabla «Estaciones» del Manual de ferrocarriles: mismos horarios y mismo listado de Renfe. La segunda pasada
+      # recoge el municipio y el CP de las estaciones nuevas; si CartoCiudad no responde, quedan con aviso y se sigue.
+      - name: Tabla de estaciones del manual (estaciones/renfe.js)
+        run: |
+          set -euo pipefail
+          node tools/estaciones-renfe/build.mjs --csv .cache/rutas/estaciones.csv
+          if node tools/estaciones-renfe/cartociudad.mjs; then
+            node tools/estaciones-renfe/build.mjs --csv .cache/rutas/estaciones.csv
+          else
+            echo '::warning::CartoCiudad no responde: las estaciones nuevas quedan sin contrastar esta semana.'
+          fi
+          node --test tools/estaciones-renfe/datos.test.mjs
+          node tools/version-assets.mjs
+
       - name: Control de cordura frente a los datos anteriores
         run: node tools/rutas/sanity.mjs
 
@@ -168,6 +182,7 @@ jobs:
 
       - name: Publicar en main si hay cambios
         run: |
+          git add estaciones/renfe.js tools/estaciones-renfe/cartociudad.json
           git add visor-ferroviario/capas/inicio-resumen.json visor-ferroviario/capas/inicio-resumen.js
           git add inicio-analisis/datos.js inicio-analisis/datos.json inicio-analisis/oferta-semanas.json tools/inicio-analisis/sources.json tools/inicio-analisis/aena-pasajeros.json tools/inicio-analisis/renfe-queries.json area-privada.html
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \

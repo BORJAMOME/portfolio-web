@@ -6,6 +6,8 @@
    (como el autofiltro de Excel) y descarga en .xlsx de lo que se está viendo (filtrado y ordenado).
    · window.MEEstaciones.mount(view, { root }) → { destroy }. root = ShadowRoot del manual.
    · Edición, formato, formato condicional, columnas calculadas y tabla dinámica: motor en hoja.js y cinta en hoja-ui.js.
+   · Se abre en modo lectura: «Editar» enseña la cinta y permite cambiar datos (state.edit, no se guarda).
+   · Las fechas de los textos de ayuda salen de los datos (D.offer), que se regeneran cada semana.
    · Hoja: letras de columna, celda activa con cuadro de nombre y barra de contenido, selección por rangos (ratón y teclado),
      Ctrl+C, barra de estado y ancho de columna (arrastrar el borde, doble clic = autoajuste, Alt+←/→ con el teclado).
    · Sin dependencias: el .xlsx se escribe a mano (zip sin compresión + SpreadsheetML).
@@ -24,25 +26,26 @@ window.MEEstaciones = (function () {
     { k: 'pais', l: 'País', w: 108, p: 62 },
     { k: 'cp', l: 'CP', w: 76, p: 54, t: 'code' },
     { k: 'direccion', l: 'Dirección', w: 300, p: 130, flex: 1 },
-    { k: 'cercanias', l: 'Cercanías', w: 112, p: 74, t: 'bool' },
-    { k: 'ancho', l: 'Ancho métrico', w: 132, p: 58, t: 'bool' },
-    { k: 'comun', l: 'Código común', w: 132, p: 58, t: 'code', tip: 'Código que comparten las estaciones de una misma ciudad (por ejemplo, MADRI agrupa cinco estaciones de Madrid). Deducido de los datos: Renfe no lo explica en el conjunto.' },
-    { k: 'lat', l: 'Latitud', w: 128, p: 80, t: 'num' },
-    { k: 'lon', l: 'Longitud', w: 140, p: 80, t: 'num' },
-    { k: 'listas', l: 'Listas de Renfe', w: 230, p: 84, flex: 1, t: 'list', tip: 'Listas por servicio de data.renfe.com en las que aparece la estación: «AV, LD y MD» (Alta Velocidad, Larga y Media Distancia), «FEVE (ancho métrico)» y «Cercanías». Es la clasificación de Renfe; los trenes que paran de verdad están en «Servicios».' },
-    { k: 'servicios', l: 'Servicios', w: 260, p: 110, flex: 1, t: 'list', tip: 'Tipos de tren que paran en la estación (catálogo del manual: horarios oficiales de Renfe, OUIGO e iryo, semana del 7 al 13 de diciembre de 2026). El filtro selecciona las estaciones que tienen cualquiera de los servicios marcados. Ojo: «Cercanías = Sí» de Renfe indica que la estación está en un núcleo, aunque esa semana no pararan trenes de Cercanías.' },
-    { k: 'operadores', l: 'Operadores', w: 170, p: 84, flex: 1, t: 'list', tip: 'Empresas con trenes que paran en la estación (catálogo del manual: horarios oficiales de Renfe, OUIGO e iryo, semana del 7 al 13 de diciembre de 2026).' },
-    { k: 'lineas', l: 'Líneas', w: 180, p: 60, flex: 1, t: 'list', tip: 'Líneas de Cercanías, Rodalies y otras redes identificadas en la estación (catálogo del manual).' },
-    { k: 'paradas', l: 'Paradas al día', w: 156, p: 62, t: 'int', tip: 'Paradas programadas de Renfe, OUIGO e iryo el miércoles 9 de diciembre de 2026 (día laborable de referencia del catálogo del manual). Es un día concreto, no una media.' },
-    { k: 'primero', l: 'Primer tren', w: 130, p: 62, t: 'code', tip: 'Hora de la primera parada programada el día laborable de referencia.' },
-    { k: 'ultimo', l: 'Último tren', w: 130, p: 58, t: 'code', tip: 'Hora de la última parada programada el día laborable de referencia. Las horas de 24:00 en adelante son de la madrugada siguiente (formato de los horarios GTFS).' },
-    { k: 'apertura', l: 'Año de apertura', w: 168, p: 68, t: 'int', fmt: 'year', tip: 'Año de apertura documentado en el catálogo del manual. Solo está en parte de las estaciones: vacío significa «sin documentar», no «nueva».' },
-    { k: 'vias', l: 'Vías con andén', w: 160, p: 62, t: 'int', tip: 'Vías con andén documentadas en el catálogo del manual. Vacío significa «sin documentar».' }
+    { k: 'cercanias', l: 'Cercanías (Renfe)', w: 132, p: 74, t: 'bool', tip: 'Marca que publica Renfe, sin corregir. No indica si hoy paran trenes de Cercanías: Puerta de Atocha está marcada con «Sí» y no tiene, y las estaciones de ancho métrico están con «No» aunque sí los tengan. Para eso, mira «Servicios». Vacía en las estaciones que Renfe no publica en sus listas.' },
+    { k: 'ancho', l: 'Ancho métrico', w: 132, p: 58, t: 'bool', tip: '«Sí» si Renfe la marca como de ancho métrico o la incluye en su lista de FEVE. Algunas, como Oviedo o Santander, tienen además ancho ibérico.' },
+    { k: 'comun', l: 'Código común', w: 132, p: 58, t: 'code', tip: 'Código que comparten las estaciones de una misma ciudad o paso fronterizo (MADRI agrupa cinco estaciones de Madrid). Deducido de los datos: Renfe no lo explica en el conjunto.' },
+    { k: 'lat', l: 'Latitud', w: 128, p: 80, t: 'num', max: 90 },
+    { k: 'lon', l: 'Longitud', w: 140, p: 80, t: 'num', max: 180 },
+    { k: 'listas', l: 'Listas de Renfe', w: 230, p: 100, flex: 1, t: 'list', tip: 'Listas por servicio de data.renfe.com en las que aparece la estación: «AV, LD y MD» (Alta Velocidad, Larga y Media Distancia), «FEVE (ancho métrico)» y «Cercanías». Son de entre 2019 y 2021: dicen lo que Renfe publicó, no los trenes de hoy.' },
+    { k: 'estado', l: 'Estado', w: 210, p: 112, flex: 1, tip: 'Situación en los horarios de la semana del {semana}. «Con trenes»: para alguno. «Con trenes en otro código»: hay otro código con el mismo nombre a menos de 300 m que sí los tiene. «De otra red»: hoy la atiende otra empresa (FGC en Lleida–La Pobla). «Sin trenes esa semana»: puede estar cerrada, en obras o ser solo de temporada; los horarios no dicen la causa. «Fuera de España»: Renfe la publica, sin trenes esa semana.' },
+    { k: 'servicios', l: 'Servicios', w: 260, p: 110, flex: 1, t: 'list', tip: 'Tipos de tren de Renfe con parada en la semana del {semana}, según los horarios publicados. OUIGO e iryo se ven en «Operadores». El filtro selecciona las estaciones que tienen ese servicio, aunque tengan otros.' },
+    { k: 'operadores', l: 'Operadores', w: 170, p: 84, flex: 1, t: 'list', tip: 'Empresas con trenes que paran en la estación en la semana del {semana}, según los horarios publicados de Renfe, OUIGO e iryo. FGC y Euskotren, donde comparten estación, salen del catálogo del manual.' },
+    { k: 'lineas', l: 'Líneas', w: 180, p: 60, flex: 1, t: 'list', tip: 'Líneas de Cercanías y Rodalies con trenes en la semana del {semana}, y las de FGC y Euskotren donde comparten estación.' },
+    { k: 'paradas', l: 'Paradas al día', w: 156, p: 62, t: 'int', tip: 'Trenes de Renfe, OUIGO e iryo con parada el {dia}. Es un día concreto, no una media, y no cuenta los de FGC ni Euskotren. 0 = ese día no para ninguno, aunque sí otro día de la semana. Vacía = sin trenes en toda la semana.' },
+    { k: 'primero', l: 'Primer tren', w: 130, p: 62, t: 'code', tip: 'Hora del primer tren en el que se puede subir el {dia}. El día empieza a las 04:00: un tren de las 00:20 cuenta como el último de la noche anterior.' },
+    { k: 'ultimo', l: 'Último tren', w: 130, p: 58, t: 'code', tip: 'Hora del último tren que para el {dia}. Las horas de 24:00 en adelante son de la madrugada siguiente.' },
+    { k: 'apertura', l: 'Año de apertura', w: 168, p: 68, t: 'int', fmt: 'year', tip: 'Año de apertura documentado en Wikidata, sin contrastar una a una: puede ser el del edificio actual o el de la línea. Vacío significa «sin documentar», no «nueva».' },
+    { k: 'vias', l: 'Vías con andén', w: 160, p: 62, t: 'int', tip: 'Vías con andén documentadas en Wikidata, sin contrastar una a una. Vacío significa «sin documentar».' }
   ];
   var COLS = BASE;   // columnas a la vista: las de Renfe más los cambios del usuario (manual-estudio/hoja.js)
   var RN_W = 40, MIN_W = 28;   // p = ancho en pantalla (px) antes de ajustar a la página; w = ancho en el .xlsx
   var EMPTY = '(Vacías)';
-  var state = { q: '', f: {}, sort: null };   // f: { clave: [valores] } · sort: { k, dir: 1 | -1 }
+  var state = { q: '', f: {}, sort: null, edit: false };   // f: { clave: [valores] } · sort: { k, dir: 1 | -1 }
   var nf = new Intl.NumberFormat('es-ES'), af = new Intl.NumberFormat('es-ES', { useGrouping: false, maximumFractionDigits: 4 }), cf = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
   var coll = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 
@@ -72,44 +75,56 @@ window.MEEstaciones = (function () {
   function summaryHTML(list) {
     if (!list.length) return '';
     var pct = function (n) { return Math.round(100 * n / list.length) + ' %'; };
-    var cer = list.filter(function (r) { return r.cercanias === 'SI'; }).length;
+    var cer = list.filter(function (r) { return r.servicios.indexOf('Cercanías') > -1; }).length;
     var by = {}; list.forEach(function (r) { var k = r.ccaa || (r.pais && r.pais !== 'ESPAÑA' ? cap(r.pais) : 'Sin comunidad'); by[k] = (by[k] || 0) + 1; });
     var top = Object.keys(by).sort(function (a, b) { return by[b] - by[a] || coll.compare(a, b); });
-    var parts = ['<span><b>' + nf.format(list.length) + '</b> estaciones</span>', '<span><b>' + pct(cer) + '</b> con Cercanías</span>'];
+    var parts = ['<span><b>' + nf.format(list.length) + '</b> estaciones</span>', '<span><b>' + pct(cer) + '</b> con trenes de Cercanías</span>'];
     parts.push('<span>' + top.slice(0, 4).map(function (k) { return esc(k) + ' <b>' + nf.format(by[k]) + '</b>'; }).join(' · ') + (top.length > 4 ? ' · <span class="xs-sumn">' + (top.length - 4) + ' más</span>' : '') + '</span>');
     return parts.join('');
   }
   function cap(s) { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
   var book = null;   // motor de la hoja montada: lo usa la exportación
 
+  function day(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function texts(D) {   // la semana de referencia va en los datos, no escrita a mano
+    var wd = new Date(D.offer.weekday + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long' });
+    BASE.forEach(function (c) { if (c.tip) c.tip = c.tip.replace('{semana}', day(D.offer.week)).replace('{dia}', wd + ' ' + day(D.offer.weekday)); });
+  }
+
   /* ══ montaje ═══════════════════════════════ */
   function mount(view, opts) {
     var D = window.RenfeEstaciones, root = opts.root;
     var idx = {}; D.cols.forEach(function (k, i) { idx[k] = i; });
     var BASEROWS = D.rows.map(function (r) { var o = { _id: r[idx.codigo] }; BASE.forEach(function (c) { o[c.k] = r[idx[c.k]]; }); return o; });
+    texts(D);
+    BASE.forEach(function (c) {   // valores de lista con coma dentro: hoja.js no los parte al escribir o pegar
+      if (c.t !== 'list') return; var seen = {}; BASEROWS.forEach(function (r) { r[c.k].forEach(function (v) { if (v.indexOf(',') > -1) seen[v] = 1; }); }); c.commas = Object.keys(seen);
+    });
     var H = book = window.MEHoja.create({ base: BASEROWS, cols: BASE, shown: shown, keys: keys }), ui = null, ROWS;
     H.load(); COLS = H.columns(); ROWS = H.build();
     var list = [], pop = null, popCol = null, popBtn = null, alive = true;
 
     view.innerHTML =
       '<div class="xs xs-xl">' +
-      '<div class="modehead"><div class="eyebrow">Estaciones</div><h1 class="th-title">Estaciones de Renfe</h1>' +
-      '<p class="th-sub">' + nf.format(BASEROWS.length) + ' estaciones de Renfe' + (D.lists && D.lists.added ? ' (las ' + nf.format(BASEROWS.length - D.lists.added) + ' del listado completo y ' + nf.format(D.lists.added) + ' que solo están en sus listas por servicio)' : '') + ', con su ubicación, servicios y oferta. Filtra y ordena cada columna desde su cabecera, como en Excel, edita y da formato a la hoja, y descarga lo que estés viendo. Tus cambios se guardan solo en este navegador.</p></div>' +
+      '<div class="modehead"><div class="eyebrow">Estaciones</div><h1 class="th-title">Estaciones de tren</h1>' +
+      '<p class="th-sub">' + nf.format(BASEROWS.length) + ' estaciones que Renfe publica o que aparecen en sus horarios: ' + nf.format(D.offer.states['Con trenes']) + ' tienen trenes en la semana del ' + day(D.offer.week) + '; el resto no tiene esa semana, está duplicado, es de otra red o queda fuera de España (columna «Estado»). Fuente: datos abiertos de Renfe y horarios de Renfe, OUIGO e iryo. Filtra y ordena desde cada cabecera y descarga lo que estés viendo.</p></div>' +
       '<div class="xs-bar">' +
-      '<label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr">Buscar en todas las columnas</span><input id="xsq" type="search" placeholder="Buscar estación, población, código…" autocomplete="off"></label>' +
+      '<label class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr">Buscar en la tabla (todas las columnas menos las coordenadas)</span><input id="xsq" type="search" placeholder="Buscar estación, población, código…" autocomplete="off"></label>' +
       '<p class="xs-count" id="xscount" role="status" aria-live="polite"></p>' +
       '<button class="btn" type="button" id="xsclear">Quitar filtros</button>' +
+      '<button class="btn" type="button" id="xsedit" aria-pressed="false">Editar</button>' +
       '<button class="btn" type="button" id="xsfit" hidden>Ajustar columnas a la página</button>' +
       '<button class="btn" type="button" id="xsmap" aria-expanded="false" aria-controls="xsmapbox">Ver en el mapa</button>' +
       '<a class="btn" id="xsvisor" href="./visor-ferroviario/index.html?estaciones" target="_blank" rel="noopener">Abrir en el visor ↗</a>' +
       '<button class="btn solid" type="button" id="xsxl"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span id="xsxlt">Descargar Excel</span></button>' +
       '</div>' +
       '<div class="xs-chips" id="xschips" aria-label="Filtros activos"></div>' +
+      '<p class="xs-mine" id="xsmine" hidden></p>' +
       '<figure class="xs-map" id="xsmapbox" hidden><svg id="xsmapsvg" role="img"></svg><figcaption id="xsmapcap"></figcaption></figure>' +
       '<div id="xlsheet"><div class="xb" id="xrib" role="toolbar" aria-label="Cinta de opciones"></div>' +
       '<div class="xl-bar"><input class="xl-name" id="xlname" type="text" aria-label="Celda activa: escribe una referencia para ir a ella" autocomplete="off" spellcheck="false"><input class="xl-fx" id="xlfx" type="text" aria-label="Contenido de la celda activa" autocomplete="off" spellcheck="false"><span class="sr" id="xlsay" aria-live="polite"></span></div>' +
-      '<div class="xs-grid" id="xsgrid" role="region" aria-label="Tabla de estaciones. Flechas para moverse por las celdas, Mayús y flechas para seleccionar, Ctrl+C para copiar, F2 para editar, Alt y flechas para cambiar el ancho de la columna." tabindex="0">' +
-      '<table class="xt"><caption class="sr">Estaciones de Renfe. Cada cabecera tiene un botón para ordenar y otro para filtrar.</caption><colgroup></colgroup>' +
+      '<div class="xs-grid" id="xsgrid" role="region" aria-label="Tabla de estaciones. Flechas para moverse por las celdas, Mayús y flechas para seleccionar, Ctrl+C para copiar, F2 para editar si la edición está activada, Alt y flechas para cambiar el ancho de la columna." tabindex="0">' +
+      '<table class="xt"><caption class="sr">Estaciones de tren. Cada cabecera tiene un botón para ordenar y otro para filtrar.</caption><colgroup></colgroup>' +
       '<thead></thead><tbody id="xsbody"></tbody></table>' +
       '<p class="xs-none" id="xsnone" hidden>Ninguna estación coincide con la búsqueda y los filtros.</p></div>' +
       '</div><div id="xlpivot" hidden></div>' +
@@ -132,8 +147,12 @@ window.MEEstaciones = (function () {
             '</div><span class="xl-rz" data-rz="' + i + '" aria-hidden="true"></span></th>';
         }).join('') + '</tr>';
     }
-    function rebuild() { COLS = H.columns(); ROWS = H.build(); body.textContent = ''; head(); applyWidths(); }   // anchos con la tabla vacía: así solo se maqueta una vez
-    head();
+    function rebuild() { COLS = H.columns(); prune(); ROWS = H.build(); body.textContent = ''; head(); applyWidths(); }   // anchos con la tabla vacía: así solo se maqueta una vez
+    function prune() {   // deshacer o eliminar puede llevarse la columna por la que se ordenaba o filtraba
+      if (state.sort && !colOf(state.sort.k)) state.sort = null;
+      Object.keys(state.f).forEach(function (k) { if (!H.all.some(function (c) { return c.k === k; })) delete state.f[k]; });
+    }
+    prune(); head();
 
     /* ── anchos de columna ── */
     // sin anchos a mano, las columnas llenan la página: las de códigos y números casi no ceden y el resto lo absorben las de texto
@@ -196,7 +215,7 @@ window.MEEstaciones = (function () {
       }
       add(cellAt(act[0], act[1]), 'ac');
       $('#xlname').value = colL(act[1]) + (act[0] + 1);
-      $('#xlsay').textContent = $('#xlname').value + ', ' + COLS[act[1]].l + ': ' + (H.text(list[act[0]], COLS[act[1]]) || 'vacía');
+      $('#xlsay').textContent = $('#xlname').value + ', ' + COLS[act[1]].l + ': ' + (H.text(list[act[0]], COLS[act[1]]) || 'vacía') + (H.edited(list[act[0]], COLS[act[1]].k) ? '. Cambiada por ti; dato oficial: ' + (shown(COLS[act[1]], H.original(list[act[0]], COLS[act[1]].k)) || 'vacío') : '');
       $('#xlstats').innerHTML = many ? (nums ? '<span>Promedio: <b>' + new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(sum / nums) + '</b></span>' : '') + '<span>Recuento: <b>' + nf.format(full) + '</b></span>' + (nums ? '<span>Suma: <b>' + nf.format(sum) + '</b></span>' : '') : '';
       if (ui) ui.selected();
     }
@@ -223,7 +242,7 @@ window.MEEstaciones = (function () {
     table.addEventListener('mouseover', function (e) {
       var p = posOf(e.target); if (!p) return;
       if (selecting && e.buttons === 1) { if (p[0] !== end[0] || p[1] !== end[1]) select(act, p); return; }
-      var td = e.target.closest('td'), was = H.edited(list[p[0]], COLS[p[1]].k); if (was) td.title = 'Valor de Renfe: ' + (shown(COLS[p[1]], H.original(list[p[0]], COLS[p[1]].k)) || 'vacío'); else if (td.scrollWidth > td.clientWidth) td.title = td.textContent; else td.removeAttribute('title');
+      var td = e.target.closest('td'), was = H.edited(list[p[0]], COLS[p[1]].k); if (was) td.title = 'Cambiada por ti. Dato oficial: ' + (shown(COLS[p[1]], H.original(list[p[0]], COLS[p[1]].k)) || 'vacío') + (H.stale(list[p[0]], COLS[p[1]].k) ? ' (ha cambiado desde que lo editaste)' : ''); else if (td.scrollWidth > td.clientWidth) td.title = td.textContent; else td.removeAttribute('title');
     });
     function stopSel() { selecting = false; }
     document.addEventListener('mouseup', stopSel);
@@ -267,7 +286,19 @@ window.MEEstaciones = (function () {
         return d * cmp(c, a[c.k], b[c.k]) || coll.compare(String(a.codigo), String(b.codigo));
       }); }
     }
-    function summary() { $('#xssum').innerHTML = summaryHTML(list); if (!$('#xsmapbox').hidden) drawMap(); }
+    function mine() {   // lo que el usuario ha cambiado no puede confundirse con el dato oficial
+      var c = H.changes(), t = [[c.cells, 'celda cambiada', 'celdas cambiadas'], [c.added, 'fila añadida', 'filas añadidas'], [c.deleted, 'fila eliminada', 'filas eliminadas'], [c.cols, 'columna añadida', 'columnas añadidas'], [c.dropped, 'columna eliminada', 'columnas eliminadas'], [c.renamed, 'columna con otro nombre', 'columnas con otro nombre']]
+        .filter(function (x) { return x[0]; }).map(function (x) { return nf.format(x[0]) + ' ' + (x[0] === 1 ? x[1] : x[2]); }), el = $('#xsmine');
+      if (c.stale) t.push('<b>' + (c.stale === 1 ? 'en 1 celda el dato oficial ha cambiado' : 'en ' + nf.format(c.stale) + ' celdas el dato oficial ha cambiado') + ' desde que la editaste</b>');
+      if (c.lost) t.push(c.lost === 1 ? '1 estación que editaste ya no está en los datos' : nf.format(c.lost) + ' estaciones que editaste ya no están en los datos');
+      el.hidden = !t.length;
+      el.innerHTML = t.length ? '<span><b>Tus cambios</b> (no son datos oficiales): ' + t.join(' · ') + '.</span>' + (c.cells ? '<button type="button" class="btn" data-next>' + (c.stale ? 'Revisar el siguiente' : 'Ir al siguiente') + '</button>' : '') : '';
+    }
+    $('#xsmine').addEventListener('click', function (e) { if (e.target.closest('[data-next]')) ui.next(); });
+    $('#xsedit').addEventListener('click', function () { state.edit = !state.edit; editBtn(); ui.mode(); });
+    function editBtn() { var b = $('#xsedit'); b.setAttribute('aria-pressed', String(state.edit)); b.textContent = state.edit ? 'Terminar edición' : 'Editar'; }
+    editBtn();
+    function summary() { mine(); $('#xssum').innerHTML = summaryHTML(list); if (!$('#xsmapbox').hidden) drawMap(); }
     function nFilters() { return Object.keys(state.f).length + (state.q.trim() ? 1 : 0); }
     function cellClass(c, r, j) {
       var v = r[c.k];
@@ -308,7 +339,7 @@ window.MEEstaciones = (function () {
     }
     function chips() {
       var html = Object.keys(state.f).map(function (k) {
-        var c = colOf(k) || H.all.filter(function (x) { return x.k === k; })[0] || { l: k }, vals = state.f[k].map(function (v) { return v === EMPTY ? EMPTY : shown(c, isNum(c) ? Number(v) : v); });
+        var c = colOf(k) || H.all.filter(function (x) { return x.k === k; })[0] || { l: k }, vals = state.f[k].map(function (v) { return H.label(c, v); });
         var txt = vals.length <= 3 ? vals.join(', ') : vals.slice(0, 2).join(', ') + ' y ' + (vals.length - 2) + ' más';
         return '<span class="xs-chip"><b>' + esc(c.l) + ':</b> ' + esc(txt) + '<button type="button" data-unf="' + k + '" aria-label="Quitar el filtro de ' + esc(c.l) + '">×</button></span>';
       });
@@ -330,7 +361,7 @@ window.MEEstaciones = (function () {
       // valores posibles con el resto de filtros aplicados (como Excel), más los ya elegidos en esta columna
       var counts = {}, raw = {};
       ROWS.forEach(function (r) { if (!pass(r, k)) return; keys(r[k]).forEach(function (kk) { counts[kk] = (counts[kk] || 0) + 1; raw[kk] = Array.isArray(r[k]) ? kk : r[k]; }); });
-      (state.f[k] || []).forEach(function (v) { if (!(v in counts)) { counts[v] = 0; raw[v] = v === EMPTY ? '' : (isNum(c) ? Number(v) : v); } });
+      (state.f[k] || []).forEach(function (v) { if (!(v in counts)) { counts[v] = 0; raw[v] = v === EMPTY ? '' : (isNum(c) && isFinite(Number(v)) ? Number(v) : v); } });
       var vals = Object.keys(counts).sort(function (a, b) { return cmp(c, raw[a], raw[b]); });
       var sel = {}; vals.forEach(function (v) { sel[v] = !state.f[k] || state.f[k].indexOf(v) > -1; });
       var labels = {}; vals.forEach(function (v) { labels[v] = v === EMPTY ? EMPTY : shown(c, raw[v]); });
@@ -406,7 +437,8 @@ window.MEEstaciones = (function () {
     }
 
     /* ── eventos ── */
-    q.addEventListener('input', function () { state.q = q.value; draw(); });
+    var typing = 0;   // redibujar la tabla entera cuesta cerca de un segundo: se espera a que se deje de teclear
+    q.addEventListener('input', function () { clearTimeout(typing); typing = setTimeout(function () { if (alive) { state.q = q.value; draw(); } }, 180); });
     /* ── mapa de lo filtrado: todas las estaciones en gris y las filtradas en color (sin fondo: la red dibuja el país) ── */
     // encuadre: península y alrededores; las estaciones lejanas (París, Lyon… de la lista AV/LD/MD) no se dibujan
     function inFrame(r) { return typeof r.lat === 'number' && typeof r.lon === 'number' && r.lat > 35 && r.lat < 44.5 && r.lon > -10 && r.lon < 4.5; }
@@ -436,7 +468,7 @@ window.MEEstaciones = (function () {
       try { localStorage.setItem('bm_estaciones_sel', JSON.stringify({ points: list.filter(function (r) { return typeof r.lat === 'number' && typeof r.lon === 'number'; }).map(function (r) { return [r.lon, r.lat, r.estacion, r.codigo]; }) })); }
       catch (err) { e.preventDefault(); this.textContent = 'No se ha podido guardar la selección'; }
     });
-    function clear() { state.q = ''; state.f = {}; q.value = ''; draw(); }
+    function clear() { clearTimeout(typing); state.q = ''; state.f = {}; q.value = ''; draw(); }
     $('#xsclear').addEventListener('click', function () { clear(); q.focus(); });
     $('#xsxl').addEventListener('click', function () { ui.before(); exportXlsx(list, D); });
     $('#xschips').addEventListener('click', function (e) { var b = e.target.closest('[data-unf]'); if (!b) return; delete state.f[b.getAttribute('data-unf')]; draw(); q.focus(); });
@@ -514,14 +546,14 @@ window.MEEstaciones = (function () {
       '</worksheet>';
   }
   function sheet2(D, list) {
-    var f = Object.keys(state.f).map(function (k) { var c = colOf(k) || { l: k }; return c.l + ': ' + state.f[k].map(function (v) { return v === EMPTY ? EMPTY : shown(c, isNum(c) ? Number(v) : v); }).join(', '); });
+    var f = Object.keys(state.f).map(function (k) { var c = colOf(k) || { l: k }; return c.l + ': ' + state.f[k].map(function (v) { return book.label(c, v); }).join(', '); });
     if (state.q.trim()) f.unshift('Búsqueda: «' + state.q.trim() + '»');
     if (state.sort) { var sc = colOf(state.sort.k) || { l: state.sort.k }; f.push('Orden: ' + sc.l + (state.sort.dir === 1 ? ' (ascendente)' : ' (descendente)')); }
-    var ch = book.changes(), own = [[ch.cells, 'celdas con el valor cambiado'], [ch.added, 'filas añadidas'], [ch.deleted, 'filas eliminadas'], [ch.cols, 'columnas añadidas']].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; });
+    var ch = book.changes(), own = [[ch.cells, 'celdas con el valor cambiado'], [ch.added, 'filas añadidas'], [ch.deleted, 'filas eliminadas'], [ch.cols, 'columnas añadidas'], [ch.dropped, 'columnas eliminadas'], [ch.renamed, 'columnas con otro nombre'], [ch.hidden, 'columnas ocultas'], [ch.stale, 'celdas cambiadas cuyo dato oficial es ahora otro']].filter(function (x) { return x[0]; }).map(function (x) { return x[0] + ' ' + x[1]; });
     var lines = [
       ['Fuente', D.source.label], ['Conjunto de datos', D.source.url], ['Fichero original', D.source.file], ['Licencia', D.source.license + ' (cita a Renfe como fuente)'],
-      ['Datos actualizados por Renfe', D.updated || ''], ['Columna calculada', 'Comunidad autónoma: se deduce de la provincia (nombres del INE); no viene en el fichero de Renfe'], (D.lists ? ['Listas de Renfe', 'Listas de estaciones por servicio de data.renfe.com (AV/LD/MD, FEVE y Cercanías por núcleo), unidas por código; ' + D.lists.added + ' estaciones solo están en estas listas, no en el listado completo'] : ['Listas de Renfe', 'No disponibles']), (D.catalog ? ['Columnas del manual', 'Servicios, Operadores, Líneas, Paradas al día, Primer y Último tren, Año de apertura y Vías con andén: catálogo de estaciones del Manual de ferrocarriles (' + D.catalog.matched + ' cruzadas por código; día laborable de referencia ' + D.catalog.weekday + ')'] : ['Columnas del manual', 'No disponibles']), ['Correcciones', 'Revisión propia: algunos valores de Renfe están corregidos, solo cuando una fuente lo demuestra (CartoCiudad del IGN o el propio fichero)'], ['Descargado el', new Date().toLocaleString('es-ES')],
-      ['Cambios propios', own.length ? own.join(' · ') + '. No son datos de Renfe' : 'Ninguno'], ['Filas exportadas', list.length + ' de ' + book.rows.length], ['Filtros aplicados', f.length ? f.join(' · ') : 'Ninguno']
+      ['Fichero de estaciones de Renfe', 'Versión del ' + (D.updated || '')], ['Columna calculada', 'Comunidad autónoma: se deduce de la provincia (nombres del INE); no viene en el fichero de Renfe'], (D.lists ? ['Listas de Renfe', 'Listas de estaciones por servicio de data.renfe.com (AV/LD/MD, FEVE y Cercanías por núcleo), unidas por código; ' + D.lists.added + ' estaciones solo están en estas listas, no en el listado completo'] : ['Listas de Renfe', 'No disponibles']), ['Oferta', 'Estado, Servicios, Operadores, Líneas, Paradas al día, Primer y Último tren: horarios publicados de Renfe, OUIGO e iryo, semana del ' + D.offer.week + ' (día laborable de referencia: ' + D.offer.weekday + ')'], ['Ficha física', 'Año de apertura y Vías con andén: Wikidata, a través del catálogo del Manual de ferrocarriles (' + D.catalog.updated + ')'], ['Correcciones', 'Revisión propia: algunos valores de Renfe están corregidos, solo cuando una fuente lo demuestra (CartoCiudad del IGN o el propio fichero)'], ['Descargado el', new Date().toLocaleString('es-ES')],
+      ['Cambios propios', own.length ? own.join(' · ') + '. No son datos oficiales' : 'Ninguno'], ['Filas exportadas', list.length + ' de ' + book.rows.length], ['Filtros aplicados', f.length ? f.join(' · ') : 'Ninguno']
     ];
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
       '<cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="100" customWidth="1"/></cols><sheetData>' +

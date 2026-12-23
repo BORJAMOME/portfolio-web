@@ -4,6 +4,8 @@
    attach(H, A): H = motor de manual-estudio/hoja.js · A = API de la tabla (manual-estudio/estaciones.js).
    Cinta (una sola parada de tabulación, flechas para recorrerla), edición en celda y en la barra de contenido, portapapeles,
    menús, buscar y reemplazar, formato condicional, columnas calculadas y hoja «Tabla dinámica».
+   Solo lectura por defecto: sin «Editar» (A.state.edit) la cinta no se ve y ningún gesto cambia datos (locked()).
+   Los cambios hechos en otra pestaña se incorporan solos (evento storage).
    CSP estricta: los estilos de celda van por CSSOM, nunca como atributos en el HTML.
    ═══════════════════════════════════════════════ */
 window.MEHojaUI = (function () {
@@ -54,6 +56,8 @@ window.MEHojaUI = (function () {
     rib.addEventListener('focusin', function (e) { if (stops.indexOf(e.target) > -1) stops.forEach(function (x) { x.tabIndex = x === e.target ? 0 : -1; }); });
 
     function say(t) { $('#xrmsg').textContent = t; }
+    function locked() { if (A.state.edit) return false; say('La hoja está en modo lectura: pulsa «Editar» para cambiarla.'); return true; }
+    function mode() { rib.hidden = !A.state.edit; wrap.classList.toggle('ro', !A.state.edit); if (!A.state.edit) { brush = null; stop(true); closePanel(); } }
     function back() { grid.focus({ preventScroll: true }); }
     function sel() { var g = A.range(), L = A.list; return { g: g, rows: L.slice(g.r0, g.r1 + 1), cols: A.cols.slice(g.c0, g.c1 + 1), whole: L.length > 1 && L.length === H.rows.length && g.r0 === 0 && g.r1 === L.length - 1 }; }
     function cur() { var a = A.active(); return { r: A.list[a[0]], c: A.cols[a[1]], at: a }; }
@@ -93,11 +97,11 @@ window.MEHojaUI = (function () {
       A.list.forEach(function (r, i) { if (set.has(r)) js.forEach(function (j) { var c = A.cols[j], td = A.body.rows[i].cells[j + 1]; td.textContent = H.text(r, c); td.className = A.cellClass(c, r, j) + (td.classList.contains('sl') ? ' sl' : '') + (td.classList.contains('ac') ? ' ac' : ''); paintCell(td, r, c); }); });
     }
     function done(msg) { if (!H.save()) say('Cambio hecho, pero no cabe en el almacenamiento del navegador: descarga el Excel para no perderlo.'); else if (msg != null) say(msg); sync(); }
-    function full(msg, keep) { A.rebuild(); A.draw(keep); done(msg); }
+    function full(msg, keep) { flags(); A.rebuild(); A.draw(keep); done(msg); }
 
     /* ══ cambios ══ */
     function style(patch) {
-      if (!ready()) return; var s = sel(), ks = keysOf(s.cols);
+      if (locked() || !ready()) return; var s = sel(), ks = keysOf(s.cols);
       if (H.commit(function () { H.patch(s.rows, ks, patch, s.whole); })) { refresh(s.rows, ks); done(''); }
     }
     function outline() {   // borde exterior: cada celda del contorno lleva solo sus lados
@@ -106,7 +110,9 @@ window.MEHojaUI = (function () {
       refresh(s.rows, keysOf(s.cols)); done('');
     }
     function write(ch, msg) {   // ch: [[fila, columna, valor]]
-      var free = ch.filter(function (x) { return !x[1].f; });
+      if (locked()) { A.selection(); return; }
+      var free = ch.filter(function (x) { return !x[1].f; }), bad = free.filter(function (x) { return !M.valid(x[1], x[2]); });
+      if (bad.length) { free = free.filter(function (x) { return bad.indexOf(x) < 0; }); msg = plural(bad.length, 'valor descartado', 'valores descartados') + ': ' + bad[0][1].l + ' va en grados, por ejemplo 40,416' + (bad[0][1].max ? ' (entre −' + bad[0][1].max + ' y ' + bad[0][1].max + ')' : '') + '.'; if (!free.length) { say(msg); A.selection(); return; } }
       if (!free.length) { if (ch.length) say('Es una columna calculada: cambia su fórmula en «Columna calculada».'); A.selection(); return; }
       if (!H.commit(function () { free.forEach(function (x) { H.set(x[0], x[1].k, x[2]); }); })) { A.selection(); return; }
       if (H.doc.cols.some(function (c) { return c.f; })) { full(msg || '', true); return; }   // puede cambiar cualquier columna calculada
@@ -119,7 +125,7 @@ window.MEHojaUI = (function () {
 
     /* edición en la celda */
     function edit(start) {
-      if (editing || !ready()) return; var x = cur(), td = A.cellAt(x.at[0], x.at[1]);
+      if (editing || locked() || !ready()) return; var x = cur(), td = A.cellAt(x.at[0], x.at[1]);
       if (x.c.f) { say('Es una columna calculada: cambia su fórmula en «Columna calculada».'); return; }
       closePanel(); A.reveal(x.at);
       var inp = document.createElement('input'); inp.type = 'text'; inp.className = 'xl-ed'; inp.setAttribute('aria-label', x.c.l + ', fila ' + (x.at[0] + 1));
@@ -316,7 +322,7 @@ window.MEHojaUI = (function () {
       }
     }
     function byValue() { var x = cur(); A.state.f[x.c.k] = A.keys(x.r[x.c.k]); A.draw(); }
-    function flags() { wrap.classList.toggle('nogl', !!H.doc.nogl); wrap.classList.toggle('nofz', !!H.doc.nofz); }
+    function flags() { mode(); wrap.classList.toggle('nogl', !!H.doc.nogl); wrap.classList.toggle('nofz', !!H.doc.nofz); }
     rib.addEventListener('mousedown', function (e) { if (e.target.closest('button')) e.preventDefault(); });   // la rejilla conserva el foco
     rib.addEventListener('click', function (e) { var b = e.target.closest('[data-cmd]'); if (!b) return; if (panel && anchor === b) { closePanel(true); return; } stop(true); closePanel(); run(b.getAttribute('data-cmd'), b); });
     rib.addEventListener('change', function (e) { var k = e.target.getAttribute('data-st'), v = e.target.value, o = {}; if (!k) return; o[k] = v ? (k === 'z' ? Number(v) : v) : null; if (k === 'n') o.d = null; style(o); });
@@ -330,6 +336,7 @@ window.MEHojaUI = (function () {
     /* ══ teclado, portapapeles y ratón ══ */
     grid.addEventListener('keydown', function (e) {
       if (e.target !== grid || e.altKey) return; var k = e.key, low = k.toLowerCase(), used = true;
+      if ((e.ctrlKey || e.metaKey) && /^[zybiuhd]$/.test(low) && locked()) { e.preventDefault(); e.stopPropagation(); return; }
       if (e.ctrlKey || e.metaKey) {
         if (low === 'z') run(e.shiftKey ? 'redo' : 'undo'); else if (low === 'y') run('redo'); else if (/^[biu]$/.test(low)) run(low); else if (low === 'f' || low === 'h') findPanel(low === 'h');
         else if (low === 'd') { if (ready()) write(cells(function (r, c, i, s) { return i ? [s.rows[0][c.k]] : null; }), 'Relleno hacia abajo.'); } else used = false;
@@ -337,16 +344,17 @@ window.MEHojaUI = (function () {
       else if (k === 'Escape' && brush) { brush = null; say(''); sync(); } else if (k.length === 1) edit(k === ' ' ? '' : k); else used = false;
       if (used) { e.preventDefault(); e.stopPropagation(); }
     });
-    grid.addEventListener('cut', function (e) { if (e.target !== grid || !A.list.length) return; A.copy(e); wipe(); });
+    grid.addEventListener('cut', function (e) { if (e.target !== grid || !A.list.length) return; A.copy(e); if (!locked()) wipe(); });
     grid.addEventListener('paste', function (e) {
-      if (e.target !== grid || !ready()) return; e.preventDefault();
+      if (e.target !== grid || locked() || !ready()) return; e.preventDefault();
       var t = e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n').replace(/\n$/, ''), m = t.split('\n').map(function (l) { return l.split('\t'); }), g = A.range(), one = m.length === 1 && m[0].length === 1, ch = [], r1 = one ? g.r1 : Math.min(A.list.length - 1, g.r0 + m.length - 1), cm = g.c0;
       for (var r = g.r0; r <= r1; r++) { var line = m[one ? 0 : r - g.r0], c1 = one ? g.c1 : Math.min(A.cols.length - 1, g.c0 + line.length - 1); cm = Math.max(cm, c1); for (var j = g.c0; j <= c1; j++) ch.push([A.list[r], A.cols[j], parse(A.cols[j], one ? t : line[j - g.c0])]); }
-      write(ch, plural(ch.length, 'celda pegada', 'celdas pegadas') + (!one && g.r0 + m.length > A.list.length ? ': el resto no cabía en las filas a la vista.' : '.')); A.select([g.r0, g.c0], [r1, cm]);
+      write(ch, plural(ch.length, 'celda pegada', 'celdas pegadas') + (!one && g.r0 + m.length > A.list.length ? ': el resto no cabía en las filas a la vista.' : '.') + (!one && m.some(function (l) { return g.c0 + l.length > A.cols.length; }) ? ' Las columnas que sobraban por la derecha no se han pegado.' : '')); A.select([g.r0, g.c0], [r1, cm]);
     });
     A.table.addEventListener('dblclick', function (e) { if (e.target.closest('tbody td') && e.target.tagName !== 'INPUT') edit(); });
     A.body.addEventListener('contextmenu', function (e) {
       var p = A.posOf(e.target), g = A.range(); if (!p || editing) return; e.preventDefault(); if (p[0] < g.r0 || p[0] > g.r1 || p[1] < g.c0 || p[1] > g.c1) A.select(p);
+      if (!A.state.edit) { menu({ x: e.clientX, y: e.clientY }, 'Celda ' + nameBox.value, [['Filtrar por este valor', byValue]]); return; }
       menu({ x: e.clientX, y: e.clientY }, 'Celda ' + nameBox.value, [['Editar (F2)', function () { edit(); }], ['Borrar contenido', wipe], ['Filtrar por este valor', byValue], null, ['Insertar filas encima', function () { insRows(false); }], ['Insertar columna a la izquierda', function () { insCol(false); }], ['Eliminar filas', delRows], ['Eliminar columnas', function () { dropCols(false); }], null, ['Formato condicional…', function () { cfPanel(rb('cf')); }]]);
     });
     A.table.addEventListener('mouseup', function () { if (!brush || A.root.activeElement !== grid) return; var b = brush; brush = null; style(b); say('Formato copiado.'); });
@@ -358,6 +366,12 @@ window.MEHojaUI = (function () {
     fx.addEventListener('blur', function () { fxDone(true); });
     function outside(e) { if (!panel || panel._stay) return; var p = e.composedPath(); if (p.indexOf(panel) < 0 && p.indexOf(anchor) < 0) closePanel(); }
     document.addEventListener('pointerdown', outside, true);
+    function other(e) {   // otra pestaña ha guardado la hoja: sin esto, el siguiente cambio de aquí borraría los de allí
+      if (e.key !== M.KEY && e.key !== null) return;
+      stop(false); fxFor = null; closePanel(); A.closePop(); H.load(); H.undo.length = H.redo.length = 0;
+      flags(); A.rebuild(); A.draw(true); say('Hoja actualizada con los cambios hechos en otra pestaña.');
+    }
+    window.addEventListener('storage', other);
 
     /* ══ hojas: Estaciones y Tabla dinámica ══ */
     var tabs = $('.xl-tabs'), pv = $('#xlpivot'), shownPivot = null;
@@ -392,10 +406,12 @@ window.MEHojaUI = (function () {
 
     inks(); flags();
     return {
+      mode: function () { mode(); A.selection(); say(A.state.edit ? 'Edición activada: tus cambios se guardan solo en este navegador.' : 'Modo lectura.'); },
+      next: function () { var ch = H.changes(); nextCell(function (r, x) { return ch.stale ? H.stale(r, x.k) : H.edited(r, x.k); }, 'Tus cambios no están a la vista: quita los filtros o muestra las columnas ocultas.'); back(); },
       before: function () { stop(true); },   // antes de redibujar: guarda lo que se esté escribiendo
       drawn: function () { paintAll(); if (view === 'pivot') { if (H.doc.pv) pivotForm(); else show('hoja'); } },
-      selected: function () { if (!alive) return; var x = cur(), ok = !!x.r; if (!fxFor) fx.value = !ok ? '' : x.c.f ? H.toLabels(x.c.f) : raw(x.r, x.c); fx.readOnly = !ok || !!x.c.f; sync(); },
-      destroy: function () { stop(true); alive = false; closePanel(); document.removeEventListener('pointerdown', outside, true); }
+      selected: function () { if (!alive) return; var x = cur(), ok = !!x.r; if (!fxFor) fx.value = !ok ? '' : x.c.f ? H.toLabels(x.c.f) : raw(x.r, x.c); fx.readOnly = !ok || !!x.c.f || !A.state.edit; sync(); },
+      destroy: function () { stop(true); alive = false; closePanel(); document.removeEventListener('pointerdown', outside, true); window.removeEventListener('storage', other); }
     };
   }
   return { attach: attach };

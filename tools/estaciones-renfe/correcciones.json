@@ -14,6 +14,11 @@
     "motivo": "Cerbère está en Francia (coordenadas 42,442; 3,163; dirección «Rue Lamartine»); Renfe la asigna a Portbou (Girona).",
     "fuente": "coordenadas y dirección del propio fichero; CartoCiudad (IGN) no la encuentra en España"
   },
+  "97200": {
+    "poblacion": "MADRID",
+    "motivo": "la estación Mirasierra-Paco de Lucía está en el barrio de Mirasierra, en la capital; Renfe la asigna a Canencia, en la sierra.",
+    "fuente": "coordenadas y CP 28034 del propio fichero; CartoCiudad (IGN)"
+  },
   "97004": {
     "provincia": "TARRAGONA",
     "motivo": "las coordenadas (41,085; 1,149) están junto a PortAventura, en la costa de Tarragona, como las estaciones PortAventura y Caribe Park (Salou).",

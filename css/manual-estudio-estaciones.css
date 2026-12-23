@@ -18,6 +18,9 @@
 /* filtros activos */
 .xs-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .xs-chips[hidden]{display:none}
+.xs-bar .btn[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-2px}
+.xs-mine{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 12px;padding:8px 12px;border:1px solid var(--xl-line);background:var(--card-2);color:var(--text);font-size:var(--text-caption)}
+.xs-mine[hidden],.xb[hidden]{display:none}
 .xs-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 4px 0 12px;border-radius:var(--radius-control);background:var(--accent-soft);color:var(--text);font-size:var(--text-caption);max-width:100%}
 .xs-chip b{font-weight:var(--weight-semibold)}
 .xs-chip button{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
