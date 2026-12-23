@@ -47,6 +47,14 @@ Rediseño del 24–25 de noviembre de 2026. Motores sin cambiar de versión: **M
   - La ficha del tramo mantiene «Trenes un día laborable» (`oferta.js`, sin iryo ni Cercanías de ancho ibérico) y, en este modo, añade «Grosor en el mapa» con el universo completo. En Madrid–Sevilla son 139 frente a 162. La diferencia es compatible con los trenes de iryo, aunque no se ha comprobado tren a tren.
   - Las cifras por tramo son verosímiles (Madrid–Sevilla 162, Madrid–Barcelona 140, Zafra–Huelva 2), pero no hay una estadística oficial por tramo con la que contrastarlas.
 
+- **Color «Velocidad máxima»** (22 de diciembre de 2026; «Colorear por» y filtro de Vías; en el enlace, `col:"velocidad"`):
+  - Datos: `capas/velocidades.json`, de `node tools/visor/build-velocidades.mjs --solo-rinf`. Instantánea del RINF: `node tools/visor/velocidades/descargar-rinf.mjs`.
+  - Fuente: `era:maximumPermittedSpeed` del RINF (ERA), que declara Adif por vía y sección de línea. Con varias vías se toma la mayor. No recoge limitaciones temporales.
+  - Encaje: camino por la red IGN entre los dos puntos de la sección, con preferencia por su línea y aceptado solo si la longitud cuadra. Situadas 1.624 de las 1.760 secciones con velocidad: 10.717 km de tramos IGN.
+  - Huecos: en 760 secciones (3.710 km) Adif declara el dato «aún no disponible», entre ellas buena parte de Madrid–Barcelona y Madrid–València.
+  - Pendiente: completar los huecos con `maxspeed` de OpenStreetMap (`descargar-osm.mjs` y el generador sin `--solo-rinf`). Al hacerlo hay que añadir su atribución (ODbL) a la fuente `rail` de `atlas.js` y contrastar las dos fuentes con `--informe`.
+  - Comprobación: `node tools/visor/build-velocidades.mjs --check` (en CI).
+
 ## Mapas base y relieve (25 de noviembre de 2026)
 
 - **Botón «Estilo del mapa»** bajo el zoom: miniaturas de los siete fondos (`img/basemaps/`), mismo estado que el selector de «Territorio» y que el enlace (`b`). Teclado con flechas, Inicio/Fin y Esc.
