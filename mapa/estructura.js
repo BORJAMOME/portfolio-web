@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "0cddf77",
+ "huella": "068c3e7",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -9,7 +9,7 @@ export default {
   "capitulos": 10,
   "plataformas": 11,
   "pestanas": 10,
-  "tablas": 48,
+  "tablas": 50,
   "funciones": 8,
   "herramientas": 62,
   "relaciones": 238,
@@ -1969,6 +1969,27 @@ export default {
        "id": "q:links",
        "tipo": "tabla",
        "etiqueta": "links",
+       "familia": "dato"
+      }
+     ],
+     "familia": "dato"
+    },
+    {
+     "id": "d:gastos",
+     "tipo": "esquema",
+     "etiqueta": "gastos.sql",
+     "archivo": "supabase/gastos.sql",
+     "hijos": [
+      {
+       "id": "q:gastos",
+       "tipo": "tabla",
+       "etiqueta": "gastos",
+       "familia": "dato"
+      },
+      {
+       "id": "q:gasto_lineas",
+       "tipo": "tabla",
+       "etiqueta": "gasto_lineas",
        "familia": "dato"
       }
      ],

@@ -436,6 +436,41 @@
     s251: {group: 'mercancias', since: '1982', comp: 'Locomotora de tres bogies', seats: 'Sin plazas · arrastre de carga', speed: '140 km/h (160 de origen)', units: 'No publicado', gauge: '1.668 mm · 3 kV CC',
       full: [['Origen', 'EF66 japonesa; dos primeras de Mitsubishi y el resto, de CAF y Macosa'], ['Prueba', 'Subió 1.300 t por Pajares en rampa de 20 milésimas'], ['Adscripción', 'Renfe Mercancías desde los años 90']]}
   };
+  // Plazas por coche de las series AVE (plano en planta de la ficha de serie). Una entrada por coche, plazas físicas:
+  // incluyen las butacas que no salen a la venta y las plazas PMR. Fuentes y certeza en cada plano y en docs/renfe-fichas-tecnicas.md.
+  var seat61 = 'https://www.seat61.com/reference/trainseatplans/';
+  var seatPlans = {
+    1: {year: 'Plano vigente (folleto Renfe-SNCF y plano doméstico)', cert: 'Verificado: dos planos coinciden coche a coche.', heads: true, cars: [
+      {n: 'R1', k: 'a', l: 'Confort (antes Club)', s: 41, f: [2, 1], x: '33 butacas y una sala de 8; 29 a la venta'}, {n: 'R2', k: 'b', l: 'Confort (antes Preferente)', s: 39, f: [2, 1]},
+      {n: 'R3', k: 't', l: 'Estándar', s: 54, f: [2, 2]}, {n: 'R4', k: 'caf', l: 'Cafetería'}, {n: 'R5', k: 't', l: 'Estándar', s: 56, f: [2, 2]}, {n: 'R6', k: 't', l: 'Estándar', s: 56, f: [2, 2]},
+      {n: 'R7', k: 't', l: 'Estándar', s: 56, f: [2, 2]}, {n: 'R8', k: 't', l: 'Estándar · accesible', s: 43, pmr: 2, f: [2, 2], x: 'aseo adaptado; 41 a la venta'}],
+      note: 'Suma 347 plazas físicas (80 Confort + 267 Estándar; 331 a la venta). Renfe publica 329, y 332 tras la reforma de Club: no se ha encontrado el reparto por coche de esas cifras.',
+      src: [['Folleto Renfe-SNCF (plano S-100)', seat61 + 'AVE%20S100%20international.pdf'], ['Plano S-100 doméstico', seat61 + 'Renfe-AVE-S100-domestic.pdf']]},
+    2: {year: 'Composición de origen (2008)', cert: 'Una sola fuente. La numeración de los coches se deduce del plano de la 112.', heads: true, cars: [
+      {n: '1', k: 'a', l: 'Club', s: 24, f: [2, 1]}, {n: '2', k: 'a', l: 'Club', s: 21, f: [2, 1]}, {n: '3', k: 'b', l: 'Preferente', s: 26, f: [2, 1]}, {n: '4', k: 'b', l: 'Preferente', s: 26, f: [2, 1]},
+      {n: '5', k: 'b', l: 'Preferente', s: 24, f: [2, 1], x: 'con office'}, {n: '6', k: 'caf', l: 'Cafetería'}, {n: '7', k: 't', l: 'Turista · accesible', s: 19, pmr: 2, f: [2, 2]},
+      {n: '8', k: 't', l: 'Turista', s: 36, f: [2, 2]}, {n: '9', k: 't', l: 'Turista', s: 36, f: [2, 2]}, {n: '10', k: 't', l: 'Turista', s: 36, f: [2, 2]}, {n: '11', k: 't', l: 'Turista', s: 36, f: [2, 2]}, {n: '12', k: 't', l: 'Turista', s: 30, f: [2, 2]}],
+      note: 'Suma 316 plazas, como la ficha de Renfe (45 Club + 76 Preferente + 195 Turista). Algunas unidades llevan hoy los coches 4 y 5 en Estándar, así que el reparto actual puede ser otro.',
+      src: [['Vía Libre, febrero de 2008', 'https://vialibre-ffe.com/pdf/11626_pdf_04.pdf']]},
+    3: {year: 'Composición de 2010', cert: 'Verificado: el reportaje y el plano coinciden coche a coche.', heads: true, cars: [
+      {n: '1', k: 'a', l: 'Confort', s: 24, f: [2, 1], x: '18 a la venta'}, {n: '2', k: 'a', l: 'Confort', s: 21, f: [2, 1], x: 'con office; 16 a la venta'}, {n: '3', k: 'a', l: 'Confort', s: 26, f: [2, 1], x: '22 a la venta'},
+      {n: '4', k: 't', l: 'Estándar', s: 40, f: [2, 2]}, {n: '5', k: 't', l: 'Estándar', s: 34, f: [2, 2], x: 'con office'}, {n: '6', k: 'caf', l: 'Cafetería'},
+      {n: '7', k: 't', l: 'Estándar · accesible', s: 22, pmr: 2, f: [2, 2], x: '20 a la venta'}, {n: '8', k: 't', l: 'Estándar', s: 40, f: [2, 2]}, {n: '9', k: 't', l: 'Estándar', s: 40, f: [2, 2]},
+      {n: '10', k: 't', l: 'Estándar', s: 40, f: [2, 2]}, {n: '11', k: 't', l: 'Estándar', s: 40, f: [2, 2]}, {n: '12', k: 't', l: 'Estándar', s: 36, f: [2, 2]}],
+      note: 'Suma 365 plazas físicas (71 Confort + 294 Estándar; 346 a la venta). No cuadra con las 353 que publica Renfe y no se ha encontrado el reparto de esa cifra.',
+      src: [['Vía Libre, junio de 2010', 'https://vialibre-ffe.com/pdf/VL_542_112.pdf'], ['Plano S-112', seat61 + 'Renfe-AVE-S112-seat-plan.pdf']]},
+    4: {year: 'Composición de origen (404 plazas)', cert: 'Coches 1, 2 y 5–8 de un plano; el coche 3 es cálculo propio (103 de Preferente − 50 del coche 2).', cars: [
+      {n: '1', k: 'a', l: 'Club', s: 37, f: [2, 1], x: 'incluye una sala de 7'}, {n: '2', k: 'b', l: 'Preferente', s: 50, f: [2, 1]}, {n: '3', k: 'b', l: 'Preferente', s: 53, f: [2, 1], x: 'deducido'},
+      {n: '4', k: 'caf', l: 'Cafetería'}, {n: '5', k: 't', l: 'Turista · accesible', s: 64, pmr: 2, f: [2, 2]}, {n: '6', k: 't', l: 'Turista', s: 70, f: [2, 2]}, {n: '7', k: 't', l: 'Turista', s: 72, f: [2, 2]}, {n: '8', k: 't', l: 'Turista', s: 56, f: [2, 2]}],
+      note: 'Suma 404 (37 + 103 + 264), el reparto que documenta Siemens. En el plano actual el coche 3 aparece en Estándar con 70 plazas; con él saldrían 421 y no hay un total publicado de esa versión.',
+      src: [['Siemens · reparto original (p. 109)', 'https://adfersit.pt/site/revista-fer-xxi/ferxxi28.pdf#page=111'], ['Plano S-103', seat61 + 'Renfe-AVE-S103-seat-plan.pdf']]},
+    s106: {year: 'Configuración AVE (507 plazas)', cert: 'Una sola fuente para el reparto por coche; Renfe confirma el total, la cafetería y las dos plazas PMR.', heads: true, cars: [
+      {n: '1', k: 'a', l: 'Confort', s: 44, f: [2, 2], x: '32 a la venta'}, {n: '2', k: 'a', l: 'Confort', s: 36, f: [2, 2], x: '34 a la venta'}, {n: '3', k: 't', l: 'Estándar', s: 49, f: [3, 2]}, {n: '4', k: 't', l: 'Estándar', s: 49, f: [3, 2]},
+      {n: '5', k: 't', l: 'Estándar · accesible', s: 28, pmr: 2, f: [3, 2], x: 'aseo adaptado; 26 a la venta'}, {n: '6', k: 'caf', l: 'Cafetería'},
+      {n: '7', k: 't', l: 'Estándar', s: 49, f: [3, 2]}, {n: '8', k: 't', l: 'Estándar', s: 49, f: [3, 2]}, {n: '9', k: 't', l: 'Estándar', s: 49, f: [3, 2]}, {n: '10', k: 't', l: 'Estándar', s: 49, f: [3, 2]}, {n: '11', k: 't', l: 'Estándar', s: 49, f: [3, 2]}, {n: '12', k: 't', l: 'Estándar', s: 54, f: [3, 2]}],
+      note: 'Suma 507 (80 Confort + 427 Estándar; 489 a la venta). La configuración Avlo, de 581 plazas en clase única, no tiene reparto por coche publicado.',
+      src: [['Renfe · S-106', renfe + 's-106'], ['Plano S-106', seat61 + 'Renfe-AVE-S106-seat-plan.pdf']]}
+  };
   var sheetGroups = {av: 'Alta velocidad y larga distancia', variable: 'Ancho variable', cercanias: 'Cercanías y regional', mercancias: 'Mercancías'};
   // Reparto por servicio comercial. Cada _id aparece una sola vez; S-106 presta AVE y Avlo.
   var seriesByService = {
@@ -508,6 +543,7 @@
       '<button type="button" class="ferro-home__flip-toggle" data-series-flip-toggle><span aria-hidden="true">↻</span> <span data-flip-label>Ver el tren</span></button>';
     return '<li class="ferro-home__series-card' + (art ? ' has-art' : '') + '">' + face +
       routesHTML(s.id, trainId) +
+      seatPlanHTML(s.id) +
       '<details class="ferro-home__series-full"><summary>Ficha técnica completa</summary><dl class="ferro-home__series-specs">' + full.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></details>' +
       '</li>';
   }
@@ -665,6 +701,25 @@
     return '<figure class="ferro-home__plan"><figcaption>Cómo se configura cada coche</figcaption>' + body +
       (groups.length ? '<p class="ferro-home__train-note">Cada cuadro es una plaza' + (some(function (g) { return g.pmr; }) ? '; el de otro color, la PMR' : '') + (some(function (g) { return g.stand; }) ? '; cada punto, diez viajeros de pie' : '') + '. Es un esquema, no el plano del billete.' +
         (some(function (g) { return g.n.length > 1; }) ? ' Donde Renfe solo publica el total de varios coches, las plazas se dibujan repartidas por igual.' : '') + '</p>' : '') + '</figure>';
+  }
+  // Plano en planta de una serie: un coche por fila, con su clase y sus plazas (seatPlans).
+  function seatPlanHTML(id) {
+    var p = seatPlans[id];
+    if (!p) return '';
+    var cols = 14, total = 0;
+    p.cars.forEach(function (c) { if (c.s) { cols = Math.max(cols, Math.ceil((c.s + (c.pmr || 0)) / (c.f[0] + c.f[1]))); total += c.s + (c.pmr || 0); } });
+    var head = function (side) { return p.heads ? '<span class="is-head is-' + side + '"></span>' : ''; };
+    var rows = p.cars.map(function (c) {
+      var g = {n: [c.n], k: c.k, s: c.s, pmr: c.pmr, f: c.f};
+      var info = c.s ? (c.s + (c.pmr ? ' + ' + c.pmr + ' PMR' : ' plazas') + ' · filas ' + c.f.join('+') + (c.x ? ' · ' + c.x : '')) : 'Sin plazas de viajero';
+      return '<li><p><strong>Coche ' + esc(c.n) + ' · ' + esc(c.l) + '</strong> <span>' + esc(info) + '</span></p><div class="ferro-home__plan-coaches">' + coachSVG(g, 0, cols * 9 + 14) + '</div></li>';
+    }).join('');
+    return '<details class="ferro-home__series-full ferro-home__seatplan"><summary>Plazas por coche · ' + total + '</summary>' +
+      '<figure class="ferro-home__plan"><figcaption>' + esc(p.year) + '</figcaption>' +
+      '<div class="ferro-home__plan-strip" aria-hidden="true">' + head('first') + p.cars.map(function (c) { return '<span class="is-' + c.k + '">' + esc(c.n) + '</span>'; }).join('') + head('last') + '</div>' +
+      '<ul class="ferro-home__plan-groups">' + rows + '</ul>' +
+      '<p class="ferro-home__train-note">' + esc(p.note) + ' ' + esc(p.cert) + ' Cada cuadro es una plaza física; el de otro color, la PMR. Es un esquema: no sitúa mesas, aseos ni puertas, y no es el plano del billete. Fuentes: ' +
+      p.src.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '.</p></figure></details>';
   }
   function seriesSummary(keys) { return keys.length + (keys.length === 1 ? ' serie' : ' series'); }
   function seriesHTML(train) {
