@@ -50,7 +50,8 @@ declare
     'ps_projects', 'ps_tasks', 'ps_settings', 'ps_activity',
     'ps_ideas', 'ps_notes', 'ps_deliverables',
     'tl_dias', 'tl_paradas', 'tl_eventos',
-    'rt_obs', 'rt_capturas'
+    'rt_obs', 'rt_capturas',
+    'gastos', 'gasto_lineas'
   ];
   -- Lo que SANCHO puede crear y editar (siempre tras la aprobación de Borja en SANCHO).
   -- Fuera: historiales y ejecuciones que escriben triggers o funciones, sincronizaciones,
@@ -61,7 +62,8 @@ declare
     'procesos', 'entrevistas', 'links',
     'kb_proyectos', 'kb_tarjetas', 'kb_subtareas', 'kb_ajustes',
     'portfolio', 'sb_notas',
-    'ps_projects', 'ps_tasks', 'ps_ideas', 'ps_notes', 'ps_deliverables'
+    'ps_projects', 'ps_tasks', 'ps_ideas', 'ps_notes', 'ps_deliverables',
+    'gastos', 'gasto_lineas'
   ];
 begin
   foreach t in array lectura loop
