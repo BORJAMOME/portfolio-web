@@ -38,6 +38,71 @@
      "ver": "P"
     }
    ]
+  },
+  {
+   "id": "xativa-alcoi-2025-03",
+   "nombre": "Línea Xàtiva–Alcoi (obras de renovación, autobús sustitutorio)",
+   "desde": "2025-03-24",
+   "hasta": null,
+   "entre": [
+    [
+     "Xàtiva"
+    ],
+    [
+     "Albaida",
+     "Ontinyent",
+     "Cocentaina",
+     "Alcoi"
+    ]
+   ],
+   "aplicar": false,
+   "motivo_aplicar": "No se aplica: no se ha comprobado que el GTFS de Renfe siga trayendo estos trenes ni que no haya desvíos; en el tiempo real de Renfe, las rutas que cruzan el corte no tienen ningún tren visto del 12 al 21-12-2026 (76 en 7 días, 2 rutas programados).",
+   "fuente": "Alicante Plaza, 21-03-2025: cierre el 24-03-2025 con 126 servicios de autobús a la semana (https://alicanteplaza.es/alicanteplaza/alcoy-el-comtat/obras-del-tren-alcoy-xativa-el-lunes-empieza-el-autobus-alternativo-con-126-servicios-a-la-semana). Alicante Plaza, 03-07-2026: fin previsto en septiembre de 2027 (https://alicanteplaza.es/alicanteplaza/alcoy-el-comtat/las-obras-del-tren-alcoy-xativa-se-alargan-nueve-meses-se-preve-su-finalizacion-en-septiembre-de-2027). València Nord–Xàtiva sigue en tren.",
+   "ver": "P"
+  },
+  {
+   "id": "algeciras-antequera-2026-03",
+   "nombre": "Línea Algeciras–Bobadilla–Antequera (daños del temporal, autobús sustitutorio)",
+   "desde": "2026-03-16",
+   "hasta": null,
+   "entre": [
+    [
+     "Algeciras",
+     "Ronda"
+    ],
+    [
+     "Bobadilla",
+     "Antequera"
+    ]
+   ],
+   "aplicar": false,
+   "motivo_aplicar": "No se aplica: no se ha comprobado que el GTFS de Renfe siga trayendo estos trenes ni que no haya desvíos; en el tiempo real de Renfe, las rutas que cruzan el corte no tienen ningún tren visto del 12 al 21-12-2026 (70 en 7 días, 6 rutas programados).",
+   "fuente": "El Español, 15-03-2026: plan de autobuses entre Algeciras y Antequera desde el 16-03-2026, «hasta la finalización de los trabajos» (sin fecha de fin) (https://www.elespanol.com/malaga/20260315/renfe-reordena-plan-especial-autobuses-algeciras-antequera-marzo/1003744170138_0.html). La fecha de inicio es la del plan de autobuses; el corte pudo empezar antes. No se ha confirmado que siga en diciembre más que por el tiempo real.",
+   "ver": "P"
+  },
+  {
+   "id": "zaragoza-teruel-sagunto-2026-02",
+   "nombre": "Línea Zaragoza–Teruel–Sagunto (obras de modernización, autobús sustitutorio)",
+   "desde": "2026-02-17",
+   "hasta": null,
+   "entre": [
+    [
+     "Zaragoza",
+     "Cariñena",
+     "Encinacorba"
+    ],
+    [
+     "Caminreal",
+     "Calamocha",
+     "Teruel",
+     "Segorbe",
+     "Sagunt"
+    ]
+   ],
+   "aplicar": false,
+   "motivo_aplicar": "No se aplica: no se ha comprobado que el GTFS de Renfe siga trayendo estos trenes ni que no haya desvíos; en el tiempo real de Renfe, las rutas que cruzan el corte no tienen ningún tren visto del 12 al 21-12-2026 (75 en 7 días, 8 rutas programados).",
+   "fuente": "Diario de Teruel: obras desde el 17 de febrero, de nueve meses, con Renfe por carretera en todos los servicios convencionales de Media Distancia del corredor. Fuente parcial: no se ha podido leer la página con la reapertura retrasada a 2027 (railway.supply devolvió 429) ni se ha confirmado el año de la fecha de inicio ni qué tramos han reabierto; los lados del corte son una estimación del corredor entero.",
+   "ver": "P"
   }
  ]
 }
