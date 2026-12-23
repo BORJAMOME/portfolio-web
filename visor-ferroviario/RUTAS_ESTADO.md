@@ -349,3 +349,16 @@ Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.js
 - 13-12: **sigue sin validez** en AV/LD/MD (hueco de 40 min). Había entre 1 y 3 trenes en marcha sin aparecer en el feed hasta las 05:25.
 
 **Pendiente de decidir.** Tratar también como esperada la captura vacía con menos de 5 trenes en marcha (Renfe solo informa de una parte). Es un umbral elegido mirando tres días.
+
+## Retraso: contraste de la métrica y Cercanías sin dato (23-12-2026)
+
+**Qué se comprobó (larga distancia, 21 y 22-12, ~1.130 trenes por día):**
+- El «último retraso informado» sirve de aproximación al retraso de llegada: el 75-78 % de los trenes se ve por última vez a ±10 min de su llegada prevista más ese retraso (mediana −3 min); entre el 10 y el 13 % desaparece más de 10 min antes de llegar y otro 10-12 % se sigue viendo más de 10 min después.
+- El nivel es compatible con lo que cuenta la prensa para el primer semestre de 2026 (entre el 25 y el 29 % de los trenes de alta velocidad y larga distancia con más de 15 min, según [Merca2](https://www.merca2.es/2026/09/07/renfe-retraso-alta-velocidad-2446611/) y [Moncloa](https://www.moncloa.com/2026/07/21/renfe-pierde-viajeros-media-distancia-cnmc-3403274/); estimaciones de prensa, no cifras oficiales). Aquí, entre el 24 y el 34 % por día sobre AV/LD/MD.
+- **No** se puede presentar como puntualidad de Renfe: no es el retraso en destino, no cubre los trenes que el feed no informa y no hay puntualidad oficial en datos abiertos con la que compararlo.
+
+**Fallo encontrado.** Renfe dejó de publicar `delay` en el feed de Cercanías el 18-12-2026 (el 18 solo lo traía el 37 % de los trenes; desde el 19, ninguno). `cerrarDia` lo contaba como tren sin retraso, y el detalle mostraba, por ejemplo, «0 (0 %)» para la C5 el 21-12 y diluía el porcentaje de los 7 días (11,4 % cuando, sobre los días con dato, es el 32,7 %).
+- **Corrección:** nuevo campo `conret` (vistos con retraso informado), que es el denominador de ret5 y ret15 en la tabla, el detalle, la comparación y el CSV. Los cierres antiguos (8 campos) se interpretan así: Cercanías desde el 18-12, sin dato de retraso; el resto, `conret` = vistos (en larga distancia el 98-99 % tenía retraso).
+- **No reconstruido:** se probó a calcular el retraso como hora prevista del feed menos hora programada de la parada. En larga distancia no reproduce el `delay` oficial (desfase de −53 a −195 min, no constante), así que `arrival.time` no es un sustituto fiable. En Cercanías sale una distribución verosímil (mediana 0, p95 13 min), pero no hay verdad con la que validarla; no se publica.
+- **Sin contrastar:** en Cercanías, antes del 18-12, la mediana del último retraso informado es de 5 min y el 19-26 % de los trenes supera los 15 (14-17 de diciembre). Parece alto para Cercanías; no se ha podido comprobar con una fuente.
+- **Pendiente fuera de este cambio:** `ferro-analysis.js` (historial de retrasos del manual) sigue dividiendo entre vistos e incluye Cercanías; hereda el mismo fallo para los días desde el 18-12.
