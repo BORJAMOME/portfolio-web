@@ -51,8 +51,16 @@ const TZ='Europe/Madrid',DESDE_MIN=240,ESPERADAS=(1440-DESDE_MIN)/5,MIN_CAPTURAS
 // Supabase: la clave publicable (la misma de area-privada.js); rt_obs y rt_capturas son de lectura pública.
 const SUPA_URL=process.env.RT_SUPABASE_URL||'https://rvizmzjkxunkbqomsvcv.supabase.co',SUPA_KEY=process.env.RT_SUPABASE_KEY||'sb_publishable_rozvXk1dBTGMHmd1h7j6Zw_AW2mIWJv';
 // Vector diario por ruta: [programados, vistos (contradictorios incluidos), cancelados, contradictorios, retraso ≥ 5 min,
-// retraso ≥ 15 min, suprimidos por un corte aplicado, programados que cruzan un corte documentado sin aplicar]
-export const CAMPOS=['prog','vistos','canc','contra','ret5','ret15','sup','doc'];
+// retraso ≥ 15 min, suprimidos por un corte aplicado, programados que cruzan un corte documentado sin aplicar,
+// vistos con retraso informado (el denominador de ret5 y ret15: un tren sin retraso informado no es un tren puntual)]
+export const CAMPOS=['prog','vistos','canc','contra','ret5','ret15','sup','doc','conret'];
+// Renfe dejó de publicar el campo delay en el feed de Cercanías el 18-12-2026 (63 % de los trenes sin retraso ese día, 100 % desde el 19).
+// Los días ya cerrados con 8 campos no traen «conret»: en Cercanías desde esa fecha no hay dato de retraso (el 18-12 solo lo traía
+// el 37 % de los trenes, sin saber cuáles: se descarta el día entero) y en el resto se toman los vistos (en larga distancia el
+// 98-99 % de los vistos tenía retraso informado).
+export const CER_SIN_RETRASO_DESDE='2026-12-18';
+const sinRetraso=(v,day,feed)=>v.length<=8&&feed==='cer'&&day>=CER_SIN_RETRASO_DESDE;
+export const conretDe=(v,day,feed)=>v.length>8?v[8]:sinRetraso(v,day,feed)?0:v[1];
 
 /* ── fechas en hora peninsular ── */
 const parts=ms=>Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
@@ -143,12 +151,12 @@ export function sinTrenPrevisto(minutos,trenes,feed){
 export function cerrarDia(prog,obs,capturas){
   const valida=feed=>validez([...capturas[feed],...sinTrenPrevisto(capturas.vacias?.[feed],prog.trenes,feed)]);
   const rutas={};
-  for(const [id,p] of Object.entries(prog.trenes)){const v=rutas[p.r]??=[0,0,0,0,0,0,0,0];
+  for(const [id,p] of Object.entries(prog.trenes)){const v=rutas[p.r]??=CAMPOS.map(()=>0);
     if(p.sup){v[6]++;continue;}
     v[0]++;if(p.doc)v[7]++;const x=obs[id];if(!x)continue;
     const tras=x.u!=null&&x.u>=epochOf(prog.dia,p.dep);   // visto en circulación después de su hora de salida
     if(x.c>=2&&!tras)v[2]++;
-    else if(x.s>=2&&tras){v[1]++;if(x.c>=2)v[3]++;if(x.r!=null){if(x.r>=300)v[4]++;if(x.r>=900)v[5]++;}}
+    else if(x.s>=2&&tras){v[1]++;if(x.c>=2)v[3]++;if(x.r!=null){v[8]++;if(x.r>=300)v[4]++;if(x.r>=900)v[5]++;}}
   }
   return {validez:{ld:valida('ld'),cer:valida('cer')},rutas};
 }
@@ -176,7 +184,7 @@ export function agregar(meses){
   for(const [k,n] of Object.entries(PER)){const desde=addDays(ult,1-n);
     for(const day of lista){if(day<desde)continue;const D=dias[day];
       for(const [id,v] of Object.entries(D.rutas)){const feed=id.startsWith('cer|')?'cer':'ld';if(!D.validez[feed]?.valido)continue;
-        const a=(rutas[id]??={})[k]??={dias:0,v:CAMPOS.map(()=>0)};a.dias++;v.forEach((x,i)=>a.v[i]+=x);}
+        const a=(rutas[id]??={})[k]??={dias:0,v:CAMPOS.map(()=>0)};a.dias++;const w=v.slice(0,8);w[8]=conretDe(v,day,feed);if(sinRetraso(v,day,feed))w[4]=w[5]=0;w.forEach((x,i)=>a.v[i]+=x);}
       for(const feed of ['ld','cer']){const c=(cobertura[feed]??={})[k]??={dias:0,validos:0};c.dias++;if(D.validez[feed]?.valido)c.validos++;}}}
   return {primero:lista[0],ultimo:ult,cobertura,rutas};
 }
@@ -186,7 +194,7 @@ function agrega(){
   const out={version:1,generado_con:'tools/rutas/retrasos.mjs',campos:CAMPOS,
     fuente:{label:'Renfe · GTFS-RT trip_updates (AV/LD/MD y Cercanías)',licence:'CC BY 4.0 · Origen de los datos: Renfe Operadora',urls:Object.values(FEEDS)},
     definiciones:{visto:'≥ 2 capturas en circulación en el día operativo y la última después de la hora de salida',cancelado:'≥ 2 capturas CANCELED y ninguna en circulación después de salir',
-      contradictorio:'marcado como cancelado y visto en circulación después de salir; cuenta como visto (el feed no dice a qué fecha se refiere la cancelación)',retraso:'último retraso informado mientras se ve el tren',
+      contradictorio:'marcado como cancelado y visto en circulación después de salir; cuenta como visto (el feed no dice a qué fecha se refiere la cancelación)',retraso:'último retraso informado mientras se ve el tren; el porcentaje se calcula sobre los vistos con retraso informado (conret). Desde el 18-12-2026 Renfe no publica el retraso de Cercanías: esos días no tienen dato de retraso, no cuentan como puntuales',
       sin_dato:'programado y nunca visto: el feed solo informa de una parte de los trenes; no es una cancelación',
       corte:'sup: tren que cruza un corte de capas/cortes.json con aplicar=true, fuera de los programados; doc: programado que cruza un corte documentado con aplicar=false',
       dia_valido:'≥ '+MIN_CAPTURAS+' de las '+ESPERADAS+' capturas esperadas entre las 04:00 y las 24:00 y ningún hueco de más de '+MAX_HUECO+' min; una captura sin trenes en circulación cuenta solo si el programa no tenía ninguno en marcha a esa hora'},

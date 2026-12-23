@@ -1,7 +1,7 @@
 // Pruebas de las reglas de tools/rutas/retrasos.mjs (sin red): node --test tools/rutas/retrasos.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {epochOf,localDay,localMin,cerrarDia,validez,agregar,corteDe,obsDeFilas,capturasDeFilas,SIN_TRENES} from './retrasos.mjs';
+import {epochOf,localDay,localMin,cerrarDia,validez,agregar,corteDe,obsDeFilas,capturasDeFilas,SIN_TRENES,conretDe} from './retrasos.mjs';
 
 const DIA='2026-11-25';
 const prog={dia:DIA,trenes:{
@@ -30,9 +30,9 @@ test('visto, cancelado, contradictorio, sin dato y suprimido por corte (contador
     {viaje:'E',sched:3,canc:0,ult_sched:iso(500),ult_retraso:0}]);
   const prog2={...prog,trenes:{...prog.trenes,E:{f:'ld',r:'renfe|AVE|60000|71801',dep:600,arr:780}}};
   const D=cerrarDia(prog2,obs,{ld:[],cer:[]});
-  // [prog, vistos, canc, contra, ret5, ret15, sup, doc]: D cruza un corte documentado sin aplicar, cuenta y se anota en doc.
-  assert.deepEqual(D.rutas['renfe|AVE|60000|71801'],[5,2,1,1,1,1,0,1]);
-  assert.deepEqual(D.rutas['renfe|AVE|60000|51003'],[0,0,0,0,0,0,1,0]);
+  // [prog, vistos, canc, contra, ret5, ret15, sup, doc, conret]: D cruza un corte documentado sin aplicar, cuenta y se anota en doc.
+  assert.deepEqual(D.rutas['renfe|AVE|60000|71801'],[5,2,1,1,1,1,0,1,2]);
+  assert.deepEqual(D.rutas['renfe|AVE|60000|51003'],[0,0,0,0,0,0,1,0,0]);
 });
 
 test('un cancelado que se ve en circulación antes de salir sigue contando como cancelado', ()=>{
@@ -66,12 +66,12 @@ test('validez del día: 90 % de las capturas de 04:00 a 24:00 y huecos de 30 min
 });
 
 test('agregados: solo cuentan los días válidos de cada feed', ()=>{
-  const dia=(v,ok)=>({validez:{ld:{valido:ok},cer:{valido:true}},rutas:{'renfe|X|1|2':v,'cer|10|C1':[10,8,1,0,2,1,0,0]}});
+  const dia=(v,ok)=>({validez:{ld:{valido:ok},cer:{valido:true}},rutas:{'renfe|X|1|2':v,'cer|10|C1':[10,8,1,0,2,1,0,0]}});   // vectores antiguos, de 8 campos
   const a=agregar([{dias:{'2026-11-24':dia([10,6,1,0,2,1,0,0],true),'2026-11-25':dia([10,7,0,0,1,0,0,0],false)}}]);
   assert.equal(a.ultimo,'2026-11-25');
   assert.equal(a.rutas['renfe|X|1|2'].d1,undefined);                          // el último día no es válido en AV/LD/MD
-  assert.deepEqual(a.rutas['renfe|X|1|2'].d7,{dias:1,v:[10,6,1,0,2,1,0,0]});
-  assert.deepEqual(a.rutas['cer|10|C1'].d7,{dias:2,v:[20,16,2,0,4,2,0,0]});
+  assert.deepEqual(a.rutas['renfe|X|1|2'].d7,{dias:1,v:[10,6,1,0,2,1,0,0,6]});   // sin «conret»: se toman los vistos
+  assert.deepEqual(a.rutas['cer|10|C1'].d7,{dias:2,v:[20,16,2,0,4,2,0,0,16]});
   assert.deepEqual(a.cobertura.ld.d7,{dias:2,validos:1});
 });
 
@@ -83,4 +83,21 @@ test('cortes de capas/cortes.json: misma regla que la taxonomía y solo en sus f
   assert.equal(corteDe(['València-Estació del Nord','Sagunt','Teruel'],DIA,cortes),'sup');                        // aplicado
   assert.equal(corteDe(['València-Estació del Nord','Teruel'],'2026-12-01',cortes),null);                          // ya terminó
   assert.equal(corteDe(['Madrid-Puerta de Atocha-Almudena Grandes','Sevilla-Santa Justa'],'2026-10-27',cortes),null); // aún no empezaba
+});
+
+test('un tren visto sin retraso informado no cuenta como puntual', ()=>{
+  const obs=obsDeFilas([{viaje:'A',sched:5,canc:0,ult_sched:new Date(at(760)).toISOString(),ult_retraso:null},
+    {viaje:'C',sched:5,canc:0,ult_sched:new Date(at(900)).toISOString(),ult_retraso:600}]);
+  const p={dia:DIA,trenes:{A:{f:'ld',r:'R',dep:600,arr:780},C:{f:'ld',r:'R',dep:600,arr:780}}};
+  assert.deepEqual(cerrarDia(p,obs,{ld:[],cer:[]}).rutas.R,[2,2,0,0,1,0,0,0,1]);        // 2 vistos, solo 1 con retraso informado
+});
+
+test('Cercanías desde el 18-12-2026 no tiene retraso: los cierres antiguos salen sin dato, no puntuales', ()=>{
+  assert.equal(conretDe([10,8,0,0,0,0,0,0],'2026-12-17','cer'),8);
+  assert.equal(conretDe([10,8,0,0,0,0,0,0],'2026-12-18','cer'),0);
+  assert.equal(conretDe([10,8,0,0,0,0,0,0],'2026-12-21','ld'),8);                         // larga distancia sigue informando
+  assert.equal(conretDe([10,8,0,0,0,0,0,0,3],'2026-12-21','cer'),3);                      // los cierres nuevos traen el dato
+  const dia=(v)=>({validez:{ld:{valido:true},cer:{valido:true}},rutas:{'cer|10|C1':v}});
+  const a=agregar([{dias:{'2026-12-17':dia([10,8,0,0,2,1,0,0]),'2026-12-18':dia([10,8,0,0,3,2,0,0])}}]);   // el 18-12 llevaba algo de retraso (37 % de los trenes)
+  assert.deepEqual(a.rutas['cer|10|C1'].d7.v,[20,16,0,0,2,1,0,0,8]);                      // 16 vistos, 8 con retraso: 1 de 8, no 3 de 16
 });

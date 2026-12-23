@@ -163,7 +163,7 @@
     else if(c.key==='vel'){if(v===null)put('—');else{td.append(el('b',null,fmt(v)+' km/h'),meter(v,300));}}
     else if(c.key==='km')put(v===null?'—':fmt(v));
     else if(c.key==='via'){put(v);const e=viaElec(r);if(r.via?.km)td.append(el('small',null,'Ancho '+viaAncho(r).toLowerCase()+(e!=='Sin dato'?' · '+e.toLowerCase():'')));}
-    else if(c.key==='ret'||c.key==='canc'){if(v===null)put('—',r.src==='iryo'||r.src==='ouigo'?'no publica tiempo real':'sin datos suficientes');else{const a=retOf(r).v;td.append(el('b',null,pct1(v)),meter(v,c.key==='ret'?max.ret:max.canc,'is-warn'),el('small',null,'de '+fmt(c.key==='ret'?a[1]:a[1]+a[2])+' trenes'));}}
+    else if(c.key==='ret'||c.key==='canc'){if(v===null)put('—',r.src==='iryo'||r.src==='ouigo'?'no publica tiempo real':'sin datos suficientes');else{const a=retOf(r).v;td.append(el('b',null,pct1(v)),meter(v,c.key==='ret'?max.ret:max.canc,'is-warn'),el('small',null,'de '+fmt(c.key==='ret'?a[8]:a[1]+a[2])+' trenes'));}}
     else if(c.key==='ocu')put(v===null?'—':fmt(v)+' %',v===null?'':r._cnmc.corredor);
     else if(c.key==='pre')put(v===null?'—':eur(v));
     else if(c.key==='cmp'){const l=el('label','rt-cmp'),i=el('input');i.type='checkbox';i.checked=cmp.has(r.id);i.disabled=!cmp.has(r.id)&&cmp.size>=3;
@@ -249,10 +249,10 @@
   /* ── CSV de la selección (UTF-8 con BOM y «;», para Excel en español) ── */
   $('#csv').onclick=()=>{
     const esc=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
-    const head=['Origen','Destino','Línea','Núcleo','Servicio','Marca','Operador','Tipo de empresa','Trenes laborable','Trenes sábado','Trenes domingo','Trenes semana','Trenes mes (estimado)','Trenes año (estimado)','Primera salida','Última salida','Duración mediana (min)','Duración mínima (min)','Paradas (mediana)','Estaciones','Horarios desde','Horarios hasta','Km','Velocidad media (km/h)','Tipo de vía','Ancho','Electrificación','Corredor CNMC','Cuota del operador en el corredor (%)','Ocupación del operador en el corredor (%)','Precio medio 2025 del producto (€)','Programados 30 días (tiempo real)','Con dato 30 días','Cancelados 30 días','Retraso ≥ 15 min 30 días','Fuente'];
+    const head=['Origen','Destino','Línea','Núcleo','Servicio','Marca','Operador','Tipo de empresa','Trenes laborable','Trenes sábado','Trenes domingo','Trenes semana','Trenes mes (estimado)','Trenes año (estimado)','Primera salida','Última salida','Duración mediana (min)','Duración mínima (min)','Paradas (mediana)','Estaciones','Horarios desde','Horarios hasta','Km','Velocidad media (km/h)','Tipo de vía','Ancho','Electrificación','Corredor CNMC','Cuota del operador en el corredor (%)','Ocupación del operador en el corredor (%)','Precio medio 2025 del producto (€)','Programados 30 días (tiempo real)','Con dato 30 días','Cancelados 30 días','Retraso ≥ 15 min 30 días','Con retraso informado 30 días','Fuente'];
     const lines=[head.join(';')];
     for(const r of view)lines.push([r.o!==null?ST[r.o].n:'',r.d!==null?ST[r.d].n:'',r.fam==='Cercanías'?r.marca:'',r.nuc||'',r.fam,r.marca,r.op,r.emp,r.lab,r.sab,r.dom,r.sem,r.mes,r.anio,
-      r.pri===null?'':hm(r.pri),r.ult===null?'':hm(r.ult),r.dur??'',r.durMin??'',r.par??'',r.est.length,r.desde,r.hasta,r.via?.km??'',r.via?.vel??'',viaTipo(r),viaAncho(r),viaElec(r),r._cnmc?.corredor??'',r._cnmc?.cuota??'',r._cnmc?.ocupacion??'',r._cnmc?.precio??'',...(a=>a?[a.v[0],a.v[1]+a.v[2],a.v[2],a.v[5]]:['','','',''])(retOf(r)),R.fuentes[r.src]?.label].map(esc).join(';'));
+      r.pri===null?'':hm(r.pri),r.ult===null?'':hm(r.ult),r.dur??'',r.durMin??'',r.par??'',r.est.length,r.desde,r.hasta,r.via?.km??'',r.via?.vel??'',viaTipo(r),viaAncho(r),viaElec(r),r._cnmc?.corredor??'',r._cnmc?.cuota??'',r._cnmc?.ocupacion??'',r._cnmc?.precio??'',...(a=>a?[a.v[0],a.v[1]+a.v[2],a.v[2],a.v[5],a.v[8]]:['','','','',''])(retOf(r)),R.fuentes[r.src]?.label].map(esc).join(';'));
     lines.push('');if(CN)lines.push(esc('Columnas CNMC: datos derivados de CNMC Data (catalogodatos.cnmc.es), licencia CC BY-SA 4.0; se comparten con la misma licencia.'));lines.push(esc('Semana de referencia '+R.referencia.semana+' (laborable '+R.referencia.laborable+'). Mes y año: estimaciones con semana tipo (× 4,35 y × 52). Fuentes y licencias en la página.'));
     const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
     a.href=URL.createObjectURL(blob);a.download='rutas-ferroviarias-'+R.referencia.semana+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -263,12 +263,12 @@
   let CN=null;
   /* ── cancelaciones y retrasos (capas/retrasos.json, tools/rutas/retrasos.mjs) ──
      Vector por ruta y periodo: [programados, vistos, cancelados, contradictorios, retraso ≥ 5, retraso ≥ 15, suprimidos por
-     corte aplicado, programados que cruzan un corte documentado sin aplicar]. No confundir con incidencias.json (Cabina). */
+     corte aplicado, programados que cruzan un corte documentado sin aplicar, vistos con retraso informado (denominador del retraso)]. No confundir con incidencias.json (Cabina). */
   let RET=null;
   const RET_MIN=10,retOf=(r,k='d30')=>RET?.rutas?.[r.id]?.[k]||null;
-  function retPct(r,what,k='d30'){const a=retOf(r,k);if(!a)return null;const [,vis,canc,,ret5,ret15]=a.v;
+  function retPct(r,what,k='d30'){const a=retOf(r,k);if(!a)return null;const [,vis,canc,,ret5,ret15,,,cr]=a.v;
     if(what==='canc')return vis+canc>=RET_MIN?100*canc/(vis+canc):null;
-    return vis>=RET_MIN?100*(what==='ret5'?ret5:ret15)/vis:null;}
+    return cr>=RET_MIN?100*(what==='ret5'?ret5:ret15)/cr:null;}
   const pct1=x=>x===null||x===undefined?'—':new Intl.NumberFormat('es-ES',{maximumFractionDigits:1}).format(x)+' %';
   function retBlock(r){
     const box=el('div','rt-ret');
@@ -279,14 +279,14 @@
     for(const [k,lab] of [['d1','Último día ('+date(RET.ultimo)+')'],['d7','7 días'],['d30','30 días'],['d365','365 días']]){
       const a=retOf(r,k),tr=el('tr'),th=el('th',null,lab);th.scope='row';tr.append(th);
       if(!a){for(let i=0;i<5;i++)tr.append(el('td',null,'—'));tb.append(tr);continue;}
-      const [prog,vis,canc,,,ret15,s,d]=a.v,dato=vis+canc,dias=RET.cobertura?.[r.src==='cercanias'?'cer':'ld']?.[k];if(k==='d30'){doc=d||0;sup=s||0;}
+      const [prog,vis,canc,,,ret15,s,d,cr]=a.v,dato=vis+canc,dias=RET.cobertura?.[r.src==='cercanias'?'cer':'ld']?.[k];if(k==='d30'){doc=d||0;sup=s||0;}
       th.append(el('small',null,' · '+fmt(a.dias)+(a.dias===1?' día válido':' días válidos')+(dias&&dias.dias>dias.validos?' de '+fmt(dias.dias):'')));
       tr.append(el('td','n',fmt(prog)),el('td','n',fmt(dato)+(prog?' ('+pct1(100*dato/prog)+')':'')),
-        el('td','n',fmt(canc)+(dato>=RET_MIN?' ('+pct1(100*canc/dato)+')':'')),el('td','n',fmt(ret15)+(vis>=RET_MIN?' ('+pct1(100*ret15/vis)+')':'')),el('td','n',fmt(prog-dato)));tb.append(tr);}
+        el('td','n',fmt(canc)+(dato>=RET_MIN?' ('+pct1(100*canc/dato)+')':'')),el('td','n',cr>=RET_MIN?fmt(ret15)+' ('+pct1(100*ret15/cr)+')':cr?fmt(ret15):'—'),el('td','n',fmt(prog-dato)));tb.append(tr);}
     t.append(tb);const w=el('div','tbl-wrap');w.append(t);box.append(w);
     if(sup)box.append(el('p','cb-note','En 30 días, '+fmt(sup)+' trenes programados no se cuentan porque cruzan un corte de la vía confirmado (capas/cortes.json).'));
     if(doc)box.append(el('p','cb-note','En 30 días, '+fmt(doc)+' de los programados cruzan un corte de la vía documentado pero sin confirmar (capas/cortes.json): se cuentan, y si no circulan salen como «sin dato».'));
-    box.append(el('p','cb-note','Tiempo real de Renfe (GTFS-RT, CC BY 4.0). «Sin dato»: trenes programados que el feed nunca informa; no son cancelaciones (el feed solo cubre una parte de los trenes). Los porcentajes de cancelados y de retraso se calculan sobre los trenes con dato, y solo con 10 o más. Retraso: el último que informa el feed mientras se ve el tren.'));
+    box.append(el('p','cb-note','Tiempo real de Renfe (GTFS-RT, CC BY 4.0). «Sin dato»: trenes programados que el feed nunca informa; no son cancelaciones (el feed solo cubre una parte de los trenes). Los porcentajes de cancelados y de retraso se calculan sobre los trenes con dato, y solo con 10 o más. Retraso: el último que informa el feed mientras se ve el tren, sobre los trenes con retraso informado. Renfe no publica el retraso de Cercanías desde el 18-12-2026: esos días salen como «—», no como puntuales.'));
     return box;
   }
   const fmt2=n=>n===null||n===undefined?'—':new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}).format(n);
