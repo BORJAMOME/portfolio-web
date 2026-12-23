@@ -130,6 +130,8 @@ async function main() {
   const carto = existsSync(cartoFile) ? JSON.parse(readFileSync(cartoFile, 'utf8')).stations : {};
   const soloHorarios = anadirDeHorarios(objs, oferta, muni, carto);
   const manual = JSON.parse(readFileSync(join(HERE, 'correcciones.json'), 'utf8'));
+  // las coordenadas corregidas a mano van primero: CartoCiudad y el resto de la revisión parten de ellas
+  objs.forEach((o) => { const m = manual[o.codigo]; if (m && 'lat' in m) { o._pub = { lat: o.lat, lon: o.lon }; o.lat = m.lat; o.lon = m.lon; } });
   const sinCarto = objs.filter((o) => o.pais === 'ESPAÑA' && (!carto[o.codigo] || carto[o.codigo].lat !== o.lat || carto[o.codigo].lon !== o.lon)).length;
   if (sinCarto) console.warn('Aviso: ' + sinCarto + ' estaciones sin contrastar con CartoCiudad. Ejecuta node tools/estaciones-renfe/cartociudad.mjs y vuelve a generar.');
   const resumen = revisar(objs, carto, manual, muni);
@@ -286,7 +288,9 @@ function cruzar(objs, oferta) {
     }
     o.servicios = SERVICIOS.filter((x) => serv.has(x)); o.operadores = [...oper].sort(coll.compare); o.lineas = [...lin].sort(coll.compare);
     const cerca = (list, pos, nombre) => list.some((x) => x !== o && distance(xy, pos(x)) <= CERCA && same(o.estacion, nombre(x)));
-    o.estado = t && t.semana ? 'Con trenes'
+    // aviso del catálogo (NOTICES en tools/estaciones/build.py): los horarios anuncian trenes que hoy hace un autobús
+    o.estado = s && s.notice && !s.notice.trains ? 'En autobús por obras'
+      : t && t.semana ? 'Con trenes'
       : o.pais !== 'ESPAÑA' ? 'Fuera de España'
       : cerca(conTren, (x) => [x.lon, x.lat], (x) => x.estacion) ? 'Con trenes en otro código'
       : otras.some((x) => distance(xy, x.location) <= CERCA) ? 'De otra red'

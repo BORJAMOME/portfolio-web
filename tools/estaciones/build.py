@@ -19,6 +19,8 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
+from oferta import ALIASES, state_schedules
+
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.cache/estaciones'
 # Paradas de Wikidata que no dan servicio: propuestas sin construir (P5817 = Q811683) o cerradas, revisadas el 21/12/2026.
@@ -45,7 +47,9 @@ NOTICES = [(re.compile(r'adif:67\d{3}'), {
 KEEP = {'adif:67211', 'adif:67212', 'adif:67213', 'adif:67214', 'adif:67216', 'adif:67217', 'adif:67221', 'adif:67223', 'adif:51416'}
 TODAY = dt.date(2026, 12, 5)
 END = TODAY + dt.timedelta(days=14)
-ALIASES = {'37700': '37300'}
+# Coordenadas equivocadas en el origen: Renfe sitúa Medina del Campo AV sobre la estación convencional. Wikidata Q24568348
+# (UIC 7108240) y la dirección de la propia Renfe (carretera de las Salinas, km 1,5) la ponen 3 km al sur.
+LOCATIONS = {'08240': [-4.923183, 41.290633]}
 # Misma estación y edificio en los horarios de ambas redes (coordenadas a 4 m).
 IDENTITIES = {'fgc:LE': 'adif:78400'}
 
@@ -186,7 +190,7 @@ def main():
     provinces = load(CACHE / 'provinces.json')['features'] if (CACHE / 'provinces.json').exists() else []
     routes = load(ROOT / 'visor-ferroviario/capas/rutas.json')
     activity = load(ROOT / 'visor-ferroviario/capas/rutas-actividad.json')
-    offers = load(ROOT / 'visor-ferroviario/capas/oferta.json')
+    offers = state_schedules(load(ROOT / 'visor-ferroviario/capas/estaciones-oferta.json'))
     records, edges, transport, provenance = {}, defaultdict(set), [], []
     wiki_rows = load(CACHE / 'wikidata.json')['results']['bindings']
     wikis, by_code, by_cell = {}, defaultdict(list), defaultdict(list)
@@ -219,6 +223,7 @@ def main():
         province = next((f['properties'].get('NAME_LATN', f['properties'].get('NUTS_NAME', '')) for f in provinces if inside(coord, f['geometry'])), '')
         return region, province
 
+    places = {ALIASES.get(s['k'], s['k']): LOCATIONS.get(s['k'], s['c']) for s in routes['estaciones']}
     def find_wiki(name, coord, code=''):
         candidates = [w for w in by_code.get(code, []) if distance(coord, w['location']) < 1800]
         if candidates:
@@ -229,6 +234,9 @@ def main():
             meters = distance(coord, wiki['location'])
             if meters > 350:
                 continue
+            other = places.get(ALIASES.get(wiki['code'][-5:], wiki['code'][-5:])) if code and wiki.get('code') else None
+            if other and distance(coord, other) > 1000:
+                continue  # es la ficha de otra estación con nombre parecido: ni su foto ni su año
             similarity = difflib.SequenceMatcher(None, norm(name), norm(wiki['name'])).ratio()
             if similarity >= .61:
                 named.append((similarity - meters / 2500, wiki))
@@ -249,8 +257,9 @@ def main():
         original_identity = identity
         identity = IDENTITIES.get(identity, identity)
         wiki = find_wiki(name, coord, code)
-        # Un UIC documentado permite conciliar operadores que comparten estación.
-        if wiki and wiki.get('code') and 'adif:' + ALIASES.get(wiki['code'][-5:], wiki['code'][-5:]) in records:
+        # Un UIC documentado permite conciliar operadores que comparten estación. Entre códigos de la red estatal no: Wikidata
+        # repite el UIC en estaciones distintas (Medina del Campo AV, Rubielos de Mora) y sus códigos ya las identifican.
+        if not identity.startswith('adif:') and wiki and wiki.get('code') and 'adif:' + ALIASES.get(wiki['code'][-5:], wiki['code'][-5:]) in records:
             identity = 'adif:' + ALIASES.get(wiki['code'][-5:], wiki['code'][-5:])
         if identity not in records:
             geo_region, geo_province = geography(coord) if not region or not province else ('', '')
@@ -295,7 +304,7 @@ def main():
             if station.get('ca') in (None, '', 'Fuera de España'):
                 continue
             code = ALIASES.get(station['k'], station['k'])
-            index[i] = add('adif:' + code, station['n'], station.get('c'), '', '', code, station['ca'], station.get('pr', ''))
+            index[i] = add('adif:' + code, station['n'], LOCATIONS.get(code, station.get('c')), '', '', code, station['ca'], station.get('pr', ''))
     for route in routes['rutas']:
         active = activity['rutas'].get(route['id'])
         if not active:
@@ -316,10 +325,8 @@ def main():
             a, b = index.get(start), index.get(end)
             if mask and a and b and a != b:
                 edges[a].add(b)
-    for i, identity in index.items():
-        values = offers['por_estacion'][i]
-        records[identity]['schedules'].append({'operator': 'Renfe / OUIGO / iryo', 'date': offers['referencia']['laborable'],
-                                             'calls': values[0], 'first': values[5], 'last': values[6]})
+    for identity in dict.fromkeys(k for k in index.values() if k in offers):
+        records[identity]['schedules'].append(offers[identity])
     provenance.append({'id': 'red-estatal', 'label': 'Renfe, OUIGO e iryo', 'reference': routes['referencia'], 'count': len(set(index.values()))})
     print('Base estatal:', len(records), flush=True)
 
@@ -488,7 +495,7 @@ def main():
             snapshots.append({'id': key, 'file': filename, 'source': url,
                               'bytes': path.stat().st_size, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
         for relative in ['visor-ferroviario/capas/rutas.json', 'visor-ferroviario/capas/rutas-actividad.json',
-                         'visor-ferroviario/capas/oferta.json', 'visor-ferroviario/capas/urbano.json',
+                         'visor-ferroviario/capas/estaciones-oferta.json', 'visor-ferroviario/capas/urbano.json',
                          'visor-ferroviario/datos.json', '.cache/estaciones/commons.json']:
             path = ROOT / relative
             snapshots.append({'file': relative, 'bytes': path.stat().st_size, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})

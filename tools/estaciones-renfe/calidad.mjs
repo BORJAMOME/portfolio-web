@@ -51,7 +51,7 @@ export function revisar(rows, carto, manual, muni) {
       for (const [k, v] of Object.entries(m)) {
         if (k === 'motivo' || k === 'fuente') continue;
         if (!(k in r)) throw new Error('correcciones.json: campo desconocido «' + k + '» en ' + r.codigo);
-        fix.push(label(k) + ' (Renfe publica «' + (r[k] || 'vacío') + '»): ' + m.motivo + (m.fuente ? ' Fuente: ' + m.fuente + '.' : ''));
+        fix.push(label(k) + ' (Renfe publica «' + ((r._pub && r._pub[k]) || r[k] || 'vacío') + '»): ' + m.motivo + (m.fuente ? ' Fuente: ' + m.fuente + '.' : ''));
         r[k] = v; cuenta('manual');
       }
     }

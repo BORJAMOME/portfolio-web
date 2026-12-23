@@ -1,8 +1,8 @@
 {
   "updated": "2026-12-05",
-  "stations": 1678,
+  "stations": 1680,
   "photos": 1254,
-  "destinations": 59551,
+  "destinations": 59573,
   "inputs": [
     {
       "id": "fgc",
@@ -92,6 +92,8 @@
     }
   ],
   "added": [
+    "adif:08240",
+    "adif:67207",
     "adif:77102",
     "adif:77103",
     "adif:79005",
