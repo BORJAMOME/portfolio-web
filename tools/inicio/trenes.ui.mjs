@@ -103,6 +103,20 @@ try {
             // Plazas por coche de las series AVE: cada cuadro, una plaza física (S-106 también en Avlo).
             assert.deepEqual(await fleet.locator('.ferro-home__plan.is-series').evaluateAll(seatsDrawn), [347, 316, 365, 404, 507, 507]);
             assert.deepEqual(await fleet.locator('.ferro-home__plan:not(.is-series)').evaluateAll(n => n.slice(0, 6).map(p => [...p.querySelectorAll('.is-seat,.is-pmr')].reduce((a, e) => a + e.getAttribute('d').split('M').length - 1, 0))), [404, 581, 237, 299, 261, 277]);
+            // Perfil del S-106: se abre en un diálogo; el coche señalado (ratón, teclado) enseña su ficha y la tecla Esc cierra.
+            const prof = fleet.locator('.ferro-home__profile').first();
+            await prof.locator('[data-prof-open]').click();
+            const dlg = prof.locator('dialog');
+            assert.equal(await dlg.evaluate(d => d.open), true);
+            await dlg.locator('[data-prof-unit="5"]').hover();
+            assert.match(await dlg.locator('[data-prof-detail]:visible').innerText(), /Coche 5 · Estándar · accesible\s+28 \+ 2 PMR/);
+            assert.equal(await dlg.locator('[data-prof-detail]:visible .is-pmr').count(), 1);
+            await dlg.locator('.ferro-home__prof-head').hover();
+            await dlg.locator('[data-prof-unit="1"]').focus();
+            await page.keyboard.press('ArrowRight');
+            assert.match(await dlg.locator('[data-prof-detail]:visible').innerText(), /Coche 2 · Confort/);
+            await page.keyboard.press('Escape');
+            assert.equal(await dlg.evaluate(d => d.open), false);
             // Rutas y zonas en todas las series; los textos retirados no vuelven.
             assert.equal(await fleet.locator('.ferro-home__routes').count(), await fleet.locator('.ferro-home__series-card').count());
             assert.ok(!/Cifras que no cuadran|Revisada 2026|Actualizada 2026|datos abiertos \(2020\)/.test(await fleet.textContent()));
