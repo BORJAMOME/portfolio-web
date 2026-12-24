@@ -38,6 +38,7 @@ Pruebas: `node tools/rutas/test-heatmap.mjs` y `node tools/rutas/check-heatmap.m
 - **OUIGO desde el PDF oficial, no desde su GTFS** (cambio aprobado el 21-11-2026): el GTFS del NAP es el plan de julio (36 trenes cada miércoles, sin la suspensión Madrid–Andalucía ni la programación de diciembre); el PDF «Horarios OUIGO 2026-2027» da 29 → 39 y llega a junio de 2027. Se usa el que ya integra el visor (`capas/horarios.json`).
 - **Fila = relación por marca:** origen → destino por marca (Madrid → Barcelona AVE). En Cercanías, una fila por línea (C1, R2…).
 - **Mes y año = estimación con semana tipo:** trenes de una semana real × 4,35 y × 52, siempre etiquetado «estimación». No recoge festivos ni cambios de horario.
+- **Semana de referencia (24-12-2026):** la primera semana completa, desde la de hoy, que cubren todas las fuentes y no tiene festivos nacionales. Si no hay ninguna, la primera cubierta: `referencia.festivos` los lista, la página lo avisa y no se estima mes ni año.
 - **Columnas extra:** vía e infraestructura (km, % AV, % electrificado, ancho), viajeros/plazas/precio (CNMC, por corredor), puntualidad y cancelaciones, velocidad y duración, y lo que se considere importante.
 - **Filtros:** operador y tipo de empresa; servicio y marca; estación y territorio (origen, destino, intermedia, comunidad, provincia, núcleo); vía y corredor.
 - **Por fila:** ver en el visor, desplegar horarios del día, exportar CSV (tabla filtrada), ordenar por columna y comparar 2-3 rutas.

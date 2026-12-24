@@ -46,8 +46,8 @@ test('Plazas por coche de las series AVE: cada plano suma su total y no aparece 
 test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longitudes que cuadran con el total', () => {
   const html = home.renderTrains();
   const blocks = html.split('<div class="ferro-home__profile">').slice(1).map(b => b.slice(0, b.indexOf('</dialog></div>')));
-  // S-100, S-102, S-112, S-103 y S-106 en AVE; la S-106 se repite en Avlo; S-104, S-114 y S-121 en Avant; S-120, S-130 y S-730 en Intercity; siete series en Regional; diecinueve en Cercanías (la 592 repite el perfil de Regional) las dos locomotoras de Mercancías y tres trenes turísticos (el Costa Verde Express no publica su composición).
-  assert.equal(blocks.length, 43);
+  // S-100, S-102, S-112, S-103 y S-106 en AVE; la S-106 se repite en Avlo; S-104, S-114 y S-121 en Avant; S-120, S-130 y S-730 en Intercity; siete series en Regional; diecinueve en Cercanías (la 592 repite el perfil de Regional) las dos locomotoras de Mercancías y los cuatro trenes turísticos.
+  assert.equal(blocks.length, 44);
   const expected = [
     {n: 10, heads: 2, seats: [41, 39, 54, 0, 56, 56, 56, 45], total: '200,15'},
     {n: 14, heads: 2, seats: [24, 21, 26, 26, 24, 0, 21, 36, 36, 36, 36, 30], total: '200'},
@@ -90,6 +90,7 @@ test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longit
     {n: 1, heads: 0, loco: 1, seats: [0], total: '18,9'},
     {n: 1, heads: 0, loco: 1, seats: [0], total: '20,7'},
     {n: 14, heads: 0, ends: 1, seats: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], total: null},
+    {n: 10, heads: 0, ends: 1, seats: [8, 8, 8, 8, 8, 8, 0, 0, 0, 0], total: null},
     {n: 7, heads: 0, ends: 1, seats: [0, 0, 0, 14, 14, 14, 14], total: null},
     {n: 14, heads: 0, ends: 1, seats: [0, 0, 12, 12, 8, 8, 8, 8, 8, 0, 0, 0, 0, 0], total: null}];
   blocks.forEach((block, j) => {

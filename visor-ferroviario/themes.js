@@ -14,6 +14,10 @@
  // Sin recorte peninsular: las líneas y paradas insulares o fronterizas se conservan (v3, MAP 09).
  const pen=()=>true;
  const themeNote=text=>{const el=document.querySelector('#theme-note');if(el)el.textContent=text;};
+ // Vigencia del GTFS de una línea, comparada con el día de hoy: el estado guardado en el catálogo es el del día en que se descargó.
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+ const longDay=s=>new Date(s+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+ function calendarExpired(l,data){const to=(data||catalog.transit)?.sources?.[l.source_id]?.valid_to;return to?to<today():l.status==='calendar-expired';}
  const lineById=id=>catalog.transit?.lines.find(l=>l.id===id);
  const lineLabel=l=>l.mode==='metro'?'L'+l.code:l.code;
  function options(mode,data){
@@ -72,7 +76,7 @@
   const l=lineById(p.line_id)||p,info=lineInfo(p.line_id);
   const stations=info?urbanData.stations.features.filter(f=>f.properties.lines.includes(p.line_id)):[];
   const transfers=stations.filter(f=>f.properties.lines.length>1).map(f=>f.properties.name+' ('+f.properties.lines.filter(x=>x!==p.line_id).map(lineById).filter(Boolean).map(lineLabel).join(', ')+')');
-  const urbanLine=l.mode==='metro'||l.mode==='metro-ligero';
+  const urbanLine=l.mode==='metro'||l.mode==='metro-ligero',src=catalog.transit?.sources?.[l.source_id],expired=calendarExpired(l);
   context.showInfo((modeName[l.mode]||'Línea urbana')+' · '+l.network,urbanLine?'Línea '+l.code:l.code,{
    'Recorrido':info?(info.circular?'Línea circular con cabecera en '+info.terminals[0]:info.terminals.join(' – ')):undefined,
    'Municipios que atraviesa':info?.municipalities?.join(', '),
@@ -80,10 +84,10 @@
    'Operador':l.operator,
    'Red':urbanLine?undefined:(modeName[l.mode]||'Cercanías')+' · '+l.network,
    'Trazado':l.trace==='inferred-osm'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre las vías de OpenStreetMap (comunitario, ODbL; no es dato del operador).':l.trace==='inferred-ign'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre la red IGN (no es dato del operador).':undefined,
-   'Horario':l.status==='calendar-expired'?'El calendario del GTFS oficial está caducado: la línea se muestra como ruta habitual, sin programación vigente acreditada.':undefined,
-   'Fuente':catalog.transit?.sources?.[l.source_id]?((catalog.transit.sources[l.source_id].label||l.source_id)+(catalog.transit.sources[l.source_id].valid_to?' · calendario hasta '+catalog.transit.sources[l.source_id].valid_to:'')):undefined
+   'Horario':expired?'El calendario del GTFS oficial que usa esta capa'+(src?.valid_to?' terminó el '+longDay(src.valid_to):' está caducado')+': la línea se muestra como ruta habitual, sin programación vigente acreditada.':undefined,
+   'Fuente':src?(src.label||l.source_id)+(src.valid_to?' · calendario '+(expired?'vencido el ':'hasta el ')+longDay(src.valid_to):'')+(src.retrieved?' · descargado el '+longDay(src.retrieved):''):undefined
   },{subtitle:l.operator,
-     chips:[{label:lineLabel(l),color:l.color||'#536071'},{label:modeName[l.mode]||l.mode}],
+     chips:[{label:lineLabel(l),color:l.color||'#536071'},{label:modeName[l.mode]||l.mode},...(expired?[{label:'Calendario vencido'}]:[])],
      facts:info?[{value:String(info.stations),label:'estaciones'},...(info.municipalities?[{value:String(info.municipalities.length),label:info.municipalities.length===1?'municipio':'municipios'}]:[]),{value:String(transfers.length),label:'correspondencias'}]:undefined});
  }
  function tentCard(p,at){
@@ -219,5 +223,5 @@
   return [...seen.values()];
  }
  function init(config){context=config;}
- root.AtlasThemes={init,change,setTransit,loadTransit,nearLines,urbanStations:()=>urbanData?.stations.features||[],state:()=>selected.slice(),restore,legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,prepareConnections,stationInfo,lineCard,tentCard};
+ root.AtlasThemes={init,calendarExpired,change,setTransit,loadTransit,nearLines,urbanStations:()=>urbanData?.stations.features||[],state:()=>selected.slice(),restore,legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,prepareConnections,stationInfo,lineCard,tentCard};
 })(window);

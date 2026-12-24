@@ -23,10 +23,10 @@
       .then(F=>({F,byCode:new Map(F.fichas.map(f=>[String(F.estaciones[f[0]][0]),f]))})).catch(e=>{stationsReady=null;throw e;});
     return stationsReady;
   }
-  // Día de referencia: semana completa más reciente con horarios de todas las fuentes, como en Cabina.
+  // Día de referencia: primera semana completa sin festivos nacionales con horarios de todas las fuentes, como en Cabina.
   function refNote(F){
     const old=new Date(F.referencia.domingo+'T23:59:59')<new Date();
-    return ' Día de referencia: '+label(F.referencia.laborable)+' (se actualiza cada lunes'+(old?'; esa semana ya ha pasado y los datos no se han renovado':'')+').';
+    return ' Día de referencia: '+label(F.referencia.laborable)+((F.referencia.festivos||[]).length?', en una semana con festivos nacionales':'')+' (se actualiza cada lunes'+(old?'; esa semana ya ha pasado y los datos no se han renovado':'')+').';
   }
 
   function load(){

@@ -196,7 +196,7 @@ await step('se refresca sola cuando hay captura nueva', async () => {
   await p.waitForFunction(() => /12:05/.test(document.querySelector('.me-host').shadowRoot.querySelector('#invivo').textContent)); eq((await ahora(p))[3], '+2 h');
 });
 await step('CSP y errores JS (antes de inyectar axe, que añade estilos)', async () => { eq(await p.evaluate(() => window.__csp || []), [], 'CSP'); eq(c.errors, [], 'errores JS'); });
-await step('accesibilidad (axe): página con ficha abierta en el mapa y en la tabla', async () => { await p.click('.it-r button'); await p.click('.it-f [data-mapa]'); await p.waitForSelector('.im-globo'); await axe(p, 'claro'); });
+await step('accesibilidad (axe): página con ficha abierta en el mapa y en la tabla', async () => { if (!(await p.locator('.it-f [data-mapa]').count())) await p.click('.it-r button'); await p.click('.it-f [data-mapa]'); await p.waitForSelector('.im-globo'); await axe(p, 'claro'); });
 await c.ctx.close();
 
 /* ══ 2. Histórico y tabla ══ */

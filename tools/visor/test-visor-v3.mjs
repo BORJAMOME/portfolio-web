@@ -106,7 +106,11 @@ await run('T02', 'Cruce e independencia', async () => {
   const sel0 = await R(page); assert(sel0.vias.reason === 'empty-group', 'Selección vacía');
   const msg = await page.textContent('#vias-panel'); assert(/Selección vacía/.test(msg), 'falta la explicación del estado vacío');
   await setState(page, () => { let s = AtlasCapas.getCanonical(); for (const g of Object.keys(s.vias.groups)) s = AtlasEstado.clearGroup(s, 'vias', g); AtlasCapas.setState(s); });
-  const all = await R(page); assert(all.vias.ids.length > 60000, 'Limpiar → Todos');
+  const all = await R(page); const esperados = await page.evaluate(async () => {   // red del IGN menos los tramos sin abrir, más las obras y proyectos
+    const [o, c] = await Promise.all(['en-obras.json', 'corredores.geojson'].map(f => fetch('capas/' + f).then(r => r.json())));
+    return window.AtlasDataset.rail.features.length - [o.hermes, ...o.obras].reduce((n, l) => n + l.tramos.length, 0) + o.obras.length + c.features.filter(f => f.properties.status !== 'service').length;
+  });
+  assert(esperados > 59000 && all.vias.ids.length === esperados, 'Limpiar → Todos: ' + all.vias.ids.length + ' de ' + esperados);
   assert(all.tren.ids.slice().sort().join() === tren0, 'Tren cambió con los filtros de Vías');
   for (const o of out) assert(o.discrepancias === 0, 'mapa y selector discrepan en ' + o.label);
   await ctx.close();

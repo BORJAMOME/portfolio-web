@@ -42,10 +42,11 @@
     {key:'cmp',label:'Comparar',cls:'rt-c-cmp',nosort:1}
   ];
   // Tres lecturas de la misma tabla: cada una cabe entera, sin desplazamiento horizontal.
+  const semanaTipo=()=>!(R.referencia.festivos||[]).length;   // con un festivo nacional no se estiman el mes ni el año
   const VIEWS={oferta:['ruta','lab','horas','dias','sem','anio','cmp'],viaje:['ruta','lab','dur','vel','km','par','via','cmp'],fiabilidad:['ruta','lab','ret','canc','ocu','pre','cmp']};
   // Un tren de las 0:10 es el último de la noche, no el primero de la mañana: el día de servicio empieza a las 4:00.
   const D0=240,D1=1560,svc=m=>m<D0?m+1440:m,span=r=>{const t=r.sal.map(x=>svc(x[0]));return t.length?[Math.min(...t),Math.max(...t)]:null;};
-  let tab='oferta';const cols=()=>VIEWS[tab].map(k=>COLS.find(c=>c.key===k));
+  let tab='oferta';const cols=()=>VIEWS[tab].filter(k=>k!=='anio'||semanaTipo()).map(k=>COLS.find(c=>c.key===k));
   const finde=r=>{const l=(r.dias[0]+r.dias[1]+r.dias[2]+r.dias[3]+r.dias[4])/5;return l?(r.dias[5]+r.dias[6])/2/l:null;};
 
   /* ── filtros ── */
@@ -111,7 +112,7 @@
     $('#kpis').replaceChildren(
       kpiShare('Rutas',view.length,rows.length,'de '+fmt(rows.length)+' en total'),
       kpi('Trenes en un día laborable',fmt(lab),'El '+wd+' '+shortDate(ref.laborable)+', día tipo'),
-      kpi('Trenes en una semana',fmt(sem),'De lunes a domingo; al año, unos '+fmt(sem*52)),
+      kpi('Trenes en una semana',fmt(sem),semanaTipo()?'De lunes a domingo; al año, unos '+fmt(sem*52):'De lunes a domingo, con festivos nacionales: no es una semana tipo'),
       kpi('Estaciones servidas',fmt(st.size),'con al menos una parada de estas rutas'));
     $('#count').textContent=view.length===rows.length?fmt(view.length)+' rutas':fmt(view.length)+' de '+fmt(rows.length)+' rutas con estos filtros';
   }
@@ -154,7 +155,7 @@
       if(!k||k==='renfe')m.append(badge);   // en Avlo, iryo y OUIGO la marca ya es el logo
       if(k){const img=el('img','rt-logo rt-logo-'+k);img.src='img/operadores/'+k+'.svg';img.alt=OP_ALT[k];img.title=OP_ALT[k];img.decoding='async';m.append(img);}else m.append(el('span',null,r.op));
       if(line&&r.nuc)m.append(el('span',null,r.nuc));else if(r.marca!==r.fam)m.append(el('span',null,r.fam));
-      if(r.src==='iryo')m.append(el('span','rt-tag','horario no oficial'));if(!r.sem)m.append(el('span','rt-tag','sin trenes esta semana'));
+      if(r.src==='iryo')m.append(el('span','rt-tag','horario no oficial'));if(!r.sem)m.append(el('span','rt-tag','sin trenes esa semana'));
       n.append(t,m);w.append(b,n);td.append(w);
     }else if(c.key==='lab'){td.append(el('b',null,fmt(v)),meter(v,max.lab));}
     else if(c.key==='horas'){const w=el('div','rt-hours');w.append(dayStrip(r));const f=span(r);if(f){const l=el('div','rt-fl');l.append(el('span',null,'Primera '+hm(f[0])),el('span',null,'Última '+hm(f[1])));w.append(l);}td.append(w);}
@@ -238,7 +239,7 @@
     const t=el('table'),head=el('tr');head.append(el('th',null,'Indicador'));for(const r of list){const th=el('th',null,r._name);th.scope='col';head.append(th);}
     const thead=el('thead');thead.append(head);t.append(thead);const tb=el('tbody');
     const lines=[['Servicio',r=>r.fam+' · '+r.marca],['Operador',r=>r.op],['Laborable',r=>fmt(r.lab)],['Sábado',r=>fmt(r.sab)],['Domingo',r=>fmt(r.dom)],['Semana',r=>fmt(r.sem)],
-      ['Mes (estimado)',r=>fmt(r.mes)],['Año (estimado)',r=>fmt(r.anio)],['Primero – último',r=>r.pri===null?'—':hm(r.pri)+' – '+hm(r.ult)],['Duración (mediana)',r=>dur(r.dur)],
+      ...(semanaTipo()?[['Mes (estimado)',r=>fmt(r.mes)],['Año (estimado)',r=>fmt(r.anio)]]:[]),['Primero – último',r=>r.pri===null?'—':hm(r.pri)+' – '+hm(r.ult)],['Duración (mediana)',r=>dur(r.dur)],
       ['Más rápido o más corto',r=>dur(r.durMin)],['Paradas (mediana)',r=>fmt(r.par)],['Km del trazado',r=>fmt(r.via?.km)],['Velocidad media',r=>r.via?.vel?fmt(r.via.vel)+' km/h':'—'],['Tipo de vía',viaTipo],['Cancelados, 30 días (tiempo real)',r=>pct1(retPct(r,'canc'))],['Retraso ≥ 15 min, 30 días (tiempo real)',r=>pct1(retPct(r,'ret15'))],['Ocupación en el corredor (CNMC)',r=>r._cnmc?fmt(r._cnmc.ocupacion)+' %':'—'],['Precio medio 2025 (CNMC)',r=>r._cnmc?.precio?eur(r._cnmc.precio):'—'],['Estaciones servidas',r=>fmt(r.est.length)]];
     for(const [k,f] of lines){const tr=el('tr'),th=el('th',null,k);th.scope='row';tr.append(th);for(const r of list)tr.append(el('td',null,f(r)));tb.append(tr);}
     t.append(tb);const w=el('div','tbl-wrap');w.append(t);body.replaceChildren(w);
@@ -251,9 +252,9 @@
     const esc=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
     const head=['Origen','Destino','Línea','Núcleo','Servicio','Marca','Operador','Tipo de empresa','Trenes laborable','Trenes sábado','Trenes domingo','Trenes semana','Trenes mes (estimado)','Trenes año (estimado)','Primera salida','Última salida','Duración mediana (min)','Duración mínima (min)','Paradas (mediana)','Estaciones','Horarios desde','Horarios hasta','Km','Velocidad media (km/h)','Tipo de vía','Ancho','Electrificación','Corredor CNMC','Cuota del operador en el corredor (%)','Ocupación del operador en el corredor (%)','Precio medio 2025 del producto (€)','Programados 30 días (tiempo real)','Con dato 30 días','Cancelados 30 días','Retraso ≥ 15 min 30 días','Con retraso informado 30 días','Fuente'];
     const lines=[head.join(';')];
-    for(const r of view)lines.push([r.o!==null?ST[r.o].n:'',r.d!==null?ST[r.d].n:'',r.fam==='Cercanías'?r.marca:'',r.nuc||'',r.fam,r.marca,r.op,r.emp,r.lab,r.sab,r.dom,r.sem,r.mes,r.anio,
+    for(const r of view)lines.push([r.o!==null?ST[r.o].n:'',r.d!==null?ST[r.d].n:'',r.fam==='Cercanías'?r.marca:'',r.nuc||'',r.fam,r.marca,r.op,r.emp,r.lab,r.sab,r.dom,r.sem,r.mes??'',r.anio??'',
       r.pri===null?'':hm(r.pri),r.ult===null?'':hm(r.ult),r.dur??'',r.durMin??'',r.par??'',r.est.length,r.desde,r.hasta,r.via?.km??'',r.via?.vel??'',viaTipo(r),viaAncho(r),viaElec(r),r._cnmc?.corredor??'',r._cnmc?.cuota??'',r._cnmc?.ocupacion??'',r._cnmc?.precio??'',...(a=>a?[a.v[0],a.v[1]+a.v[2],a.v[2],a.v[5],a.v[8]]:['','','','',''])(retOf(r)),R.fuentes[r.src]?.label].map(esc).join(';'));
-    lines.push('');if(CN)lines.push(esc('Columnas CNMC: datos derivados de CNMC Data (catalogodatos.cnmc.es), licencia CC BY-SA 4.0; se comparten con la misma licencia.'));lines.push(esc('Semana de referencia '+R.referencia.semana+' (laborable '+R.referencia.laborable+'). Mes y año: estimaciones con semana tipo (× 4,35 y × 52). Fuentes y licencias en la página.'));
+    lines.push('');if(CN)lines.push(esc('Columnas CNMC: datos derivados de CNMC Data (catalogodatos.cnmc.es), licencia CC BY-SA 4.0; se comparten con la misma licencia.'));lines.push(esc('Semana de referencia '+R.referencia.semana+' (laborable '+R.referencia.laborable+'). '+(semanaTipo()?'Mes y año: estimaciones con semana tipo (× 4,35 y × 52).':'Tiene festivos nacionales ('+R.referencia.festivos.join(', ')+'): no es una semana tipo y no se estiman el mes ni el año.')+' Fuentes y licencias en la página.'));
     const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
     a.href=URL.createObjectURL(blob);a.download='rutas-ferroviarias-'+R.referencia.semana+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
@@ -315,7 +316,7 @@
       return {...r,_title:title,_name:r.fam==='Cercanías'?r.marca+' '+r.nuc:o+' → '+d+' ('+r.marca+')',_sub:r.fam==='Cercanías'?r.marca+' · Cercanías '+r.nuc:r.marca+' · '+r.op,
         _search:norm([title,r.marca,r.nuc,r.linea,r.op,...r.num,...r.est.map(i=>ST[i].n)].join(' ')),_cnmc:cnmcOf(r)};});
     fillSelect(F.cor,CN?CN.corredores.map(c=>c.corredor):[]);
-    $('#ref').replaceChildren('Semana de referencia: ',el('strong',null,date(R.referencia.semana)+' – '+date(R.referencia.domingo)),'. Laborable: '+longDate(R.referencia.laborable)+'. Datos generados el '+date(R.generado)+'.');
+    $('#ref').replaceChildren('Semana de referencia: ',el('strong',null,date(R.referencia.semana)+' – '+date(R.referencia.domingo)),semanaTipo()?'':' (con festivos nacionales: no es una semana tipo)','. Laborable: '+longDate(R.referencia.laborable)+'. Datos generados el '+date(R.generado)+'.');
     fillSelect(F.op,uniq(rows.map(r=>r.op)));fillSelect(F.emp,uniq(rows.map(r=>r.emp)));
     fillSelect(F.fam,FAM_ORDER.filter(f=>rows.some(r=>r.fam===f)));fillSelect(F.nuc,uniq(rows.map(r=>r.nuc)));
     fillSelect(F.via,['Alta velocidad','Mixta','Convencional','Sin dato (Cercanías)','Sin trazado'].filter(v=>rows.some(r=>viaTipo(r)===v)));

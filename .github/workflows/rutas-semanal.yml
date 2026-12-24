@@ -92,6 +92,13 @@ jobs:
       - name: Trenes por tramo (grosor «por trenes al día» del visor; genera trafico-tramos.json)
         run: node tools/visor/trafico-tramos.mjs
 
+      # Un trazado de Hermes deja de contar como «sin abrir» cuando algún tren lo usa (los de tools/visor/obras.json se quitan
+      # a mano al abrirse la línea). Va antes de Cabina, que lo lee.
+      - name: Trazados sin abrir (en-obras.json) y aviso de calendarios urbanos que vencen en 7 días
+        run: |
+          node tools/visor/build-en-obras.mjs
+          node -e "const s=require('./visor-ferroviario/transit-catalog.json').sources,l=new Date(Date.now()+7*864e5).toISOString().slice(0,10);for(const [k,v] of Object.entries(s))if(v.valid_to&&v.valid_to<=l)console.log('::warning::Redes urbanas: el calendario de '+(v.label||k)+' termina el '+v.valid_to+'. Hay que volver a descargarlo.')"
+
       # La CNMC renumera sus conjuntos al publicar un trimestre y ya dejó la tarea sin publicar durante ocho días (21-12-2026).
       # Los conjuntos se buscan por título (tools/cnmc-catalogo.mjs). Si aun así falla, cnmc.json no se toca (el script no escribe
       # hasta tenerlo todo descargado), se publica el resto y la tarea termina en rojo al final para avisar.
@@ -181,7 +188,7 @@ jobs:
       - name: Tramos sin trenes del visor (capas/sin-tren.json)
         run: |
           node tools/visor/build-sin-tren.mjs
-          node --test tools/visor/test-sin-tren.mjs
+          node --test tools/visor/test-sin-tren.mjs tools/visor/test-fiabilidad.mjs
 
       - name: Control de cordura frente a los datos anteriores
         run: node tools/rutas/sanity.mjs
@@ -213,7 +220,7 @@ jobs:
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json visor-ferroviario/capas/cruces-oferta.json \
                   visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html visor-ferroviario/capas/cercanias.json                   visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json                   visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json \
-                  visor-ferroviario/capas/retrasos/mapa.json visor-ferroviario/capas/sin-tren.json visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
+                  visor-ferroviario/capas/retrasos/mapa.json visor-ferroviario/capas/sin-tren.json visor-ferroviario/capas/en-obras.json visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos: no se confirma nada." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0

@@ -49,9 +49,9 @@ test('cada velocidad usa el mínimo horario de su propio sentido y las estacione
 });
 
 test('los km de Vías se concilian sin atribuir las obras a la base IGN', () => {
-  const {rail, C} = loadRed(V), base = C.metrics(rail);
-  const extra = read('capas/corredores.geojson').features.filter(f => f.properties.status !== 'service');
-  const extraKm = extra.reduce((s, f) => s + (Number(f.properties.km) || 0), 0);
+  const {rail, obras, C} = loadRed(V), base = C.metrics(rail);
+  const extra = [...read('capas/corredores.geojson').features.map(f => f.properties).filter(p => p.status !== 'service'), ...obras.obras];
+  const extraKm = extra.reduce((s, p) => s + (Number(p.km) || 0), 0);
   assert.equal(J.red.km, Math.round(base.km));
   assert.equal(J.red.visor.km, Math.round(base.km + extraKm));
   assert.equal(J.red.visor.tramos, base.sections + extra.length);

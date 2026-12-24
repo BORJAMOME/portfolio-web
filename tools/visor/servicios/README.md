@@ -87,6 +87,10 @@ mismos 60.018 tramos, así que no es un filtro nuestro, y el WFS de IDEAdif rech
    Herrera de Pisuerga–Espinosa de Villagonzalo–Osorno y Novellana–Valdredo–Soto de Luiña. Etapas `src: "osm"`, `comunitario: true`.
 Resultado (corte 28-11-2026): 0 etapas sin trazado de 10.529 (antes 46 en 42 variantes). Un tramo en obras no se quita: si el
 horario tiene trenes, la etapa se dibuja.
+Excepción (24-12-2026): las líneas nuevas en obras de `tools/visor/obras.json`, que el IGN dibuja como vía y no se han abierto
+nunca. `red_grafo.py` las salta (índices en `capas/en-obras.json`); al abrirse una, se quita de `obras.json`.
+Las paradas de los GTFS con coordenadas erróneas se corrigen con `capas/correcciones-estaciones.json` antes de trazar;
+`node tools/visor/comprobar-estaciones-ign.mjs` repite el contraste con el IGN (necesita red).
 
 ## Cadena reproducible y tarea semanal (A20)
 Entradas fijas versionadas en `fuentes/`: `sncf-rfn-lineas.geojson` (SNCF Réseau, ODbL, 2022), `osm-lfp.json`, `osm-minho.json` y `osm-espana-huecos.json`
