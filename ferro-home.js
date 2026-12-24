@@ -511,6 +511,24 @@
       noSeats: 'Clase única, filas 2+2; el reparto de las 281 plazas por coche no está publicado',
       note: 'Verificado: 4 coches motores, los extremos con cabina, de 27,90 m y los intermedios de 25,78 m, que suman los 107,36 m del tren, y 281 plazas en clase única (Renfe). No se ha encontrado el reparto de plazas por coche; Wikipedia da 280 + 2 PMR en lugar de 280 + 1. Estimado: el alto (4,23 m según Wikipedia) y la posición de los bogies. Silueta esquemática: el morro y las puertas no están contrastados con planos. Coches 1 a 4 de izquierda a derecha.',
       src: [['Renfe · S-121', renfe + 's-121'], ['Wikipedia · Serie 121 de Renfe', wikiEs + 'Serie_121_de_Renfe']]},
+    6: {total: 107.36, height: 4.23, nose: 5.5, run: 'bogie', u: [{c: 0, len: 27.9, cab: 1}, {c: 1, len: 25.78}, {c: 2, len: 25.78}, {c: 3, len: 27.9, cab: 2}],
+      cars: [{n: '1', k: 't', l: 'Turista', t: 'Turista: 156 plazas entre los coches 1 y 2; el reparto por coche no está publicado'}, {n: '2', k: 't', l: 'Turista', t: 'Turista: 156 plazas entre los coches 1 y 2; el reparto por coche no está publicado'},
+        {n: '3', k: 'b', l: 'Preferente', t: 'Preferente: 81 plazas y 1 PMR entre los coches 3 y 4; el reparto por coche no está publicado'}, {n: '4', k: 'b', l: 'Preferente', t: 'Preferente: 81 plazas y 1 PMR entre los coches 3 y 4; el reparto por coche no está publicado'}],
+      note: 'Verificado: 4 coches motores, los extremos con cabina, de 27,90 m y los intermedios de 25,78 m, que suman los 107,36 m del tren; 238 plazas (156 Turista + 81 Preferente + 1 PMR) y la clase de cada coche (cabina e intermedio de Turista, intermedio y cabina de Preferente), todo de la ficha de Renfe. Sin publicar: las plazas de cada coche y dónde va la cafetería. Supuesto: el orden de los coches, el de la ficha. Estimado: el alto (4,23 m según Wikipedia) y la posición de los bogies. Silueta esquemática.',
+      src: [['Renfe · S-120', renfe + 's-120'], ['Wikipedia · Serie 120 de Renfe', wikiEs + 'Serie_120_de_Renfe']]},
+    7: {total: 184.158, height: 4.03, ch: 3.365, nose: 5, run: 'talgo', u: [{h: 1, len: 20.749}, {c: 0, len: 12.14}].concat(profileCars(1, 9, 13.14), [{c: 10, len: 12.14}, {h: 2, len: 20.749}]),
+      cars: [1, 2, 3].map(function (n) { return {n: String(n), k: 'b', l: 'Preferente', t: 'Preferente: 63 plazas, 1 PMR incluida, entre los coches 1 a 3; el reparto por coche no está publicado'}; })
+        .concat([{n: '4', k: 'caf', l: 'Cafetería'}], [5, 6, 7, 8, 9, 10, 11].map(function (n) { return {n: String(n), k: 't', l: 'Turista', t: 'Turista: 236 plazas entre los coches 5 a 11; el reparto por coche no está publicado'}; })),
+      head: 'Cabeza tractora · 2.400 kW en alterna, sin viajeros',
+      note: 'Verificado: 2 cabezas tractoras de 20,749 m y 4,03 m de alto, 11 coches Talgo de 13,14 m (los extremos, 12,14 m) y 3,365 m de alto, que suman 184,04 m de los 184,158 m del tren, y 299 plazas, 63 de Preferente (con 1 PMR) y 236 de Turista (ficha de Renfe). Supuesto: la clase de cada coche (Preferente en 1 a 3, cafetería en el 4 y Turista en 5 a 11), la configuración de referencia del manual; las plazas de cada coche no están publicadas. Estimado: la posición de los ejes. Silueta esquemática.',
+      src: [['Renfe · S-130', renfe + 's-130'], ['Wikipedia (en) · Renfe Class 130', wikiEn + 'Renfe_Class_130']]},
+    8: {total: 185.6, height: 4.03, ch: 3.365, nose: 5, run: 'talgo', u: [{h: 1, len: 20.749}, {f: 1, len: 12.921}].concat(profileCars(0, 8, 13.14), [{f: 2, len: 12.921}, {h: 2, len: 20.749}]),
+      cars: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return {n: String(n), k: 't', l: 'Viajeros'}; }),
+      noSeats: 'El tren tiene 265 plazas (216 Turista, 48 Preferente y 1 PMR, según Wikipedia); el reparto por coche y la posición de Preferente y cafetería no están publicados',
+      head: 'Cabeza tractora · tracción eléctrica, sin viajeros',
+      van: 'Furgón generador (coche extremo técnico) · grupo diésel para circular sin catenaria, sin viajeros',
+      note: 'Verificado: es una 130 en la que los coches extremos se sustituyen por dos furgones con grupo generador diésel, con bogie convencional en el lado de la cabeza (Wikipedia); 185,6 m de longitud total y 265 plazas (Wikipedia en inglés). El manual publica 262 plazas y «11 coches + 2 furgones»: no cuadra con Wikipedia y está pendiente de contrastar. Supuesto: cabezas y coches con las medidas de la 130 (20,749 m y 13,14 m). Estimado: cada furgón, 12,92 m, lo que falta hasta 185,6 m. Silueta esquemática.',
+      src: [['Wikipedia · Serie 730 de Renfe', wikiEs + 'Serie_730_de_Renfe'], ['Wikipedia (en) · Renfe Class 730', wikiEn + 'Renfe_Class_730'], ['Renfe · S-130', renfe + 's-130']]},
     s106: {total: 202, height: 3.7, nose: 6.5, run: 'talgo', u: [{h: 1, len: 19.373}, {c: 0, len: 15.87}].concat(profileCars(1, 10, 13.14), [{c: 11, len: 15.87}, {h: 2, len: 19.373}]),
       head: 'Cabeza motriz · tracción concentrada, sin viajeros',
       note: 'Verificado: 202 m de longitud total, 2 cabezas motrices y 12 coches (Renfe); caja de 3,20 m de ancho y piso a 760 mm (Trenvista). Estimado: la longitud de cada vehículo (cabeza de 19,37 m, dato del prototipo; coches extremos de 15,87 m y centrales de 13,14 m, ficha general del Avril), que suma 201,9 m. Alto de la caja, aproximado. Silueta esquemática: la forma exacta del morro y la posición de las puertas no están contrastadas con planos. El orden de los coches 1 a 12 se supone de izquierda a derecha.',
@@ -790,13 +808,19 @@
     var parts = [], mini = [], labels = [], details = [], up = true, last = pr.u.length - 1;
     pr.u.forEach(function (u, i) {
       var w = u.len * k, a = x, b = x + w, car = u.c != null ? sp.cars[u.c] : null, cls = car ? car.k : 'head', d, win = '', name, info;
-      var side = u.h || u.cab || 0, t = u.h ? top : u.cab ? top : ctop, prev = pr.u[i - 1], next = pr.u[i + 1];
+      var side = u.h || u.cab || 0, t = u.h || u.f ? top : u.cab ? top : ctop, prev = pr.u[i - 1], next = pr.u[i + 1];
+      if (u.f) cls = 'van';
       d = body(a, b, t, side);
       if (u.h) {
         win = cabGlass(a, b, t, side);
         var far = side === 1 ? b : a, s = side === 1 ? -1 : 1;
         win += bogie(far + s * 4.2 * k, 2.6) + bogie(far + s * (u.len - pr.nose - 1.5) * k, 2.6);
         name = 'Cabeza motriz ' + u.h; info = pr.head;
+      } else if (u.f) {
+        // Furgón generador: caja ciega con rejillas, bogie en el lado de la cabeza y eje compartido con el coche siguiente.
+        for (var g0 = 0; g0 < 3; g0++) win += '<rect class="is-door" x="' + num(a + (2.2 + g0 * 3.2) * k) + '" y="' + num(t + 6) + '" width="' + num(2.4 * k) + '" height="6" rx="1"/>';
+        win += prev && prev.h ? bogie(a + 2.6 * k, 2.6) + wheel(b) : bogie(b - 2.6 * k, 2.6);
+        name = 'Furgón generador ' + u.f; info = pr.van;
       } else {
         // Ventanas corridas (en la cafetería, una franja más ancha) y una puerta por coche, alterna.
         var from = a + (u.cab === 1 ? nose * 1.2 : 1.2 * k), to = b - (u.cab === 2 ? nose * 1.2 : 1.2 * k), door = u.cab === 1 ? b - 3.2 * k : u.cab === 2 ? a + 2.2 * k : i % 2 ? a + 2.2 * k : b - 3.2 * k;
@@ -816,14 +840,14 @@
           win += bogie(a + (u.cab === 1 ? pr.nose + 1.5 : 3.7) * k, 2.5) + bogie(b - (u.cab === 2 ? pr.nose + 1.5 : 3.7) * k, 2.5);
         }
         name = 'Coche ' + car.n + ' · ' + car.l + (u.cab ? ' · con cabina' : '');
-        info = car.s ? car.s + (car.pmr ? ' + ' + car.pmr + ' PMR' : '') + ' plazas · filas ' + car.f.join('+') + (car.x ? ' · ' + car.x : '') : car.k !== 'caf' && pr.noSeats || 'Sin plazas de viajero';
+        info = car.s ? car.s + (car.pmr ? ' + ' + car.pmr + ' PMR' : '') + ' plazas · filas ' + car.f.join('+') + (car.x ? ' · ' + car.x : '') : car.k !== 'caf' && (car.t || pr.noSeats) || 'Sin plazas de viajero';
       }
       var mid = (a + b) / 2, ly = up ? 34 : 244, lt = up ? t - 4 : rail + 6;
       var shape = '<path class="is-body" d="' + d + '"/>' + win;
       parts.push('<g class="ferro-home__prof-unit is-' + cls + '" data-prof-unit="' + i + '" tabindex="0" role="button" aria-label="' + esc(name + '. ' + info + '. Longitud ' + m(u.len) + ' m') + '"><rect class="is-hit" x="' + num(a) + '" y="' + num(top - 2) + '" width="' + num(w) + '" height="' + num(rail - top + 2) + '"/>' + shape + '</g>');
       mini.push('<g class="ferro-home__prof-unit is-' + cls + '">' + shape + '</g>');
       labels.push('<g class="ferro-home__prof-label" data-prof-label="' + i + '"><path d="M' + num(mid) + ',' + num(up ? ly + 16 : lt) + 'V' + num(up ? lt : ly - 26) + '"/><circle cx="' + num(mid) + '" cy="' + num(lt) + '" r="2.5"/>' +
-        '<text x="' + num(mid) + '" y="' + num(up ? ly : ly - 12) + '">' + esc(u.h ? 'Cabeza motriz' : 'Coche ' + car.n) + '</text><text class="is-sub" x="' + num(mid) + '" y="' + num(up ? ly + 11 : ly) + '">' + esc(u.h ? 'Sin plazas' : car.k === 'caf' ? 'Cafetería' : !car.s ? car.l : car.l.replace(' · accesible', ' · PMR').replace(/ \(antes [^)]*\)/, '') + ' · ' + car.s) + '</text></g>');
+        '<text x="' + num(mid) + '" y="' + num(up ? ly : ly - 12) + '">' + esc(u.h ? 'Cabeza motriz' : u.f ? 'Furgón' : 'Coche ' + car.n) + '</text><text class="is-sub" x="' + num(mid) + '" y="' + num(up ? ly + 11 : ly) + '">' + esc(u.h ? 'Sin plazas' : u.f ? 'Generador diésel' : car.k === 'caf' ? 'Cafetería' : !car.s ? car.l : car.l.replace(' · accesible', ' · PMR').replace(/ \(antes [^)]*\)/, '') + ' · ' + car.s) + '</text></g>');
       var g = car && car.s ? coachSVG({n: [car.n], k: car.k, s: car.s, pmr: car.pmr, f: car.f}, 0, Math.max(14, Math.ceil((car.s + (car.pmr || 0)) / (car.f[0] + car.f[1]))) * 9 + 14) : car && car.k === 'caf' ? coachSVG({n: [car.n], k: car.k}, 0, 140) : '';
       details.push('<div class="ferro-home__prof-detail" data-prof-detail="' + i + '" hidden><p><strong>' + esc(name) + '</strong> <span>' + esc(info) + '</span></p>' + (g ? '<div class="ferro-home__plan-coaches">' + g + '</div>' : '') +
         '<p class="ferro-home__routes-src">Longitud: ' + esc(m(u.len)) + ' m (certeza en la nota)</p></div>');
