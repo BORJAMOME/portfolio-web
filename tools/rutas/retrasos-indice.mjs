@@ -23,7 +23,8 @@ const EJE={norte:'Norte',sur:'Sur',noreste:'Noreste',levante:'Levante',extremadu
 const title=(s)=>s.split(/[\s-]+/).map((w)=>w[0].toUpperCase()+w.slice(1)).join(' ');
 const nombre=(s)=>s.toLowerCase().replace(/(^|[\s\-/(«])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 
-export function construir(meses,rutas){
+// extra: nombres por código del listado de estaciones de Renfe, para las que no salen en ningún horario de la semana.
+export function construir(meses,rutas,extra={}){
   const R=new Map(rutas.rutas.filter((r)=>r.src==='renfe').map((r)=>[r.id,r])),E=rutas.estaciones;
   const dias={},series={},usadas=new Map();
   const lista=meses.flatMap((M)=>Object.keys(M.dias).map((d)=>[d,M.dias[d]])).sort((a,b)=>a[0]<b[0]?-1:1).slice(-MAX_DIAS);
@@ -41,10 +42,12 @@ export function construir(meses,rutas){
   // diccionario de rutas en orden estable (por id) y reindexado de las series
   const ids=[...usadas.keys()].sort(),pos=new Map(ids.map((id,i)=>[id,i])),viejo=[...usadas.keys()];
   for(const d of Object.keys(series))series[d]=series[d].map((f)=>[pos.get(viejo[f[0]]),...f.slice(1)]).sort((a,b)=>a[0]-b[0]);
+  // Las rutas fuera del horario semanal solo traen códigos: nombre y territorio de sus extremos salen de las demás rutas.
+  const cod=new Map();for(const r of R.values()){const p=r.id.split('|');cod.set(p[2],E[r.o]);cod.set(p[3],E[r.d]);}
   const lr=ids.map((id)=>{
-    const r=R.get(id),p=id.split('|');
-    if(!r)return {id,servicio:p[1],familia:'',regimen:'',ambito:'',origen:p[2],destino:p[3],corredores:[],provincias:[],comunidades:[],fuera:true};
-    const est=(r.est||[]).map((i)=>E[i]).filter(Boolean),u=(a)=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es'));
+    const r=R.get(id),p=id.split('|'),u=(a)=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es'));
+    if(!r){const x=[cod.get(p[2]),cod.get(p[3])],n=(e,c)=>e?nombre(e.n):c,t=x.filter(Boolean);return {id,servicio:p[1],familia:'',regimen:'',ambito:'',origen:n(x[0]||extra[p[2]],p[2]),destino:n(x[1]||extra[p[3]],p[3]),corredores:[],provincias:u(t.map((e)=>e.pr)),comunidades:u(t.map((e)=>e.ca)),fuera:true};}
+    const est=(r.est||[]).map((i)=>E[i]).filter(Boolean);
     return {id,servicio:p[1],familia:FAM[r.tx&&r.tx.fam]||'',regimen:REG[r.tx&&r.tx.reg]||'',ambito:AMB[r.tx&&r.tx.amb]||'',
       origen:E[r.o]?nombre(E[r.o].n):p[2],destino:E[r.d]?nombre(E[r.d].n):p[3],
       corredores:u(((r.tx&&r.tx.ejes)||[]).map((e)=>EJE[e]||title(e))),provincias:u(est.map((e)=>e.pr)),comunidades:u(est.map((e)=>e.ca))};
@@ -58,7 +61,9 @@ export function construir(meses,rutas){
 
 function leer(){
   const meses=fs.existsSync(DIR)?fs.readdirSync(DIR).filter((f)=>/^\d{4}-\d\d\.json$/.test(f)).sort().map((f)=>JSON.parse(fs.readFileSync(path.join(DIR,f),'utf8'))):[];
-  return construir(meses,JSON.parse(fs.readFileSync(path.join(V,'rutas.json'),'utf8')));
+  const extra={},est=path.join(V,'..','..','estaciones','renfe.js');
+  if(fs.existsSync(est))for(const m of fs.readFileSync(est,'utf8').matchAll(/"(\d{5})","([^"]+)","/g))extra[m[1]]??={n:m[2]};
+  return construir(meses,JSON.parse(fs.readFileSync(path.join(V,'rutas.json'),'utf8')),extra);
 }
 // Una fila de la serie por línea: legible en los diffs y compacto.
 export function serializar(I){

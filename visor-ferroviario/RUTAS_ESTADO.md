@@ -385,3 +385,16 @@ Rehecho sobre `main` a partir de la PR #163, que se cerró: usa `capas/cortes.js
 - **No reconstruido:** se probó a calcular el retraso como hora prevista del feed menos hora programada de la parada. En larga distancia no reproduce el `delay` oficial (desfase de −53 a −195 min, no constante), así que `arrival.time` no es un sustituto fiable. En Cercanías sale una distribución verosímil (mediana 0, p95 13 min), pero no hay verdad con la que validarla; no se publica.
 - **Sin contrastar:** en Cercanías, antes del 18-12, la mediana del último retraso informado es de 5 min y el 19-26 % de los trenes supera los 15 (14-17 de diciembre). Parece alto para Cercanías; no se ha podido comprobar con una fuente.
 - **Historial del manual:** `ferro-analysis.js` dividía entre vistos e incluía Cercanías, y desde el 18-12 la tasa total caía del ~50 % al ~12 % por mezclar Cercanías sin dato como puntual. Se corrige en el PR siguiente (#295) con la misma regla (`conret`).
+
+## Página «Incidencias» del manual: directo, mapa y tabla por ruta (23-12-2026)
+
+**Qué cambia.** `#/estudio/incidencias` pasa a ser solo de Alta Velocidad, Larga y Media Distancia. Salen los avisos de Cercanías, los textos de entrada y «Fuentes y cómo leer las cifras»; entran seis KPI en directo, un mapa con leyenda seleccionable y una tabla con una fila por ruta.
+
+- **Directo:** `manual-estudio/incidencias-vivo.js` cruza `rt_obs`/`rt_capturas` (Supabase, cada 5 min) con el horario por número de tren (5 primeras cifras del `trip_id`). Reglas iguales a las de `tools/rutas/retrasos.mjs`. La página consulta cada 60 s mientras está a la vista; con más de 20 min sin captura lo dice.
+- **Horario y trazados:** `capas/retrasos/mapa.json`, generado con `node tools/rutas/incidencias-mapa.mjs` (28 días desde el inicio de los horarios; lo repite `rutas-semanal.yml`). Si caduca, no hay directo, pero sí histórico.
+- **Definición:** «afectado» = cancelado o con 15 min o más, sobre los trenes con dato (vistos + cancelados). Un tren programado y no visto no es un cancelado.
+- **Posición:** estimada con horario y retraso. Contrastada el 23-12 con los GPS de Renfe (`flotaLD.json`, 172 trenes): error mediano de 5,6 km y p90 de 26,7 km; retraso idéntico en la mediana (p90, 1 min). El GPS no permite CORS: usarlo exigiría una Edge Function.
+- **Tramos en autobús:** `tools/rutas/autobus.json`, a mano, con fuente y fecha de comprobación. Hay que revisarlo cuando Adif o Renfe anuncien una reapertura.
+- **Comprobado:** `node --test tools/rutas/incidencias-mapa.test.mjs` y `node tools/check-manual-incidencias.mjs`.
+
+**Pendiente.** `capas/cortes.json` data el corte Zaragoza–Teruel–Sagunto en 2026-02-17 y Renfe en 2025-02-17: sin resolver. La captura de avisos de Cercanías sigue en marcha aunque ninguna página la use.

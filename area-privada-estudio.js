@@ -16,7 +16,7 @@ window.APEstudio = (function () {
 
   var P = 'bm_me_', TTL = 5 * 60 * 1000;
   var ctx = null, cache = null, D = null;
-  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null, estTable = null, estP = null, incPage = null, avP = null, rtP = null;
+  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null, estTable = null, estP = null, incPage = null, incD = {};
   var PROG = {};
   var temasState = { q: '' }, glosState = { q: '', f: '' }, indState = { q: '', f: '', m: 'fichas' };
   var tocObs = null, qk = null, qkSel = 0, qkRes = [], qkPrev = null, listening = false;
@@ -835,7 +835,7 @@ window.APEstudio = (function () {
     d.INDIC.forEach(function (x) { idx.push({ k: 'Indicador', n: x.n, d: x.q, h: R('indicadores/' + x.id), s: indText(x), txt: '' }); });
     d.ALLG.forEach(function (g) { idx.push({ k: 'Glosario', n: g.k, d: plain(g.d), h: gHref(g), s: d.GBY ? gText(g) : norm(g.k + ' ' + g.d), txt: '' }); });
     if (d.GBY) d.SIGLAS.forEach(function (r) { idx.push({ k: 'Sigla', n: r.s, d: r.d, h: R('glosario/' + (r.g && d.GBY[r.g] ? r.g : 'siglas')), s: norm(r.s + ' ' + r.d), txt: '' }); });
-    [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Incidencias (avisos, cancelaciones y retrasos)', 'incidencias']] : []).forEach(function (v) { idx.push({ k: 'Sección', n: v[0], d: 'Ir a la sección', h: R(v[1]), s: norm(v[0]), txt: '' }); });
+    [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Incidencias (en directo e histórico)', 'incidencias']] : []).forEach(function (v) { idx.push({ k: 'Sección', n: v[0], d: 'Ir a la sección', h: R(v[1]), s: norm(v[0]), txt: '' }); });
     return idx;
   }
 
@@ -907,7 +907,7 @@ window.APEstudio = (function () {
     if (!listening) { listening = true; document.addEventListener('keydown', onKey); }
 
     var parts = (ctx.arg || '').split('/');
-    if (INC_OLD[parts[0]] && isRailManual(D.M)) { parts = ['incidencias', INC_OLD[parts[0]]]; setIncTab(parts[1]); }
+    if (INC_OLD[parts[0]] && isRailManual(D.M)) { parts = ['incidencias']; try { history.replaceState(history.state, '', R('incidencias')); } catch (e) { /* sin historial: la página funciona igual */ } }
     var view = parts[0] || 'home', isTopic = view === 'tema';
     host.classList.toggle('detail-open', isTopic);
     $('#detail').classList.toggle('hidden', !isTopic);
@@ -918,7 +918,7 @@ window.APEstudio = (function () {
     else if (view === 'indicadores') anchor = renderIndicadores(v, parts[1]);
     else if (view === 'glosario') anchor = renderGlosario(v, parts[1]);
     else if (view === 'estaciones' && isRailManual(D.M)) renderEstaciones(v, parts[1] === 'hoja');
-    else if (view === 'incidencias' && isRailManual(D.M)) renderIncidencias(v, parts[1]);
+    else if (view === 'incidencias' && isRailManual(D.M)) renderIncidencias(v);
     else renderHome(v);
     setWidths(root);
     if (anchor) {
@@ -1074,33 +1074,39 @@ window.APEstudio = (function () {
   }
 
   /* ══ INCIDENCIAS (solo Manual de ferrocarriles) ══ */
-  /* Avisos de Cercanías y cancelaciones y retrasos de AV/LD/MD en una página: manual-estudio/incidencias.js, con las cuentas de
-     avisos-calc.js y retrasos-calc.js y dos índices públicos (visor-ferroviario/capas/avisos/indice.json y capas/retrasos/indice.json).
-     Carga también estaciones.js, cuyo escritor de .xlsx reutiliza. Si falla uno de los índices, la página sale con el otro.
-     #/estudio/incidencias/avisos y /trenes abren esa tabla; las rutas antiguas #/estudio/avisos y /retrasos llevan a ellas. */
-  var INC_OLD = { avisos: 'avisos', retrasos: 'trenes' };
-  function setIncTab(tab) { try { history.replaceState(history.state, '', R('incidencias/' + tab)); } catch (e) { /* sin historial: la página funciona igual */ } }
-  function capa(name) { return fetch('visor-ferroviario/capas/' + name + '/indice.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+  /* Retrasos, cancelaciones y tramos en autobús de AV/LD/MD: manual-estudio/incidencias.js (página), incidencias-vivo.js (cuentas del
+     directo, que lee de Supabase con la sesión), incidencias-mapa.js (mapa MapLibre, el del visor) y retrasos-calc.js (histórico).
+     Datos públicos: visor-ferroviario/capas/retrasos/indice.json (días cerrados) y mapa.json (horario y trazados). Carga también
+     estaciones.js, cuyo escritor de .xlsx reutiliza. Si falla uno de los dos, la página sale con el otro.
+     Las rutas antiguas #/estudio/avisos y #/estudio/retrasos llevan aquí. */
+  var INC_OLD = { avisos: 1, retrasos: 1 };
+  function incDatos(name) {
+    if (!incD[name]) incD[name] = fetch('visor-ferroviario/capas/retrasos/' + name + '.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(function () { incD[name] = null; return null; });
+    return incD[name];
+  }
   function loadIncidencias() {
-    if (!avP) avP = capa('avisos').catch(function () { avP = null; return null; });
-    if (!rtP) rtP = capa('retrasos').catch(function () { rtP = null; return null; });
-    return Promise.all([avP, rtP,
+    return Promise.all([incDatos('indice'), incDatos('mapa'),
       loadScript('me-av-calc', './manual-estudio/avisos-calc.js', function () { return !!window.MEAvisosCalc; })
         .then(function () { return loadScript('me-rt-calc', './manual-estudio/retrasos-calc.js', function () { return !!window.MERetrasosCalc; }); })
+        .then(function () { return loadScript('me-inc-vivo', './manual-estudio/incidencias-vivo.js', function () { return !!window.MEIncidenciasVivo; }); })
         .then(function () { return loadScript('me-inc-js', './manual-estudio/incidencias.js', function () { return !!window.MEIncidencias; }); }),
       loadScript('me-est-js', './manual-estudio/estaciones.js', function () { return !!window.MEEstaciones; })
     ]).then(function (x) { if (!x[0] && !x[1]) throw new Error('sin datos'); return x; });
   }
-  function renderIncidencias(v, tab) {
-    var styles = Promise.all([['me-est-css', './css/manual-estudio-estaciones.css'], ['me-inc-css', './css/manual-estudio-incidencias.css']].map(function (a) {
-      return new Promise(function (resolve) { var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = assetUrl(a[0], a[1]); css.onload = resolve; css.onerror = resolve; root.appendChild(css); });
-    }));
+  function incCss(name, url) { return new Promise(function (resolve) { var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = assetUrl(name, url); css.onload = resolve; css.onerror = resolve; root.appendChild(css); }); }
+  function incMapa() {   // MapLibre pesa: se pide cuando la página ya está pintada
+    return Promise.all([incCss('maplibre-css', './visor-ferroviario/vendor/maplibre-gl.css?v=5.24.1'),
+      loadScript('maplibre', './visor-ferroviario/vendor/maplibre-gl.js?v=5.24.1', function () { return !!window.maplibregl; })
+        .then(function () { return loadScript('me-inc-mapa', './manual-estudio/incidencias-mapa.js', function () { return !!window.MEIncidenciasMapa; }); })]);
+  }
+  function renderIncidencias(v) {
+    var styles = Promise.all([incCss('me-est-css', './css/manual-estudio-estaciones.css'), incCss('me-inc-css', './css/manual-estudio-incidencias.css')]);
     function show() {
       v.innerHTML = '<p role="status" class="lead">Cargando incidencias…</p>';
       Promise.all([styles, loadIncidencias()]).then(function (x) {
         if (!v.isConnected) return;
         if (incPage) incPage.destroy();
-        incPage = window.MEIncidencias.mount(v, { root: root, avisos: x[1][0], trenes: x[1][1], tab: tab, onTab: setIncTab, retry: show });
+        incPage = window.MEIncidencias.mount(v, { root: root, trenes: x[1][0], mapa: x[1][1], api: function (path) { return ctx.api(path); }, maplibre: incMapa, retry: show });
       }).catch(function () {
         if (!v.isConnected) return;
         v.innerHTML = '<p role="status">No se han podido cargar las incidencias.</p><button class="btn" type="button" data-inc-retry>Reintentar</button>';

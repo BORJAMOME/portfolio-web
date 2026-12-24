@@ -4,18 +4,16 @@
      node tools/check-manual-incidencias.mjs     (requiere: npm i --no-save playwright axe-core && npx playwright install chromium)
      CLAUDE_SHOTS=<carpeta> → guarda capturas
 
-   1) Con los índices reales de avisos y trenes: las cifras de la página se comparan con un recálculo hecho aquí sobre los
-      índices (no con avisos-calc.js ni retrasos-calc.js).
-   2) Con un índice de trenes sintético (rutas reales, vectores deterministas y un día no válido).
-   3) Con un índice que no carga, sin ningún día válido y en móvil.
-   Supabase simulado (solo la ficha meta) y la CSP real.
+   1) Directo simulado (más de 1.000 filas, para probar la paginación) sobre el horario real: KPI, mapa, leyenda, ficha y refresco.
+   2) Histórico real y sintético: las cifras se comparan con un recálculo hecho aquí sobre el índice (no con retrasos-calc.js).
+   3) Fallos del directo, del horario y del histórico; tema oscuro y móvil.
+   Supabase simulado y la CSP real. El reloj se fija en el primer día del horario guardado: el mapa necesita WebGL (SwiftShader).
    ═══════════════════════════════════════════════ */
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync, mkdtempSync, copyFileSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, extname, normalize } from 'node:path';
-import { tmpdir } from 'node:os';
 import { inflateRawSync } from 'node:zlib';
 import { chromium } from 'playwright';
 
@@ -32,25 +30,12 @@ const server = createServer((req, res) => {
 }).listen(0);
 const BASE = `http://localhost:${server.address().port}/area-privada.html`;
 import { construir } from './rutas/retrasos-indice.mjs';
+const L = require('../manual-estudio/incidencias-vivo.js');
 
 const leer = (...p) => JSON.parse(readFileSync(join(ROOT, 'visor-ferroviario', 'capas', ...p), 'utf8'));
-const I = leer('avisos', 'indice.json'), REAL = leer('retrasos', 'indice.json'), RUTAS = leer('rutas.json');
+const REAL = leer('retrasos', 'indice.json'), RUTAS = leer('rutas.json'), MAPA = leer('retrasos', 'mapa.json');
 const fmt = (n) => new Intl.NumberFormat('es-ES').format(n);
 const pct = (x) => new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 }).format(x);
-const entero = (t) => +t.replace(/\./g, '');
-
-/* ── recálculo propio de los avisos: inicio = publicado si es anterior a la primera captura; mes en hora peninsular ── */
-const CI = Object.fromEntries(I.cols.map((k, i) => [k, i])), N = I.filas.length;
-const madrid = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' });
-const ini = (f) => { const d = Date.parse(f[CI.desde]), p = f[CI.publicado] ? Date.parse(f[CI.publicado]) : NaN; return isFinite(p) && p < d ? p : d; };
-const mesDe = (f) => madrid.format(ini(f)).slice(0, 7);
-const porMes = (fs) => fs.reduce((o, f) => (o[mesDe(f)] = (o[mesDe(f)] || 0) + 1, o), {});
-const cerradas = I.filas.filter((f) => madrid.format(ini(f)) <= I.seguimiento.hasta);   // los del día sin cerrar no entran en los periodos
-const nuevosMes = porMes(cerradas);
-const tipoTop = Object.entries(cerradas.reduce((o, f) => (o[f[CI.tipo]] = (o[f[CI.tipo]] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1])[0];
-// nombre corto de provincia: el de las rutas; el INE usa el doble
-const provA = (f) => f[CI.provincias].map((i) => I.dic.provincias[i]);
-const VLC = I.filas.filter((f) => provA(f).some((p) => p.startsWith('Valencia')));
 
 /* ── índice sintético de trenes: 40 rutas reales, del lunes 2026-11-02 al 2026-11-22 (3 semanas), el 2026-11-11 no válido ── */
 let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
@@ -63,60 +48,72 @@ for (let d = 2; d <= 22; d++) {
 const FX = JSON.parse(JSON.stringify(construir([{ dias }], RUTAS)));
 const suma = (pred, keep) => { const v = [0, 0, 0, 0, 0, 0, 0, 0]; for (const [day, D] of Object.entries(dias)) { if (!D.validez.ld.valido || !pred(day)) continue; for (const [id, x] of Object.entries(D.rutas)) if (!keep || keep.has(id)) x.forEach((n, i) => { v[i] += n; }); } return v; };
 const s47 = (d) => d >= '2026-11-16', s46 = (d) => d >= '2026-11-09' && d < '2026-11-16', TODO = suma(() => true);
-// Avisos cerrados el mismo día que los trenes sintéticos: así la última semana es la 47 en los dos
-const IFX = { ...I, seguimiento: { desde: '2026-11-02', hasta: '2026-11-22' } };
+const conDato = (v) => v[1] + v[2], afect = (v) => v[5] + v[2];   // vistos + cancelados; 15 min o más + cancelados
+const realRuta = (i) => Object.values(REAL.series).flat().filter((f) => f[0] === i).reduce((a, f) => f.slice(1).map((n, k) => n + (a[k] || 0)), [0, 0, 0, 0, 0, 0, 0, 0]);
+
+/* ── directo simulado: primer día del horario, a las 12:00 ── */
+const DIA = MAPA.desde, CERO = L.medianoche(DIA), AHORA = CERO + 12 * 36e5, iso = (ms) => new Date(ms).toISOString();
+const P = L.programa(MAPA, DIA), unicos = Object.keys(P).filter((n) => P[n].length === 1).sort(), usadas = new Set();
+const elegir = (n, ok) => { const out = []; for (const k of unicos) { const t = P[k][0]; if (out.length < n && !usadas.has(t.ruta) && MAPA.rutas[t.ruta].t.length && ok(t)) { usadas.add(t.ruta); out.push(k); } } return out; };
+const enRuta = elegir(40, (t) => t.dep < 660 && t.arr > 780), anulados = elegir(4, (t) => t.dep > 420 && t.dep < 660), llegado = elegir(1, (t) => t.arr < 600 && t.dep > 300)[0];
+const N = String(enRuta.length), RET = enRuta.map((_, i) => (i < 3 ? 75 + i : i < 8 ? 45 : i < 18 ? 20 : 2));   // 3 de 1 h o más, 5 de 30 a 59 min, 10 de 15 a 29 min y el resto en hora
+const fila = (viaje, sched, canc, ms, r) => ({ viaje, sched, canc, ult_sched: ms ? iso(ms) : null, ult_retraso: r });
+const OBS = [...Array.from({ length: 1000 }, (_, i) => fila('0000' + (i % 10) + 'x' + i, 5, 0, AHORA, 9000)),   // números sin horario: llenan la primera página y no cuentan
+  ...enRuta.map((n, i) => fila(n + '1x', 30, 0, AHORA, RET[i] * 60)), ...anulados.map((n) => fila(n + '1x', 0, 6, 0, null)), fila(llegado + '1x', 30, 0, CERO + P[llegado][0].arr * 6e4, 5400)];
 
 const META = { slug: 'ferro', title: 'Manual de ferrocarriles', edition: 'prueba' };
-async function route(r) {
-  const req = r.request(), url = new URL(req.url());
-  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-  const json = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
-  if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-  if (/\/auth\/v1\/token/.test(url.pathname)) return json(200, { access_token: 'x', refresh_token: 'y', expires_in: 3600 });
-  if (/\/auth\/v1\/user$/.test(url.pathname)) return json(200, { id: 'u', email: 'x@ejemplo.org' });
-  if (/\/rest\/v1\/me_docs/.test(url.pathname)) return json(200, url.searchParams.get('kind') === 'eq.meta' ? [{ data: META }] : [{ kind: 'meta', pos: 0, data: META }]);
-  return json(200, []);
-}
-
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let failed = 0;
 const results = [];
 async function step(name, fn) { try { await fn(); results.push(['✔', name]); } catch (e) { failed++; results.push(['✖', name + ' → ' + e.message.split('\n')[0]]); } }
 const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((msg || 'distinto') + ': esperado ' + JSON.stringify(b) + ', recibido ' + JSON.stringify(a)); };
 const ok = (c, msg) => { if (!c) throw new Error(msg); };
 const shot = async (page, name, fullPage) => { if (process.env.CLAUDE_SHOTS) await page.screenshot({ path: join(process.env.CLAUDE_SHOTS, name + '.png'), fullPage: !!fullPage }); };
-async function open({ viewport, avisos, trenes, ruta = 'incidencias', dark } = {}) {
-  const ctx = await browser.newContext({ viewport: viewport || { width: 1440, height: 950 }, acceptDownloads: true, reducedMotion: 'reduce', colorScheme: dark ? 'dark' : 'light', hasTouch: !!(viewport && viewport.width < 600) });
+async function open({ viewport, trenes, horario, ruta = 'incidencias', dark, mueve, vivo = {}, mapa = true } = {}) {
+  const live = { ts: AHORA, obs: OBS, falla: false, ...vivo };
+  const ctx = await browser.newContext({ viewport: viewport || { width: 1440, height: 950 }, acceptDownloads: true, reducedMotion: mueve ? 'no-preference' : 'reduce', colorScheme: dark ? 'dark' : 'light', hasTouch: !!(viewport && viewport.width < 600) });
   await ctx.route(/googletagmanager|google-analytics|fonts\.(googleapis|gstatic)/, (r) => r.abort());
-  await ctx.route(/supabase\.co/, route);
+  await ctx.route(/supabase\.co/, (r) => {
+    const url = new URL(r.request().url()), q = url.searchParams, headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const json = (status, body) => r.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) });
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
+    if (/\/auth\/v1\/token/.test(url.pathname)) return json(200, { access_token: 'x', refresh_token: 'y', expires_in: 3600 });
+    if (/\/auth\/v1\/user$/.test(url.pathname)) return json(200, { id: 'u', email: 'x@ejemplo.org' });
+    if (/me_docs/.test(url.pathname)) return json(200, q.get('kind') === 'eq.meta' ? [{ data: META }] : [{ kind: 'meta', pos: 0, data: META }]);
+    if (/rt_/.test(url.pathname)) { if (live.falla) return json(500, { message: 'no' }); if (q.get('feed') !== 'eq.ld') return json(400, {}); }
+    if (/rt_capturas/.test(url.pathname)) return json(200, [{ ts: iso(live.ts), dia: DIA }]);
+    if (/rt_obs/.test(url.pathname)) { const d = +q.get('offset'); return d && d >= live.obs.length ? json(416, { code: 'PGRST103' }) : json(200, live.obs.slice(d, d + 1000)); }
+    return json(200, []);
+  });
   await ctx.addInitScript(() => {
-    try { sessionStorage.setItem('bm_ap_session', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: Math.floor(Date.now() / 1000) + 3600, email: 'x@ejemplo.org' })); } catch (e) { /* noop */ }
+    try { sessionStorage.setItem('bm_ap_session', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: Math.floor(Date.now() / 1000) + 86400, email: 'x@ejemplo.org' })); } catch (e) { /* noop */ }
     document.addEventListener('securitypolicyviolation', (e) => { (window.__csp = window.__csp || []).push(e.violatedDirective + ' ' + e.blockedURI); });
   });
   const serve = (re, x) => x && ctx.route(re, (r) => (x === 'falla' ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x) })));
-  await serve(/capas\/avisos\/indice\.json/, avisos); await serve(/capas\/retrasos\/indice\.json/, trenes);
+  await serve(/capas\/retrasos\/indice\.json/, trenes); await serve(/capas\/retrasos\/mapa\.json/, horario);
   const page = await ctx.newPage(), errors = [];
+  page.setDefaultTimeout(15000); await page.clock.setFixedTime(new Date(AHORA + 6e4));
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto(BASE + '#/estudio/' + ruta);
-  await page.waitForSelector('.in-blk', { timeout: 15000 });
-  return { ctx, page, errors };
+  await page.waitForSelector('.in-now');
+  if (mapa) await page.waitForSelector('.im-stage[data-listo]', { timeout: 45000 });
+  return { ctx, page, errors, live };
 }
-const PAN = { av: '#inpan-avisos', rt: '#inpan-trenes' };
-const rows = (page, id) => page.$$eval(PAN[id] + ' .xt tbody tr', (t) => t.length);
-const kp = (page, id) => page.$$eval(`#in-${id} .in-kp`, (ks) => Object.fromEntries(ks.map((k) => [k.dataset.metric.split('|')[1], [k.querySelector('.in-kp-n').textContent, k.querySelector('.in-kp-s').textContent]])));
-const bars = (page, id) => page.$$eval(`#in-${id} .in-bar`, (bs) => bs.map((b) => ({ k: b.dataset.per, v: b.querySelector('.in-bv').textContent, on: b.getAttribute('aria-checked') === 'true', part: b.classList.contains('part'), x: Math.round(b.getBoundingClientRect().left) })));
-const cob = (page, id) => page.textContent(`#in-${id} .in-cob`);
-const colSum = (page, k) => page.$eval(PAN.rt, (p, key) => { const i = [...p.querySelectorAll('thead th[data-k]')].findIndex((t) => t.dataset.k === key) + 1; return [...p.querySelectorAll('.xt tbody tr')].reduce((t, tr) => t + +tr.children[i].textContent.replace(/\./g, ''), 0); }, k);
-const tab = (page, t) => page.click(`[data-tab="${t}"]`);
-async function filter(page, id, k, only) {
-  await page.click(`${PAN[id]} th[data-k="${k}"] .xh-f`); await page.waitForSelector('.xf');
-  const v = only || await page.$eval('.xf-list label:not(.xf-all) .xf-v', (x) => x.textContent);
-  await page.click('.xf [data-all]'); if (await page.isChecked('.xf [data-all]')) await page.click('.xf [data-all]');
-  await page.click(`.xf-list label:has(.xf-v:text-is("${v}")) input`); await page.click('.xf [data-ok]');
-  return v;
+const ahora = (page) => page.$$eval('.in-now>div', (ds) => ds.map((d) => d.querySelector('b').textContent));
+const leyenda = (page) => page.$$eval('[data-n]', (b) => Object.fromEntries(b.map((x) => [x.dataset.n, x.textContent])));
+const puntos = (page) => page.$$eval('.im-pt', (e) => e.reduce((o, x) => { const k = x.className.match(/k-(\w+)/)[1]; o[k] = (o[k] || 0) + 1; return o; }, {}));
+const kp = (page) => page.$$eval('.in-kp', (ks) => Object.fromEntries(ks.map((k) => [k.dataset.metric, [k.querySelector('.in-kp-n').textContent, k.querySelector('.in-kp-s').textContent]])));
+const bars = (page) => page.$$eval('.in-bar', (bs) => bs.map((b) => ({ k: b.dataset.per, v: b.querySelector('.in-bv').textContent, on: b.getAttribute('aria-checked') === 'true', part: b.classList.contains('part') })));
+const filas = (page) => page.$$eval('.it-r', (t) => t.map((r) => ({ id: r.querySelector('[data-ver]').dataset.ver, afect: (r.querySelector('.it-p') || {}).textContent || '', ahora: r.querySelector('.c-ahora').textContent, vs: r.querySelector('.c-vs').textContent })));
+const cuenta = (page) => page.$eval('.xs-count b', (b) => +b.textContent.replace(/\./g, ''));
+// La ficha acaba entera dentro del mapa. Se espera a que lo esté (el mapa se mueve para hacerle sitio y sin GPU tarda), no un tiempo fijo.
+async function cabe(page, msg) {
+  await page.waitForSelector('.im-globo');
+  const fuera = () => page.$eval('.maplibregl-popup-content', (e) => { const a = e.getBoundingClientRect(), b = e.getRootNode().querySelector('.im-map').getBoundingClientRect(); return Math.round(Math.max(b.top - a.top, a.bottom - b.bottom, b.left - a.left, a.right - b.right)); });
+  let n = await fuera(); for (let i = 0; n > 1 && i < 50; i++) { await page.waitForTimeout(100); n = await fuera(); }
+  ok(n <= 1, `la ficha se sale ${n} px del mapa` + (msg ? ' en ' + msg : ''));
 }
-// solo: selector dentro del manual (Shadow DOM). La ventana de filtro se mira sola: tapa a medias botones de la tabla, que ya se comprueba sin ella.
 async function axe(page, msg, solo) {
   await page.evaluate(AXE);
   const r = await page.evaluate((s) => window.axe.run(s ? { include: [{ fromShadowDom: ['.me-host', s] }] } : document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }), solo);
@@ -148,127 +145,121 @@ function readXlsx(buf) {
 }
 
 
-/* ══ 1. Índices reales ══ */
-let c = await open(), p = c.page;
-await step('carga: una sola entrada «Incidencias» en el menú, dos bloques y dos pestañas', async () => {
+
+/* ══ 1. Directo ══ */
+let c = await open({ mueve: true }), p = c.page;
+await step('cabecera: una entrada en el menú, hora de los datos y fuera Cercanías, el texto de entrada y «Fuentes»', async () => {
   eq(await p.$$eval('.tnb', (as) => as.map((a) => a.dataset.v).filter((v) => /avisos|retrasos|incidencias/.test(v))), ['incidencias'], 'menú');
-  eq(await p.$eval('.tnb[data-v="incidencias"]', (a) => a.getAttribute('aria-current')), 'page', 'sección activa');
-  eq(await p.$$eval('.in-blk', (b) => b.length), 2, 'bloques'); ok(await p.isVisible(PAN.av) && !await p.isVisible(PAN.rt), 'una tabla a la vista');
-  await shot(p, 'incidencias', true);
+  ok((await p.textContent('#invivo')).includes('En directo · datos de las 12:00'), 'hora');
+  const t = await p.textContent('.in'); for (const x of ['Cercanías', 'Fuentes y cómo', 'no se suman', 'Qué falla']) ok(!t.includes(x), 'sobra «' + x + '»');
 });
-await step('eje común: los dos gráficos tienen los mismos periodos, alineados, en las cuatro agrupaciones', async () => {
-  for (const g of ['dia', 'semana', 'mes', 'anio']) {
-    await p.click(`[data-gran="${g}"]`); const a = await bars(p, 'av'), b = await bars(p, 'rt');
-    ok(a.length > 0, 'sin barras en ' + g); eq(b.map((x) => x.k), a.map((x) => x.k), 'periodos en ' + g); eq(b.map((x) => x.x), a.map((x) => x.x), 'posición en ' + g);
-    if (g === 'dia') await shot(p, 'incidencias-dia');
-  }
+await step('KPI en directo en una línea: los del día simulado', async () => {
+  await p.waitForSelector('.im-pt.k-grave', { state: 'attached' }); eq(await ahora(p), [N, '18', '3', '+1 h 17 min', '4', String(MAPA.autobus.length)]);
+  eq(await p.$$eval('.in-now>div', (d) => new Set(d.map((x) => Math.round(x.getBoundingClientRect().top))).size), 1, 'una sola fila'); await shot(p, 'incidencias', true);
 });
-await step('sin seguimiento no es cero: las semanas anteriores a la captura de trenes dicen «s. d.»', async () => {
-  await p.click('[data-gran="semana"]'); const b = await bars(p, 'rt'), prim = b[0];
-  if (prim.v !== 's. d.') { ok(b.length === 26, 'primera semana con datos sin estar lleno el eje'); return; }   // con más de 26 semanas de histórico, ese hueco ya no sale
-  await p.click(`#in-rt [data-per="${prim.k}"]`); ok((await cob(p, 'rt')).startsWith('Sin datos'), 'texto'); eq((await kp(p, 'rt')).ret5[0], '—');
+await step('mapa: un punto por incidencia y la leyenda con las mismas cuentas', async () => {
+  eq(await leyenda(p), { grave: '3', medio: '5', leve: '10', canc: '4', bus: String(MAPA.autobus.length) }); const n = await puntos(p); eq([n.grave, n.medio, n.leve, n.canc, n.bus], [3, 5, 10, 4, MAPA.autobus.length]);
 });
-await step('avisos nuevos por mes = recálculo propio, y suman el total', async () => {
-  await p.click('[data-gran="mes"]'); const b = await bars(p, 'av');
-  for (const x of b) eq(x.v, fmt(nuevosMes[x.k] || 0), 'mes ' + x.k);
-  const fuera = Object.entries(nuevosMes).filter(([m]) => !b.some((x) => x.k === m)).reduce((t, [, n]) => t + n, 0);
-  eq(b.reduce((t, x) => t + entero(x.v), 0) + fuera, cerradas.length, 'total');
+await step('leyenda: apagar un tipo quita sus puntos y encenderlo los devuelve', async () => {
+  await p.uncheck('[data-capa="leve"]'); await p.uncheck('[data-capa="bus"]'); let n = await puntos(p); eq([n.leve, n.bus, n.medio], [undefined, undefined, 5]);
+  await p.check('[data-capa="leve"]'); await p.check('[data-capa="bus"]'); n = await puntos(p); eq([n.leve, n.bus], [10, MAPA.autobus.length]);
 });
-await step('la semana en curso suma lo mismo que sus días', async () => {
-  await p.click('[data-gran="semana"]'); const s = (await bars(p, 'av')).at(-1); await p.click('[data-gran="dia"]');
-  const d = await bars(p, 'av'), lunes = new Date(I.seguimiento.hasta + 'T12:00Z'); lunes.setUTCDate(lunes.getUTCDate() - (lunes.getUTCDay() + 6) % 7);
-  eq(d.filter((x) => x.k >= lunes.toISOString().slice(0, 10)).reduce((t, x) => t + entero(x.v), 0), entero(s.v)); await p.click('[data-gran="mes"]');
+await step('parpadeo: late, y el botón lo para', async () => {
+  const late = () => p.$eval('.im-pt', (e) => getComputedStyle(e, '::before').animationName);
+  eq(await late(), 'im-late'); await p.click('[data-latido]'); eq(await late(), 'none'); eq(await p.getAttribute('[data-latido]', 'aria-pressed'), 'true');
 });
-await step('un clic en un bloque cambia el periodo en los dos y en la tabla', async () => {
-  const k = (await bars(p, 'av'))[0].k; await p.click(`#in-rt [data-per="${k}"]`);
-  eq([(await bars(p, 'av')).find((x) => x.on).k, (await bars(p, 'rt')).find((x) => x.on).k], [k, k], 'elegido');
-  eq((await kp(p, 'av')).nuevos[0], fmt(nuevosMes[k]), 'indicador'); eq(await rows(p, 'av'), nuevosMes[k], 'filas');
-  await p.click('[data-todo="1"]'); eq(await rows(p, 'av'), N, 'todas las fechas'); await p.click('[data-todo="0"]'); eq(await rows(p, 'av'), nuevosMes[k]);
+const peor = MAPA.rutas[P[enRuta[2]][0].ruta], iPeor = REAL.rutas.findIndex((r) => r.id === peor.id);
+await step('el mayor retraso abre su ruta en el mapa: tren, historial = recálculo propio', async () => {
+  await p.click('.in-now [data-mapa]'); await p.waitForSelector('.im-globo .if-t'); const t = await p.textContent('.im-globo');
+  ok(t.includes('Tren ' + enRuta[2]) && t.includes('+1 h 17 min'), 'tren: ' + t.slice(0, 200));
+  if (iPeor >= 0) { const v = realRuta(iPeor); if (conDato(v)) ok(t.includes(`${fmt(afect(v))} de ${fmt(conDato(v))} trenes afectados`), 'historial: ' + t); }
+  await cabe(p); await shot(p, 'incidencias-ficha');
 });
-await step('teclado: las flechas recorren periodos y pestañas', async () => {
-  const b = await bars(p, 'av'); await p.focus(`#in-av [data-per="${b[0].k}"]`); await p.keyboard.press('End');
-  eq((await bars(p, 'rt')).find((x) => x.on).k, b.at(-1).k, 'Fin'); await p.keyboard.press('ArrowLeft'); eq((await bars(p, 'av')).find((x) => x.on).k, b.at(-2).k, 'flecha');
-  await p.focus('[data-tab="avisos"]'); await p.keyboard.press('ArrowRight'); ok(await p.isVisible(PAN.rt), 'pestaña de trenes');
-  ok((await p.evaluate(() => location.hash)).endsWith('/incidencias/trenes'), 'la dirección lleva la pestaña'); await tab(p, 'avisos');
+await step('de la ficha a la tabla: la ruta sale la primera, abierta y con el foco', async () => {
+  await p.click('.im-globo [data-gtabla]'); eq((await filas(p))[0].id, peor.id); eq(await p.$eval('.it-r button', (b) => b.getAttribute('aria-expanded')), 'true');
+  eq(await p.evaluate(() => { const r = document.querySelector('.me-host').shadowRoot; return r.activeElement && r.activeElement.dataset.ver; }), peor.id, 'foco'); await shot(p, 'incidencias-detalle');
 });
-await step('territorio común: Valencia filtra avisos (nombre doble del INE) y trenes a la vez', async () => {
-  ok(VLC.length > 0, 'sin avisos de Valencia en el índice'); await p.click('[data-todo="1"]'); await p.selectOption('#interr', 'provincias|Valencia');
-  eq(await rows(p, 'av'), VLC.length, 'avisos'); await tab(p, 'trenes');
-  const conDatos = new Set(Object.values(REAL.series).flat().map((f) => f[0]));
-  eq(await rows(p, 'rt'), REAL.rutas.filter((r, i) => conDatos.has(i) && r.provincias.includes('Valencia')).length, 'rutas');
-  ok((await cob(p, 'av')).includes(fmt(VLC.length) + ' de ' + fmt(N)) && (await cob(p, 'rt')).includes('Con los filtros'), 'los dos bloques lo dicen');
-  await p.click(PAN.rt + ' [data-unf="provincias"]'); await tab(p, 'avisos'); eq(await rows(p, 'av'), N, 'quitarlo en una tabla lo quita en la otra'); eq(await p.inputValue('#interr'), '');
+await step('pinchar un punto del mapa abre su ficha o la lista de las de ese punto', async () => {
+  await p.click('[data-casa]'); await p.locator('.im-stage').scrollIntoViewIfNeeded();
+  const donde = () => p.$eval('.im-pt.k-bus i', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  let b = await donde(); for (let i = 0, q = 0; q < 5 && i < 60; i++) { await p.waitForTimeout(150); const n = await donde(); q = Math.hypot(n[0] - b[0], n[1] - b[1]) < 1 ? q + 1 : 0; b = n; }   // hasta que el mapa y la página paran
+  await p.mouse.click(...b); await p.waitForSelector('.im-globo'); if (await p.locator('.im-globo [data-gbus]').count()) await p.locator('.im-globo [data-gbus]').first().click();
+  const t = await p.textContent('.im-globo'); ok(/Sin trenes: servicio en autobús/.test(t) && /comprobado el/.test(t), 'ficha del autobús: ' + t.slice(0, 160)); ok(await p.$eval('.im-globo a', (a) => /^https:/.test(a.href) && a.rel === 'noopener'), 'fuente');
 });
-await step('nombres de provincia unificados: ninguno doble en el filtro', async () => {
-  const v = await p.$$eval('#interr optgroup[label="Provincias"] option', (o) => o.map((x) => x.textContent));
-  eq(v.filter((x) => x.includes('/')), [], 'dobles'); eq(new Set(v).size, v.length, 'repetidos'); ok(v.length <= 52, 'más de 52 provincias');
+await step('tabla: vista «Con incidencia ahora» = rutas con tren tarde o cancelado; autobús = sus rutas', async () => {
+  await p.click('[data-vista="ahora"]'); eq(await cuenta(p), 22); ok((await filas(p))[0].ahora.includes('+1 h 1'), 'primero lo más grave');
+  await p.click('[data-vista="bus"]'); eq(await cuenta(p), new Set(MAPA.autobus.flatMap((b) => b.rutas)).size); await p.click('[data-vista="todas"]');
 });
-await step('filtro de columna: el de Tipo solo toca los avisos', async () => {
-  const antes = await kp(p, 'rt'); await filter(p, 'av', 'tipo', I.tipos[tipoTop[0]]);
-  eq(await rows(p, 'av'), I.filas.filter((f) => f[CI.tipo] === tipoTop[0]).length, 'filas'); eq(await kp(p, 'rt'), antes, 'los trenes no cambian'); await p.click(PAN.av + ' [data-unf="tipo"]');
-});
-await step('desglose por tipo: el más frecuente encabeza con su total', async () => {
-  await p.click('[data-gran="anio"]'); await p.selectOption('#indim', 'tipo');
-  const f = await p.$eval('.in-pt tbody tr', (tr) => [tr.querySelector('th').textContent, tr.querySelector('.tot').textContent]); eq(f, [I.tipos[tipoTop[0]] || tipoTop[0], fmt(tipoTop[1])]);
-});
-await step('búsqueda, orden y Excel de avisos', async () => {
-  await p.click('[data-todo="1"]'); await p.fill(PAN.av + ' .in-q', 'ascensor'); const n = await rows(p, 'av'); ok(n > 0 && n < N, 'la búsqueda acota'); await p.fill(PAN.av + ' .in-q', '');
-  await p.click(PAN.av + ' [data-sort="duracion"]'); eq(await p.$eval(PAN.av + ' th[data-k="duracion"]', (t) => t.getAttribute('aria-sort')), 'ascending');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click(PAN.av + ' .in-xl')]), x = readXlsx(readFileSync(await dl.path()));
-  eq(x.s1.length, N + 1, 'filas + cabecera'); eq(x.s1[0][0], 'Inicio'); eq(x.s2[0][0], 'Fuente'); ok(x.s1[0].includes('Duración (horas)'), 'duración en horas');
-});
-await step('trenes reales: los programados de todas las fechas suman lo del índice', async () => {
-  await tab(p, 'trenes'); eq(await colSum(p, 'prog'), Object.values(REAL.series).flat().reduce((t, f) => t + f[1], 0)); await shot(p, 'incidencias-trenes'); await tab(p, 'avisos');
+await step('se refresca sola cuando hay captura nueva', async () => {
+  c.live.ts = AHORA + 3e5; c.live.obs = OBS.map((o) => (o.viaje.startsWith(enRuta[0]) ? { ...o, ult_retraso: 7200, ult_sched: iso(AHORA + 3e5) } : o));
+  await p.clock.setFixedTime(new Date(AHORA + 36e4)); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await p.waitForFunction(() => /12:05/.test(document.querySelector('.me-host').shadowRoot.querySelector('#invivo').textContent)); eq((await ahora(p))[3], '+2 h');
 });
 await step('CSP y errores JS (antes de inyectar axe, que añade estilos)', async () => { eq(await p.evaluate(() => window.__csp || []), [], 'CSP'); eq(c.errors, [], 'errores JS'); });
-await step('accesibilidad (axe): avisos, trenes, ventana de filtro y vista por días', async () => {
-  await axe(p, 'avisos'); await p.click(PAN.av + ' th[data-k="provincias"] .xh-f'); await axe(p, 'filtro', '.xf'); await p.keyboard.press('Escape');
-  await p.click('[data-gran="dia"]'); await tab(p, 'trenes'); await p.click('.in-met summary'); await axe(p, 'trenes');
-});
+await step('accesibilidad (axe): página con ficha abierta en el mapa y en la tabla', async () => { await p.click('.it-r button'); await p.click('.it-f [data-mapa]'); await p.waitForSelector('.im-globo'); await axe(p, 'claro'); });
 await c.ctx.close();
 
-/* ══ 2. Trenes sintéticos ══ */
-c = await open({ avisos: IFX, trenes: FX, ruta: 'retrasos' }); p = c.page;
-await step('la ruta antigua #/estudio/retrasos abre la pestaña de trenes; la semana = recálculo propio', async () => {
-  ok(await p.isVisible(PAN.rt), 'pestaña'); ok((await p.evaluate(() => location.hash)).endsWith('/incidencias/trenes'), 'dirección');
-  const k = await kp(p, 'rt'), w = suma(s47); eq([k.ret5[0], k.ret15[0], k.canc[0], k.vistos[0]], [pct(w[4] / w[1]), pct(w[5] / w[1]), pct(w[2] / (w[1] + w[2])), fmt(w[1])]);
-  eq(k.vistos[1], pct(w[1] / w[0]) + ' de ' + fmt(w[0]) + ' programados'); eq(await colSum(p, 'prog'), w[0], 'tabla'); ok((await cob(p, 'rt')).includes('7 de 7'), 'cobertura');
+/* ══ 2. Histórico y tabla ══ */
+c = await open({ mapa: false }); p = c.page;
+await step('histórico real: las cifras y la primera fila = recálculo propio', async () => {
+  const tot = REAL.rutas.map((r, i) => realRuta(i)), v = tot.reduce((a, x) => a.map((n, i) => n + x[i])), k = await kp(p);
+  eq([k.afect[0], k.ret15[0], k.canc[0], k.vistos[0]], [pct(afect(v) / conDato(v)), pct(v[5] / v[1]), pct(v[2] / conDato(v)), fmt(v[1])]);
+  const f = await filas(p), top = Math.max(...tot.map(afect)); eq(f.length, 25, 'filas'); ok(f[0].afect.startsWith(fmt(top) + ' de '), 'la primera es la que más falla: ' + f[0].afect);
+  const mitad = (() => { let a = 0, n = 0; for (const x of tot.map(afect).sort((x, y) => y - x)) { a += x; n++; if (a >= afect(v) / 2) return n; } })(); ok((await p.textContent('#inidea')).startsWith(fmt(mitad) + ' de las'), 'la idea');
+});
+await step('búsqueda, orden, «Ver más» y territorio', async () => {
+  await p.click('[data-mas]'); eq((await filas(p)).length, 50); await p.fill('.in-q', 'sevilla cadiz'); const n = await cuenta(p); ok(n > 0 && n < 30, 'búsqueda sin tildes: ' + n); await p.fill('.in-q', 'zzz'); ok(await p.isVisible('.it-none'), 'sin resultados'); await p.fill('.in-q', '');
+  await p.click('[data-sort="nombre"]'); eq(await p.getAttribute('th[data-k="nombre"]', 'aria-sort'), 'ascending'); await p.click('[data-sort="afect"]');
+  const antes = await kp(p); await p.selectOption('#interr', 'provincias|Valencia'); const keep = REAL.rutas.map((r, i) => (r.provincias.includes('Valencia') ? realRuta(i) : null)).filter(Boolean).reduce((a, x) => a.map((m, i) => m + x[i]));
+  eq((await kp(p)).vistos[0], fmt(keep[1])); await p.selectOption('#interr', ''); eq(await kp(p), antes);
+});
+await c.ctx.close();
+c = await open({ trenes: FX, ruta: 'retrasos', mapa: false }); p = c.page;
+await step('ruta antigua #/estudio/retrasos → incidencias; la semana = recálculo propio', async () => {
+  ok((await p.evaluate(() => location.hash)).endsWith('/incidencias'), 'dirección'); await p.click('[data-gran="semana"]'); await p.click('.in-bar:last-child');
+  const w = suma(s47), k = await kp(p); eq([k.afect[0], k.ret15[0], k.canc[0], k.vistos[0]], [pct(afect(w) / conDato(w)), pct(w[5] / w[1]), pct(w[2] / conDato(w)), fmt(w[1])]); ok((await p.textContent('.in-cob')).startsWith('Todos los días'), 'cobertura');
 });
 await step('semana con un día no válido: 6 de 7, trama, y ese día no suma', async () => {
-  const b = await bars(p, 'rt'), x = b.at(-2); ok(x.part, 'trama'); await p.click(`#in-rt [data-per="${x.k}"]`);
-  const w = suma(s46); eq((await kp(p, 'rt')).vistos[0], fmt(w[1])); ok((await cob(p, 'rt')).includes('6 de 7'), 'cobertura'); eq(await colSum(p, 'prog'), w[0]); eq(await rows(p, 'rt'), 40);
+  const x = (await bars(p)).at(-2); ok(x.part, 'trama'); await p.click(`[data-per="${x.k}"]`); eq((await kp(p)).vistos[0], fmt(suma(s46)[1])); ok((await p.textContent('.in-cob')).includes('6 de 7'), 'cobertura');
 });
-await step('filtro por Corredor: las cuentas de los trenes lo siguen', async () => {
-  const v = await filter(p, 'rt', 'corredores'), keep = new Set(FX.rutas.filter((r) => r.corredores.includes(v)).map((r) => r.id));
-  eq(await rows(p, 'rt'), keep.size, 'rutas de ' + v); eq((await kp(p, 'rt')).vistos[0], fmt(suma(s46, keep)[1])); await p.click(PAN.rt + ' [data-unf="corredores"]');
-});
-await step('Excel de trenes: 40 rutas y los programados de todas las fechas', async () => {
-  await p.click('[data-todo="1"]'); eq(await colSum(p, 'prog'), TODO[0]);
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click(PAN.rt + ' .in-xl')]), x = readXlsx(readFileSync(await dl.path())), i = x.s1[0].indexOf('Programados');
-  eq(x.s1.length, 41); eq(x.s1.slice(1).reduce((t, r) => t + r[i], 0), TODO[0]); eq(c.errors, [], 'errores JS');
+await step('teclado en el gráfico: Fin y flecha', async () => { await p.focus('.in-bar[aria-checked="true"]'); await p.keyboard.press('End'); eq((await bars(p)).at(-1).on, true); await p.keyboard.press('ArrowLeft'); eq((await bars(p)).at(-2).on, true); });
+await step('Excel: todas las rutas de la vista y los programados de todas las fechas', async () => {
+  await p.click('[data-todo]'); const n = await cuenta(p), [dl] = await Promise.all([p.waitForEvent('download'), p.click('.in-xl')]), x = readXlsx(readFileSync(await dl.path())), i = x.s1[0].indexOf('Programados');
+  eq(x.s1.length, n + 1); eq(x.s1.slice(1).reduce((t, r) => t + (r[i] || 0), 0), TODO[0]); eq(x.s2[0][0], 'Fuente'); eq(c.errors, []);
 });
 await c.ctx.close();
 
-/* ══ 3. Fallos, sin días válidos, tema oscuro y móvil ══ */
-c = await open({ avisos: 'falla' }); p = c.page;
-await step('si fallan los avisos, los trenes siguen y se puede reintentar', async () => {
-  ok(await p.isVisible('#in-av [data-retry]'), 'reintentar'); ok((await bars(p, 'rt')).length > 0, 'trenes');
-  await c.ctx.unroute(/capas\/avisos\/indice\.json/); await p.click('#in-av [data-retry]'); await p.waitForSelector('#in-av .in-bar'); eq(c.errors, []);
+/* ══ 3. Fallos, tema oscuro y móvil ══ */
+c = await open({ vivo: { falla: true }, mapa: false }); p = c.page;
+await step('si falla el directo: rayas en vez de ceros, el histórico sigue y se puede reintentar', async () => {
+  await p.waitForSelector('[data-vivo]'); eq((await ahora(p)).slice(0, 5), ['—', '—', '—', '—', '—']); ok((await filas(p)).length === 25, 'tabla');
+  c.live.falla = false; await p.click('[data-vivo]'); await p.waitForSelector(`.in-now>div:first-child b:text-is("${N}")`); eq(c.errors, []);
 });
 await c.ctx.close();
-c = await open({ trenes: { ...FX, seguimiento: { ...FX.seguimiento, validos: 0 }, series: {} }, ruta: 'avisos' }); p = c.page;
-await step('sin ningún día válido de trenes: lo dice, sin cifras, y los avisos siguen (ruta antigua #/estudio/avisos)', async () => {
-  ok(/ningún día válido/.test(await p.textContent('#in-rt')), 'aviso'); eq(await p.$$eval('#in-rt .in-kp', (k) => k.length), 0); ok(await rows(p, 'av') > 0, 'avisos'); eq(c.errors, []);
-});
+c = await open({ vivo: { ts: AHORA - 36e5 }, horario: { ...MAPA }, mapa: false }); p = c.page;
+await step('captura atrasada: lo dice en vez de llamarla «en directo»', async () => { await p.waitForSelector('.in-vivo.viejo'); ok((await p.textContent('#invivo')).includes('Sin datos nuevos desde las 11:00')); });
+await c.ctx.close();
+c = await open({ trenes: { ...FX, seguimiento: { ...FX.seguimiento, validos: 0 }, series: {} }, mapa: false }); p = c.page;
+await step('sin ningún día válido: lo dice, sin cifras, y el directo sigue', async () => { ok(/ningún día válido/.test(await p.textContent('#in-rt')), 'aviso'); eq(await p.$$eval('.in-kp', (k) => k.length), 0); await p.waitForSelector(`.in-now>div:first-child b:text-is("${N}")`); eq(c.errors, []); });
+await c.ctx.close();
+c = await open({ horario: 'falla', mapa: false }); p = c.page;
+await step('sin horario no hay directo ni mapa, pero sí histórico', async () => { ok((await p.textContent('#inmsg')).includes('No se ha podido cargar'), 'mapa'); eq((await ahora(p))[0], '—'); eq((await filas(p)).length, 25); eq(c.errors, []); });
 await c.ctx.close();
 c = await open({ dark: true }); p = c.page;
-await step('tema oscuro: axe', async () => { await shot(p, 'incidencias-oscuro'); await axe(p, 'oscuro'); });
+await step('tema oscuro: axe', async () => { await p.waitForSelector('.im-pt', { state: 'attached' }); await shot(p, 'incidencias-oscuro'); await axe(p, 'oscuro'); });
 await c.ctx.close();
 c = await open({ viewport: { width: 390, height: 844 } }); p = c.page;
-await step('móvil: sin desbordar la página, menú completo y filtro como hoja', async () => {
-  for (const g of ['dia', 'semana']) { await p.click(`[data-gran="${g}"]`); eq(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'desborde en ' + g); }
-  await shot(p, 'incidencias-movil', true);
-  await p.click(PAN.av + ' th[data-k="tipo"] .xh-f'); ok(await p.$eval('.xf', (x) => x.classList.contains('sheet')), 'hoja'); eq(c.errors, []);
+await step('móvil: sin desbordar la página, ficha dentro del mapa y axe', async () => {
+  await p.waitForSelector('.im-pt', { state: 'attached' }); eq(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'desborde'); await shot(p, 'incidencias-movil', true);
+  await p.click('.in-now [data-mapa]'); await cabe(p); eq(c.errors, []); await axe(p, 'móvil');
+});
+await step('móvil: la ficha cabe entera en todas las rutas con incidencia', async () => {
+  await p.click('[data-vista="ahora"]'); const ids = (await filas(p)).map((f) => f.id); ok(ids.length > 10, 'pocas rutas: ' + ids.length);
+  for (const id of ids) { const b = p.locator(`.it-r [data-ver="${id}"]`); if (await b.getAttribute('aria-expanded') !== 'true') await b.click(); await p.click('.it-f [data-mapa]'); await cabe(p, id); }
+  // Al cerrarla y al volver a toda España los puntos siguen sobre su sitio: si el mapa se recoloca sin avisar, se quedan atrás.
+  const sitio = () => p.$$eval('.im-pt', (e) => e.map((x) => { const r = x.getBoundingClientRect(), m = x.getRootNode().querySelector('.im-map').getBoundingClientRect(); return [Math.round(r.left - m.left), Math.round(r.top - m.top)]; }));
+  await p.click('.maplibregl-popup-close-button'); await p.waitForTimeout(300); const a = await sitio(); await p.click('.maplibregl-ctrl-zoom-in'); await p.click('.maplibregl-ctrl-zoom-out'); await p.waitForTimeout(300); const b = await sitio();
+  ok(a.length === b.length && a.every((q, i) => Math.abs(q[0] - b[i][0]) <= 2 && Math.abs(q[1] - b[i][1]) <= 2), 'puntos descolocados al cerrar la ficha');
 });
 await c.ctx.close();
 
