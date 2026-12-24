@@ -38,7 +38,7 @@
 
 /* ── la línea y sus paradas ── */
 .mm-l{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:48px}
-.mm-l[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr));max-width:66.6%}
+.mm-l[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr));max-width:66.6%}
 #mm-estudiar .mm-l{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr) minmax(0,1fr)}
 .mm-l::before{content:'';position:absolute;top:7px;left:8px;right:0;height:2px;background:var(--text-heading-color);opacity:.45;transform-origin:0 50%}
 .mm-i{position:relative;padding-top:34px;min-width:0}
@@ -90,7 +90,7 @@
   .mm-home2{display:flex;align-items:center;min-height:48px;color:var(--text-heading-color);font-size:20px;text-decoration:none}
   .mm-g{position:static;padding:16px 0 0}
   .mm-gt{display:block;margin-bottom:8px;color:var(--text-body-color);font-size:15px}
-  .mm-l,.mm-l[data-n="2"],#mm-estudiar .mm-l{display:block;max-width:none}
+  .mm-l,.mm-l[data-cols="2"],#mm-estudiar .mm-l{display:block;max-width:none}
   .mm-l::before{top:24px;bottom:36px;left:7px;right:auto;width:2px;height:auto}
   .mm-i{padding:0 0 0 34px}
   .mm-i::before{top:17px}

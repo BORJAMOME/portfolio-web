@@ -45,7 +45,7 @@
       return '<button class="mm-t' + (aqui ? ' on' : '') + '" type="button" data-g="' + g.id + '" aria-expanded="false" aria-controls="mm-' + g.id + '">' + g.n + flecha + '</button>';
     }).join('') + '</div><button class="mm-btn" type="button" aria-expanded="false" aria-controls="mm-panel"><span class="mm-ic" aria-hidden="true"></span>Menú</button>' +
       '<div class="mm-velo" aria-hidden="true"></div><div class="mm-panel" id="mm-panel"><div class="mm-in">' + inicio.replace('mm-t mm-home', 'mm-home2') + gs.map(function (g) {
-      return '<section class="mm-g" id="mm-' + g.id + '" data-g="' + g.id + '" aria-label="' + g.n + '"><p class="mm-gt" aria-hidden="true">' + g.n + '</p><ul class="mm-l" data-n="' + g.p.length + '">' + g.p.map(function (p) {
+      return '<section class="mm-g" id="mm-' + g.id + '" data-g="' + g.id + '" aria-label="' + g.n + '"><p class="mm-gt" aria-hidden="true">' + g.n + '</p><ul class="mm-l" data-cols="' + g.p.length + '">' + g.p.map(function (p) {
         var act = p.id === o.pagina, sub = (p.s || []).map(function (s) { return { n: s[0], h: url(p.en, s[1]), act: act && !!s[2] && s[2] === o.sub }; });
         return '<li class="mm-i' + (act ? ' on' : '') + '" data-i="' + p.id + '"><a class="mm-p" data-v="' + p.id + '" href="' + esc(url(p.en, p.h)) + '"' + (act ? ' aria-current="' + (o.tema || o.sub ? 'true' : 'page') + '"' : '') + '><span class="mm-n">' + p.n + '</span><span class="mm-q">' + p.q + '</span></a>' +
           (p.id === 'temas' ? '<ul class="mm-s mm-caps" aria-label="Capítulos">' + lista(capitulos(o)) + '</ul>' : sub.length ? '<ul class="mm-s">' + lista(sub) + '</ul>' : '') + '</li>';
