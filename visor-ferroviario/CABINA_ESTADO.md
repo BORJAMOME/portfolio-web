@@ -3,6 +3,10 @@
 Última revisión: 30-11-2026. Los indicadores vigentes se generan en `capas/cabina.json` desde las mismas fuentes que el visor y la tabla de rutas.
 La tabla de rutas tiene su propio estado en `RUTAS_ESTADO.md`.
 
+## Trazados sin abrir (24-12-2026)
+
+- El IGN dibuja como vía plataformas en obras (Y vasca, Pulpí–Almería, Palencia–Alar del Rey, Talayuela–Plasencia). `tools/visor/build-en-obras.mjs` las marca en `capas/en-obras.json` y dejan de contar como red: 19.290 km de base, y 401 km excluidos (`red.sin_abrir_km`). Con las obras y proyectos (879 km en 36 geometrías), Vías sin filtros suma 20.169 km. La conciliación del 30-11-2026 queda sustituida por esta.
+
 ## Correcciones de coherencia (30-11-2026)
 
 - **Actualización común:** `build-rutas.mjs --download-only` descarga y valida una sola instantánea de Renfe AV/LD/MD, Cercanías e iryo. El mapa y los horarios se generan antes de Rutas y todos leen esos mismos ZIP. La comprobación estricta contrasta sus SHA-256 y sigue conciliando cada relación; no se omiten las diferencias de iryo. Una descarga fallida conserva una copia anterior solo si es válida.

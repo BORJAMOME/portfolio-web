@@ -155,7 +155,7 @@
       if(!k||k==='renfe')m.append(badge);   // en Avlo, iryo y OUIGO la marca ya es el logo
       if(k){const img=el('img','rt-logo rt-logo-'+k);img.src='img/operadores/'+k+'.svg';img.alt=OP_ALT[k];img.title=OP_ALT[k];img.decoding='async';m.append(img);}else m.append(el('span',null,r.op));
       if(line&&r.nuc)m.append(el('span',null,r.nuc));else if(r.marca!==r.fam)m.append(el('span',null,r.fam));
-      if(r.src==='iryo')m.append(el('span','rt-tag','horario no oficial'));if(!r.sem)m.append(el('span','rt-tag','sin trenes esta semana'));
+      if(r.src==='iryo')m.append(el('span','rt-tag','horario no oficial'));if(!r.sem)m.append(el('span','rt-tag','sin trenes esa semana'));
       n.append(t,m);w.append(b,n);td.append(w);
     }else if(c.key==='lab'){td.append(el('b',null,fmt(v)),meter(v,max.lab));}
     else if(c.key==='horas'){const w=el('div','rt-hours');w.append(dayStrip(r));const f=span(r);if(f){const l=el('div','rt-fl');l.append(el('span',null,'Primera '+hm(f[0])),el('span',null,'Última '+hm(f[1])));w.append(l);}td.append(w);}
