@@ -352,6 +352,7 @@
       if(k==='corredor')clauses.push(g.values.length?['any',...g.values.map(v=>['in',','+v+',',['coalesce',['get','f_c'],'']])]:NEVER);
       else clauses.push(['in',['coalesce',['get',PROP[k]],'unknown'],['literal',g.values]]);
     }
+    clauses.push(['==',['coalesce',['get','sin_abrir'],false],false]);   // trazados que el IGN dibuja y aún no están abiertos
     // Capa apagada: expresión siempre falsa (MapLibre rechaza ["==",1,0] como filtro antiguo y conservaría el anterior).
     return state.vias.on?['all',...clauses]:NEVER;
   }
@@ -385,11 +386,11 @@
   function selectVias(){return E.selectVias(segments(),S);}
   function applyVias(){
     if(!map.getLayer('rail'))return;
-    const base=viasExpression(),open=sinAbrir.size?['all',base,['!',['boolean',['get','sin_abrir'],false]]]:base;
-    for(const id of ['rail','rail-hit','rail-casing','rail-state'])if(map.getLayer(id))map.setFilter(id,open);
-    if(map.getLayer('rail-double'))map.setFilter('rail-double',['all',open,['==',['get','f_v'],'2']]);
-    if(map.getLayer('rail-electric'))map.setFilter('rail-electric',['all',open,['==',['get','f_el'],'yes']]);
-    if(map.getLayer('rail-unknown'))map.setFilter('rail-unknown',['all',open,['in',['get','f_g'],['literal',['unknown','narrow']]]]);
+    const base=viasExpression();
+    for(const id of ['rail','rail-hit','rail-casing','rail-state'])if(map.getLayer(id))map.setFilter(id,base);
+    if(map.getLayer('rail-double'))map.setFilter('rail-double',['all',base,['==',['get','f_v'],'2']]);
+    if(map.getLayer('rail-electric'))map.setFilter('rail-electric',['all',base,['==',['get','f_el'],'yes']]);
+    if(map.getLayer('rail-unknown'))map.setFilter('rail-unknown',['all',base,['in',['get','f_g'],['literal',['unknown','narrow']]]]);
     map.getSource('vias-extra')?.setData({type:'FeatureCollection',features:extraFeatures()});
     for(const id of ['vias-extra-construction','vias-extra-project','vias-extra-hit'])if(map.getLayer(id))map.setFilter(id,['all',base,...(id==='vias-extra-hit'?[]:[['==',['get','f_s'],id.endsWith('construction')?'construction':'project']])]);
     applyRailStyle();
