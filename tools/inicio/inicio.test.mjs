@@ -42,3 +42,25 @@ test('Plazas por coche de las series AVE: cada plano suma su total y no aparece 
   for (const t of totals) assert.match(html, new RegExp('Suma ' + t + ' '));
   assert.equal((html.match(/class="ferro-home__series-full ferro-home__seatplan"/g) || []).length, 6);
 });
+
+test('Perfil del S-106: 14 vehículos en orden, etiquetas con las plazas del plano y longitudes que suman unos 202 m', () => {
+  const html = home.renderTrains();
+  // AVE y Avlo enseñan la misma serie: un perfil en cada una, con su diálogo.
+  assert.equal((html.match(/<div class="ferro-home__profile">/g) || []).length, 2);
+  const one = html.slice(html.indexOf('<div class="ferro-home__profile">'));
+  const block = one.slice(0, one.indexOf('</dialog></div>'));
+  const units = [...block.matchAll(/data-prof-unit="(\d+)"[^>]*aria-label="([^"]+)"/g)];
+  assert.deepEqual(units.map(u => +u[1]), Array.from({length: 14}, (_, i) => i));
+  assert.match(units[0][2], /^Cabeza motriz 1/);
+  assert.match(units[13][2], /^Cabeza motriz 2/);
+  const seats = units.slice(1, 13).map(u => { const m = u[2].match(/\. (\d+)(?: \+ (\d+) PMR)? plazas/); return m ? +m[1] + (+m[2] || 0) : 0; });
+  assert.deepEqual(seats, [44, 36, 49, 49, 30, 0, 49, 49, 49, 49, 49, 54]);
+  assert.equal(seats.reduce((a, b) => a + b, 0), 507);
+  const len = units.reduce((a, u) => a + parseFloat(u[2].match(/Longitud estimada ([\d,]+) m/)[1].replace(',', '.')), 0);
+  assert.ok(Math.abs(len - 202) < 0.5, 'Suma de longitudes ' + len);
+  // Cada vehículo tiene su ficha (oculta hasta señalarlo) y la nota separa lo verificado de lo estimado.
+  assert.equal((block.match(/data-prof-detail="\d+" hidden/g) || []).length, 14);
+  assert.match(block, /Verificado: 202 m/);
+  assert.match(block, /Estimado: la longitud de cada vehículo/);
+  assert.ok(!/style=/.test(block), 'Sin estilos en línea (CSP)');
+});
