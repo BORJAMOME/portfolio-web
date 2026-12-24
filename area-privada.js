@@ -1244,7 +1244,9 @@
   });
   window.addEventListener('hashchange', function () {
     if (!session) return;
-    if (parseRoute().kind !== 'search') els.search.value = '';
+    var r = parseRoute(), mod = r.kind === 'module' && window[MODULES[r.name].global];
+    if (r.kind !== 'search') els.search.value = '';
+    if (mod && mod.onRoute && mod.onRoute()) return;   // el módulo ya ha atendido el cambio sin repintar (p. ej. una ventana sobre la misma vista)
     render();
   });
   els.appBack.addEventListener('click', function (e) {

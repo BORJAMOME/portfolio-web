@@ -324,7 +324,7 @@
 /* la nota de la figura es su pie: filete y ancho completo, separada del resultado */
 .sim-note{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
 /* en escritorio los controles acompañan al gráfico al bajar */
-@media(min-width:861px){.sim-ctrl{position:sticky;top:150px}}
+@media(min-width:861px){.sim-ctrl{position:sticky;top:150px;max-height:calc(100vh - 166px);overflow-y:auto;scrollbar-width:thin}}   /* si no cabe en pantalla, se desplaza por dentro */
 /* en el móvil, indicadores de dos en dos (uno por fila ocupaba una pantalla entera); si sobra uno, ocupa la fila */
 @media(max-width:600px){
   .sim-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}

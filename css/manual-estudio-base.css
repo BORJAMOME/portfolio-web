@@ -246,7 +246,7 @@
 --negative:#ec7d93;--negative-ink:#f4a9b8;--negative-soft:#2e1822;
 --lab3:#b5a4b0;--lab5:#9c9991;--lab6:#decddb;--est-hl:var(--surface-accent);}}
 
-:host{font-family:var(--sans);font-size:var(--text-ui);font-weight:var(--weight-regular);font-synthesis:none;background:var(--bg);color:var(--text);line-height:var(--leading-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+:host{font-family:var(--sans);font-size:var(--text-ui);font-weight:var(--weight-regular);font-synthesis:none;background:var(--bg);color:var(--text);line-height:var(--leading-ui);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip;--bar-h:65px}   /* «clip» y no «hidden»: «hidden» anula cualquier «sticky». --bar-h = lo que ocupa la cabecera fija */
 *:focus-visible{outline:2px solid var(--focus-color);outline-offset:2px;border-radius:4px}
 ::selection{background:var(--accent-soft);color:var(--ink)}
 button,input,select{font-family:inherit}
@@ -280,7 +280,12 @@ code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);color
  .appbar-r{margin-left:auto;flex:none}
  .topnav{order:3;flex:1 0 100%;justify-content:space-between;padding:2px 0 8px}
  .tnb{padding-inline:8px}
+ /* En móvil la cabecera tiene dos filas: al bajar solo queda fija la de las secciones. Con el teclado en la primera fila, se ve entera. */
+ :host{--bar-h:55px}
+ .appbar{top:-52px}
+ .appbar:has(.brand:focus-visible,.appbar-r :focus-visible){top:0}
 }
+@media(max-height:32rem){:host{--bar-h:0px}.appbar{position:static}}   /* pantalla baja (móvil apaisado): la cabecera no se queda fija */
 
 /* ══ CABECERAS DE MODO ═══════════════════ */
 .modehead{padding:56px 0 32px;max-width:1040px}
