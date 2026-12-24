@@ -912,7 +912,7 @@ window.APEstudio = (function () {
     syncThemeBtn();
     $('#themeBtn').addEventListener('click', function () { var n = isDark() ? 'light' : 'dark'; host.setAttribute('data-theme', n); lsSet('theme', n); syncThemeBtn(); });
     $('#qkBtn').addEventListener('click', openQk);
-    gm = null; root.addEventListener('click', onLink);
+    gm = null; fija(false); root.addEventListener('click', onLink);
     $('[data-skip]').addEventListener('click', function (e) { e.preventDefault(); $('#main').focus(); });
     if (!listening) { listening = true; document.addEventListener('keydown', onKey); }
 
@@ -1235,54 +1235,54 @@ window.APEstudio = (function () {
     return 'Tema ' + NUM(top) + (s ? ' · ' + s : '');
   }
   function gSiglas(g) { return (g.al || []).filter(function (a) { return a !== g.k && String(a).length <= 9 && (/[A-Z].*[A-Z]/.test(a) || /[·.\/]/.test(a)); }); }
-  /* Tarjeta del listado: término, siglas y definición. El resto (contexto, ejemplo, matiz, esquema, «se confunde con»,
-     relacionados, dónde se explica y fuente) se abre en una ventana sobre la página: openEntry(). */
-  function gTag(g) { return g.kind === 'vocab' ? '<span class="chip">Definición general, no del libro</span>' : (g.kind === 'cap' ? '<span class="chip">Concepto de un capítulo</span>' : ''); }
+  /* Fila del listado: término, siglas, definición y procedencia. El enlace del término ocupa toda la fila (CSS). El resto
+     (fuente, matiz, «se confunde con», ejemplo, contexto…) se abre en una ventana sobre la página: openEntry(). */
+  function gTag(g) { return g.kind === 'vocab' ? '<span>Definición general, no del libro</span>' : (g.kind === 'cap' ? '<span>Concepto de un capítulo</span>' : ''); }
+  function gFuentes(g) { return (g.s || []).filter(function (s) { return /^https:\/\//.test(String(s[1])); }); }
+  function gFam(g) { return (D.GFAM.filter(function (f) { return f.id === g.fam; })[0] || {}).n || 'Glosario'; }
+  function gHead(g, h) { var sig = gSiglas(g).filter(function (a) { return g.k.indexOf(a) < 0; }); return '<div class="gent-h">' + h + (sig.length ? '<span class="gsig-l">' + sig.map(esc).join(' · ') + '</span>' : '') + '</div>'; }
   function gEntry(g) {
-    var sig = gSiglas(g);
-    return '<article class="gent" id="g-' + esc(g.id) + '">' +
-      '<div class="gent-h"><h3>' + esc(g.k) + '</h3>' + (sig.length ? '<span class="gsig-l">' + sig.map(esc).join(' · ') + '</span>' : '') + gTag(g) + '</div>' +
+    return '<article class="gent" id="g-' + esc(g.id) + '">' + gHead(g, '<h3><a class="gent-a" href="' + R('glosario/' + g.id) + '">' + esc(g.k) + '</a></h3>') +
       '<p class="gd">' + clean(g.d) + '</p>' +
-      '<a class="gmore" href="' + R('glosario/' + g.id) + '">Ver la ficha completa<span class="sr"> de ' + esc(g.k) + '</span> →</a>' +
-      '</article>';
+      '<p class="gmeta"><span class="gmeta-f">' + esc(gFam(g)) + '</span>' + gTag(g) + (gFuentes(g).length ? '<span>Con fuente</span>' : '') + '</p></article>';
   }
+  /* Ficha: primero lo que sirve para fiarse (fuente y dónde se explica) y para repasar; el párrafo largo, plegado. */
   function gFull(g) {
-    var sig = gSiglas(g), fam = (D.GFAM.filter(function (f) { return f.id === g.fam; })[0] || {}).n;
     var m = (g.m || []).map(function (x) { var l = x[2] || gSecLabel(x[0], x[1]); return l ? '<a href="' + R('tema/' + x[0] + '/' + x[1]) + '">' + esc(l) + '</a>' : ''; }).filter(Boolean);
-    var src = (g.s || []).filter(function (s) { return /^https:\/\//.test(String(s[1])); });
-    var rel = (g.r || []).map(function (id) { return D.GBY[id]; }).filter(function (o) { return o && o.id !== g.id; });
-    return '<div class="gm-eyebrow">' + esc(fam || 'Glosario') + '</div>' +
-      '<div class="gent-h"><h2 id="gm-title" tabindex="-1">' + esc(g.k) + '</h2>' + (sig.length ? '<span class="gsig-l">' + sig.map(esc).join(' · ') + '</span>' : '') + gTag(g) + '</div>' +
+    var src = gFuentes(g), rel = (g.r || []).map(function (id) { return D.GBY[id]; }).filter(function (o) { return o && o.id !== g.id; });
+    function sec(c, t, h) { return '<div class="' + c + '"><h3 class="gk">' + t + '</h3>' + h + '</div>'; }
+    return '<div class="gm-eyebrow">' + esc(gFam(g)) + '</div>' + gHead(g, '<h2 id="gm-title" tabindex="-1">' + esc(g.k) + '</h2>') +
+      '<p class="gmeta">' + gTag(g) + '</p>' +
       '<p class="gd">' + clean(g.d) + '</p>' +
-      (g.c ? '<div class="gctx"><div class="gk">En contexto</div><p>' + esc(g.c) + '</p></div>' : '') +
-      (g.e ? '<div class="gex"><div class="gk">Ejemplo</div><p>' + esc(g.e) + '</p></div>' : '') +
-      (g.x ? '<div class="gxm"><div class="gk">Matiz técnico</div><p>' + clean(g.x) + '</p></div>' : '') +
+      sec('gsrc', 'Fuente', src.length ? src.map(function (s) { return '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(s[0]) + '</a>'; }).join(' · ') : 'Sin fuente citada') +
+      (m.length ? sec('gm', 'En el manual', m.join(' · ')) : '') +
+      (g.x ? sec('gxm', 'Matiz técnico', '<p>' + clean(g.x) + '</p>') : '') +
       (g.n ? '<p class="gn"><b>Uso.</b> ' + clean(g.n) + '</p>' : '') +
+      (g.cf && g.cf.length ? sec('gcf', 'Se confunde con', '<ul>' + g.cf.map(function (c) { var o = D.GBY[c[0]]; return '<li>' + (o ? '<a href="' + R('glosario/' + o.id) + '">' + esc(o.k) + '</a>: ' : '') + clean(c[1]) + '</li>'; }).join('') + '</ul>') : '') +
       (g.v ? gVis(g.v) : '') +
-      (g.cf && g.cf.length ? '<div class="gcf"><div class="gk">Se confunde con</div><ul>' + g.cf.map(function (c) { var o = D.GBY[c[0]]; return '<li>' + (o ? '<a href="' + R('glosario/' + o.id) + '">' + esc(o.k) + '</a>: ' : '') + clean(c[1]) + '</li>'; }).join('') + '</ul></div>' : '') +
-      (rel.length ? '<div class="grel"><div class="gk">Relacionado</div><ul>' + rel.map(function (o) { return '<li><a href="' + R('glosario/' + o.id) + '">' + esc(o.k) + '</a></li>'; }).join('') + '</ul></div>' : '') +
-      (m.length ? '<p class="gm"><span class="gk">En el manual</span> ' + m.join(' · ') + '</p>' : '') +
-      (src.length ? '<p class="gsrc"><span class="gk">Fuente</span> ' + src.map(function (s) { return '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(s[0]) + '</a>'; }).join(' · ') + '</p>' : '') +
+      (g.e ? sec('gex', 'Ejemplo', '<p>' + esc(g.e) + '</p>') : '') +
+      (g.c ? '<details class="gctx"><summary><h3 class="gk">En contexto</h3></summary><p>' + esc(g.c) + '</p></details>' : '') +
+      (rel.length ? sec('grel', 'Relacionado', '<ul>' + rel.map(function (o) { return '<li><a href="' + R('glosario/' + o.id) + '">' + esc(o.k) + '</a></li>'; }).join('') + '</ul>') : '') +
       (g.c || g.e ? '<p class="gnote-ai">«En contexto» y «Ejemplo» son explicaciones añadidas al manual, no texto del libro.</p>' : '');
   }
   /* Ventana del glosario: dos vistas sobre la misma capa. «siglas» = tabla de siglas con su buscador;
-     <id> = ficha completa de un término. Desde las siglas, «Ver entrada» abre la ficha con «← Siglas» para volver. */
+     <id> = ficha completa de un término. Desde las siglas, cada fila con ficha la abre con «← Siglas» para volver. */
   var gm = null, gmOpener = null, gmBase = null, sigQ = '';   // gmBase: ruta de la vista pintada debajo de la ventana
   function entryOf(href) {
     var m = /^#\/estudio\/glosario\/([a-z0-9-]+)$/.exec(String(href || ''));
     if (!m || !D || !D.GBY) return null;
     return m[1] === 'siglas' && D.SIGLAS.length ? 'siglas' : (D.GBY[m[1]] ? m[1] : null);
   }
-  function siglaRow(r) {
-    return '<li class="gsl-it" data-s="' + esc(norm(r.s + ' ' + r.d + ' ' + (r.x || ''))) + '"><span class="gsl-s">' + esc(r.s) + '</span><div class="gsl-d"><b>' + esc(r.d) + '</b>' +
-      (r.x ? '<span class="gsl-x">' + esc(r.x) + '</span>' : '') + (r.n ? '<span class="gnote">' + esc(r.n) + '</span>' : '') +
-      (r.g && D.GBY[r.g] ? '<a class="gto" href="' + R('glosario/' + r.g) + '">Ver entrada<span class="sr"> de ' + esc(r.s) + '</span> →</a>' : '') + '</div></li>';
+  function siglaRow(r) {   // la sigla con ficha es un enlace que ocupa toda la fila
+    var con = r.g && D.GBY[r.g];
+    return '<li class="gsl-it" data-s="' + esc(norm(r.s + ' ' + r.d + ' ' + (r.x || ''))) + '"><span class="gsl-s">' + (con ? '<a class="gsl-a" href="' + R('glosario/' + r.g) + '">' + esc(r.s) + '<span class="sr">: ver la ficha</span></a>' : esc(r.s)) + '</span>' +
+      '<div class="gsl-d"><b>' + esc(r.d) + '</b>' + (r.x ? '<span class="gsl-x"> · ' + esc(r.x) + '</span>' : '') + (r.n ? '<span class="gnote">' + esc(r.n) + '</span>' : '') + '</div></li>';
   }
   function siglasView() {
     return '<div class="gsl-top"><div class="gm-eyebrow">Glosario</div><div class="gent-h"><h2 id="gm-title" tabindex="-1">Siglas y abreviaturas</h2></div>' +
       '<label class="search gsl-q"><span class="sr">Buscar una sigla</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>' +
       '<input id="gsl-in" type="search" placeholder="Busca una sigla o su significado…" autocomplete="off" value="' + esc(sigQ) + '"></label></div>' +
-      '<p class="gsl-lead">Siglas, acrónimos, símbolos y abreviaturas, por orden alfabético. «Ver entrada» abre la explicación completa.</p>' +
+      '<p class="gsl-lead">Siglas, acrónimos, símbolos y abreviaturas, por orden alfabético. Las que son un enlace abren su ficha.</p>' +
       '<p class="count gsl-count" id="gsl-count" aria-live="polite"></p>' +
       '<ul class="gsl" id="gsl">' + D.SIGLAS.map(siglaRow).join('') + '</ul><p class="lead gsl-empty" id="gsl-empty" hidden>Ninguna sigla coincide.</p>';
   }
@@ -1292,6 +1292,13 @@ window.APEstudio = (function () {
     $('#gsl-count', gm).textContent = n + (n === 1 ? ' sigla' : ' siglas') + (q ? ' de ' + D.SIGLAS.length : '');
     $('#gsl-empty', gm).hidden = !!n;
   }
+  /* Con la ventana abierta, la página de debajo no se desplaza. Si se sale de la ficha por otra ruta, se suelta. */
+  function fija(on) {
+    var e = document.documentElement, barra = innerWidth > e.clientWidth;   // el hueco de la barra se guarda solo si la hay: el texto no se recoloca
+    if (on && e.style.overflow) return;
+    e.style.scrollbarGutter = on && barra ? 'stable' : ''; e.style.overflow = on ? 'hidden' : '';
+  }
+  window.addEventListener('hashchange', function () { if (!entryOf(location.hash)) fija(false); });
   function openEntry(id, push) {
     if (!root || !(id === 'siglas' || (D.GBY && D.GBY[id]))) return;
     var fresh = !gm, from = gm && gm.dataset.id;                   // de una vista a otra: una sola entrada de historial
@@ -1299,7 +1306,7 @@ window.APEstudio = (function () {
       gmOpener = root.activeElement;
       gm = document.createElement('div'); gm.className = 'gmodal';
       gm.innerHTML = '<div class="gmodal-box" role="dialog" aria-modal="true" aria-labelledby="gm-title"><button type="button" class="gmodal-x" aria-label="Cerrar">×</button><div class="gmodal-body"></div></div>';
-      root.appendChild(gm);
+      root.appendChild(gm); fija(true);
       gm.addEventListener('click', function (e) {
         if (e.target === gm || e.target.closest('.gmodal-x')) closeEntry();
         else if (e.target.closest('.gm-back')) openEntry('siglas', true);
@@ -1308,7 +1315,7 @@ window.APEstudio = (function () {
       gm.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') { e.stopPropagation(); if (e.target.id === 'gsl-in' && sigQ) { sigQ = e.target.value = ''; drawSiglas(); return; } closeEntry(); return; }
         if (e.key !== 'Tab') return;                               // el foco no sale de la ventana
-        var f = $$('a[href],button,input', gm).filter(function (x) { return x.getClientRects().length; }); if (!f.length) return;
+        var f = $$('a[href],button,input,summary', gm).filter(function (x) { return x.getClientRects().length; }); if (!f.length) return;
         var first = f[0], last = f[f.length - 1], act = root.activeElement;
         if (e.shiftKey && act === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && act === last) { e.preventDefault(); first.focus(); }
       });
@@ -1331,14 +1338,15 @@ window.APEstudio = (function () {
   }
   function closeEntry(back) {                                      // back: se cierra con «Atrás»; la dirección ya ha cambiado y la página no se mueve
     if (!gm) return;
-    var id = gm.dataset.id; gm.remove(); gm = null;
+    var id = gm.dataset.id; gm.remove(); gm = null; fija(false);
     if (entryOf(location.hash)) { try { history.replaceState(null, '', gmBase || R('glosario')); } catch (e) { /* nada */ } }
     var card = !back && id !== 'siglas' && root && root.getElementById('g-' + id);
-    if (card && card.getClientRects().length && !(gmOpener && gmOpener.closest && gmOpener.closest('.gsl-open'))) {   // vuelve a la tarjeta del listado
-      card.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (card && card.getClientRects().length && !(gmOpener && gmOpener.closest && gmOpener.closest('.gsl-open'))) {   // vuelve a la fila del listado
+      var r = card.getBoundingClientRect(), bar = $('.gbar', root);
+      if (r.bottom < (bar ? bar.getBoundingClientRect().bottom : 0) + 24 || r.top > innerHeight - 24) card.scrollIntoView({ block: 'center', behavior: 'instant' });   // solo si no se ve
       card.classList.add('hit'); setTimeout(function () { card.classList.remove('hit'); }, 1800);
-    }
-    if (gmOpener && gmOpener.isConnected && gmOpener.focus) gmOpener.focus({ preventScroll: true });
+      $('.gent-a', card).focus({ preventScroll: true });
+    } else if (gmOpener && gmOpener.isConnected && gmOpener.focus) gmOpener.focus({ preventScroll: true });
     gmOpener = null;
   }
   /* «Atrás» y «Adelante» entre una vista y la ventana abierta sobre ella: la vista de debajo es la misma, así que solo se
@@ -1367,6 +1375,7 @@ window.APEstudio = (function () {
     var fam = /^gf-/.test(anchor || '') ? anchor.slice(3) : '';                 // enlace a una familia: la deja elegida
     if (anchor) { glosState.q = ''; glosState.f = fam; }
     if (!D.GFAM.some(function (f) { return f.id === glosState.f; })) glosState.f = '';
+    var perdido = anchor && anchor !== 'siglas' && !glosState.f && !D.GBY[anchor];
     var byFam = {}; D.GFAM.forEach(function (f) { byFam[f.id] = []; });
     D.ALLG.forEach(function (g) { if (byFam[g.fam]) byFam[g.fam].push(g); });
     var conFichas = D.GFAM.filter(function (f) { return byFam[f.id].length; });
@@ -1380,7 +1389,8 @@ window.APEstudio = (function () {
       '<div class="gtop" id="gtop"></div><div class="gbar"><label class="search"><span class="sr">Buscar en el glosario</span><input id="gq" type="search" placeholder="Busca un término o una palabra de su definición…" value="' + esc(glosState.q) + '"></label>' +
       '<label class="gfs"><span class="sr">Familia</span><select id="gfs">' + opt('', 'Todas las familias', D.ALLG.length) + conFichas.map(function (f) { return opt(f.id, f.n, byFam[f.id].length); }).join('') + '</select></label>' +
       '<span class="count" id="gcount" role="status"></span></div>' +
-      '<div id="gres" hidden></div>' + fams + '<p class="lead" id="gempty" hidden></p>';
+      (perdido ? '<p class="gaviso" role="status">Ese enlace no lleva a ninguna ficha ni familia del glosario. Esta es la lista completa.</p>' : '') +
+      '<div id="gres" hidden></div>' + fams + '<div id="gempty" hidden></div>';
     function cambia() {   // con la barra fija, la lista nueva empieza justo debajo de ella
       drawFullGloss(v);
       var t = $('#gtop', v); if (t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -1388,7 +1398,12 @@ window.APEstudio = (function () {
     $('#gq', v).addEventListener('input', function (e) { glosState.q = e.target.value; cambia(); });
     $('#gq', v).addEventListener('focus', function () { setTimeout(glosIndex, 0); }, { once: true });   // el índice se prepara antes de la primera letra
     $('#gfs', v).addEventListener('change', function (e) { glosState.f = e.target.value; cambia(); });
-    $('#gempty', v).addEventListener('click', function (e) { if (!e.target.closest('button')) return; glosState.f = $('#gfs', v).value = ''; cambia(); $('#gfs', v).focus({ preventScroll: true }); });
+    $('#gempty', v).addEventListener('click', function (e) {
+      var b = e.target.closest('button'), a = b && b.dataset.a; if (!a) return;
+      if (a === 'todo') { openQk(glosState.q); return; }
+      if (a === 'borrar') glosState.q = $('#gq', v).value = ''; else glosState.f = $('#gfs', v).value = '';
+      cambia(); $(a === 'borrar' ? '#gq' : '#gfs', v).focus({ preventScroll: true });
+    });
     $('#gres', v).addEventListener('click', function (e) { var a = e.target.closest('[data-sig]'); if (a) sigQ = a.dataset.sig; });   // abre la ventana de siglas ya filtrada
     drawFullGloss(v);
     if (anchor === 'siglas') { setTimeout(function () { openEntry('siglas', false); }, 0); return null; }
@@ -1398,8 +1413,7 @@ window.APEstudio = (function () {
      y al borrar la búsqueda vuelven a su familia. Las siglas sin ficha salen como una fila más. */
   var GMODO = { parecido: ['Sin resultados exactos. Quizá busques', 'parecidos'], parcial: ['Ninguna ficha tiene todas las palabras. Se acercan', 'aproximados'] };
   function sigRow(r) {
-    return '<article class="gent"><div class="gent-h"><h3>' + esc(r.s) + '</h3><span class="chip">Sigla</span></div><p class="gd">' + esc(r.d) + (r.x ? '. ' + esc(r.x) : '') + '</p>' +
-      '<a class="gmore" href="' + R('glosario/siglas') + '" data-sig="' + esc(r.s) + '">Ver en Siglas y abreviaturas<span class="sr">: ' + esc(r.s) + '</span> →</a></article>';
+    return '<article class="gent"><div class="gent-h"><h3><a class="gent-a" href="' + R('glosario/siglas') + '" data-sig="' + esc(r.s) + '">' + esc(r.s) + '</a></h3></div><p class="gd">' + esc(r.d) + (r.x ? '. ' + esc(r.x) : '') + '</p><p class="gmeta"><span>Siglas y abreviaturas</span></p></article>';
   }
   function drawFullGloss(v) {
     var hay = window.MEBuscador.palabras(glosState.q).length > 0, f = glosState.f, box = $('#gres', v), vacio = $('#gempty', v);
@@ -1424,11 +1438,13 @@ window.APEstudio = (function () {
     }
     var por = r.res.some(function (x) { return x.sin; }) ? 'or nombre o sinónimo' : 'or nombre';   // el sinónimo no se ve en la ficha: se avisa
     grupo(m ? m[0] : 'P' + por, nom);
-    grupo(nom.length ? 'Lo mencionan' : 'Ninguna ficha se llama así. Lo mencionan', men);
+    grupo(nom.length ? 'Lo mencionan' : 'No hay ficha de «' + glosState.q.trim() + '». Aparece en ' + men.length + (men.length === 1 ? ' ficha' : ' fichas'), men);
     $('#gcount', v).textContent = !r.res.length ? (f && todos ? '0 en ' + fn + ' · ' + todos + ' en todas' : 'Sin resultados') : (m ? 'Sin resultados exactos · ' + (nom.length === 1 ? '1 ' + m[1].slice(0, -1) : nom.length + ' ' + m[1])
       : nom.length + ' p' + por + (men.length ? ' · ' + men.length + (men.length === 1 ? ' lo menciona' : ' lo mencionan') : ''));
     if (r.res.length) return;
-    vacio.innerHTML = f && todos ? 'Nada coincide en «' + esc(fn) + '». <button type="button" class="fb">Buscar en todas las familias</button>' : 'Ningún término coincide con la búsqueda.';
+    function btn(a, t) { return '<button type="button" class="fb" data-a="' + a + '">' + t + '</button>'; }
+    vacio.innerHTML = '<p>Sin resultados para «' + esc(glosState.q.trim()) + '»' + (f ? ' en ' + esc(fn) : '') + '.</p><div class="filters">' +
+      (f ? btn('familia', 'Buscar en todas las familias' + (todos ? ' (' + todos + ')' : '')) : '') + btn('borrar', 'Borrar la búsqueda') + btn('todo', 'Buscar en todo el manual') + '</div>';
     vacio.hidden = false;
   }
 
@@ -1527,9 +1543,9 @@ window.APEstudio = (function () {
   }
 
   /* ══ BUSCADOR (Ctrl K  o  /) ═════════════ */
-  function openQk() {
+  function openQk(q) {
     if (qk || !root) return;
-    if (!D || !D.IDX) { load().then(function () { if (host && host.isConnected) openQk(); }, function () {}); return; }   // inicio ligero: espera al manual completo
+    if (!D || !D.IDX) { load().then(function () { if (host && host.isConnected) openQk(q); }, function () {}); return; }   // inicio ligero: espera al manual completo
     qkPrev = root.activeElement;
     qk = document.createElement('div'); qk.className = 'qk';
     qk.innerHTML = '<div class="qk-box" role="dialog" aria-modal="true" aria-label="Buscar en el manual"><input type="text" placeholder="Busca un concepto, una sigla o una palabra del texto…" aria-label="Buscar" autocomplete="off"><div class="qk-res" role="listbox" aria-label="Resultados"></div><div class="qk-foot"><span>↑ ↓ para moverte</span><span>Intro para abrir</span><span>Esc para cerrar</span></div></div>';
@@ -1543,7 +1559,7 @@ window.APEstudio = (function () {
       else if (e.key === 'Enter' && qkRes[qkSel]) { var h = qkRes[qkSel].h; closeQk(); goTo(h); }
       else if (e.key === 'Escape') { closeQk(); }
     });
-    drawQk(''); inp.focus(); setTimeout(todoIndex, 0);
+    inp.value = typeof q === 'string' ? q : ''; drawQk(inp.value); inp.focus(); setTimeout(todoIndex, 0);
   }
   function goTo(h) {
     var id = entryOf(h);

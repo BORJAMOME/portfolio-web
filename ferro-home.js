@@ -464,6 +464,10 @@
       {n: '4', k: 'caf', l: 'Cafetería'}, {n: '5', k: 't', l: 'Turista · accesible', s: 64, pmr: 2, f: [2, 2]}, {n: '6', k: 't', l: 'Turista', s: 70, f: [2, 2]}, {n: '7', k: 't', l: 'Turista', s: 72, f: [2, 2]}, {n: '8', k: 't', l: 'Turista', s: 56, f: [2, 2]}],
       note: 'Suma 404 (37 + 103 + 264), el reparto que documenta Siemens. En el plano actual el coche 3 aparece en Estándar con 70 plazas; con él saldrían 421 y no hay un total publicado de esa versión.',
       src: [['Siemens · reparto original (p. 109)', 'https://adfersit.pt/site/revista-fer-xxi/ferxxi28.pdf#page=111'], ['Plano S-103', seat61 + 'Renfe-AVE-S103-seat-plan.pdf']]},
+    9: {year: 'Configuración publicada por Renfe (236 + 1 PMR)', cert: 'Una sola fuente (ficha de Renfe). El coche 1 figura como Preferente; hoy el tren se vende en clase única.', cars: [
+      {n: '1', k: 'b', l: 'Antigua Preferente', s: 31, f: [2, 1]}, {n: '2', k: 't', l: 'Clase única · accesible', s: 67, pmr: 1, f: [2, 2], x: 'aseo adaptado'}, {n: '3', k: 't', l: 'Clase única', s: 74, f: [2, 2]}, {n: '4', k: 't', l: 'Clase única', s: 64, f: [2, 2]}],
+      note: 'Suma 237 plazas (236 + 1 PMR), el total que publica Renfe.',
+      src: [['Renfe · S-104', renfe + 's-104']]},
     s106: {year: 'Configuración AVE (507 plazas)', cert: 'Una sola fuente para el reparto por coche; Renfe confirma el total, la cafetería y las dos plazas PMR.', heads: true, cars: [
       {n: '1', k: 'a', l: 'Confort', s: 44, f: [2, 2], x: '32 a la venta'}, {n: '2', k: 'a', l: 'Confort', s: 36, f: [2, 2], x: '34 a la venta'}, {n: '3', k: 't', l: 'Estándar', s: 49, f: [3, 2]}, {n: '4', k: 't', l: 'Estándar', s: 49, f: [3, 2]},
       {n: '5', k: 't', l: 'Estándar · accesible', s: 28, pmr: 2, f: [3, 2], x: 'aseo adaptado; 26 a la venta'}, {n: '6', k: 'caf', l: 'Cafetería'},
@@ -494,6 +498,19 @@
     4: {total: 200, height: 3.89, nose: 7.5, run: 'bogie', u: [{c: 0, len: 25.675, cab: 1}].concat(profileCars(1, 6, 24.775), [{c: 7, len: 25.675, cab: 2}]),
       note: 'Verificado: 8 coches con tracción distribuida, sin cabezas motrices (los extremos llevan cabina y viajeros); coches extremos de 25,675 m e intermedios de 24,775 m, que suman 200 m (Wikipedia). Wikipedia en español da 200,32 m de longitud total; la diferencia serían los enganches, sin contrastar. Estimado: el alto y la posición de los bogies. Silueta esquemática: el morro y las puertas no están contrastados con planos. Coches 1 a 8 de izquierda a derecha.',
       src: [['Wikipedia (en) · Renfe Class 103', wikiEn + 'Renfe_Class_103'], ['Wikipedia · Serie 103 de Renfe', wikiEs + 'Serie_103_de_Renfe'], ['Renfe · S-103', renfe + 's-103']]},
+    9: {total: 107.1, height: 4.2, nose: 5, run: 'bogie', u: [{c: 0, len: 27.6, cab: 1}, {c: 1, len: 25.9}, {c: 2, len: 25.9}, {c: 3, len: 27.6, cab: 2}],
+      note: 'Verificado: 4 coches autopropulsados, los extremos con cabina, y 107,1 m de longitud (Wikipedia); plazas por coche, de la ficha de Renfe. Estimado: coches extremos de 27,6 m e intermedios de 25,9 m, que suman 107 m; salen de la ficha técnica que Renfe publica en la página de la 114, que repite los datos de la 104. Alto, aproximado (4,2 m según Wikipedia). Silueta esquemática: el morro, las puertas y la posición de los bogies no están contrastados con planos. Coches 1 a 4 de izquierda a derecha.',
+      src: [['Renfe · S-104', renfe + 's-104'], ['Wikipedia · Serie 104 de Renfe', wikiEs + 'Serie_104_de_Renfe']]},
+    10: {total: 107.9, height: 4.123, nose: 5, run: 'bogie', u: [{c: 0, len: 27.6, cab: 1}, {c: 1, len: 25.9}, {c: 2, len: 25.9}, {c: 3, len: 27.6, cab: 2}],
+      cars: [{n: '1', k: 't', l: 'Clase única'}, {n: '2', k: 't', l: 'Clase única'}, {n: '3', k: 't', l: 'Clase única'}, {n: '4', k: 't', l: 'Clase única'}],
+      noSeats: 'Clase única; el reparto de las 236 + 1 PMR por coche no está publicado',
+      note: 'Verificado: 4 coches, 236 plazas + 1 PMR en clase única (Renfe) y 107,9 m de longitud (Wikipedia). Supuesto: coches de las mismas medidas que la 104 (27,6 m los extremos y 25,9 m los intermedios), que suman 107 m. No se ha encontrado el reparto de plazas por coche: la ficha técnica de Renfe de la 114 repite la de la 104 (31 plazas de Preferente en el coche 1) y contradice su propio texto, que habla de clase única. Alto, aproximado. Silueta esquemática. Coches 1 a 4 de izquierda a derecha.',
+      src: [['Renfe · S-114', renfe + 's-114'], ['Wikipedia · Serie 114 de Renfe', wikiEs + 'Serie_114_de_Renfe']]},
+    11: {total: 107.36, height: 4.23, nose: 5.5, run: 'bogie', u: [{c: 0, len: 27.9, cab: 1}, {c: 1, len: 25.78}, {c: 2, len: 25.78}, {c: 3, len: 27.9, cab: 2}],
+      cars: [{n: '1', k: 't', l: 'Clase única'}, {n: '2', k: 't', l: 'Clase única'}, {n: '3', k: 't', l: 'Clase única'}, {n: '4', k: 't', l: 'Clase única'}],
+      noSeats: 'Clase única, filas 2+2; el reparto de las 281 plazas por coche no está publicado',
+      note: 'Verificado: 4 coches motores, los extremos con cabina, de 27,90 m y los intermedios de 25,78 m, que suman los 107,36 m del tren, y 281 plazas en clase única (Renfe). No se ha encontrado el reparto de plazas por coche; Wikipedia da 280 + 2 PMR en lugar de 280 + 1. Estimado: el alto (4,23 m según Wikipedia) y la posición de los bogies. Silueta esquemática: el morro y las puertas no están contrastados con planos. Coches 1 a 4 de izquierda a derecha.',
+      src: [['Renfe · S-121', renfe + 's-121'], ['Wikipedia · Serie 121 de Renfe', wikiEs + 'Serie_121_de_Renfe']]},
     s106: {total: 202, height: 3.7, nose: 6.5, run: 'talgo', u: [{h: 1, len: 19.373}, {c: 0, len: 15.87}].concat(profileCars(1, 10, 13.14), [{c: 11, len: 15.87}, {h: 2, len: 19.373}]),
       head: 'Cabeza motriz · tracción concentrada, sin viajeros',
       note: 'Verificado: 202 m de longitud total, 2 cabezas motrices y 12 coches (Renfe); caja de 3,20 m de ancho y piso a 760 mm (Trenvista). Estimado: la longitud de cada vehículo (cabeza de 19,37 m, dato del prototipo; coches extremos de 15,87 m y centrales de 13,14 m, ficha general del Avril), que suma 201,9 m. Alto de la caja, aproximado. Silueta esquemática: la forma exacta del morro y la posición de las puertas no están contrastadas con planos. El orden de los coches 1 a 12 se supone de izquierda a derecha.',
@@ -753,7 +770,7 @@
   // Perfil lateral: SVG a escala con los vehículos, una etiqueta por coche (arriba y abajo, alternas) y la cota total.
   // Cada vehículo es un botón: al pasar, enfocar o pulsar, el panel de debajo enseña su clase, plazas y plano.
   function profileHTML(id) {
-    var pr = profiles[id], sp = seatPlans[id];
+    var pr = profiles[id], sp = seatPlans[id] || (pr && pr.cars ? {cars: pr.cars} : null);
     if (!pr || !sp) return '';
     var k = 7, x0 = 30, rail = 190, len = pr.u.reduce(function (t, u) { return t + u.len; }, 0), W = Math.round(x0 * 2 + len * k), x = x0;
     var top = rail - pr.height * k, ctop = rail - (pr.ch || pr.height) * k, floor = rail - 0.45 * k, nose = pr.nose * k;
@@ -799,15 +816,15 @@
           win += bogie(a + (u.cab === 1 ? pr.nose + 1.5 : 3.7) * k, 2.5) + bogie(b - (u.cab === 2 ? pr.nose + 1.5 : 3.7) * k, 2.5);
         }
         name = 'Coche ' + car.n + ' · ' + car.l + (u.cab ? ' · con cabina' : '');
-        info = car.s ? car.s + (car.pmr ? ' + ' + car.pmr + ' PMR' : '') + ' plazas · filas ' + car.f.join('+') + (car.x ? ' · ' + car.x : '') : 'Sin plazas de viajero';
+        info = car.s ? car.s + (car.pmr ? ' + ' + car.pmr + ' PMR' : '') + ' plazas · filas ' + car.f.join('+') + (car.x ? ' · ' + car.x : '') : car.k !== 'caf' && pr.noSeats || 'Sin plazas de viajero';
       }
       var mid = (a + b) / 2, ly = up ? 34 : 244, lt = up ? t - 4 : rail + 6;
       var shape = '<path class="is-body" d="' + d + '"/>' + win;
       parts.push('<g class="ferro-home__prof-unit is-' + cls + '" data-prof-unit="' + i + '" tabindex="0" role="button" aria-label="' + esc(name + '. ' + info + '. Longitud ' + m(u.len) + ' m') + '"><rect class="is-hit" x="' + num(a) + '" y="' + num(top - 2) + '" width="' + num(w) + '" height="' + num(rail - top + 2) + '"/>' + shape + '</g>');
       mini.push('<g class="ferro-home__prof-unit is-' + cls + '">' + shape + '</g>');
       labels.push('<g class="ferro-home__prof-label" data-prof-label="' + i + '"><path d="M' + num(mid) + ',' + num(up ? ly + 16 : lt) + 'V' + num(up ? lt : ly - 26) + '"/><circle cx="' + num(mid) + '" cy="' + num(lt) + '" r="2.5"/>' +
-        '<text x="' + num(mid) + '" y="' + num(up ? ly : ly - 12) + '">' + esc(u.h ? 'Cabeza motriz' : 'Coche ' + car.n) + '</text><text class="is-sub" x="' + num(mid) + '" y="' + num(up ? ly + 11 : ly) + '">' + esc(u.h ? 'Sin plazas' : car.k === 'caf' ? 'Cafetería' : car.l.replace(' · accesible', ' · PMR').replace(/ \(antes [^)]*\)/, '') + ' · ' + car.s) + '</text></g>');
-      var g = car && car.s ? coachSVG({n: [car.n], k: car.k, s: car.s, pmr: car.pmr, f: car.f}, 0, Math.max(14, Math.ceil((car.s + (car.pmr || 0)) / (car.f[0] + car.f[1]))) * 9 + 14) : car ? coachSVG({n: [car.n], k: car.k}, 0, 140) : '';
+        '<text x="' + num(mid) + '" y="' + num(up ? ly : ly - 12) + '">' + esc(u.h ? 'Cabeza motriz' : 'Coche ' + car.n) + '</text><text class="is-sub" x="' + num(mid) + '" y="' + num(up ? ly + 11 : ly) + '">' + esc(u.h ? 'Sin plazas' : car.k === 'caf' ? 'Cafetería' : !car.s ? car.l : car.l.replace(' · accesible', ' · PMR').replace(/ \(antes [^)]*\)/, '') + ' · ' + car.s) + '</text></g>');
+      var g = car && car.s ? coachSVG({n: [car.n], k: car.k, s: car.s, pmr: car.pmr, f: car.f}, 0, Math.max(14, Math.ceil((car.s + (car.pmr || 0)) / (car.f[0] + car.f[1]))) * 9 + 14) : car && car.k === 'caf' ? coachSVG({n: [car.n], k: car.k}, 0, 140) : '';
       details.push('<div class="ferro-home__prof-detail" data-prof-detail="' + i + '" hidden><p><strong>' + esc(name) + '</strong> <span>' + esc(info) + '</span></p>' + (g ? '<div class="ferro-home__plan-coaches">' + g + '</div>' : '') +
         '<p class="ferro-home__routes-src">Longitud: ' + esc(m(u.len)) + ' m (certeza en la nota)</p></div>');
       x = b; up = !up;
