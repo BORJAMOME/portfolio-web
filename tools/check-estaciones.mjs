@@ -253,7 +253,7 @@ for (const w of [390, 820]) {
 if (!PART || PART === 'tabla') {
 c = await open();
 await step('carga: menú «Estaciones», todas las filas y recuento', async () => {
-  eq((await c.page.$eval('.tnb[data-v="estaciones"]', (a) => a.getAttribute('aria-current'))), 'page', 'pestaña activa');
+  eq((await c.page.$eval('.mm-p[data-v="estaciones"]', (a) => a.getAttribute('aria-current'))), 'page', 'pestaña activa');
   eq(await rows(c.page), DATA.rows.length, 'filas');
   eq((await c.page.textContent('#xscount')).trim(), fmt(DATA.rows.length) + ' estaciones');
   ok(await c.page.isHidden('#xsclear'), '«Quitar filtros» no debe verse sin filtros');

@@ -52,8 +52,8 @@ try{
     try{
       assert.deepEqual(await page.locator('.ferro-home__value').allTextContents(),expected);
       assert.equal(await page.locator('.ferro-home iframe').count(),0,'La portada no debe incrustar el visor');
-      assert.deepEqual(await page.locator('.ferro-home__hero-actions a').evaluateAll(as=>as.map(a=>[new URL(a.href).pathname.split('/').slice(-2).join('/'),a.target,a.rel])),
-        [['visor-ferroviario/index.html','_blank','noopener'],['visor-ferroviario/cabina.html','_blank','noopener'],['visor-ferroviario/cabina-rutas.html','_blank','noopener']]);
+      assert.deepEqual(await page.locator('.ferro-home__hero-actions a').evaluateAll(as=>as.map(a=>[new URL(a.href).pathname.split('/').slice(-2).join('/'),a.target])),
+        [['visor-ferroviario/index.html',''],['visor-ferroviario/cabina.html',''],['visor-ferroviario/cabina-rutas.html','']]);   // misma pestaña: una nueva no tendría la sesión
       assert.equal(await page.locator('.ferro-home').getByText(/Ruta de lectura|Para estudiar/).count(),0);
       if(await page.locator('.ferro-home__backdrop').count()) assert.ok(await page.locator('.ferro-home__backdrop').evaluate(img=>img.decode().then(()=>img.naturalWidth>0)),'La imagen de cabecera no carga');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Desbordamiento horizontal');
@@ -74,27 +74,29 @@ try{
     const {page,context}=await open(mode,{width:1280,height:800});
     try{
       const homeHash=await page.evaluate(()=>location.hash);
-      const visor=page.getByRole('link',{name:'Explorar el visor (otra pestaña)',exact:true});
+      const visor=page.getByRole('link',{name:'Explorar el visor',exact:true});
+      // El menú principal del área privada se despliega; el manual local conserva sus enlaces a la vista.
+      const ir=async(grupo,id,nombre)=>{if(await page.locator('.mm').count()){await page.locator('.mm-t[data-g="'+grupo+'"]').press('ArrowDown');await page.locator('.mm-p[data-v="'+id+'"]').click();}else await page.getByRole('link',{name:nombre,exact:true}).first().click();};
       const href=await visor.getAttribute('href');assert.ok(href.endsWith('visor-ferroviario/index.html'));
-      const newPageP=context.waitForEvent('page');await visor.click();const newPage=await newPageP;await newPage.waitForLoadState();assert.ok(newPage.url().endsWith(href));await newPage.close();
-      assert.equal(await page.evaluate(()=>location.hash),homeHash,'Abrir el visor cambia la ruta del manual');
+      await visor.click();await page.waitForURL(/visor-ferroviario\/index\.html$/);assert.equal(context.pages().length,1);await page.goBack();await page.locator('.ferro-home').waitFor();
+      assert.equal(await page.evaluate(()=>location.hash),homeHash,'Al volver del visor se pierde la ruta del manual');
       const infos=page.locator('.ferro-home__info-button');
       assert.ok(await infos.count()>0,'Ninguna cifra explica qué mide');
       await infos.first().focus();
       const tip=page.locator('#'+await infos.first().getAttribute('aria-describedby'));
       await tip.waitFor({state:'visible'});assert.ok((await tip.innerText()).trim());
-      await page.getByRole('link',{name:'Capítulos',exact:true}).click();
+      await ir('estudiar','temas','Capítulos');
       await page.locator('#tq').waitFor();await page.locator('#tq').fill('');
       await page.locator('#tcards .card').first().click();await page.locator('#detail').waitFor({state:'visible'});
       assert.ok(await page.locator('#detail').innerText());
       await page.getByRole('button',{name:/Buscar (en el manual|Ctrl K)/}).click();
       await page.locator('.qk input').fill('tren');assert.ok(await page.locator('.qk-res').innerText());await page.locator('.qk input').press('Escape');
-      await page.getByRole('link',{name:'Indicadores',exact:true}).first().click();await page.locator('#view-indicadores, #view').getByRole('heading').first().waitFor();
-      await page.getByRole('link',{name:'Glosario',exact:true}).first().click();await page.locator('#view-glosario, #view').getByRole('heading').first().waitFor();
+      await ir('estudiar','indicadores','Indicadores');await page.locator('#view-indicadores, #view').getByRole('heading').first().waitFor();
+      await ir('estudiar','glosario','Glosario');await page.locator('#view-glosario, #view').getByRole('heading').first().waitFor();
       await page.getByRole('link',{name:'Inicio',exact:true}).click();await page.locator('.ferro-home__value').first().waitFor();
       await page.evaluate(()=>{document.documentElement.style.zoom='2';});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Desbordamiento con ampliación CSS 200 %');
-      await page.getByRole('link',{name:'Explorar el visor (otra pestaña)',exact:true}).press('Tab');
+      await page.getByRole('link',{name:'Explorar el visor',exact:true}).press('Tab');
       assert.ok(await page.locator('.ferro-home').evaluate(e=>{const a=e.getRootNode().activeElement;return getComputedStyle(a).outlineStyle!=='none';}));
       if(out) await page.screenshot({path:resolve(out,mode+'-zoom-200.png'),fullPage:false});
     }finally{await context.close();}

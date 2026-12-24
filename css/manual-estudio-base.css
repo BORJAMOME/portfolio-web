@@ -260,14 +260,11 @@ code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);color
 /* ══ BARRA SUPERIOR ══════════════════════ */
 .skip-link{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--on-ink);padding:8px 16px;border-radius:0 0 8px 0;font-size:var(--text-caption);font-weight:600;text-decoration:none;z-index:100}
 .skip-link:focus{left:0}
-.appbar{position:sticky;top:0;z-index:40;background:var(--glass);border-bottom:1px solid var(--line);margin:0 calc(50% - 50vw);padding:0 calc(50vw - 50%)}
+.appbar::before{content:'';position:absolute;inset:0;z-index:-1;background:light-dark(rgba(247,247,244,.74),rgba(27,26,23,.72));-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}   /* cristal en ::before: el panel del menú necesita el suyo */
+@media (prefers-reduced-transparency:reduce){.appbar::before{background:var(--surface-page);-webkit-backdrop-filter:none;backdrop-filter:none}}
+.appbar{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line);margin:0 calc(50% - 50vw);padding:0 calc(50vw - 50%)}
 .appbar-in{display:flex;align-items:center;gap:16px;height:64px;max-width:var(--maxw);margin:0 auto}
 .brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-family:var(--sans);font-weight:var(--weight-medium);font-size:20px;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;background:none;border:0;text-decoration:none}
-.topnav{display:flex;gap:2px;align-items:center;flex:1;overflow-x:auto;scrollbar-width:none}
-.topnav::-webkit-scrollbar{display:none}
-.tnb{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--radius-control);border:0;background:transparent;color:var(--text);font-size:var(--text-ui);font-weight:var(--weight-medium);cursor:pointer;transition:color .15s,background-color .15s;white-space:nowrap;text-decoration:none}
-.tnb:hover{color:var(--text-heading-color);background:var(--surface-panel)}
-.tnb.active,.tnb[aria-current="page"]{color:var(--text-heading-color);background:var(--surface-panel);font-weight:500}
 .appbar-r{display:flex;align-items:center;gap:8px}
 .iconbtn{height:44px;min-width:44px;padding:0 12px;border-radius:var(--radius-control);border:1px solid var(--line-2);background:var(--card);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:var(--weight-medium);transition:color .15s,border-color .15s}
 .iconbtn:hover{border-color:var(--accent);color:var(--accent-ink)}
@@ -276,14 +273,8 @@ code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);color
 @media(max-width:980px){.iconbtn kbd{display:none}}
 @media(max-width:720px){
  .brand{font-size:17px;white-space:normal;flex:1;min-width:0;line-height:1.2}.brand .bx{display:none}
- .appbar-in{gap:8px;flex-wrap:wrap;height:auto;padding-top:8px;row-gap:0}
- .appbar-r{margin-left:auto;flex:none}
- .topnav{order:3;flex:1 0 100%;justify-content:space-between;padding:2px 0 8px}
- .tnb{padding-inline:8px}
- /* En móvil la cabecera tiene dos filas: al bajar solo queda fija la de las secciones. Con el teclado en la primera fila, se ve entera. */
- :host{--bar-h:55px}
- .appbar{top:-52px}
- .appbar:has(.brand:focus-visible,.appbar-r :focus-visible){top:0}
+ .appbar-in{gap:8px}
+ .appbar-r{flex:none}
 }
 @media(max-height:32rem){:host{--bar-h:0px}.appbar{position:static}}   /* pantalla baja (móvil apaisado): la cabecera no se queda fija */
 
@@ -850,7 +841,6 @@ a.card{text-decoration:none}
 .sec-h h2,.chap-h h2{font-size:var(--text-h2);line-height:1.2;letter-spacing:-.02em}
 .eyebrow{min-height:0;padding:0;background:transparent;color:var(--text-secondary-color);font-size:var(--text-eyebrow);letter-spacing:.04em;text-transform:uppercase}
 .modehead{padding:var(--spacing-64) 0 var(--spacing-32)}
-.tnb.active,.tnb[aria-current="page"]{font-weight:500;box-shadow:inset 0 -2px 0 var(--text-heading-color);border-radius:var(--radius-control)}
 .btn{padding:var(--spacing-12) var(--spacing-20);font-weight:400;border-color:transparent;background:var(--action-secondary-bg);color:var(--action-secondary-text)}
 .btn:hover{background:var(--action-secondary-hover)}
 .btn.primary,.btn.solid{background:var(--action-bg);border-color:var(--action-bg);color:var(--action-text)}
@@ -894,5 +884,5 @@ a.card{text-decoration:none}
 .iconbtn--symbol:hover{background:var(--surface-panel)}
 
 /* Navegación en neutros: selección, hover y foco sin acento ciruela. */
-.tnb:focus-visible,.fb:focus-visible,.seg button:focus-visible,.stoc a:focus-visible{outline-color:var(--text-heading-color)}
+.fb:focus-visible,.seg button:focus-visible,.stoc a:focus-visible{outline-color:var(--text-heading-color)}
 .appbar .iconbtn:hover,.appbar .iconbtn:focus-visible{color:var(--text-heading-color);border-color:var(--border-control);outline-color:var(--text-heading-color)}

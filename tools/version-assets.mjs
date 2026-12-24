@@ -24,6 +24,7 @@ const CHECK = process.argv.includes('--check');
 const pages = [
   ...readdirSync(ROOT).filter((f) => f.endsWith('.html')).map((f) => join(ROOT, f)),
   ...readdirSync(join(ROOT, 'en')).filter((f) => f.endsWith('.html')).map((f) => join(ROOT, 'en', f)),
+  join(ROOT, 'visor-ferroviario', 'index.html'), join(ROOT, 'visor-ferroviario', 'cabina.html'),   // solo sus rutas ../; las simples, tools/visor/versionar.mjs
   join(ROOT, 'visor-ferroviario', 'cabina-rutas.html'),
   join(ROOT, 'visor-ferroviario', 'cabina-analisis.html'),
 ];
