@@ -46,8 +46,8 @@ test('Plazas por coche de las series AVE: cada plano suma su total y no aparece 
 test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longitudes que cuadran con el total', () => {
   const html = home.renderTrains();
   const blocks = html.split('<div class="ferro-home__profile">').slice(1).map(b => b.slice(0, b.indexOf('</dialog></div>')));
-  // S-100, S-102, S-112, S-103 y S-106 en AVE; la S-106 se repite en Avlo; S-104, S-114 y S-121 en Avant; S-120, S-130 y S-730 en Intercity; siete series en Regional; diecinueve en Cercanías (la 592 repite el perfil de Regional) y las dos locomotoras de Mercancías.
-  assert.equal(blocks.length, 40);
+  // S-100, S-102, S-112, S-103 y S-106 en AVE; la S-106 se repite en Avlo; S-104, S-114 y S-121 en Avant; S-120, S-130 y S-730 en Intercity; siete series en Regional; diecinueve en Cercanías (la 592 repite el perfil de Regional) las dos locomotoras de Mercancías y tres trenes turísticos (el Costa Verde Express no publica su composición).
+  assert.equal(blocks.length, 43);
   const expected = [
     {n: 10, heads: 2, seats: [41, 39, 54, 0, 56, 56, 56, 45], total: '200,15'},
     {n: 14, heads: 2, seats: [24, 21, 26, 26, 24, 0, 21, 36, 36, 36, 36, 30], total: '200'},
@@ -88,7 +88,10 @@ test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longit
     {n: 2, heads: 0, seats: [0, 0], total: '35,3'},
     {n: 3, heads: 0, seats: [0, 0, 0], total: '48'},
     {n: 1, heads: 0, loco: 1, seats: [0], total: '18,9'},
-    {n: 1, heads: 0, loco: 1, seats: [0], total: '20,7'}];
+    {n: 1, heads: 0, loco: 1, seats: [0], total: '20,7'},
+    {n: 14, heads: 0, ends: 1, seats: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], total: null},
+    {n: 7, heads: 0, ends: 1, seats: [0, 0, 0, 14, 14, 14, 14], total: null},
+    {n: 14, heads: 0, ends: 1, seats: [0, 0, 12, 12, 8, 8, 8, 8, 8, 0, 0, 0, 0, 0], total: null}];
   blocks.forEach((block, j) => {
     const e = expected[j];
     if (!e) return;
@@ -97,15 +100,22 @@ test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longit
     const heads = units.filter(u => /^Cabeza motriz/.test(u[2]));
     assert.equal(heads.length, e.heads);
     if (e.heads) { assert.match(units[0][2], /^Cabeza motriz 1/); assert.match(units[e.n - 1][2], /^Cabeza motriz 2/); }
+    else if (e.ends) assert.ok(!units.some(u => /con cabina/.test(u[2])), 'Coches remolcados, sin cabina');
     else if (e.loco) assert.match(units[0][2], /^Locomotora\. Eléctrica, /);
     else { assert.match(units[0][2], /con cabina/); assert.match(units[e.n - 1][2], /con cabina/); }
     assert.equal(units.filter(u => /^Furgón generador/.test(u[2])).length, e.vans || 0);
     const seats = units.filter(u => !/^(Cabeza|Furgón)/.test(u[2])).map(u => { const m = u[2].match(/\. (\d+)(?: \+ (\d+) PMR)? plazas/); return m ? +m[1] + (+m[2] || 0) : 0; });
     assert.deepEqual(seats, e.seats);
+    if (e.total === null) {
+      // Sin longitudes publicadas: dibujo esquemático, que lo dice en cada coche y en la cota.
+      assert.equal(units.filter(u => /Longitud no publicada/.test(u[2])).length, e.n);
+      assert.match(block, new RegExp(e.n + ' vehículos · sin escala'));
+    } else {
     const len = units.reduce((a, u) => a + parseFloat(u[2].match(/Longitud ([\d,]+) m/)[1].replace(',', '.')), 0);
     const total = parseFloat(e.total.replace(',', '.'));
     assert.ok(Math.abs(len - total) < 1.5, 'Suma de longitudes ' + len + ' frente a ' + total);
     assert.match(block, new RegExp((e.n === 1 ? 'vehículo · ' : 'vehículos · ') + e.total + ' m'));
+    }
     // Cada vehículo tiene su ficha (oculta hasta señalarlo) y la nota separa lo verificado de lo estimado o supuesto.
     assert.equal((block.match(/data-prof-detail="\d+" hidden/g) || []).length, e.n);
     assert.match(block, /Verificado: /);
