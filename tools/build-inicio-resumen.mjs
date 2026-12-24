@@ -187,7 +187,7 @@ export function buildSummary(previous = null) {
       reference:geo.retrieved, referenceShort:shortDate(geo.retrieved), updated:geo.retrieved,
       source:'IGN · Redes de Transporte, colección RailwayLink.', sourceUrls:[geo.source],
       scopeShort:'Ejes IGN · España e islas', contextShort:'Incluye redes urbanas cartografiadas',
-      coverage:'Excluye ejes sin atributos y geometrías adicionales de Hermes. La longitud de ejes difiere del inventario oficial de líneas y de los kilómetros de vías físicas. La colección incluye distintos estados y titularidades y su cobertura de todas las redes españolas no está acreditada.',
+      coverage:'Excluye ejes sin atributos, geometrías adicionales de Hermes y trazados que el IGN dibuja como vía y aún no están abiertos. La longitud de ejes difiere del inventario oficial de líneas y de los kilómetros de vías físicas. La colección incluye distintas titularidades y su cobertura de todas las redes españolas no está acreditada.',
       destination:'atlas',
       // Desglose por ancho de vía de los mismos ejes (suma = total).
       detail:{gauges:cab.red.ancho.map(g => [g.id, g.km]), unknown:unknownGauge()}},

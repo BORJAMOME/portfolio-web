@@ -1,11 +1,11 @@
 {
  "output": "servicios.json",
- "sha256": "1e6c553bf236468e8e02f38831763a41fbea47b1fc66636d47d36797d1917b3f",
- "cutoff": "2026-12-23",
+ "sha256": "52cc11ad8cbc0aa276f34d6941fc6c59cb1515de2b0eef40a99363874bf154c8",
+ "cutoff": "2026-12-24",
  "inputs": {
   "renfe-national": {
-   "sha256": "2a6c97829a50f900ab5a84f322517d61fd937bfbff9a2fc3e581085f404e76ed",
-   "valid_from": "20261222",
+   "sha256": "5d06a17619307113603cbafe9a41d61e6c2988670fafb5c55048d2d6bed88d71",
+   "valid_from": "20261223",
    "valid_to": "20270929"
   },
   "renfe-commuter": {

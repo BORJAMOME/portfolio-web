@@ -23,6 +23,8 @@ METRIC_LINES = {
     "60": {"C4", "C5"}, "62": {"C2", "C3"},
 }
 REGIONAL_CATALONIA = {"R11", "R13", "R14", "R15", "R16", "R17"}
+# Estaciones que Renfe sitúa mal también en sus GTFS: sin corregir, el trazado inferido pasa por donde no hay estación.
+CORRECCIONES = json.loads((ROOT / "../../../visor-ferroviario/capas/correcciones-estaciones.json").read_text(encoding="utf8"))["estaciones"]
 
 
 def peninsula(point):
@@ -67,6 +69,9 @@ def service_tags(brand, route, kind):
 def ingest(path, kind, payload, cutoff=CUTOFF):
     with ZipFile(path) as archive:
         stops = {row["stop_id"]: row for row in read_rows(archive, "stops")}
+        for code, fix in CORRECCIONES.items():
+            if "coordenadas" in fix and code in stops:
+                stops[code]["stop_lon"], stops[code]["stop_lat"] = map(str, fix["coordenadas"])
         routes = {row["route_id"]: row for row in read_rows(archive, "routes")
                   if row["route_type"] == "2" and row["route_short_name"] != "T1"}
         trips = {row["trip_id"]: row for row in read_rows(archive, "trips") if row["route_id"] in routes}

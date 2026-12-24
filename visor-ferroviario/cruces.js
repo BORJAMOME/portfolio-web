@@ -87,7 +87,7 @@
     const visibleIds=new Set(visible.map(r=>r.id));state.selected=state.selected.filter(id=>visibleIds.has(id));const set=selected();
     for(const row of allRows)map.setFeatureState({source:'demo-municipalities',id:row.id},{crossBin:classes.bins.get(row.id),crossShow:visibleIds.has(row.id),crossSelected:set.has(row.id)});
     const validCount=visible.filter(valid).length,chosen=visible.filter(r=>set.has(r.id)),stats=C.summary(chosen.length?chosen:visible);
-    $('#cross-key').replaceChildren(key());$('#cross-periods').textContent='INE: '+state.year+' · Oferta: '+date()+'. Cambiar el año del INE mantiene la oferta de esta semana.';
+    $('#cross-key').replaceChildren(key());$('#cross-periods').textContent='INE: '+state.year+' · Oferta: '+date()+'. Cambiar el año del INE mantiene la oferta de esa fecha.';
     $('#cross-plot-subtitle').textContent=C.xFields[state.x].name+' · '+state.year+' × '+C.yFields[state.y].name+' · '+date();
     $('#cross-status').textContent=nf.format(validCount)+' de '+nf.format(visible.length)+' municipios con ambos datos. '+nf.format(visible.length-validCount)+' sin dato cruzable.';
     $('#cross-selection').textContent=(chosen.length?nf.format(chosen.length)+' seleccionados · ':'')+nf.format(validCount)+' municipios en el gráfico · '+(stats.r===null?'r no calculable':'r = '+num(stats.r,2));
