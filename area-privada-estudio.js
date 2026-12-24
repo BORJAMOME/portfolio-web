@@ -909,6 +909,7 @@ window.APEstudio = (function () {
     var parts = (ctx.arg || '').split('/');
     if (INC_OLD[parts[0]] && isRailManual(D.M)) { parts = ['incidencias']; try { history.replaceState(history.state, '', R('incidencias')); } catch (e) { /* sin historial: la página funciona igual */ } }
     var view = parts[0] || 'home', isTopic = view === 'tema';
+    gmBase = entryOf(location.hash) ? R('glosario') : location.hash;
     host.classList.toggle('detail-open', isTopic);
     $('#detail').classList.toggle('hidden', !isTopic);
     $$('.tnb').forEach(function (a) { var on = a.dataset.v === (isTopic ? 'temas' : view); a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -1256,7 +1257,7 @@ window.APEstudio = (function () {
   }
   /* Ventana del glosario: dos vistas sobre la misma capa. «siglas» = tabla de siglas con su buscador;
      <id> = ficha completa de un término. Desde las siglas, «Ver entrada» abre la ficha con «← Siglas» para volver. */
-  var gm = null, gmOpener = null, sigQ = '';
+  var gm = null, gmOpener = null, gmBase = null, sigQ = '';   // gmBase: ruta de la vista pintada debajo de la ventana
   function entryOf(href) {
     var m = /^#\/estudio\/glosario\/([a-z0-9-]+)$/.exec(String(href || ''));
     if (!m || !D || !D.GBY) return null;
@@ -1268,10 +1269,10 @@ window.APEstudio = (function () {
       (r.g && D.GBY[r.g] ? '<a class="gto" href="' + R('glosario/' + r.g) + '">Ver entrada<span class="sr"> de ' + esc(r.s) + '</span> →</a>' : '') + '</div></li>';
   }
   function siglasView() {
-    return '<div class="gm-eyebrow">Glosario</div><div class="gent-h"><h2 id="gm-title" tabindex="-1">Siglas y abreviaturas</h2></div>' +
-      '<p class="gsl-lead">Siglas, acrónimos, símbolos y abreviaturas, por orden alfabético. «Ver entrada» abre la explicación completa.</p>' +
+    return '<div class="gsl-top"><div class="gm-eyebrow">Glosario</div><div class="gent-h"><h2 id="gm-title" tabindex="-1">Siglas y abreviaturas</h2></div>' +
       '<label class="search gsl-q"><span class="sr">Buscar una sigla</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>' +
-      '<input id="gsl-in" type="search" placeholder="Busca una sigla o su significado…" autocomplete="off" value="' + esc(sigQ) + '"></label>' +
+      '<input id="gsl-in" type="search" placeholder="Busca una sigla o su significado…" autocomplete="off" value="' + esc(sigQ) + '"></label></div>' +
+      '<p class="gsl-lead">Siglas, acrónimos, símbolos y abreviaturas, por orden alfabético. «Ver entrada» abre la explicación completa.</p>' +
       '<p class="count gsl-count" id="gsl-count" aria-live="polite"></p>' +
       '<ul class="gsl" id="gsl">' + D.SIGLAS.map(siglaRow).join('') + '</ul><p class="lead gsl-empty" id="gsl-empty" hidden>Ninguna sigla coincide.</p>';
   }
@@ -1310,22 +1311,36 @@ window.APEstudio = (function () {
     body.scrollTop = 0;
     gm.dataset.id = id;
     var href = R('glosario/' + id);
-    if (push && location.hash !== href) { try { history[fresh ? 'pushState' : 'replaceState'](null, '', href); } catch (e) { /* sin historial: la ventana funciona igual */ } }
+    if (push && location.hash !== href) {
+      if (fresh) gmBase = location.hash;
+      try { history[fresh ? 'pushState' : 'replaceState'](fresh ? { gmBase: gmBase } : history.state, '', href); } catch (e) { /* sin historial: la ventana funciona igual */ }
+    }
     var input = id === 'siglas' && $('#gsl-in', gm);
     if (input && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });   // en móvil no abre el teclado solo
     else $('#gm-title', gm).focus({ preventScroll: true });
   }
-  function closeEntry() {
+  function closeEntry(back) {                                      // back: se cierra con «Atrás»; la dirección ya ha cambiado y la página no se mueve
     if (!gm) return;
     var id = gm.dataset.id; gm.remove(); gm = null;
-    if (entryOf(location.hash)) { try { history.replaceState(null, '', R('glosario')); } catch (e) { /* nada */ } }
-    var card = id !== 'siglas' && root && root.getElementById('g-' + id);
+    if (entryOf(location.hash)) { try { history.replaceState(null, '', gmBase || R('glosario')); } catch (e) { /* nada */ } }
+    var card = !back && id !== 'siglas' && root && root.getElementById('g-' + id);
     if (card && card.getClientRects().length && !(gmOpener && gmOpener.closest && gmOpener.closest('.gsl-open'))) {   // vuelve a la tarjeta del listado
       card.scrollIntoView({ block: 'center', behavior: 'instant' });
       card.classList.add('hit'); setTimeout(function () { card.classList.remove('hit'); }, 1800);
     }
     if (gmOpener && gmOpener.isConnected && gmOpener.focus) gmOpener.focus({ preventScroll: true });
     gmOpener = null;
+  }
+  /* «Atrás» y «Adelante» entre una vista y la ventana abierta sobre ella: la vista de debajo es la misma, así que solo se
+     cierra o se abre la ventana. Si no, el shell repintaría la página entera y se perdería el punto de lectura. El shell
+     pregunta aquí antes de repintar: true = ya está atendido. */
+  function onRoute() {
+    if (!host || !host.isConnected || !gmBase) return false;
+    var id = entryOf(location.hash), st = history.state;
+    if (gm && location.hash === gmBase) closeEntry(true);
+    else if (id && st && st.gmBase === gmBase) openEntry(id, false);
+    else return false;
+    return true;
   }
   /* Enlaces internos: una ficha del glosario se abre en la ventana sin salir de la página (también desde un
      capítulo o un indicador). Un enlace a la misma ruta en la que ya estás vuelve a llevarte a su destino:
@@ -1335,6 +1350,7 @@ window.APEstudio = (function () {
     var a = e.target.closest && e.target.closest('a[href^="#/estudio"]'); if (!a) return;
     var href = a.getAttribute('href'), id = entryOf(href);
     if (id) { e.preventDefault(); openEntry(id, true); return; }
+    if (gm) gmBase = null;                                         // un enlace de la ventana es una visita nueva: se pinta y va a su destino
     if (href === location.hash) { e.preventDefault(); if (gm) closeEntry(); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   }
   function renderFullGlosario(v, anchor) {
@@ -1489,7 +1505,7 @@ window.APEstudio = (function () {
     var id = entryOf(h);
     if (id) openEntry(id, true);
     else if (h === location.hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
-    else location.hash = h;
+    else { if (gm) gmBase = null; location.hash = h; }
   }
   function closeQk() { if (!qk) return; qk.remove(); qk = null; if (qkPrev && qkPrev.focus) qkPrev.focus(); }
   function snippet(x, q) {
@@ -1515,5 +1531,5 @@ window.APEstudio = (function () {
     else if (e.key === '/' && !qk && !typing) { e.preventDefault(); openQk(); }
   }
 
-  return { render: render, _clean: clean };
+  return { render: render, onRoute: onRoute, _clean: clean };
 })();
