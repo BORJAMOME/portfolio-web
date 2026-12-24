@@ -206,6 +206,8 @@ mark.dudoso{background:var(--support-soft);color:var(--support-ink);border-radiu
 .gbar .count{grid-column:1/-1;min-height:1.5em;line-height:1.5}
 .gfs select{width:100%;height:44px;padding:0 8px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--card);color:var(--text);font-size:var(--text-ui);text-overflow:ellipsis;cursor:pointer}
 .gsec .sec-h{margin-top:44px}
+#gempty{margin-top:24px}
+#gempty .fb{margin-top:8px}
 .gbar~.gsec:not([hidden]):not(.gsec:not([hidden])~.gsec) .sec-h,#gres .gsec:first-child .sec-h{margin-top:24px}
 #gres .gent{content-visibility:auto;contain-intrinsic-size:auto 170px}   /* «tren» da más de 200: solo se maquetan las que se ven */
 .gent[hidden],.gsec[hidden],.gtab tr[hidden]{display:none}
