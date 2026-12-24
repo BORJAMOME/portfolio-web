@@ -471,6 +471,15 @@
       note: 'Suma 507 (80 Confort + 427 Estándar; 489 a la venta). La configuración Avlo, de 581 plazas en clase única, no tiene reparto por coche publicado.',
       src: [['Renfe · S-106', renfe + 's-106'], ['Plano S-106', seat61 + 'Renfe-AVE-S106-seat-plan.pdf']]}
   };
+  // Perfil lateral de la composición a escala (metros), con una etiqueta por coche. Las clases y plazas salen de seatPlans.
+  // u: vehículos en orden; h = cabeza motriz, c = índice del coche en seatPlans. Longitudes por vehículo estimadas (ver nota).
+  var profiles = {
+    s106: {total: 202, height: 3.7, floor: 0.76, width: 3.2, u: [{h: 1, len: 19.373}, {c: 0, len: 15.87}, {c: 1, len: 13.14}, {c: 2, len: 13.14}, {c: 3, len: 13.14}, {c: 4, len: 13.14}, {c: 5, len: 13.14},
+      {c: 6, len: 13.14}, {c: 7, len: 13.14}, {c: 8, len: 13.14}, {c: 9, len: 13.14}, {c: 10, len: 13.14}, {c: 11, len: 15.87}, {h: 2, len: 19.373}],
+      head: 'Cabeza motriz · tracción concentrada, sin viajeros',
+      note: 'Verificado: 202 m de longitud total, 2 cabezas motrices y 12 coches (Renfe); caja de 3,20 m de ancho y piso a 760 mm (Trenvista). Estimado: la longitud de cada vehículo (cabeza de 19,37 m, dato del prototipo; coches extremos de 15,87 m y centrales de 13,14 m, ficha general del Avril), que suma 201,9 m. Alto de la caja, aproximado. Silueta esquemática: la forma exacta del morro y la posición de las puertas no están contrastadas con planos. El orden de los coches 1 a 12 se supone de izquierda a derecha.',
+      src: [['Renfe · S-106', renfe + 's-106'], ['Trenvista · la serie 106 en servicio', 'https://www.trenvista.net/revista/numero-4/serie-106-en-servicio/'], ['Ferropedia · Talgo AVRIL', 'https://www.ferropedia.es/wiki/Talgo_AVRIL']]}
+  };
   var sheetGroups = {av: 'Alta velocidad y larga distancia', variable: 'Ancho variable', cercanias: 'Cercanías y regional', mercancias: 'Mercancías'};
   // Reparto por servicio comercial. Cada _id aparece una sola vez; S-106 presta AVE y Avlo.
   var seriesByService = {
@@ -543,6 +552,7 @@
       '<button type="button" class="ferro-home__flip-toggle" data-series-flip-toggle><span aria-hidden="true">↻</span> <span data-flip-label>Ver el tren</span></button>';
     return '<li class="ferro-home__series-card' + (art ? ' has-art' : '') + '">' + face +
       routesHTML(s.id, trainId) +
+      profileHTML(s.id) +
       seatPlanHTML(s.id) +
       '<details class="ferro-home__series-full"><summary>Ficha técnica completa</summary><dl class="ferro-home__series-specs">' + full.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl></details>' +
       '</li>';
@@ -720,6 +730,59 @@
       '<ul class="ferro-home__plan-groups">' + rows + '</ul>' +
       '<p class="ferro-home__train-note">' + esc(p.note) + ' ' + esc(p.cert) + ' Cada cuadro es una plaza física; el de otro color, la PMR. Es un esquema: no sitúa mesas, aseos ni puertas, y no es el plano del billete. Fuentes: ' +
       p.src.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '.</p></figure></details>';
+  }
+  // Perfil lateral: SVG a escala con los vehículos, una etiqueta por coche (arriba y abajo, alternas) y la cota total.
+  // Cada vehículo es un botón: al pasar, enfocar o pulsar, el panel de debajo enseña su clase, plazas y plano.
+  function profileHTML(id) {
+    var pr = profiles[id], sp = seatPlans[id];
+    if (!pr || !sp) return '';
+    var k = 7, x0 = 30, rail = 190, top = rail - pr.height * k, floor = rail - 0.45 * k, W = Math.round(x0 * 2 + pr.total * k), x = x0;
+    var num = function (v) { return v.toFixed(1); }, m = function (v) { return String(+v.toFixed(2)).replace('.', ','); };
+    var parts = [], mini = [], labels = [], details = [], up = true;
+    pr.u.forEach(function (u, i) {
+      var w = u.len * k, a = x, b = x + w, car = u.c != null ? sp.cars[u.c] : null, cls = car ? car.k : 'head', d, win = '', name, info;
+      if (u.h) {
+        var left = u.h === 1, nose = 6.5 * k, tip = left ? a : b, cab = left ? a + nose : b - nose;
+        d = left ? 'M' + num(a) + ',' + num(floor - 6) + 'C' + num(a) + ',' + num(floor - 15) + ' ' + num(a + nose * .55) + ',' + num(top + 1) + ' ' + num(cab + 8) + ',' + num(top) + 'H' + num(b - 2) + 'V' + num(floor) + 'H' + num(a + 4) + 'Q' + num(a) + ',' + num(floor) + ' ' + num(a) + ',' + num(floor - 6) + 'Z'
+          : 'M' + num(b) + ',' + num(floor - 6) + 'C' + num(b) + ',' + num(floor - 15) + ' ' + num(b - nose * .55) + ',' + num(top + 1) + ' ' + num(cab - 8) + ',' + num(top) + 'H' + num(a + 2) + 'V' + num(floor) + 'H' + num(b - 4) + 'Q' + num(b) + ',' + num(floor) + ' ' + num(b) + ',' + num(floor - 6) + 'Z';
+        win = '<path class="is-glass" d="' + (left ? 'M' + num(a + nose * .42) + ',' + num(top + 9) + 'L' + num(a + nose * .78) + ',' + num(top + 3.2) + 'H' + num(a + nose * 1.02) + 'V' + num(top + 9) + 'Z'
+          : 'M' + num(b - nose * .42) + ',' + num(top + 9) + 'L' + num(b - nose * .78) + ',' + num(top + 3.2) + 'H' + num(b - nose * 1.02) + 'V' + num(top + 9) + 'Z') + '"/>';
+        [left ? b - 4.2 * k : a + 4.2 * k, left ? b - 12.5 * k : a + 12.5 * k].forEach(function (c) { win += '<circle class="is-wheel" cx="' + num(c - 1.3 * k) + '" cy="' + num(rail - 3) + '" r="3"/><circle class="is-wheel" cx="' + num(c + 1.3 * k) + '" cy="' + num(rail - 3) + '" r="3"/>'; });
+        name = 'Cabeza motriz ' + u.h; info = pr.head;
+      } else {
+        d = 'M' + num(a + 1) + ',' + num(top + 3) + 'Q' + num(a + 1) + ',' + num(top) + ' ' + num(a + 4) + ',' + num(top) + 'H' + num(b - 4) + 'Q' + num(b - 1) + ',' + num(top) + ' ' + num(b - 1) + ',' + num(top + 3) + 'V' + num(floor) + 'H' + num(a + 1) + 'Z';
+        var door = i % 2 ? a + 2.2 * k : b - 3.2 * k;
+        win = car.k === 'caf' ? '<rect class="is-glass" x="' + num(a + 4 * k) + '" y="' + num(top + 6) + '" width="' + num(w - 6 * k) + '" height="6" rx="1"/>'
+          : '<rect class="is-glass" x="' + num(i % 2 ? a + 4 * k : a + 1.2 * k) + '" y="' + num(top + 7) + '" width="' + num(w - 5.6 * k) + '" height="6" rx="1"/>';
+        win += '<rect class="is-door" x="' + num(door) + '" y="' + num(top + 5) + '" width="' + num(1.0 * k) + '" height="' + num(floor - top - 7) + '" rx="1"/>';
+        if (i < pr.u.length - 2) win += '<circle class="is-wheel" cx="' + num(b) + '" cy="' + num(rail - 3) + '" r="3"/>';
+        name = 'Coche ' + car.n + ' · ' + car.l;
+        info = car.s ? car.s + (car.pmr ? ' + ' + car.pmr + ' PMR' : '') + ' plazas · filas ' + car.f.join('+') + (car.x ? ' · ' + car.x : '') : 'Sin plazas de viajero';
+      }
+      var mid = (a + b) / 2, ly = up ? 34 : 244, lt = up ? top - 4 : rail + 6;
+      var shape = '<path class="is-body" d="' + d + '"/>' + win;
+      parts.push('<g class="ferro-home__prof-unit is-' + cls + '" data-prof-unit="' + i + '" tabindex="0" role="button" aria-label="' + esc(name + '. ' + info + '. Longitud estimada ' + m(u.len) + ' m') + '"><rect class="is-hit" x="' + num(a) + '" y="' + num(top - 2) + '" width="' + num(w) + '" height="' + num(rail - top + 2) + '"/>' + shape + '</g>');
+      mini.push('<g class="ferro-home__prof-unit is-' + cls + '">' + shape + '</g>');
+      labels.push('<g class="ferro-home__prof-label" data-prof-label="' + i + '"><path d="M' + num(mid) + ',' + num(up ? ly + 16 : lt) + 'V' + num(up ? lt : ly - 26) + '"/><circle cx="' + num(mid) + '" cy="' + num(up ? lt : lt) + '" r="2.5"/>' +
+        '<text x="' + num(mid) + '" y="' + num(up ? ly : ly - 12) + '">' + esc(u.h ? 'Cabeza motriz' : 'Coche ' + car.n) + '</text><text class="is-sub" x="' + num(mid) + '" y="' + num(up ? ly + 11 : ly) + '">' + esc(u.h ? 'Sin plazas' : car.k === 'caf' ? 'Cafetería' : car.l.replace(' · accesible', ' · PMR') + ' · ' + car.s) + '</text></g>');
+      var g = car && car.s ? coachSVG({n: [car.n], k: car.k, s: car.s, pmr: car.pmr, f: car.f}, 0, Math.max(14, Math.ceil((car.s + (car.pmr || 0)) / (car.f[0] + car.f[1]))) * 9 + 14) : car ? coachSVG({n: [car.n], k: car.k}, 0, 140) : '';
+      details.push('<div class="ferro-home__prof-detail" data-prof-detail="' + i + '" hidden><p><strong>' + esc(name) + '</strong> <span>' + esc(info) + '</span></p>' + (g ? '<div class="ferro-home__plan-coaches">' + g + '</div>' : '') +
+        '<p class="ferro-home__routes-src">Longitud estimada: ' + esc(m(u.len)) + ' m</p></div>');
+      x = b; up = !up;
+    });
+    var dim = 272;
+    var svg = '<svg class="ferro-home__prof-svg" viewBox="0 0 ' + W + ' 290" role="group" aria-label="' + esc('Perfil lateral de la composición, ' + pr.u.length + ' vehículos y ' + m(pr.total) + ' m') + '">' +
+      '<path class="ferro-home__prof-rail" d="M' + (x0 - 10) + ',' + rail + 'H' + (W - x0 + 10) + '"/>' + parts.join('') + labels.join('') +
+      '<g class="ferro-home__prof-dim"><path d="M' + x0 + ',' + (dim - 5) + 'v10M' + num(x0 + pr.total * k) + ',' + (dim - 5) + 'v10M' + x0 + ',' + dim + 'H' + num(W / 2 - 34) + 'M' + num(W / 2 + 34) + ',' + dim + 'H' + num(x0 + pr.total * k) + '"/><text x="' + num(W / 2) + '" y="' + (dim + 4) + '">' + esc(m(pr.total) + ' m') + '</text></g></svg>';
+    var railPath = '<path class="ferro-home__prof-rail" d="M' + (x0 - 10) + ',' + rail + 'H' + (W - x0 + 10) + '"/>';
+    var thumb = '<svg class="ferro-home__prof-mini" viewBox="0 ' + num(top - 6) + ' ' + W + ' ' + num(rail - top + 10) + '" aria-hidden="true" focusable="false">' + railPath + mini.join('') + '</svg>';
+    var title = 'Perfil de la composición · ' + pr.u.length + ' vehículos · ' + m(pr.total) + ' m';
+    return '<div class="ferro-home__profile"><h6>Perfil de la composición</h6>' +
+      '<button type="button" class="ferro-home__prof-open" data-prof-open aria-haspopup="dialog">' + thumb + '<span>Ver el perfil · ' + pr.u.length + ' vehículos, coche a coche</span></button>' +
+      '<dialog class="ferro-home__prof-dialog" aria-label="' + esc(title) + '"><div class="ferro-home__prof-head"><h5>' + esc(title) + '</h5><button type="button" class="ferro-home__prof-close" data-prof-close>Cerrar</button></div>' +
+      '<figure class="ferro-home__prof"><div class="ferro-home__prof-scroll" tabindex="0" role="region" aria-label="Perfil lateral, desplazable">' + svg + '</div>' +
+      '<div class="ferro-home__prof-panel" aria-live="polite"><p class="ferro-home__prof-hint" data-prof-hint>Pasa por un coche o tócalo para ver su clase, sus plazas y su plano. Con el teclado, las flechas recorren el tren.</p>' + details.join('') + '</div>' +
+      '<figcaption class="ferro-home__train-note">' + esc(pr.note) + ' Fuentes: ' + pr.src.map(function (x) { return '<a href="' + esc(x[1]) + '" target="_blank" rel="noopener">' + esc(x[0]) + '</a>'; }).join(' · ') + '.</figcaption></figure></dialog></div>';
   }
   function seriesSummary(keys) { return keys.length + (keys.length === 1 ? ' serie' : ' series'); }
   function seriesHTML(train) {
@@ -940,6 +1003,35 @@
     container.addEventListener('mouseout', function (event) {
       var flip = event.target.closest && event.target.closest('[data-series-flip]');
       if (flip && !flip.contains(event.relatedTarget)) flip.classList.remove('is-held');
+    });
+    // Perfil de la composición: el vehículo señalado (ratón, foco o toque) enseña su ficha en el panel.
+    function showUnit(unit) {
+      var fig = unit.closest('.ferro-home__prof'), i = unit.getAttribute('data-prof-unit');
+      fig.querySelectorAll('[data-prof-unit]').forEach(function (u) { u.classList.toggle('is-on', u === unit); });
+      fig.querySelectorAll('[data-prof-label]').forEach(function (l) { l.classList.toggle('is-on', l.getAttribute('data-prof-label') === i); });
+      fig.querySelectorAll('[data-prof-detail]').forEach(function (d) { d.hidden = d.getAttribute('data-prof-detail') !== i; });
+      var hint = fig.querySelector('[data-prof-hint]'); if (hint) hint.hidden = true;
+    }
+    ['mouseover', 'focusin', 'click'].forEach(function (type) {
+      container.addEventListener(type, function (event) {
+        var unit = event.target.closest && event.target.closest('[data-prof-unit]');
+        if (unit) showUnit(unit);
+      });
+    });
+    container.addEventListener('click', function (event) {
+      var open = event.target.closest && event.target.closest('[data-prof-open]'), close = event.target.closest && event.target.closest('[data-prof-close]');
+      if (open) open.parentNode.querySelector('dialog').showModal();
+      else if (close) close.closest('dialog').close();
+      else if (event.target.matches && event.target.matches('.ferro-home__prof-dialog')) event.target.close();
+    });
+    container.addEventListener('keydown', function (event) {
+      var unit = event.target.closest && event.target.closest('[data-prof-unit]');
+      if (!unit) return;
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showUnit(unit); }
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        var next = event.key === 'ArrowRight' ? unit.nextElementSibling : unit.previousElementSibling;
+        if (next && next.hasAttribute('data-prof-unit')) { event.preventDefault(); next.focus(); }
+      }
     });
     // Enlaces de las fichas a otras secciones: desplazan sin tocar la ruta del hash (#/…) del área privada.
     container.addEventListener('click', function (event) {

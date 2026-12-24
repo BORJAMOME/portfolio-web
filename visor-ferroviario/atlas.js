@@ -288,23 +288,25 @@ async function stationInfo(feature) {
   const revision=++infoRevision;
   const p=feature.properties;
   // La ficha de estación muestra los servicios con parada acreditada, sea cual sea el tema activo.
-  try{await Promise.all([AtlasCapas.loadServices(),AtlasThemes.prepareConnections(),AtlasTransport.load()]);}catch{}
+  try{await Promise.all([AtlasCapas.loadServices(),AtlasCapas.loadCuts(),AtlasThemes.prepareConnections(),AtlasTransport.load()]);}catch{}
   if(revision!==infoRevision)return;
   if(AtlasCapas.hasStation(p.CODIGO)){AtlasCapas.stationInfo(AtlasCapas.hasStation(p.CODIGO));return;}
   // Estación sin rutas trazadas en el atlas (sobre todo Cercanías de ancho ibérico): sus trenes salen de
   // capas/estaciones-oferta.json (oferta.js), que incluye todos los operadores y núcleos.
+  const cut=AtlasCapas.cutAtStation(p.CODIGO),road=cut&&AtlasCapas.cutNotice(cut),mark=road?AtlasCapas.bySchedule:f=>f;
   const fields={
     "Dirección":p.DIRECION,
+    "Ubicación corregida":p.place_fix,
     "Código":String(p.CODIGO),
     "Líneas que paran aquí":window.AtlasStationLines?.(String(p.CODIGO),feature.geometry.coordinates)||undefined,
     "Ubicación":p.gtfs?"Coordenadas de los horarios publicados (GTFS): la estación no figura en el catálogo de estaciones de Renfe.":undefined,
     "Conexiones con otros transportes":connections(feature.geometry.coordinates)
-  },opts={subtitle:[p.POBLACION,p.PROVINCIA].filter(Boolean).join(" · ")};
+  },opts={subtitle:[p.POBLACION,p.PROVINCIA||(p.PAIS!=="ESPAÑA"&&p.PAIS)].filter(Boolean).join(" · "),chips:road?[road.chip]:[],extra:road?.block()};
   showInfo("Estación Renfe",p.DESCRIPCION,fields,opts);
   const shown=infoRevision;
   window.AtlasOffer?.forStationCode(p.CODIGO).then(o=>{
     if(infoRevision!==shown)return;
-    if(o)showInfo("Estación Renfe",p.DESCRIPCION,fields,{...opts,facts:o.facts,extra:o.block,keepFocus:true});
+    if(o)showInfo("Estación Renfe",p.DESCRIPCION,fields,{...opts,facts:mark(o.facts),extra:road?road.block(o.block):o.block,keepFocus:true});
     else showInfo("Estación Renfe",p.DESCRIPCION,{...fields,"Servicios con parada":"Ningún tren de viajeros con horario público para aquí en la semana de referencia."},{...opts,keepFocus:true});
   }).catch(e=>console.warn(e));
 }
@@ -340,15 +342,16 @@ async function sectionInfo(rendered, location) {
     ...(tracks!=="unknown"?[{value:tracks==="1"?"Única":tracks==="2"?"Doble":tracks+" vías",label:"vía"}]:[]),
     ...(electric!=="unknown"?[{value:electric==="yes"?"Sí":"No",label:"electrificada"+(p.fill_e?" · de la línea":"")}]:[])
   ];
-  try{await AtlasCapas.loadServices();}catch{}
+  try{await Promise.all([AtlasCapas.loadServices(),AtlasCapas.loadCuts()]);}catch{}
   if(requestRevision!==infoRevision)return;
+  const cut=AtlasCapas.cutOnEdge(rendered.id),road=cut&&AtlasCapas.cutNotice(cut);
   const services = AtlasCapas.servicesOnEdge?.(rendered.id) || [];
   const base = {
     "Titularidad y gestión":net.id==="none"?"Sin identificar: no coincide con el catálogo de Adif ni con los trazados oficiales de FGC, FGV, ETS, Metro Bilbao, SFM, Metropolitano de Tenerife o el CRTM. No se considera privada.":net.name+" · titular o gestor identificado por coincidencia de trazado (≤ 35 m)",
     "Tipo de red":pick("tipo",p.f_t).name,
     "Prestaciones":perf.id==="unknown"?"Sin determinar: sin correspondencia con el catálogo de Adif":perf.name+" · catálogo de Adif",
     "Velocidad máxima de la vía":p.vmax?number.format(p.vmax)+" km/h · "+(p.vmax_src==="rinf"?"registro europeo RINF, declarada por Adif para la sección entre estaciones":"OpenStreetMap (dato comunitario, no oficial)")+". No incluye limitaciones temporales.":"Sin dato en las fuentes consultadas",
-    "Estado":pick("estado",p.f_s).name+(p.f_s==="service"?" · tramo del catálogo de Adif o de una red con horario vigente":""),
+    "Estado":pick("estado",p.f_s).name+(p.f_s==="service"?" · tramo del catálogo de Adif o de una red con horario vigente":"")+(road?". Es el estado del inventario: ahora no circulan trenes de viajeros":""),
     "Corredor":p.f_c?p.f_c.split(",").filter(Boolean).map(id=>AtlasEstado.CORREDOR.find(c=>c.id===id)?.name).join(" · ")+(p.line?" · línea Adif "+p.line:" · continuidad inferida por la topología (eje IGN sin correspondencia con el catálogo de Adif)"):undefined,
     "Red Ferroviaria de Interés General":rfig?"Sí":undefined,
     // Solo hay horarios integrados de Renfe, OUIGO y las Cercanías métricas: en otras redes no se afirma la ausencia.
@@ -356,7 +359,7 @@ async function sectionInfo(rendered, location) {
     "Estación más próxima":station?station.name+" · a "+(station.metres<1000?number.format(Math.round(station.metres/10)*10)+" m":number.format(Math.round(station.metres/100)/10)+" km"):undefined,
     "Longitud del tramo seleccionado":number.format(Math.round(p.length_m))+" m"
   };
-  const opts = {subtitle:station?"Cerca de "+station.name:undefined,chips:[...(perf.id!=="unknown"?[{label:perf.name,color:perf.color}]:[]),...(net.id!=="none"?[{label:net.name,color:net.color}]:[])],facts};
+  const opts = {subtitle:station?"Cerca de "+station.name:undefined,chips:[...(road?[road.chip]:[]),...(perf.id!=="unknown"?[{label:perf.name,color:perf.color}]:[]),...(net.id!=="none"?[{label:net.name,color:net.color}]:[])],facts,extra:road?.block()};
   showInfo("Tramo ferroviario", "Tramo ferroviario", {"Línea":"Buscando en el catálogo de Adif…", ...base}, opts);
   const revision = infoRevision;
   const match = await loadLineCatalog();
@@ -370,8 +373,8 @@ async function sectionInfo(rendered, location) {
       if(!x || rev !== infoRevision || $("#info").hidden) return;
       // «Ningún servicio…» sale de los recorridos integrados (sin iryo ni Cercanías de ancho ibérico): con trenes contados, sobra.
       const {["Servicios que circulan"]:svc,...rest}=fields;
-      showInfo(kind,title,{...rest,...(svc&&!svc.startsWith("Ningún")&&{"Servicios que circulan":svc}),"Trenes un día laborable":x.by.map(([n,c])=>n+" "+number.format(c)).join(" · ")+" ("+x.scope+")"},
-        {...o,keepFocus:true,facts:[{value:number.format(x.trains),label:"trenes al día"},...o.facts].slice(0,3)});
+      showInfo(kind,title,{...rest,...(svc&&!svc.startsWith("Ningún")&&{"Servicios que circulan":svc}),[road?"Trenes un día laborable según el horario publicado (ahora, por carretera)":"Trenes un día laborable"]:x.by.map(([n,c])=>n+" "+number.format(c)).join(" · ")+" ("+x.scope+")"},
+        {...o,keepFocus:true,facts:[{value:number.format(x.trains),label:"trenes al día"+(road?" · según el horario":"")},...o.facts].slice(0,3)});
     }).catch(e=>console.warn(e));
   };
   if(!identity) {
@@ -647,6 +650,9 @@ const adifPromise=fetch("capas/lineas-adif.json").then(r=>r.ok?r.json():null).ca
 const ejesPromise=fetch("capas/ejes.json").then(r=>r.ok?r.json():null).catch(()=>null);
 // Velocidad máxima por tramo («Colorear por» y filtro de Vías): mismo motivo que los ejes para tenerla antes de crear la fuente.
 const velocidadesPromise=fetch("capas/velocidades.json").then(r=>r.ok?r.json():null).catch(()=>null);
+// Estaciones que el catálogo de Renfe sitúa en otra provincia o país. Sin el archivo, se muestra lo que publica Renfe.
+const placesPromise=fetch("capas/correcciones-estaciones.json").then(r=>r.ok?r.json():null).catch(()=>null);
+function applyPlaces(features,fixes){for(const f of features){const x=fixes?.estaciones?.[f.properties.CODIGO];if(x){const {motivo,...values}=x;Object.assign(f.properties,values,{place_fix:motivo});}}}
 let adifLines=null;
 /* Tramos IGN de Adif sin electrificación o ancho: se completan con el valor de su línea cuando es uniforme
    (regla y recuento en tools/visor-atlas-adif.mjs). Se marcan con fill_e / fill_g para decirlo en la ficha. */
@@ -659,6 +665,7 @@ if(map)map.on("load",async()=>{
   try {
     dataset=await dataPromise;
     applyGauge(dataset.rail.features,await gaugePromise);
+    applyPlaces(dataset.stations.features,await placesPromise);
     const adif=await adifPromise;adifLines=adif?.lineas||null;
     AtlasCapas.setEjes(await ejesPromise);
     AtlasCapas.setVelocidades(await velocidadesPromise,dataset.rail.features.length);

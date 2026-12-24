@@ -98,6 +98,9 @@ jobs:
       - name: Buscador ferroviario, horarios y actualización segura
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs
+      - name: Visor ferroviario · tramos sin trenes y ubicaciones corregidas
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-sin-tren.mjs && node tools/visor/build-sin-tren.mjs --check
       - name: Motor de Color Studio (color, proporciones, calcetines, importación)
         if: ${{ !cancelled() }}
         run: node --test tools/test-color.mjs
@@ -196,6 +199,9 @@ jobs:
       - name: Buscador ferroviario (recomendación, transbordos, errores y móvil)
         if: ${{ !cancelled() }}
         run: node tools/visor/check-ruta.mjs
+      - name: Tramos sin trenes en mapa, fichas y buscador, fechas sin horario y cambio de color
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-sin-tren.mjs
       - name: Cabina (incidencias, histórico, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: |

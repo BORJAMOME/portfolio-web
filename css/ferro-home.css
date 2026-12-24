@@ -1936,3 +1936,47 @@
 .fa-hd__bar{display:inline-block;inline-size:calc(var(--w,0%) * .58);block-size:14px;margin-inline-end:8px;border-radius:2px;background:color-mix(in srgb,var(--fh-ink) 28%,var(--fh-field));vertical-align:middle}
 .fa-hd__total b{color:var(--fh-ink);font-weight:600}
 :is([data-theme="dark"],:host([data-theme="dark"])) .fa-heat--3{background:color-mix(in srgb,var(--accent-ink) 72%,var(--fh-field))}
+
+/* ── Perfil lateral de la composición (series): dibujo a escala con etiquetas por coche ── */
+.ferro-home__profile{margin-block:var(--spacing-12)}
+.ferro-home__profile h6{margin:0 0 var(--spacing-8)}
+.ferro-home__prof-open{display:grid;gap:var(--spacing-8);inline-size:100%;padding:var(--spacing-12);border:1px solid var(--fh-rule);border-radius:var(--radius-control,8px);background:var(--fh-field,#fff);color:var(--accent-ink);font:inherit;font-weight:600;text-align:start;cursor:pointer}
+.ferro-home__prof-open:hover{border-color:var(--accent-ink)}
+.ferro-home__prof-open:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.ferro-home__prof-mini{display:block;inline-size:100%;block-size:auto}
+.ferro-home__prof-dialog{inline-size:min(96vw,100rem);max-inline-size:none;max-block-size:92vh;padding:var(--spacing-16);border:1px solid var(--fh-rule);border-radius:var(--radius-card,12px);background:var(--fh-field,#fff);color:var(--fh-copy)}
+.ferro-home__prof-dialog::backdrop{background:rgb(0 0 0 / .45)}
+.ferro-home__prof-head{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-12)}
+.ferro-home__prof-head h5{margin:0}
+.ferro-home__prof-close{padding:6px 14px;border:1px solid var(--fh-rule);border-radius:var(--radius-control,8px);background:transparent;color:var(--fh-ink);font:inherit;cursor:pointer}
+.ferro-home__prof-close:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.ferro-home__prof{margin:var(--spacing-12) 0 0}
+.ferro-home__prof-scroll{overflow-x:auto;padding-block-end:var(--spacing-8);border-radius:var(--radius-card,8px);background:var(--fh-field,#fff)}
+.ferro-home__prof-scroll:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.ferro-home__prof-svg{display:block;inline-size:100%;min-inline-size:56rem;block-size:auto}
+.ferro-home__prof-rail{stroke:var(--fh-muted);stroke-width:2}
+.ferro-home__prof-unit{cursor:pointer;outline:none}
+.ferro-home__prof-unit .is-hit{fill:transparent}
+.ferro-home__prof-unit .is-body{fill:color-mix(in srgb,var(--fh-ink) 5%,var(--fh-field,#fff));stroke:color-mix(in srgb,var(--fh-ink) 55%,transparent);stroke-width:1}
+.ferro-home__prof-unit .is-glass{fill:color-mix(in srgb,var(--fh-ink) 78%,transparent)}
+.ferro-home__prof-unit .is-door{fill:none;stroke:color-mix(in srgb,var(--fh-ink) 45%,transparent);stroke-width:.8}
+.ferro-home__prof-unit .is-wheel{fill:var(--fh-ink)}
+.ferro-home__prof-unit.is-a .is-body{fill:color-mix(in srgb,var(--accent-ink) 22%,var(--fh-field,#fff))}
+.ferro-home__prof-unit.is-caf .is-body{fill:color-mix(in srgb,var(--fh-ink) 14%,var(--fh-field,#fff))}
+.ferro-home__prof-unit:is(:hover,:focus-visible,.is-on) .is-body{stroke:var(--accent-ink);stroke-width:2.2}
+.ferro-home__prof-unit:focus-visible .is-hit{stroke:var(--accent-ink);stroke-width:1.5;stroke-dasharray:4 3}
+.ferro-home__prof-label path{fill:none;stroke:color-mix(in srgb,var(--fh-ink) 30%,transparent);stroke-width:1.2}
+.ferro-home__prof-label circle{fill:color-mix(in srgb,var(--fh-ink) 35%,transparent)}
+.ferro-home__prof-label text{fill:var(--fh-ink);font-size:9.5px;font-weight:600;letter-spacing:.12em;text-anchor:middle;text-transform:uppercase}
+.ferro-home__prof-label text.is-sub{fill:var(--fh-muted);font-weight:400;letter-spacing:.04em;text-transform:none}
+.ferro-home__prof-label.is-on path{stroke:var(--accent-ink)}
+.ferro-home__prof-label.is-on circle{fill:var(--accent-ink)}
+.ferro-home__prof-label.is-on text{fill:var(--accent-ink)}
+.ferro-home__prof-dim path{fill:none;stroke:var(--fh-muted);stroke-width:1}
+.ferro-home__prof-dim text{fill:var(--fh-ink);font-size:11px;font-variant-numeric:tabular-nums;text-anchor:middle}
+.ferro-home__prof-panel{min-block-size:5.5rem;margin-block:var(--spacing-12);padding:var(--spacing-12);border:1px solid var(--fh-rule);border-radius:var(--radius-card,8px)}
+.ferro-home__prof-panel p{margin:0}
+.ferro-home__prof-panel span{color:var(--fh-muted)}
+.ferro-home__prof-panel .ferro-home__plan-coaches{margin-block:var(--spacing-8)}
+.ferro-home__prof-hint{color:var(--fh-muted)}
+@media (forced-colors:active){.ferro-home__prof-unit .is-body{stroke:CanvasText}.ferro-home__prof-unit.is-on .is-body{stroke:Highlight}.ferro-home__prof-label text{fill:CanvasText}}
