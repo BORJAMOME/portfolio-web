@@ -825,19 +825,10 @@ window.APEstudio = (function () {
   function vctx(v) { return v[4] && typeof v[4] === 'object' ? v[4] : (v[2] && typeof v[2] === 'object' ? v[2] : null); }
   function gHref(g) { return g.id && D.GBY ? R('glosario/' + g.id) : R('tema/' + g.t + (g.a && ID.test(g.a) ? '/' + g.a : '')); }
 
-  /* ── búsqueda: el motor está en manual-estudio/buscador.js; aquí se le dice qué es nombre, sigla, alias y texto ── */
-  function gDoc(g, sigs) {
-    var par = String(g.k).match(/\(([^)]{2,8})\)/);
-    return { id: g.id, k: g.k, al: g.al || [], txt: [g.d, g.x, g.c, g.e].map(function (x) { return plain(x || ''); }).concat(sigs.map(function (r) { return r.d; })).join(' '),
-      sig: sigs.map(function (r) { return String(r.s).replace(/\s*\(.*\)/, ''); }).concat(par ? [par[1]] : [], (g.al || []).filter(function (a) { return a.length <= 6 && /[A-Z].*[A-Z]/.test(a); })) };
-  }
-  function sigsOf(d) { var by = {}; d.SIGLAS.forEach(function (r) { if (r.g) (by[r.g] = by[r.g] || []).push(r); }); return function (id) { return by[id] || []; }; }
+  /* ── búsqueda: el motor y la preparación de las fichas están en manual-estudio/buscador.js ── */
   function glosIndex() {   // fichas del glosario + siglas que no tienen ficha
-    if (D.GIDX) return D.GIDX;
-    var de = sigsOf(D), docs = D.ALLG.map(function (g) { return gDoc(g, de(g.id)); });
-    D.SIGLAS.forEach(function (r) { if (!r.g || !D.GBY[r.g]) docs.push({ id: 'sigla:' + r.s, k: r.s, sig: [r.s], al: [r.d], txt: r.x || '', sigla: r }); });
-    var m = window.MEBuscador.crear(docs);
-    return (D.GIDX = { docs: docs, buscar: m.buscar });
+    if (!D.GIDX) { var docs = window.MEBuscador.glosario(D.ALLG, D.SIGLAS); D.GIDX = { docs: docs, buscar: window.MEBuscador.crear(docs).buscar }; }
+    return D.GIDX;
   }
   function todoIndex() { return D.TIDX || (D.TIDX = window.MEBuscador.crear(D.IDX)); }   // Ctrl K: todo el manual
   function topicText(t) { return t._tx || (t._tx = norm([t.t, t.q, t.one, (t.rec || []).join(' '), (D.BOOK[t.id].secs || []).map(function (s) { return s.t; }).join(' ')].join(' '))); }
@@ -851,8 +842,8 @@ window.APEstudio = (function () {
       d.BOOK[t.id].secs.forEach(function (s) { add('Apartado', s.t, 'Cap. ' + NUM(t) + ' · ' + t.t, 'tema/' + t.id + '/' + s.id, s.txt || '', { frag: s.txt || '' }); });
     });
     d.INDIC.forEach(function (x) { add('Indicador', x.n, x.q, 'indicadores/' + x.id, indText(x)); });
-    var de = d.GBY ? sigsOf(d) : function () { return []; };
-    d.ALLG.forEach(function (g) { var o = gDoc(g, de(g.id)); add('Glosario', g.k, plain(g.d), gHref(g), o.txt, { sig: o.sig, al: o.al }); });
+    var docs = window.MEBuscador.glosario(d.ALLG, d.GBY ? d.SIGLAS : []);
+    d.ALLG.forEach(function (g, i) { add('Glosario', g.k, plain(g.d), gHref(g), docs[i].txt, { sig: docs[i].sig, al: docs[i].al }); });
     if (d.GBY) d.SIGLAS.forEach(function (r) { add('Sigla', r.s, r.d, 'glosario/' + (r.g && d.GBY[r.g] ? r.g : 'siglas'), '', { sig: [r.s], al: [r.d] }); });
     [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Incidencias (en directo e histórico)', 'incidencias']] : []).forEach(function (v) { add('Sección', v[0], 'Ir a la sección', v[1], ''); });
     return idx;
@@ -1527,7 +1518,7 @@ window.APEstudio = (function () {
     if (!D || !D.IDX) { load().then(function () { if (host && host.isConnected) openQk(); }, function () {}); return; }   // inicio ligero: espera al manual completo
     qkPrev = root.activeElement;
     qk = document.createElement('div'); qk.className = 'qk';
-    qk.innerHTML = '<div class="qk-box" role="dialog" aria-modal="true" aria-label="Buscar en el manual"><input type="text" placeholder="Busca un concepto, una sigla o una palabra del texto…" aria-label="Buscar" autocomplete="off"><div class="qk-res" role="listbox"></div><div class="qk-foot"><span>↑ ↓ para moverte</span><span>Intro para abrir</span><span>Esc para cerrar</span></div></div>';
+    qk.innerHTML = '<div class="qk-box" role="dialog" aria-modal="true" aria-label="Buscar en el manual"><input type="text" placeholder="Busca un concepto, una sigla o una palabra del texto…" aria-label="Buscar" autocomplete="off"><div class="qk-res" role="listbox" aria-label="Resultados"></div><div class="qk-foot"><span>↑ ↓ para moverte</span><span>Intro para abrir</span><span>Esc para cerrar</span></div></div>';
     root.appendChild(qk);
     var inp = $('input', qk);
     inp.addEventListener('input', function () { qkSel = 0; drawQk(inp.value); });

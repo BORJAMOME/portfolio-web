@@ -116,5 +116,18 @@
     }
     return { buscar: buscar };
   }
-  return { crear: crear, norm: norm, palabras: palabras };
+
+  /* Documentos del glosario: una entrada por ficha (en su orden) y, detrás, las siglas que no tienen ficha (con `sigla`).
+     Siglas de una ficha: las de la tabla que apuntan a ella, la que lleva entre paréntesis y sus alias cortos en mayúsculas. */
+  function glosario(fichas, siglas) {
+    var ids = {}, de = {}, limpio = function (h) { return String(h == null ? '' : h).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&'); };
+    fichas.forEach(function (g) { ids[g.id] = 1; });
+    siglas.forEach(function (r) { if (r.g && ids[r.g]) (de[r.g] = de[r.g] || []).push(r); });
+    return fichas.map(function (g) {
+      var s = de[g.id] || [], par = String(g.k).match(/\(([^)]{2,8})\)/), al = g.al || [];
+      return { id: g.id, k: g.k, al: al, txt: [g.d, g.x, g.c, g.e].map(limpio).concat(s.map(function (r) { return r.d; })).join(' '),
+        sig: s.map(function (r) { return String(r.s).replace(/\s*\(.*\)/, ''); }).concat(par ? [par[1]] : [], al.filter(function (a) { return a.length <= 6 && /[A-Z].*[A-Z]/.test(a); })) };
+    }).concat(siglas.filter(function (r) { return !r.g || !ids[r.g]; }).map(function (r) { return { id: 'sigla:' + r.s, k: r.s, sig: [r.s], al: [r.d], txt: limpio(r.x), sigla: r }; }));
+  }
+  return { crear: crear, glosario: glosario, norm: norm, palabras: palabras };
 });
