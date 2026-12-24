@@ -1131,9 +1131,9 @@
       '<h1 id="ferro-home-title">El ferrocarril,<br>de la red al dato.</h1>' +
       '<p class="ferro-home__lead">Explora la red, consulta la oferta y conecta cada cifra con el sistema ferroviario.</p>' +
       '<div class="ferro-home__hero-actions">' +
-      '<a class="ferro-home__button ferro-home__button--primary" href="' + esc(opts.viewerUrl) + '" target="_blank" rel="noopener" aria-label="Explorar el visor (otra pestaña)">Explorar el visor</a>' +
-      '<a class="ferro-home__button" href="' + esc(opts.cabinaUrl) + '" target="_blank" rel="noopener" aria-label="Abrir Cabina (otra pestaña)">Abrir cabina</a>' +
-      '<a class="ferro-home__button" href="' + esc(opts.routesUrl) + '" target="_blank" rel="noopener" aria-label="Tabla de rutas (otra pestaña)">Tabla de rutas</a>' +
+      '<a class="ferro-home__button ferro-home__button--primary" href="' + esc(opts.viewerUrl) + '">Explorar el visor</a>' +
+      '<a class="ferro-home__button" href="' + esc(opts.cabinaUrl) + '">Abrir cabina</a>' +
+      '<a class="ferro-home__button" href="' + esc(opts.routesUrl) + '">Tabla de rutas</a>' +
       '</div></div>' +
       // Hueco del teleindicador (teleindicador/panel.js): columna derecha del hook, solo en el área privada.
       (withBoard ? '<div class="ferro-home__board" data-home-board></div>' : '') + '</section>' +

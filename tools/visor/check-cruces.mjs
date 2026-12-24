@@ -77,9 +77,12 @@ try{
     // el auditor intente recuperarlas por XHR, fuera de la política connect-src.
     await page.evaluate(()=>document.querySelectorAll('link[href^="https://fonts.googleapis.com/"]').forEach(n=>n.remove()));
     // El servidor de pruebas sirve el auditor en su propio origen: se mantiene la CSP real.
+    // axe copia los estilos del Shadow DOM del menú en un <style> y la CSP lo rechaza: se exige cero errores antes y no se cuentan los suyos.
+    assert.deepEqual(errors,[],'Sin errores de JS o de estilo antes de axe');
     await page.addScriptTag({url:new URL('/__axe.js',base).href});
     const axe=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)}));});
     assert.deepEqual(axe,[],'Accesibilidad: '+JSON.stringify(axe));
+    errors.splice(0,errors.length,...errors.filter(e=>!/Refused to apply inline style|Applying inline style/.test(e)));
     await idle(page);
     await page.screenshot({path:path.join(out,name+'.png')});
     const layout=await page.locator('#cross-chart').boundingBox();assert.ok(layout.x>=0&&layout.x+layout.width<=width+1&&layout.y>=0&&layout.y+layout.height<=height+1,'Gráfico dentro de la pantalla');

@@ -1,0 +1,103 @@
+/* Menú principal común (manual-estudio/menu.js): Manual de ferrocarriles y páginas del visor. Prefijo mm-.
+   Se carga dentro de un Shadow DOM; colores y medidas salen de los tokens compartidos (manual-estudio-base.css y railway-design.css).
+   Cada grupo se dibuja como una línea con sus paradas: la parada llena es la página en la que estás. */
+.mm-head,.mm-head *,.mm,.mm *,.mm *::before,.mm *::after{box-sizing:border-box;margin:0;padding:0}
+.mm-head[hidden]{display:none}
+.mm-head{position:relative;z-index:60;height:56px;background:var(--surface-page);border-bottom:1px solid var(--border-decorative);color:var(--text-body-color);font:400 var(--text-ui)/1.5 var(--font-brand)}
+.mm-head-in{display:flex;align-items:center;gap:16px;height:100%;max-width:calc(var(--page-max-width) + 2 * var(--page-gutter));margin:0 auto;padding:0 var(--page-gutter)}
+.mm-brand{color:var(--text-heading-color);font-weight:500;font-size:20px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none}
+
+.mm{flex:1;align-self:stretch;display:flex;align-items:center;min-width:0}
+.mm ul{list-style:none}
+.mm-bar{display:flex;align-items:center;gap:2px;height:100%}
+.mm-t{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:var(--radius-control);background:none;color:var(--text-body-color);font:500 var(--text-ui)/1.5 var(--font-brand);white-space:nowrap;text-decoration:none;cursor:pointer;transition:background-color .15s}
+.mm-t svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.mm-t:hover,.mm-t[aria-expanded=true]{background:var(--surface-panel);color:var(--text-heading-color)}
+.mm-t[aria-expanded=true] svg{transform:rotate(180deg)}
+.mm-t.on,.mm-t[aria-current]{box-shadow:inset 0 -2px 0 var(--text-heading-color)}
+.mm a:focus-visible,.mm button:focus-visible,.mm-brand:focus-visible{outline:2px solid var(--text-heading-color);outline-offset:2px}
+
+/* ── panel: un solo lienzo que cambia de alto al pasar de un grupo a otro ── */
+.mm-velo{position:absolute;top:100%;left:0;right:0;height:100vh;background:var(--overlay-bg);opacity:0;pointer-events:none;transition:opacity .28s}
+/* Hoja de cristal esmerilado con la bisagra arriba. El desenfoque va aquí y no en la cabecera: un elemento con
+   backdrop-filter deja a sus descendientes sin la página que tienen detrás. */
+.mm-panel{--mm-vidrio:light-dark(rgba(247,247,244,.66),rgba(27,26,23,.62));--mm-canto:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.16));
+  position:absolute;top:calc(100% + 8px);left:50%;width:min(100% - 24px,var(--page-max-width) + 64px);height:0;max-height:calc(100dvh - 80px);overflow:hidden;visibility:hidden;opacity:0;
+  border:1px solid var(--mm-canto);border-radius:16px;background:linear-gradient(112deg,light-dark(rgba(255,255,255,.5),rgba(255,255,255,.08)),transparent 34%,transparent 68%,light-dark(rgba(255,255,255,.3),rgba(255,255,255,.04))),var(--mm-vidrio);
+  -webkit-backdrop-filter:blur(26px) saturate(1.7);backdrop-filter:blur(26px) saturate(1.7);
+  box-shadow:inset 0 1px 0 var(--mm-canto),0 0 0 1px light-dark(rgba(38,37,30,.08),rgba(0,0,0,.4)),var(--shadow-dialog);
+  transform:translateX(-50%) perspective(1400px) rotateX(-14deg);transform-origin:50% 0;
+  transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .2s,height .32s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+.mm.is-open .mm-panel{visibility:visible;opacity:1;transform:translateX(-50%);overflow-y:auto;transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .07s,height .32s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.mm.is-open[data-dir="0"] .mm-panel{transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .07s,visibility 0s}
+.mm.is-open .mm-velo{opacity:.4}
+.mm-in{position:relative}
+.mm-gt,.mm-home2,.mm-btn{display:none}
+.mm-g{position:absolute;top:0;left:0;right:0;padding:32px 31px 36px;visibility:hidden}
+.mm.is-open .mm-g.on{visibility:visible}
+
+/* ── la línea y sus paradas ── */
+.mm-l{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:48px}
+.mm-l[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr));max-width:66.6%}
+#mm-estudiar .mm-l{grid-template-columns:minmax(0,2.1fr) minmax(0,1fr) minmax(0,1fr)}
+.mm-l::before{content:'';position:absolute;top:7px;left:8px;right:0;height:2px;background:var(--text-heading-color);opacity:.45;transform-origin:0 50%}
+.mm-i{position:relative;padding-top:34px;min-width:0}
+.mm-i::before{content:'';position:absolute;top:0;left:0;width:16px;height:16px;border:2px solid var(--text-heading-color);border-radius:50%;background:var(--surface-page);transition:background-color .15s,box-shadow .15s}
+.mm-i:has(.mm-p:hover)::before,.mm-i:has(.mm-p:focus-visible)::before{box-shadow:inset 0 0 0 2.5px var(--surface-page);background:var(--text-heading-color)}
+.mm-i.on::before{background:var(--text-heading-color)}
+.mm-p{display:block;color:var(--text-heading-color);text-decoration:none;border-radius:var(--radius-control)}
+.mm-n{display:block;font-size:28px;line-height:1.15;letter-spacing:-.02em;text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:1px;text-underline-offset:.2em;transition:text-decoration-color .15s}
+.mm-p:hover .mm-n{text-decoration-color:currentColor}
+.mm-q{display:block;margin-top:6px;color:var(--text-body-color);text-wrap:balance}
+.mm-s{margin-top:18px}
+.mm-s:empty{display:none}
+.mm-caps{columns:2;column-gap:32px}
+.mm-s li{break-inside:avoid}
+.mm-sl{display:flex;gap:10px;align-items:baseline;padding:5px 8px;margin-left:-8px;border-radius:var(--radius-control);color:var(--text-body-color);font-size:15px;line-height:1.4;text-decoration:none;transition:background-color .15s}
+.mm-sl:hover{background:light-dark(rgba(38,37,30,.08),rgba(255,255,255,.1));color:var(--text-heading-color)}
+.mm-sl[aria-current]{font-weight:600}
+.mm-num{flex:none;width:34px;color:var(--text-body-color);font-variant-numeric:tabular-nums}
+
+@media (prefers-reduced-motion:no-preference) and (min-width:900px){
+  .mm.is-open .mm-g.on .mm-l::before{animation:mm-via .5s cubic-bezier(.2,.8,.2,1)}
+  .mm.is-open .mm-g.on .mm-i::before{animation:mm-parada .28s cubic-bezier(.2,.8,.2,1) backwards}
+  .mm.is-open .mm-g.on .mm-i:nth-child(2)::before{animation-delay:.09s}
+  .mm.is-open .mm-g.on .mm-i:nth-child(3)::before{animation-delay:.18s}
+  .mm.is-open .mm-g.on .mm-i>*{animation:mm-texto .26s ease-out}
+  .mm[data-dir="1"]{--mm-x:14px}.mm[data-dir="-1"]{--mm-x:-14px}
+}
+@keyframes mm-via{from{transform:scaleX(0)}}
+@keyframes mm-parada{from{transform:scale(0)}}
+@keyframes mm-texto{from{opacity:0;transform:translateX(var(--mm-x,0))}}
+@media (prefers-reduced-motion:reduce){.mm *{transition:none!important}.mm-panel{transform:translateX(-50%)}}
+/* Sin cristal: quien pide menos transparencia o un navegador que no desenfoca, fondo liso. */
+@media (prefers-reduced-transparency:reduce){.mm-panel{background:var(--surface-page);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.mm-panel{background:var(--surface-page)}}
+
+/* ── pantalla estrecha: botón «Menú» y la línea en vertical ── */
+@media (max-width:899px){
+  .mm{flex:none;margin-left:auto}
+  .mm-bar{display:none}
+  .mm-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:none;color:var(--text-heading-color);font:500 var(--text-ui)/1 var(--font-brand);cursor:pointer}
+  .mm-ic{position:relative;width:16px;height:8px;border-block:1.5px solid currentColor;transition:height .2s,border-color .2s}
+  .mm-ic::before,.mm-ic::after{content:'';position:absolute;left:0;right:0;top:2px;height:1.5px;background:currentColor;opacity:0;transition:transform .2s,opacity .2s}
+  .mm-btn[aria-expanded=true] .mm-ic{border-color:transparent}
+  .mm-btn[aria-expanded=true] .mm-ic::before{opacity:1;transform:rotate(45deg)}
+  .mm-btn[aria-expanded=true] .mm-ic::after{opacity:1;transform:rotate(-45deg)}
+  .mm-panel{height:auto;width:calc(100% - 16px)}
+  .mm.is-open .mm-panel{overscroll-behavior:contain}
+  .mm-in{padding:12px 20px 24px}
+  .mm-home2{display:flex;align-items:center;min-height:48px;color:var(--text-heading-color);font-size:20px;text-decoration:none}
+  .mm-g{position:static;padding:16px 0 0}
+  .mm-gt{display:block;margin-bottom:8px;color:var(--text-body-color);font-size:15px}
+  .mm-l,.mm-l[data-cols="2"],#mm-estudiar .mm-l{display:block;max-width:none}
+  .mm-l::before{top:24px;bottom:36px;left:7px;right:auto;width:2px;height:auto}
+  .mm-i{padding:0 0 0 34px}
+  .mm-i::before{top:17px}
+  .mm-p{padding:10px 0;min-height:48px}
+  .mm-n{font-size:20px;line-height:1.4}
+  .mm-q{margin-top:0;font-size:15px;line-height:1.4}
+  .mm-s{display:none}
+}
+@media (max-width:420px){.mm-brand{font-size:17px;line-height:1.2;white-space:normal}}
+@media print{.mm,.mm-head{display:none!important}}
