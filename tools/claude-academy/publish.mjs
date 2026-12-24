@@ -98,7 +98,8 @@ async function askPassword() {
   const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
   const write = rl._writeToOutput.bind(rl); let muted = false;
   rl._writeToOutput = (s) => { if (!muted) write(s); };
-  process.stdout.write('Contraseña del área privada (no se muestra): '); muted = true;
+  // Con salto de línea: al pedir el dato, readline borra la línea en la que está el cursor y se llevaba el aviso.
+  process.stdout.write('Contraseña del área privada (no se muestra al escribir; pulsa Intro al acabar):\n'); muted = true;
   const pw = await new Promise((res) => rl.question('', res));
   rl.close(); process.stdout.write('\n');
   return pw;
