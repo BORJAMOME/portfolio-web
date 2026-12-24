@@ -145,6 +145,24 @@ export function toRows(d) {
   return rows;
 }
 
+/* Familias y fusiones de las fichas de capítulo y del vocabulario (GMERGE), recorridas en el mismo orden que la página
+   (buildFullGloss). Una familia mal escrita haría desaparecer la ficha sin aviso, y una sin asignar acabaría en la primera. */
+export function familyErrors(G, rows) {
+  const errors = [], { famT = {}, famK = {}, dup = {} } = G.GMERGE, fam = new Set(G.GFAM.map((f) => f.id)), alias = new Set(), usadas = new Set();
+  const of = (kind) => rows.filter((r) => r.kind === kind).map((r) => r.data);
+  for (const [k, f] of [...Object.entries(famT), ...Object.entries(famK)]) if (!fam.has(f)) errors.push(`GMERGE, ${k}: familia desconocida ${f}`);
+  G.GTERMS.forEach((g) => [g.k, ...(g.al || [])].forEach((a) => alias.add(nk(a))));
+  const ficha = (k, t) => {
+    if (dup[k]) { usadas.add(k); if (!alias.has(nk(dup[k]))) errors.push(`GMERGE.dup, ${k}: «${dup[k]}» no existe o va después, así que no se fusiona`); }
+    if (alias.has(nk(k)) || (dup[k] && alias.has(nk(dup[k])))) return;
+    usadas.add(k); alias.add(nk(k)); if (!famK[k] && !famT[t]) errors.push(`Ficha «${k}» (${t}): sin familia en GMERGE`);
+  };
+  of('gloss').forEach((g) => ficha(g.k, g.t));
+  of('topic').sort((a, b) => (a.num || 0) - (b.num || 0)).forEach((t) => (t.vocab || []).forEach((v) => { if (v && v[0]) ficha(v[0], t.id); }));
+  [...Object.keys(famK), ...Object.keys(dup)].forEach((k) => { if (!usadas.has(k)) errors.push(`GMERGE, ${k}: no corresponde a ninguna ficha`); });
+  return errors;
+}
+
 export function validate(d, rows) {
   const errors = [];
   if (!d.MANUAL || !d.MANUAL.title) errors.push('Falta MANUAL.title en content.js.');
@@ -168,6 +186,7 @@ export function validate(d, rows) {
       (g.m || []).forEach((m) => { if (!d.BOOK[m[0]] || !d.BOOK[m[0]].secs.some((s) => s.id === m[1])) errors.push(`Entrada ${g.id}: el apartado ${m[0]}/${m[1]} no existe`); });
     });
     G.SIGLAS.forEach((r) => { if (r.g && !ent.has(r.g)) errors.push(`Sigla ${r.s}: la entrada ${r.g} no existe`); });
+    errors.push(...familyErrors(G, rows));
     Object.keys(G.GVIS).forEach((id) => { if (!SLUG.test(id)) errors.push(`Esquema con id no válido: ${id}`); if (G.GVIS[id].svg && !G.IMG[id]) errors.push(`Esquema ${id}: no se pudo convertir en imagen`); });
   }
   if (!Array.isArray(d.EXTRA)) errors.push('docs-extra.json debe ser una lista de documentos.');

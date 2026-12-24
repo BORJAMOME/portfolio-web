@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { loadSource, toRows } from './publish.mjs';
+import { familyErrors, loadSource, toRows } from './publish.mjs';
 
 const B = createRequire(import.meta.url)('../../manual-estudio/buscador.js');
 const F = [
@@ -72,4 +72,14 @@ test('banco de consultas sobre el glosario real', { skip: !banco || !fs.existsSy
     console.log(`${grupo}: ${ok}/${con.length} entre los tres primeros. Fallan: ${falla.join(' · ')}`);
     assert.ok(ok >= minimo, `${grupo}: ${ok} aciertos, mínimo ${minimo}`);
   }
+});
+
+test('publicar: familias y fusiones del glosario mal escritas o sin asignar dan error', () => {
+  const rows = [{ kind: 'gloss', data: { k: 'Uno', t: 't1' } }, { kind: 'topic', data: { id: 't2', num: 2, vocab: [['Dos', 'd'], ['Uno bis', 'd']] } }];
+  const G = (o) => ({ GFAM: [{ id: 'a' }], GTERMS: [], GMERGE: { famT: { t1: 'a' }, famK: { Dos: 'a' }, dup: { 'Uno bis': 'Uno' }, ...o } });
+  assert.deepEqual(familyErrors(G(), rows), []);
+  assert.match(familyErrors(G({ famK: { Dos: 'x' } }), rows).join(), /familia desconocida x/);
+  assert.match(familyErrors(G({ famK: {} }), rows).join(), /«Dos» \(t2\): sin familia/);
+  assert.match(familyErrors(G({ famK: { Dos: 'a', Tres: 'a' } }), rows).join(), /Tres: no corresponde/);
+  assert.match(familyErrors(G({ dup: { Uno: 'Uno bis' } }), rows).join(), /no se fusiona/);
 });
