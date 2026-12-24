@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "068c3e7",
+ "huella": "d4afed2",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -12,7 +12,7 @@ export default {
   "tablas": 50,
   "funciones": 8,
   "herramientas": 62,
-  "relaciones": 238,
+  "relaciones": 239,
   "sinExplicar": 0
  },
  "columnas": [
@@ -4258,6 +4258,12 @@ export default {
   {
    "de": "w:checks",
    "a": "h:inicio",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
+   "a": "h:manual-estudio",
    "tipo": "ejecuta",
    "detalle": []
   },
