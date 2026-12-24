@@ -75,8 +75,8 @@ test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longit
     {n: 5, heads: 0, seats: [0, 0, 0, 0, 0], total: '98,05'},
     {n: 3, heads: 0, seats: [66, 72, 66], total: '75,993'},
     {n: 3, heads: 0, seats: [78, 78, 78], total: '75,993'},
-    {n: 6, heads: 0, seats: [0, 0, 0, 0, 0, 0], total: '159,4'},
-    {n: 3, heads: 0, seats: [0, 0, 0], total: '80,58'},
+    {n: 6, heads: 0, seats: [128, 188, 188, 188, 188, 128], total: '159,4'},
+    {n: 3, heads: 0, seats: [128, 188, 182], total: '80,58'},
     {n: 3, heads: 0, seats: [0, 0, 0], total: '70,214'},
     {n: 2, heads: 0, seats: [40, 48], total: '36,14'},
     {n: 2, heads: 0, seats: [0, 0], total: '34,3'},
@@ -129,5 +129,5 @@ test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longit
   assert.match(blocks[7], /el reparto de las 236 \+ 1 PMR por coche no está publicado/);
   assert.match(blocks[8], /el reparto de las 281 plazas por coche no está publicado/);
   assert.match(blocks[10], /Turista: 236 plazas entre los coches 5 a 11/);
-  assert.match(blocks[11], /El manual publica 262 plazas/);
+  assert.match(blocks[11], /262 según Renfe/);
 });

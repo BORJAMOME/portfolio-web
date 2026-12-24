@@ -138,3 +138,18 @@ Los planos de seat61 no son oficiales ni llevan fecha; se usan porque coinciden 
 - **S-106:** la configuración Avlo (581) no tiene reparto por coche publicado; el plegable aparece también en la ficha de Avlo con la configuración AVE rotulada.
 
 Club/Preferente se venden hoy como Confort y Turista como Estándar; los planos de 2008 conservan sus nombres de entonces. La prueba `tools/inicio/inicio.test.mjs` comprueba que cada plano suma su total.
+
+## Correcciones del 25 de diciembre de 2026
+
+Discrepancias detectadas al dibujar los perfiles laterales y resueltas en las fichas. Las páginas de Renfe de estas series ya no se pueden consultar (devuelven una página vacía), así que se decide con las fuentes que quedan, por este orden: oficial de Renfe, cuentas que cuadran y Wikipedia.
+
+| Serie | Antes | Ahora | Motivo |
+| --- | --- | --- | --- |
+| S-730 (8) | 11 coches Talgo + 2 cabezas + 2 furgones | 9 coches Talgo + 2 cabezas + 2 furgones generadores | Con 11 coches y 2 furgones el tren pasaría de 210 m; los datos abiertos de Renfe dan 186 m y Wikipedia 185,6 m, que cuadran con 9 coches (los furgones sustituyen a los extremos de la 130). |
+| S-730 (8) | 262 plazas | 262 plazas (sin cambios) | Renfe (ficha y datos abiertos) da 262; Wikipedia en inglés, 265 (48 Preferente + 216 Turista + 1 PMR). Se mantiene la oficial y la nota del perfil cita las dos. |
+| S-450 (27) | 884 sentadas «según la ficha» | 1.008 sentadas (128 por motor, 188 por remolque) | 1.008 en los datos abiertos de Renfe y en Wikipedia; el reparto por coche de Wikipedia, que cita la página de Cercanías de Renfe, suma exactamente 2 × 128 + 4 × 188 = 1.008. |
+| S-451 (28) | ≈ 442 sentadas «según la ficha» | 498 sentadas | Datos abiertos de Renfe. Motor y remolque como en la 450 (128 + 188); los 182 del remolque con cabina son deducidos y el perfil lo dice. |
+| 3300 (33) | 45,72 m y 72 plazas (conjunto de 2020) | 30,48 m y 76 sentadas | La fila de 2020 repite la de la 3500. Wikipedia: 2 coches motores, 30,48 m, 76 sentadas de 225. Revisión en `seriesUpdates`. |
+| 3800 (36) | 32 m y 134 plazas (conjunto de 2020) | 48 m; 134 sentadas solo con 2 coches | La fila de 2020 es de la versión M-Rc; con el remolque intermedio son 48 m y 376 viajeros (Wikipedia), sin dato de sentadas. Revisión en `seriesUpdates`. |
+
+Los valores revisados del conjunto de 2020 se etiquetan «(revisado)» en vez de «(2020)» en el detalle de la tarjeta.
