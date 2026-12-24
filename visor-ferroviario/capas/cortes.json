@@ -81,9 +81,9 @@
    "ver": "P"
   },
   {
-   "id": "zaragoza-teruel-sagunto-2026-02",
+   "id": "zaragoza-teruel-sagunto-2025-02",
    "nombre": "Línea Zaragoza–Teruel–Sagunto (obras de modernización, autobús sustitutorio)",
-   "desde": "2026-02-17",
+   "desde": "2025-02-17",
    "hasta": null,
    "entre": [
     [
@@ -101,7 +101,7 @@
    ],
    "aplicar": false,
    "motivo_aplicar": "No se aplica: no se ha comprobado que el GTFS de Renfe siga trayendo estos trenes ni que no haya desvíos; en el tiempo real de Renfe, las rutas que cruzan el corte no tienen ningún tren visto del 12 al 21-12-2026 (75 en 7 días, 8 rutas programados).",
-   "fuente": "Diario de Teruel: obras desde el 17 de febrero, de nueve meses, con Renfe por carretera en todos los servicios convencionales de Media Distancia del corredor. Fuente parcial: no se ha podido leer la página con la reapertura retrasada a 2027 (railway.supply devolvió 429) ni se ha confirmado el año de la fecha de inicio ni qué tramos han reabierto; los lados del corte son una estimación del corredor entero.",
+   "fuente": "Aviso de Renfe: «Desde el 17 de febrero de 2025», con todos los trenes de Media Distancia Convencional de la línea y la C5 de València entre Sagunt y Caudiel por carretera (https://grupo.renfe.com/es/es/sala-de-prensa/avisos/2026/febrero/pat-zaragoza-teruel-sagunto-y-c5-valencia). Aragón Play, 01-12-2026: sigue cerrada; Adif prevé acabar las obras entre Zaragoza y Teruel entre enero y febrero de 2027 y no da fecha para la vuelta de los trenes (https://www.aragonplay.es/aragonnoticias/teruel/linea-zaragoza-teruel-sagunto-sigue-cerrada-dos-anos-servicio-viajeros-realiza-autobus.html). Los lados del corte son una estimación del corredor entero.",
    "ver": "P"
   }
  ]

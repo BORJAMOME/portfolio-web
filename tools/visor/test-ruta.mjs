@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const ctx=vm.createContext({console,atob,Intl,AtlasConfig:{brands:[],services:[]}});
-vm.runInContext(fs.readFileSync(new URL('../../visor-ferroviario/ruta.js',import.meta.url),'utf8'),ctx);
+ctx.window=ctx;   // oferta.js cuelga de window
+for(const f of ['oferta.js','ruta.js'])vm.runInContext(fs.readFileSync(new URL('../../visor-ferroviario/'+f,import.meta.url),'utf8'),ctx);
 const core=ctx.AtlasRouteCore,source='renfe-national:',sid=s=>source+s;
 function fixture(defs,transfers=[],extra={}){
   const stations={},variants=[],patterns=[],trips={};
@@ -131,4 +132,57 @@ test('la recomendación coincide con una enumeración independiente de 40 redes 
     const f=fixture(defs);f.h.days=[Buffer.from([1]).toString('base64')];f.h.meta.end='2026-11-28';
     assert.equal(f.run().options[0].recommendationScore,best,'red '+sample);
   }
+});
+
+/* ── horas, distancias, fechas sin horario y tramos por carretera (auditoría de diciembre de 2026) ── */
+test('las horas con decimales se redondean y nunca pasan de 59 minutos',()=>{
+  assert.equal(core.hm(483.4),'08:03');
+  assert.equal(core.hm(599.6),'10:00');                    // no «09:60» ni «09:59.6»
+  assert.equal(core.hm(1439.7),'00:00 (+1)');
+  assert.equal(core.hm(1500),'01:00 (+1)');
+  assert.equal(core.hmInput(1439.7),'00:00');
+  for(let m=0;m<1600;m+=.37)assert.match(core.hm(m),/^([01]\d|2[0-3]):[0-5]\d( \(\+1\))?$/);
+});
+const eje=(a,b,len)=>({geometry:{coordinates:[a,b]},properties:{length_m:len,nominalgauge:1668}});
+function traza(sep){   // dos ejes con un hueco de `sep` grados entre ellos
+  const rail=[eje([0,40],[.1,40],8528),eje([.1+sep,40],[.2+sep,40],8528)];
+  const services={stations:{a:{name:'A',coordinates:[0,40]},b:{name:'B',coordinates:[.2+sep,40]}}};
+  return core.legTrace({services,rail},{calls:[{s:'a'},{s:'b'}],edges:[0,1]},0,1);
+}
+test('un hueco unido en recta deja de ser una medida exacta y se cuantifica',()=>{
+  const r=traza(.01);                                       // ≈ 853 m
+  assert.equal(r.exact,false);assert(r.gapKm>.8&&r.gapKm<.9,String(r.gapKm));assert.equal(r.detourKm,0);
+  assert.equal(core.gaps({rides:[r]}).gapKm,r.gapKm);
+});
+test('los ejes que se tocan, o casi, siguen siendo una medida exacta',()=>{
+  assert.equal(traza(0).exact,true);assert.equal(traza(0).gapKm,0);
+  const r=traza(.0003);assert.equal(r.exact,true);assert.equal(core.gaps({rides:[r]}).gapKm,0);   // ≈ 26 m
+});
+test('un tramo sin trazado declara los kilómetros estimados con rodeo',()=>{
+  const services={stations:{a:{name:'A',coordinates:[0,40]},b:{name:'B',coordinates:[.5,40]}}};
+  const r=core.legTrace({services,rail:[]},{calls:[{s:'a'},{s:'b'}],edges:[]},0,1);
+  assert.equal(r.exact,false);assert.equal(r.detourKm,r.km);assert.equal(r.gapKm,0);
+});
+test('avisa cuando la fecha supera el horario publicado aunque queden viajes sueltos',()=>{
+  // Veinte trenes los tres primeros días y uno solo el cuarto: el horario útil acaba el tercero.
+  const f=fixture([['A',['O','D'],[480,600]]],[],{meta:{start:'2026-11-28',end:'2026-12-01',sources:{}},days:[Buffer.from([7]).toString('base64'),Buffer.from([8]).toString('base64')]});
+  f.h.trips.A=[...Array.from({length:20},(_,i)=>[480+i,0,0,'t'+i,'t'+i,'r']),[480,0,1,'suelto','suelto','r']];
+  const tt=core.timetable(f.h),e=k=>({key:'c:'+k,coords:f.services.stations[sid(k)].coordinates});
+  const run=iso=>[...core.unpublished(f.graph,tt,e('O'),e('D'),iso)].map(x=>x.source+' '+x.until);
+  assert.deepEqual(run('2026-11-30'),[]);
+  assert.deepEqual(run('2026-12-01'),['national 2026-11-30']);
+  assert.equal(core.planTimed(f.graph,tt,e('O'),e('D'),'2026-12-01',480).options.length,1);   // el tren suelto se sigue enseñando
+});
+const CORTE={id:'x',nombre:'A – B',desde:'2025-02-17',hasta:'2027-01-31',extremos:['1','9'],estaciones:'^5\\d$'};
+const viaje=(codigos,i,j)=>({type:'ride',i,j,variant:{calls:codigos.map(c=>({s:'renfe-national:'+c}))}});
+test('un tren va por carretera si para dentro del corte entre la subida y la bajada, y solo en sus fechas',()=>{
+  const cut=(l,iso='2026-12-24')=>core.roadCuts(l,[CORTE],iso).length;
+  assert.equal(cut(viaje(['1','51','9'],0,2)),1);
+  assert.equal(cut(viaje(['51','3'],0,1)),1);               // directo con una sola parada en el corte (Soria–Madrid)
+  assert.equal(cut(viaje(['1','9'],0,1)),0);                // los extremos no bastan
+  assert.equal(cut(viaje(['2','1','51'],0,1)),0);           // se baja antes del corte
+  assert.equal(cut(viaje(['1','51','9'],0,2),'2025-02-16'),0);
+  assert.equal(cut(viaje(['1','51','9'],0,2),'2027-02-01'),0);
+  assert.equal(core.roadCuts({type:'walk'},[CORTE],'2026-12-24').length,0);
+  assert.equal(core.roadCuts(viaje(['1','51'],0,1),null,'2026-12-24').length,0);   // lista sin cargar
 });

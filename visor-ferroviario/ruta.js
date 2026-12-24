@@ -11,7 +11,7 @@
   // Velocidad máxima y media por marca (diccionario único); Intercity con serie 04xxx (antiguo Alvia) va más rápido.
   const SPEED={ave:[215,110],avlo:[215,110],ouigo:[215,110],iryo:[215,110],'ave-euromed':[170,115],avant:[165,100],alvia:[180,95],intercity:[160,90],regional:[140,75],cercanias:[45,45]};
   const isMetric=v=>v.tx?.marca==='cercanias';
-  const DWELL=2, TRANSFER=20, BIAS=8, WALK_RADIUS=450, CITY_RADIUS=8000, ACCESS_RADIUS=1500, DETOUR=1.18;
+  const DWELL=2, TRANSFER=20, BIAS=8, WALK_RADIUS=450, CITY_RADIUS=8000, ACCESS_RADIUS=1500, DETOUR=1.18, GAP_TOLERANCE=.05;
 
   /* ── núcleo: grafo de paradas y cálculo (sin DOM) ──────────── */
   function metres(a,b){const k=Math.cos((a[1]+b[1])/2*Math.PI/180);return Math.hypot((a[0]-b[0])*k,a[1]-b[1])*111320;}
@@ -135,28 +135,30 @@
     const out=[];let k=to;while(k!==from){const p=prev.get(k);out.unshift(p.e);k=p.from;}return out;
   }
   function legTrace(graph,v,i,j){
-    const S=graph.services,rail=graph.rail,coords=[];let km=0,hsKm=0,exact=true;
+    const S=graph.services,rail=graph.rail,coords=[];let km=0,hsKm=0,exact=true,gapKm=0,detourKm=0;
     const stop=n=>S.stations[v.calls[n].s].coordinates;
     if(v.geometry&&S.geometries?.[v.geometry]){
       const line=S.geometries[v.geometry],near=c=>{let b=0,bm=Infinity;line.forEach((p,n)=>{const m=metres(c,p);if(m<bm){bm=m;b=n;}});return b;};
       let a=near(stop(i)),b=near(stop(j));const part=a<=b?line.slice(a,b+1):line.slice(b,a+1).reverse();
       for(let n=1;n<part.length;n++)km+=metres(part[n-1],part[n])/1000;
-      return {coords:part,km,hsKm:0,exact:true};
+      return {coords:part,km,hsKm:0,exact:true,gapKm:0,detourKm:0};
     }
     const g=v.edges?.length?subgraph(v.edges,rail):null;
     for(let n=i;n<j;n++){
       const a=g&&nearestNode(g,stop(n)),b=g&&nearestNode(g,stop(n+1));
       const path=a&&b?shortest(g,a,b):null;
-      if(!path){exact=false;const seg=metres(stop(n),stop(n+1))/1000*DETOUR;km+=seg;if(!coords.length)coords.push(stop(n));coords.push(stop(n+1));continue;}
+      if(!path){exact=false;const seg=metres(stop(n),stop(n+1))/1000*DETOUR;km+=seg;detourKm+=seg;if(!coords.length)coords.push(stop(n));coords.push(stop(n+1));continue;}
       if(!coords.length)coords.push(g.nodes.get(a));
       for(const e of path){
-        if(e.fid===null){coords.push(g.nodes.get(e.to));km+=e.len/1000;continue;}
+        if(e.fid===null){coords.push(g.nodes.get(e.to));km+=e.len/1000;gapKm+=e.len/1000;continue;}   // hueco entre tramos: recta
         const cs=rail[e.fid].geometry.coordinates,seq=e.fwd?cs:[...cs].reverse();
         for(let m=1;m<seq.length;m++)coords.push(seq[m]);
         km+=e.len/1000;if(rail[e.fid].properties.nominalgauge===1435)hsKm+=e.len/1000;
       }
     }
-    return {coords,km,hsKm,exact};
+    // Un hueco de menos de 50 m es la holgura con que se tocan los ejes del IGN; uno mayor es una recta que no sigue la vía.
+    if(gapKm>GAP_TOLERANCE)exact=false;
+    return {coords,km,hsKm,exact,gapKm,detourKm};
   }
 
   // Producto y color de una variante (misma lógica que las fichas de ruta).
@@ -187,10 +189,10 @@
       const relations=new Set(options.map(o=>o.v.relation)).size;
       const stops=v.calls.slice(best.i+1,best.j).map(c=>S.stations[c.s].name);
       const dwell=isMetric(v)?0:DWELL*stops.length;
-      legs.push({type:'ride',variant:v,product:p,alternatives:alts,relations,
+      legs.push({type:'ride',variant:v,i:best.i,j:best.j,product:p,alternatives:alts,relations,
         from:S.stations[v.calls[best.i].s].name,to:S.stations[v.calls[best.j].s].name,
         fromCoords:S.stations[v.calls[best.i].s].coordinates,toCoords:S.stations[v.calls[best.j].s].coordinates,
-        direction:v.destination,stops,km:trace.km,hsKm:trace.hsKm,exact:trace.exact,coords:trace.coords,
+        direction:v.destination,stops,km:trace.km,hsKm:trace.hsKm,exact:trace.exact,gapKm:trace.gapKm,detourKm:trace.detourKm,coords:trace.coords,
         minutes:minutes(v,trace.km,trace.hsKm)+dwell});
     }
     if(endWalk>30)legs.push({type:'walk',m:endWalk,from:graph.groups.get(found.end).name,to:destination.name,coords:[graph.groups.get(found.end).coords,destination.coords]});
@@ -396,10 +398,10 @@
       const pair=graph.pairs.get(graph.stationGroup[v.calls[i].s]+'>'+graph.stationGroup[v.calls[j].s]);
       const alts=pair?[...new Set(pair.variants.map(o=>product(o.v).name))].filter(n=>n!==p.name):[];
       const stops=[];for(let k=i+1;k<j;k++)stops.push({name:S.stations[v.calls[k].s].name,time:tripTime(trip,k,'arr'),coords:S.stations[v.calls[k].s].coordinates});
-      legs.push({type:'ride',variant:v,product:p,alternatives:alts,number:trip.num,connection:s.connection,
+      legs.push({type:'ride',variant:v,i,j,product:p,alternatives:alts,number:trip.num,connection:s.connection,
         from:S.stations[v.calls[i].s].name,to:S.stations[v.calls[j].s].name,
         fromCoords:S.stations[v.calls[i].s].coordinates,toCoords:S.stations[v.calls[j].s].coordinates,
-        direction:v.destination,stops,km:trace.km,hsKm:trace.hsKm,exact:trace.exact,coords:trace.coords,
+        direction:v.destination,stops,km:trace.km,hsKm:trace.hsKm,exact:trace.exact,gapKm:trace.gapKm,detourKm:trace.detourKm,coords:trace.coords,
         dep:s.board.dep,arr:s.exit.arr,minutes:s.exit.arr-s.board.dep});
     }
     const firstRide=legs.find(l=>l.type==='ride');
@@ -424,7 +426,41 @@
         :links.length?links.join(' · '):'directo'
     };
   }
-  root.AtlasRouteCore={build,plan,planTimed,timetable,metres,TRANSFER,connectionText};
+  /* Hora del día de servicio en HH:MM; los trenes que pasan de medianoche se marcan con «+1». Se redondea antes de separar
+     horas y minutos: los tramos a pie dan minutos con decimales y 599,6 es 10:00, no 09:60. */
+  const two=n=>String(n).padStart(2,'0');
+  const hmInput=t=>{const m=((Math.round(t)%1440)+1440)%1440;return two(Math.floor(m/60))+':'+two(m%60);};
+  const hm=t=>hmInput(t)+(Math.round(t)>=1440?' (+1)':'');
+
+  /* Operadores cuyo horario publicado no llega al día pedido, con la regla de cobertura de oferta.js (último día con al
+     menos el 10 % del máximo diario de trenes: los viajes sueltos del final del fichero no cuentan). Solo las fuentes con
+     paradas en el origen o el destino, para no avisar de una red que no interviene en el viaje. */
+  const SOURCE_NAME={national:'Renfe (alta velocidad, larga y media distancia)',commuter:'Renfe (Cercanías de ancho métrico)',ouigo:'OUIGO'};
+  const sourceOf=v=>v.pdf||v.tx?.marca==='ouigo'?'ouigo':v.source==='renfe-commuter'?'commuter':'national';
+  function lastDays(graph,tt){
+    if(tt.lastDays)return tt.lastDays;
+    const runsList=[];
+    graph.byId??=new Map(graph.services.variants.map(v=>[v.id,v]));
+    for(const [vid,trips] of Object.entries(tt.h.trips)){const v=graph.byId.get(vid);if(v)runsList.push({v,trips});}
+    for(const [,t0,p,cal] of tt.h.ouigo||[])runsList.push({v:{pdf:true},trips:[[t0,p,cal,null]]});
+    return tt.lastDays=root.AtlasOffer.core.coverage({h:tt.h,start:tt.start,bits:tt.bits,runsList});
+  }
+  function unpublished(graph,tt,origin,destination,iso){
+    const keys=new Set([...ends(graph,origin),...ends(graph,destination)].map(e=>e.key)),used=new Set();
+    for(const v of graph.services.variants)if(v.calls.some(c=>keys.has(graph.stationGroup[c.s])))used.add(sourceOf(v));
+    const last=lastDays(graph,tt);
+    return ['national','commuter','ouigo'].filter(k=>used.has(k)&&last[k]&&iso>last[k]).map(k=>({source:k,name:SOURCE_NAME[k],until:last[k]}));
+  }
+  /* Tramos sin trenes ese día en los que Renfe presta el servicio por carretera (capas/sin-tren.json): un tren está afectado
+     si, entre la subida y la bajada, para en alguna estación del tramo cerrado (tools/visor/build-sin-tren.mjs · afectada). */
+  function roadCuts(leg,cuts,iso){
+    if(leg.type!=='ride'||!leg.variant.calls)return [];
+    const codes=leg.variant.calls.slice(leg.i,leg.j+1).map(c=>String(c.s).split(':').at(-1));
+    return (cuts||[]).filter(c=>c.desde<=iso&&(!c.hasta||c.hasta>=iso)).filter(c=>{const re=new RegExp(c.estaciones);return codes.some(k=>re.test(k));});
+  }
+  // De dónde salen los kilómetros que no están medidos sobre la vía: huecos unidos en recta y tramos sin trazado.
+  const gaps=r=>({gapKm:r.rides.reduce((a,l)=>a+(l.gapKm>GAP_TOLERANCE?l.gapKm:0),0),detourKm:r.rides.reduce((a,l)=>a+(l.detourKm||0),0)});
+  root.AtlasRouteCore={build,plan,planTimed,timetable,metres,TRANSFER,connectionText,legTrace,hm,hmInput,unpublished,roadCuts,gaps};
   if(typeof document==='undefined')return;
 
   /* ── interfaz: barra de búsqueda, sugerencias, ficha y trazo ─ */
@@ -450,7 +486,7 @@
     }
     for(const f of dataset?.stations.features||[]){
       const p=f.properties,known=byCode.get(String(p.CODIGO));
-      const place=[title(p.POBLACION),title(p.PROVINCIA)].filter(Boolean).join(' · ');
+      const place=[title(p.POBLACION),title(p.PROVINCIA||(p.PAIS!=='ESPAÑA'&&p.PAIS)||'')].filter(Boolean).join(' · ');
       if(known){known.place=place;known.feature=f;known.search=norm(known.name+' '+p.POBLACION+' '+p.CODIGO);continue;}
       // Un registro del catálogo sin servicio pegado a una estación con servicio es la misma estación: no se repite.
       const c=f.geometry.coordinates;
@@ -562,10 +598,8 @@
   }
   const pad2=n=>String(n).padStart(2,'0');
   const isoOf=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+  const dateEs=iso=>new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
   const nextIso=iso=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+1);return isoOf(d);};
-  // Hora del día de servicio; los trenes que pasan de medianoche se marcan con «+1».
-  const hm=m=>pad2(Math.floor(m/60)%24)+':'+pad2(m%60)+(m>=1440?' (+1)':'');
-  const hmInput=m=>pad2(Math.floor(m/60)%24)+':'+pad2(m%60);
   const dayLabel=iso=>{const s=new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1);};
   const fmtDur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+pad2(r)+' min':''):r+' min';};
   function defaultWhen(){
@@ -585,6 +619,7 @@
     try{await ensureGraph();}catch(e){if(current())toast('No se han podido cargar los servicios. Reintenta en unos segundos.');finish();return;}
     if(!current()){finish();return;}
     try{await ensureTimetable();}catch{/* sin horarios: queda la estimación */}
+    const cuts=await Promise.resolve(root.AtlasCapas.loadCuts?.()).catch(()=>null);
     if(!current()){finish();return;}
     await new Promise(r=>setTimeout(r,0));
     if(!current()){finish();return;}
@@ -600,13 +635,14 @@
     }
     go.classList.remove('busy');go.removeAttribute('aria-busy');
     if(result?.error==='origin'||result?.error==='destination'){clearMap();showError(result.error);onChange?.();return;}
-    if(result?.options){shown={timed:true,options:result.options,idx:0,note};render();onChange?.();return;}
+    const missing=tt?unpublished(graph,tt,sel.origin,sel.destination,sel.date):[],flags={missing,cuts};
+    if(result?.options){shown={timed:true,options:result.options,idx:0,note,...flags};render();onChange?.();return;}
     // Respaldo: ruta estimada (fuera del calendario, sin trenes con hora o solo OUIGO).
     const est=plan(graph,sel.origin,sel.destination);
     if(est.error){clearMap();showError(est.error);onChange?.();return;}
     const why=!tt?'No se han podido cargar los horarios.':result?.error==='range'?'El día elegido queda fuera del calendario publicado ('+tt.h.meta.start.split('-').reverse().join('/')+' a '+tt.h.meta.end.split('-').reverse().join('/')+').'
       :'No hay combinación con trenes de horario integrado a partir de esa hora.';
-    shown={timed:false,est,note:why+' Se muestra la ruta estimada, sin horas.'};render();onChange?.();
+    shown={timed:false,est,note:why+' Se muestra la ruta estimada, sin horas.',...flags};render();onChange?.();
   }
   function render(keep){
     const r=shown.timed?shown.options[shown.idx]:shown.est;
@@ -636,12 +672,20 @@
     time.append(tl,ti);
     form.append(day,time);box.append(form);
   }
+  const cutsOf=r=>[...new Set(r.rides.flatMap(l=>roadCuts(l,shown?.cuts,sel.date)))];
+  /* Avisos que cambian el viaje, antes que ningún dato: tramos sin trenes y horarios aún sin publicar. */
+  function warnings(box,r){
+    for(const c of cutsOf(r))box.append(root.AtlasCapas.cutNotice(c,r.timed?'Las horas son las que Renfe publica para el tren: confírmalas antes de viajar.':'').block());
+    if(shown.cuts===null)box.append(el('p','notice-text route-flag','No se ha podido comprobar si hay tramos sin trenes por obras. Consulta los avisos de Renfe antes de viajar.'));
+    for(const m of shown.missing||[])box.append(el('p','notice-text route-flag route-missing',m.name+' aún no ha publicado los horarios de ese día: llegan hasta el '+dateEs(m.until)+'. '+(r.timed?'Solo aparecen los trenes que ya tienen hora, así que ninguna opción se marca como recomendada.':'')));
+  }
   function optionList(box){
     const wrap=el('div','rt-options');wrap.setAttribute('role','group');wrap.setAttribute('aria-label','Opciones de salida');
     shown.options.forEach((o,n)=>{
       const b=el('button','rt-option');b.type='button';b.setAttribute('aria-pressed',String(n===shown.idx));b.dataset.idx=n;
       const times=el('span','rt-times',hm(o.dep)+' → '+hm(o.arr));
-      const meta=el('span','rt-meta',(n===0?'Recomendada · ':'')+fmtDur(o.minutes)+' · '+connectionText(o).connection+' · '+(o.exact?'':'≈ ')+fmtKm(o.km));
+      const road=cutsOf(o).length,label=road?'Por carretera · ':n===0&&!shown.missing?.length?'Recomendada · ':'';
+      const meta=el('span','rt-meta',label+fmtDur(o.minutes)+' · '+connectionText(o).connection+' · '+(o.exact?'':'≈ ')+fmtKm(o.km));
       const prods=el('span','rt-prods');
       for(const p of [...new Map(o.rides.map(l=>[l.product.name,l.product])).values()]){const c=el('i','rt-dot');c.style.setProperty('--c',p.color);c.title=p.name;prods.append(c,document.createTextNode(p.name+' '));}
       b.append(times,meta,prods);
@@ -676,9 +720,10 @@
       :parts[0]+'.';
     const meta=el('p','rt-distance-meta',detail+(pct?' '+pct+' % por vía de alta velocidad.':' Todo por vía convencional.')+
       (r.legs.some(l=>l.type!=='ride')?' No cuenta los cambios de estación ni los tramos a pie.':''));
+    const {gapKm,detourKm}=gaps(r),why=[...(gapKm?[fmtM(gapKm*1000)+' de huecos entre tramos del IGN, unidos en línea recta']:[]),...(detourKm?[fmtKm(detourKm)+' sin trazado verificable, en línea recta con un 18 % de rodeo']:[])];
     const how=el('p','rt-distance-how',(r.exact
       ?'Medida sobre el trazado de la red ferroviaria del IGN que recorre el tren de esta opción.'
-      :'Algún tramo no tiene trazado verificable y se aproxima en línea recta con un 18 % de rodeo: tómala como orientativa.')+
+      :'Medida sobre el trazado del IGN, salvo '+why.join(' y ')+': tómala como orientativa.')+
       ' Otra opción u otro producto (por ejemplo, convencional en vez de alta velocidad) puede dar otra distancia.');
     sec.append(label,row,meta,how);
     return sec;
@@ -687,6 +732,7 @@
   function card(r,keep){
     const timed=Boolean(r.timed);
     const box=el('div','route-card');
+    warnings(box,r);
     box.append(distanceBlock(r));
     if(shown?.note){const n=el('p','notice-text route-flag',shown.note);box.append(n);}
     if(tt?.update?.fallback?.length){
@@ -715,6 +761,7 @@
         const meta=el('small',null,[l.stops.length?l.stops.length+(l.stops.length===1?' parada intermedia':' paradas intermedias'):'Sin paradas intermedias',
           (l.exact?'':'≈ ')+fmtKm(l.km),timed?fmtDur(l.minutes):'≈ '+fmtMin(l.minutes)].join(' · '));
         body.append(head,meta);
+        for(const c of roadCuts(l,shown.cuts,sel.date))body.append(el('small','it-road','Por carretera en el tramo '+c.nombre+'.'));
         if(l.variant.madrid_assumed)body.append(el('small',null,'Estación de Madrid asignada por corredor: el horario de OUIGO solo dice «Madrid».'));
         if(l.alternatives.length){body.append(el('small','it-alt','Otros servicios para este tramo en tren: '+l.alternatives.join(', ')));}
         if(l.stops.length){const d=el('details','it-stops'),ul=el('ol');d.append(el('summary',null,'Ver paradas'));
@@ -739,15 +786,15 @@
     box.append(slot,ol);
     profileFor(r,slot);
     box.append(el('p','muted route-note',timed
-      ?'La opción recomendada equilibra la llegada y el número de cambios. Horas de los GTFS oficiales de Renfe ('+Object.values(tt.h.meta.sources).join('; ')+'). Se aplican los tiempos y restricciones de conexión publicados; cuando faltan, el margen se indica como estimado. Los cambios de estación por la ciudad son estimados. '+
-        (r.exact?'Kilómetros sobre el trazado inferido en la red IGN.':'Algún tramo sin trazado verificable: sus kilómetros se aproximan en línea recta.')+' OUIGO: horario del PDF oficial 2026-2027 (válido hasta el 14-06-2027), por trayecto y con sus días; sin trenes Madrid–Andalucía hasta el 29-11-2026 por el aviso de suspensión. No incluye iryo, Cercanías de ancho ibérico ni redes autonómicas. Consulta el horario del operador antes de viajar.'
+      ?'Las opciones se ordenan por hora de llegada y número de cambios. Horas de los GTFS oficiales de Renfe ('+Object.values(tt.h.meta.sources).join('; ')+'). Se aplican los tiempos y restricciones de conexión publicados; cuando faltan, el margen se indica como estimado. Los cambios de estación por la ciudad son estimados. '+
+        (r.exact?'Kilómetros sobre el trazado inferido en la red IGN.':'Parte de los kilómetros se aproxima en línea recta.')+' OUIGO: horario del PDF oficial 2026-2027 (válido hasta el 14-06-2027), por trayecto y con sus días. No incluye iryo, Cercanías de ancho ibérico ni redes autonómicas. Consulta el horario del operador antes de viajar.'
       :'Mejor combinación con los servicios vigentes integrados en el atlas: Renfe (alta velocidad, larga y media distancia), Cercanías de ancho métrico y OUIGO. '+
         'La duración es una estimación por distancia y tipo de vía, con '+TRANSFER+' min de margen por transbordo. '+
-        (r.exact?'Los kilómetros se miden sobre el trazado inferido en la red IGN.':'Algún tramo no tiene trazado verificable: sus kilómetros se aproximan en línea recta.')+' No incluye Cercanías de ancho ibérico, iryo ni redes autonómicas.'));
+        (r.exact?'Los kilómetros se miden sobre el trazado inferido en la red IGN.':'Parte de los kilómetros se aproxima en línea recta.')+' No incluye Cercanías de ancho ibérico, iryo ni redes autonómicas.'));
     const operators=[...new Set(r.rides.map(l=>l.variant.operator))];
     const summary=connectionText(r);
     // Los km también en el subtítulo: en móvil apaisado la hoja es baja y el bloque de distancia queda bajo el pliegue.
-    const subtitle=(timed?dayLabel(sel.date)+' · ':'')+summary.trains+' · '+(r.exact?'':'≈ ')+fmtKm(r.km)+' por vía · '+operators.join(' y ');
+    const subtitle=(timed?dayLabel(sel.date)+' · ':'')+(cutsOf(r).length?'Por carretera en todo o parte del viaje · '+summary.trains.replace(/^(\d+) tren(es)?/,(m,n)=>n+(n==='1'?' trayecto':' trayectos')):summary.trains)+' · '+(r.exact?'':'≈ ')+fmtKm(r.km)+' por vía · '+operators.join(' y ');
     const facts=timed
       ?[{value:hm(r.dep),label:'salida'},{value:hm(r.arr),label:'llegada'},{value:fmtDur(r.minutes),label:summary.connection}]
       :[{value:'≈ '+fmtMin(r.minutes),label:'duración estimada'},{value:String(r.transfers),label:r.transfers===1?'transbordo de tren':'transbordos de tren'}];

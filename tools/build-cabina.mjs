@@ -79,13 +79,15 @@ red.visor = {km: round(m.km + extraKm, 0), tramos: m.sections + adicionales.leng
 red.cobertura_ancho_unidad = 'porcentaje de tramos';
 
 /* ── Estaciones Renfe (catálogo, toda España) ── */
-const st = datos.stations.features.map(f => f.properties);
+// Las mismas ubicaciones corregidas que aplica atlas.js al cargar; una estación de otro país se cuenta con su país.
+const lugares = read('capas/correcciones-estaciones.json').estaciones;
+const st = datos.stations.features.map(f => ({...f.properties, ...lugares[f.properties.CODIGO]}));
 const title = s => s.toLowerCase().replace(/(^|[\s,(/-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase()).replace(/^(.*), (A|La|Las|Los|El)$/u, '$2 $1');
 const estaciones = {
   total: st.length, total_catalogo: datos.stations.features.length,
   cercanias: st.filter(s => s.CERCANIAS === 'SI').length,
   ancho_metrico: st.filter(s => s['ANCHO MÉTRICO'] === 'SI').length,
-  provincias: [...tally(st, s => s.PROVINCIA)].sort((a, b) => b[1] - a[1]).map(([p, n]) => ({provincia: title(p), estaciones: n}))
+  provincias: [...tally(st, s => s.PROVINCIA || s.PAIS)].sort((a, b) => b[1] - a[1]).map(([p, n]) => ({provincia: title(p), estaciones: n}))
 };
 
 /* ── Corredores de alta velocidad (Hermes, TEN-T) ── */

@@ -177,6 +177,12 @@ jobs:
           node tools/rutas/incidencias-mapa.mjs
           node --test tools/rutas/incidencias-mapa.test.mjs
 
+      # Ejes de los tramos con servicio por carretera: dependen de los recorridos y de los trenes por tramo recién generados.
+      - name: Tramos sin trenes del visor (capas/sin-tren.json)
+        run: |
+          node tools/visor/build-sin-tren.mjs
+          node --test tools/visor/test-sin-tren.mjs
+
       - name: Control de cordura frente a los datos anteriores
         run: node tools/rutas/sanity.mjs
 
@@ -207,7 +213,7 @@ jobs:
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json visor-ferroviario/capas/cruces-oferta.json \
                   visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html visor-ferroviario/capas/cercanias.json                   visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json                   visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json \
-                  visor-ferroviario/capas/retrasos/mapa.json visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
+                  visor-ferroviario/capas/retrasos/mapa.json visor-ferroviario/capas/sin-tren.json visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos: no se confirma nada." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0

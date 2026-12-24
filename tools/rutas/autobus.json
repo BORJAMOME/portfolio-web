@@ -1,5 +1,5 @@
 {
-  "nota": "Tramos de AV/LD/MD sin trenes en los que Renfe presta el servicio por carretera. Se mantienen a mano con fuente y fecha de comprobación, y se quitan al reabrir. «extremos» son los códigos de estación entre los que se dibuja el tramo; «estaciones», las paradas que se quedan sin tren (expresión regular sobre el código): una ruta está afectada si para en dos o más, contando los extremos. No confundir con capas/cortes.json, que decide qué trenes cuentan como programados.",
+  "nota": "Tramos de AV/LD/MD sin trenes en los que Renfe presta el servicio por carretera. Se mantienen a mano con fuente y fecha de comprobación, y se quitan al reabrir. «extremos» son los códigos de estación entre los que se dibuja el tramo; «estaciones», las paradas que se quedan sin tren (expresión regular sobre el código): una ruta está afectada si para en dos o más, contando los extremos. No confundir con capas/cortes.json, que decide qué trenes cuentan como programados. Tras un cambio: node tools/rutas/incidencias-mapa.mjs y node tools/visor/build-sin-tren.mjs.",
   "tramos": [
     {
       "id": "guadalajara-jalon",
@@ -11,7 +11,7 @@
       "motivo": "Obras de Adif en la línea convencional Madrid–Zaragoza.",
       "fuente": "Aviso de Renfe",
       "url": "https://grupo.renfe.com/es/es/sala-de-prensa/avisos/2025/abril/pat-zaragoza-guadalajara",
-      "comprobado": "2026-12-23"
+      "comprobado": "2026-12-24"
     },
     {
       "id": "soria",
@@ -23,7 +23,7 @@
       "motivo": "Por las obras de la línea Madrid–Zaragoza, Renfe hace todo el trayecto Soria–Madrid por carretera.",
       "fuente": "Aviso de Renfe",
       "url": "https://grupo.renfe.com/es/es/sala-de-prensa/avisos/2025/abril/pat-soria-madrid",
-      "comprobado": "2026-12-23"
+      "comprobado": "2026-12-24"
     },
     {
       "id": "zaragoza-teruel-sagunt",
@@ -35,19 +35,19 @@
       "motivo": "Obras de modernización de la línea.",
       "fuente": "Aviso de Renfe",
       "url": "https://grupo.renfe.com/es/es/sala-de-prensa/avisos/2026/febrero/pat-zaragoza-teruel-sagunto-y-c5-valencia",
-      "comprobado": "2026-12-22"
+      "comprobado": "2026-12-24"
     },
     {
       "id": "xativa-alcoi",
       "nombre": "Xàtiva – Alcoi",
       "extremos": ["64100", "69011"],
-      "estaciones": "^69\\d{3}$",
+      "estaciones": "^690\\d\\d$",
       "desde": "2025-03-24",
       "hasta": "2027-09-30",
       "motivo": "Obras de renovación de la línea; el fin está previsto para septiembre de 2027.",
       "fuente": "Alicante Plaza",
       "url": "https://alicanteplaza.es/alicanteplaza/alcoy-el-comtat/las-obras-del-tren-alcoy-xativa-se-alargan-nueve-meses-se-preve-su-finalizacion-en-septiembre-de-2027",
-      "comprobado": "2026-12-22"
+      "comprobado": "2026-12-24"
     },
     {
       "id": "algeciras-antequera",
@@ -56,10 +56,10 @@
       "estaciones": "^(550\\d\\d)$",
       "desde": "2026-03-16",
       "hasta": null,
-      "motivo": "Reparación de los daños del temporal. La fecha es la del plan de autobuses; el corte pudo empezar antes.",
-      "fuente": "El Español",
-      "url": "https://www.elespanol.com/malaga/20260315/renfe-reordena-plan-especial-autobuses-algeciras-antequera-marzo/1003744170138_0.html",
-      "comprobado": "2026-12-22"
+      "motivo": "Daños del temporal (la fecha es la del plan de autobuses; el corte pudo empezar antes) y, según una nota de Adif que recoge El Estrecho Digital, suspensión por obras desde septiembre de 2026, con fin previsto para otoño de 2027.",
+      "fuente": "Algeciras al Minuto, 15-12-2026",
+      "url": "https://algecirasalminuto.com/articulo/actualidad-algeciras/renfe-recupera-el-17-de-diciembre-los-trenes-a-madrid-pero-algeciras-seguira-con-el-transbordo-por-carretera-hasta-malaga/",
+      "comprobado": "2026-12-24"
     }
   ]
 }

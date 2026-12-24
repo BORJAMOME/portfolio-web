@@ -51,6 +51,48 @@
   const reduced=()=>CFG.reducedMotion();
   const services=()=>data.services;
 
+  /* ── tramos sin trenes de viajeros, con servicio por carretera (capas/sin-tren.json, tools/visor/build-sin-tren.mjs) ──
+     Los horarios publicados siguen trayendo esos trenes: sin este aviso, el mapa, las fichas y el buscador los darían por
+     buenos. No quita vías ni horarios. */
+  const CUT_COLOR='#1d2638';   // neutro: los ocres y las rayas de color ya son de los corredores en obras
+  let cuts=null,cutsPending=null;
+  const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const activeCuts=()=>(cuts||[]).filter(c=>c.desde<=today()&&(!c.hasta||c.hasta>=today()));
+  function loadCuts(){
+    cutsPending??=fetch('capas/sin-tren.json').then(r=>{if(!r.ok)throw new Error('No se han podido cargar los tramos sin trenes (HTTP '+r.status+').');return r.json();}).then(j=>{
+      // Los índices solo valen con la misma red; los avisos por estación, siempre.
+      const same=j.red===dataset.rail.features.length;
+      return cuts=j.tramos.map(({tramos,...c})=>{let fid=0;return {...c,fids:new Set(same?tramos.map(d=>fid+=d):[])};});
+    }).catch(e=>{cutsPending=null;throw e;});
+    return cutsPending;
+  }
+  const cutOnEdge=fid=>activeCuts().find(c=>c.fids.has(fid))||null;
+  const cutAtStation=code=>activeCuts().find(c=>new RegExp(c.estaciones).test(String(code)))||null;
+  const longDate=s=>new Date(s+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+  /* El mismo aviso en las fichas de tramo, estación y ruta y en el buscador: etiqueta bajo el título y recuadro antes de
+     cualquier cifra de trenes. `last` es la frase propia de cada sitio. */
+  function cutNotice(c,last='Los horarios publicados siguen contando estos trenes.'){
+    const block=extra=>{
+      const box=document.createElement('div'),p=document.createElement('p'),h=document.createElement('strong'),a=document.createElement('a');
+      p.className='notice-text route-flag route-cut';h.textContent='Sin trenes entre '+c.nombre.replace(/ – /g,', ').replace(/, ([^,]*)$/,' y $1')+'.';
+      a.href=c.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=c.fuente;a.setAttribute('aria-label',c.fuente+' (se abre en otra pestaña)');
+      p.append(h,' Renfe presta el servicio por carretera desde el '+longDate(c.desde)+'. '+c.motivo+(last?' '+last:'')+' ',a,' · comprobado el '+longDate(c.comprobado)+'.');
+      box.append(p);if(extra)box.append(extra);return box;
+    };
+    return {chip:{label:'Sin trenes: servicio por carretera',color:CUT_COLOR},block};
+  }
+  const bySchedule=facts=>(facts||[]).map(f=>({...f,label:f.label+' · según el horario'}));
+  function drawCuts(){
+    const src=map?.getSource('sin-tren');if(!src)return;
+    // Rótulos en puntos separados unos 25 km: los ejes del IGN son demasiado cortos para escribir a lo largo de la línea.
+    const labels=[];
+    for(const c of activeCuts())for(const f of c.fids){const p=rail(f).geometry.coordinates[0];if(!labels.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<.25))labels.push(p);}
+    map.getSource('sin-tren-label').setData({type:'FeatureCollection',features:labels.map(p=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}))});
+    src.setData({type:'FeatureCollection',features:activeCuts().filter(c=>c.fids.size).map(c=>({type:'Feature',properties:{id:c.id},geometry:{type:'MultiLineString',coordinates:[...c.fids].map(f=>rail(f).geometry.coordinates)}}))});
+  }
+  const cutsShown=()=>activeCuts().length>0&&(S.tren.on||S.vias.on&&railOn());
+  function syncCuts(){for(const id of ['sin-tren-base','sin-tren','sin-tren-label'])if(map?.getLayer(id))map.setLayoutProperty(id,'visibility',cutsShown()?'visible':'none');}
+
   /* ── vigencia: corte y horizonte derivados de los metadatos, no fijos en el producto ── */
   function reference(){
     const m=services()?.meta||{};
@@ -131,6 +173,12 @@
     map.addLayer({id:'cx-sel-hs',type:'line',source:'cx-highlight',filter:['==',['get','perf'],'hs'],layout:{'line-cap':'round'},paint:{'line-color':'#1d2638','line-width':3}},before);
     map.addLayer({id:'cx-sel-conv',type:'line',source:'cx-highlight',filter:['==',['get','perf'],'conv'],paint:{'line-color':'#1d2638','line-width':3,'line-dasharray':[2,1.4]}},before);
     map.addLayer({id:'cx-sel-unknown',type:'line',source:'cx-highlight',filter:['==',['get','perf'],'unknown'],layout:{'line-cap':'round'},paint:{'line-color':'#1d2638','line-width':3,'line-dasharray':[0.4,1.6]}},before);
+    // Tramos sin trenes: rayas oscuras sobre blanco, encima de Vías y de Tren, con su rótulo (no depende solo del color).
+    map.addSource('sin-tren',{type:'geojson',data:empty,tolerance:.2});
+    map.addLayer({id:'sin-tren-base',type:'line',source:'sin-tren',layout:{'line-join':'round',visibility:'none'},paint:{'line-color':'#fbfbfb','line-width':['interpolate',['linear'],['zoom'],5,3.4,10,6,14,8]}},before);
+    map.addLayer({id:'sin-tren',type:'line',source:'sin-tren',layout:{'line-join':'round',visibility:'none'},paint:{'line-color':CUT_COLOR,'line-width':['interpolate',['linear'],['zoom'],5,2,10,3.4,14,4.6],'line-dasharray':[1.6,1.6]}},before);
+    map.addSource('sin-tren-label',{type:'geojson',data:empty});
+    map.addLayer({id:'sin-tren-label',type:'symbol',source:'sin-tren-label',minzoom:6.5,layout:{visibility:'none','text-field':'Sin trenes · por carretera','text-font':['Noto Sans Regular'],'text-size':12,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':.9,'text-justify':'auto','text-padding':24},paint:{'text-color':CUT_COLOR,'text-halo-color':'#fbfbfb','text-halo-width':2}});
     map.addLayer({id:'cx-hit',type:'line',source:'cx-lines',paint:{'line-color':'#000','line-width':14,'line-opacity':0}},before);
     map.addLayer({id:'cx-codes',type:'symbol',source:'cx-lines',minzoom:11.5,filter:['!=',['get','code'],''],layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['get','code'],'text-font':['Noto Sans Regular'],'text-size':11,'text-padding':6},paint:{'text-color':'#304639','text-halo-color':'#fffef9','text-halo-width':2}},before);
     map.addLayer({id:'vias-extra-hit',type:'line',source:'vias-extra',paint:{'line-color':'#000','line-width':12,'line-opacity':0}},before);
@@ -183,7 +231,12 @@
     lastLines=root.AtlasServiceBands.build(bandEdges,keyOrder(),fid=>bandGeometry.get(fid),trenStyle,map.getZoom(),{pitch:map.getPitch(),bearing:map.getBearing()});
     commitBands(lastLines);
   }
+  /* Lo que decide el dibujo de Tren. Cambiar el color, el grosor o los filtros de Vías no lo altera, y rehacer las bandas
+     (12.000 ejes) bloqueaba la página entre 10 y 22 segundos: refresh() solo las rehace si cambia esta firma. */
+  let trenKeyDrawn=null;
+  const trenSignature=()=>JSON.stringify([S.tren,['services','tourism','transit'].map(loadState),ui.variant,ui.experience,ui.station]);
   function buildTren(){
+    trenKeyDrawn=trenSignature();
     const stops=new Map();
     const result=selectTren();
     const chosen=new Set(result.ids);
@@ -345,6 +398,7 @@
     const siblings=s.variants.filter(x=>x.relation===v.relation&&variantStatus(x)==='current');
     const fam=familyOfVariant(v),brand=BRANDS().find(b=>b.id===(fam.familia==='alta'?fam.hijo:null));
     const val=v.validity;
+    const cut=activeCuts().find(c=>v.calls.some(x=>new RegExp(c.estaciones).test(String(x.s).split(':').at(-1)))),road=cut&&cutNotice(cut);
     const fields={
       'Producto':(v.published_brand||'')+(brand?' · marca '+brand.name+' de '+brand.operator:'')+' · familia '+(E.TREN.familias.find(f=>f.id===fam.familia)?.name||'sin clasificar'),
       ['Paradas comerciales ('+commercial.length+')']:commercial.map((c,i)=>(i+1)+'. '+s.stations[c.s].name+flags(c)).join('\n'),
@@ -365,7 +419,7 @@
     if(v.aliases?.length)fields['Denominación anterior']=v.aliases.join(', ');
     const title=s.stations[v.calls[0].s].name+' → '+s.stations[v.calls.at(-1).s].name;
     const total=(km.hs+km.conv+km.unknown+km.ext)/1000;
-    const opts={subtitle:v.operator,chips:[{label:v.published_brand||brand?.name||'Ruta',color:trenStyle(trenKey({...fam})).color}],
+    const opts={subtitle:v.operator,extra:road?.block(),chips:[{label:v.published_brand||brand?.name||'Ruta',color:trenStyle(trenKey({...fam})).color},...(road?[road.chip]:[])],
        facts:[{value:String(commercial.length),label:'paradas comerciales'},{value:number.format(Math.round(total))+' km',label:'recorrido dibujado'},...(v.trips?[{value:number.format(v.trips),label:'circulaciones'}]:[])]};
     showInfo('Ruta · '+(v.published_brand||'Tren'),title,fields,opts);
     root.AtlasOffer?.forVariant(v).then(o=>{
@@ -373,7 +427,7 @@
       const {['Paradas comerciales ('+commercial.length+')']:_,...rest}=fields;
       const speed=total>0&&!v.pending_segments&&v.trace!=='gtfs'?Math.round(total/(o.duration/60)):null;
       const scroll=$('#info').scrollTop;
-      showInfo('Ruta · '+(v.published_brand||'Tren'),title,rest,{...opts,extra:o.block,keepFocus:true,facts:[
+      showInfo('Ruta · '+(v.published_brand||'Tren'),title,rest,{...opts,extra:road?road.block(o.block):o.block,keepFocus:true,facts:[
         {value:number.format(o.trains),label:o.trains===1?'tren con estas paradas':'trenes con estas paradas'},
         {value:root.AtlasOffer.dur(o.duration),label:'duración habitual'},
         speed?{value:speed+' km/h',label:'velocidad comercial'}:{value:String(commercial.length),label:'paradas comerciales'}]});
@@ -410,17 +464,20 @@
       'Servicios con parada':fams.join(' · ')||undefined,
       'Importancia en la red':rank+' · '+number.format(relations)+' rutas con parada comercial en el horario vigente',
       'Dirección':catalog?.DIRECION,
+      'Ubicación corregida':catalog?.place_fix,
       'Conexiones con otros transportes':root.AtlasConnections?.(st.coordinates)
     };
-    const opts={subtitle:catalog?[catalog.POBLACION,catalog.PROVINCIA].filter(Boolean).join(' · '):(st.spain===false?'Fuera de España':undefined),
-      facts:[{value:number.format(relations),label:'rutas con parada'},{value:number.format(destinations),label:'orígenes y destinos'}],
+    const cut=cutAtStation(st.official_id)&&cutNotice(cutAtStation(st.official_id)),mark=cut?bySchedule:f=>f;
+    const opts={subtitle:catalog?[catalog.POBLACION,catalog.PROVINCIA||(catalog.PAIS!=='ESPAÑA'&&catalog.PAIS)].filter(Boolean).join(' · '):(st.spain===false?'Fuera de España':undefined),
+      chips:cut?[cut.chip]:[],extra:cut?.block(),
+      facts:mark([{value:number.format(relations),label:'rutas con parada'},{value:number.format(destinations),label:'orígenes y destinos'}]),
       actionsLabel:'Rutas con parada',actions:relationButtons(calling)};
     showInfo('Estación',st.name,fields,opts);
     buildTren();onChange?.();
     root.AtlasOffer?.forStation(sid).then(o=>{
       if(!o||ui.station!==sid||$('#info').hidden||$('#name').textContent!==st.name)return;
       const scroll=$('#info').scrollTop;
-      showInfo('Estación',st.name,fields,{...opts,facts:o.facts,extra:o.block,keepFocus:true});
+      showInfo('Estación',st.name,fields,{...opts,facts:mark(o.facts),extra:cut?cut.block(o.block):o.block,keepFocus:true});
       $('#info').scrollTop=scroll;
     }).catch(e=>console.warn(e));
   }
@@ -607,6 +664,7 @@
     }
     if(S.vias.on){const d=colorDim(),r=lastVias;const present=new Set(r?.present||[]);
       for(const it of d.items)if(!present.size||present.has(it.id))out.push({name:'Vías · '+d.name.toLowerCase()+': '+it.name,color:it.color});}
+    if(cutsShown())out.push({name:'Sin trenes: servicio por carretera',color:CUT_COLOR,dash:true});
     return out;
   }
   function transitLegend(){return lastTransit.map(id=>{const l=transitLines().find(l=>l.id===id);if(!l)return null;const key=lineFamily(l)==='urbano'?'urban:'+id:lineFamily(l),st=trenStyle(key);return {name:(l.network||'Red')+' · '+l.code,color:st.color,outline:root.AtlasServiceBands.casing(st.color)==='#657365'};}).filter(Boolean);}
@@ -632,6 +690,7 @@
   let traffic=null,trafficPending=null;
   const railOn=()=>document.querySelector('[data-layer="rail"]')?.checked!==false;
   function applyRailStyle(){
+    syncCuts();   // también al apagar Vías desde el panel, que solo pasa por aquí
     if(!map?.getLayer('rail'))return;
     const flow=S.grosor==='traffic'&&Boolean(traffic),color=viasColorExpr(),opacity=.9;
     const width=['interpolate',['linear'],['zoom'],5,['case',DOUBLE,1.3,.8],12,['case',DOUBLE,3.6,2.2],16,['case',DOUBLE,5,3]];
@@ -712,7 +771,7 @@
     if(!data.corridors&&loadState('corridors')==='idle')ensureData();
     const v=selectVias();
     lastVias={...v,present:presentClasses(v)};
-    applyVias();buildTren();renderPanels();
+    applyVias();if(trenKeyDrawn!==trenSignature())buildTren();renderPanels();
     if(!silent)onChange?.();
   }
   function presentClasses(v){
@@ -747,6 +806,7 @@
     root.AtlasBandsForTest=()=>({updating:bandsUpdating,fresh:geometryFresh,zoom:geometryZoom,current:map.getZoom(),moving:map.isMoving(),source:map.isSourceLoaded('cx-lines')});
     dataset.rail.features.forEach((f,i)=>{if(f.properties.f_g===undefined)prepareSegment(f,i);});
     ensureLayers();
+    loadCuts().then(()=>{drawCuts();syncCuts();onChange?.();}).catch(e=>console.warn(e));
     for(const b of document.querySelectorAll('[data-rail-width]'))b.onclick=()=>setWidth(b.dataset.railWidth);
   }
   const getState=()=>E.serialize(S);
@@ -781,7 +841,7 @@
   async function loadServices(){return load('services');}
   const filteredFeatures=()=>{const ids=new Set(lastVias?.ids||[]);return [...dataset.rail.features,...extraFeatures()].filter(f=>ids.has(f.properties.id));};
   root.AtlasCapas={init,scene3d,hasStation,loadServices,legend,legendItems,transitLegend,getState,getCanonical,restore,result,selection,clearSelection,bandsReady:()=>!S.tren.on||!bandEdges.size||!bandsUpdating,
-    setState:(next,o)=>setState(next,o),setWidth,trafficOn,trafficFor,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
+    setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
     filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,setVelocidades,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);
