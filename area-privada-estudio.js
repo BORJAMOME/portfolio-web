@@ -814,7 +814,7 @@ window.APEstudio = (function () {
       if (id) { var g = d.GBY[id]; if (!g.m.some(function (x) { return x[0] === t && x[1] === a; })) g.m.push([t, a]); return; }
       var nid = gkey(k).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 't'; while (d.GBY[nid]) nid += '-b';
       var e = { id: nid, k: k, fam: famK[k] || famT[t] || (d.GFAM[0] || {}).id, d: esc(txt), m: [[t, a]], kind: kind };
-      if (more && typeof more === 'object') { if (more.c) e.c = String(more.c); if (more.e) e.e = String(more.e); if (Array.isArray(more.r)) e.r = more.r.filter(function (x) { return ID.test(String(x)); }); }
+      if (more && typeof more === 'object') { if (more.c) e.c = String(more.c); if (more.e) e.e = String(more.e); if (Array.isArray(more.r)) e.r = more.r.filter(function (x) { return ID.test(String(x)); }); if (Array.isArray(more.q)) e.q = more.q; }
       d.GBY[nid] = e; alias[gkey(k)] = nid; all.push(e);
     }
     d.GLOSS.forEach(function (g) { addCap(g.k, g.d, g.t, g.a, 'cap', g); });
@@ -843,7 +843,7 @@ window.APEstudio = (function () {
     });
     d.INDIC.forEach(function (x) { add('Indicador', x.n, x.q, 'indicadores/' + x.id, indText(x)); });
     var docs = window.MEBuscador.glosario(d.ALLG, d.GBY ? d.SIGLAS : []);
-    d.ALLG.forEach(function (g, i) { add('Glosario', g.k, plain(g.d), gHref(g), docs[i].txt, { sig: docs[i].sig, al: docs[i].al }); });
+    d.ALLG.forEach(function (g, i) { add('Glosario', g.k, plain(g.d), gHref(g), docs[i].txt, { sig: docs[i].sig, al: docs[i].al, q: docs[i].q }); });
     if (d.GBY) d.SIGLAS.forEach(function (r) { add('Sigla', r.s, r.d, 'glosario/' + (r.g && d.GBY[r.g] ? r.g : 'siglas'), '', { sig: [r.s], al: [r.d] }); });
     [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Incidencias (en directo e histórico)', 'incidencias']] : []).forEach(function (v) { add('Sección', v[0], 'Ir a la sección', v[1], ''); });
     return idx;
@@ -1364,26 +1364,35 @@ window.APEstudio = (function () {
     if (href === location.hash) { e.preventDefault(); if (gm) closeEntry(); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   }
   function renderFullGlosario(v, anchor) {
-    if (anchor) glosState.q = '';
+    var fam = /^gf-/.test(anchor || '') ? anchor.slice(3) : '';                 // enlace a una familia: la deja elegida
+    if (anchor) { glosState.q = ''; glosState.f = fam; }
+    if (!D.GFAM.some(function (f) { return f.id === glosState.f; })) glosState.f = '';
     var byFam = {}; D.GFAM.forEach(function (f) { byFam[f.id] = []; });
     D.ALLG.forEach(function (g) { if (byFam[g.fam]) byFam[g.fam].push(g); });
-    var nav = '<nav class="gnav" aria-label="Ir a una familia del glosario">' + D.GFAM.map(function (f) { return '<a class="fb" href="' + R('glosario/gf-' + f.id) + '">' + esc(f.n) + '</a>'; }).join('') + '</nav>';
-    var fams = D.GFAM.map(function (f) {
-      var xs = (byFam[f.id] || []).slice().sort(function (a, b) { return a.k.localeCompare(b.k, 'es', { sensitivity: 'base' }); });
-      if (!xs.length) return '';
+    var conFichas = D.GFAM.filter(function (f) { return byFam[f.id].length; });
+    var fams = conFichas.map(function (f) {
+      var xs = byFam[f.id].slice().sort(function (a, b) { return a.k.localeCompare(b.k, 'es', { sensitivity: 'base' }); });
       return '<section class="gsec gfam" id="gf-' + esc(f.id) + '"><div class="sec-h"><h2>' + esc(f.n) + '</h2><p>' + esc(f.s) + '</p></div>' + (f.v ? gVis(f.v) : '') + '<div class="gents">' + xs.map(gEntry).join('') + '</div></section>';
     }).join('');
-    var sigBtn = D.SIGLAS.length ? '<a class="gsl-open" href="' + R('glosario/siglas') + '" aria-haspopup="dialog"><span class="gsl-ic" aria-hidden="true">Aa</span><span class="gsl-l"><span class="gsl-t">Siglas y abreviaturas</span><span class="gsl-n">' + D.SIGLAS.length + ' siglas</span></span></a>' : '';
+    function opt(id, n, c) { return '<option value="' + esc(id) + '"' + (id === glosState.f ? ' selected' : '') + '>' + esc(n) + ' (' + c + ')</option>'; }
+    var sigBtn = D.SIGLAS.length ? '<a class="gsl-open" href="' + R('glosario/siglas') + '" aria-haspopup="dialog"><span class="gsl-ic" aria-hidden="true">Aa</span><span class="gsl-l"><span class="gsl-t">Siglas<span class="gsl-more"> y abreviaturas</span></span><span class="gsl-n">' + D.SIGLAS.length + ' siglas</span></span></a>' : '';
     v.innerHTML = '<div class="modehead gmh"><div class="gmh-in"><div><div class="eyebrow">Glosario</div><h1 class="th-title">Glosario</h1></div>' + sigBtn + '</div></div>' +
-      '<div class="toolbar"><label class="search"><span class="sr">Buscar en el glosario</span><input id="gq" type="search" placeholder="Busca un término o una palabra de su definición…" value="' + esc(glosState.q) + '"></label><span class="count" id="gcount" role="status"></span></div>' +
-      nav + '<div id="gres" hidden></div>' + fams + '<p class="lead" id="gempty" hidden>Ningún término coincide con la búsqueda.</p>';
-    $('#gq', v).addEventListener('input', function (e) { glosState.q = e.target.value; drawFullGloss(v); });
+      '<div class="gtop" id="gtop"></div><div class="gbar"><label class="search"><span class="sr">Buscar en el glosario</span><input id="gq" type="search" placeholder="Busca un término o una palabra de su definición…" value="' + esc(glosState.q) + '"></label>' +
+      '<label class="gfs"><span class="sr">Familia</span><select id="gfs">' + opt('', 'Todas las familias', D.ALLG.length) + conFichas.map(function (f) { return opt(f.id, f.n, byFam[f.id].length); }).join('') + '</select></label>' +
+      '<span class="count" id="gcount" role="status"></span></div>' +
+      '<div id="gres" hidden></div>' + fams + '<p class="lead" id="gempty" hidden></p>';
+    function cambia() {   // con la barra fija, la lista nueva empieza justo debajo de ella
+      drawFullGloss(v);
+      var t = $('#gtop', v); if (t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+    $('#gq', v).addEventListener('input', function (e) { glosState.q = e.target.value; cambia(); });
     $('#gq', v).addEventListener('focus', function () { setTimeout(glosIndex, 0); }, { once: true });   // el índice se prepara antes de la primera letra
+    $('#gfs', v).addEventListener('change', function (e) { glosState.f = e.target.value; cambia(); });
+    $('#gempty', v).addEventListener('click', function (e) { if (!e.target.closest('button')) return; glosState.f = $('#gfs', v).value = ''; cambia(); $('#gfs', v).focus({ preventScroll: true }); });
     $('#gres', v).addEventListener('click', function (e) { var a = e.target.closest('[data-sig]'); if (a) sigQ = a.dataset.sig; });   // abre la ventana de siglas ya filtrada
     drawFullGloss(v);
     if (anchor === 'siglas') { setTimeout(function () { openEntry('siglas', false); }, 0); return null; }
-    if (!anchor || !ID.test(anchor)) return null;
-    return D.GBY[anchor] ? 'g-' + anchor : anchor;
+    return anchor && D.GBY[anchor] ? 'g-' + anchor : null;
   }
   /* Resultados: una sola lista, de más a menos relevante. Las tarjetas se mueven a ella (no se copian: los id no se repiten)
      y al borrar la búsqueda vuelven a su familia. Las siglas sin ficha salen como una fila más. */
@@ -1393,13 +1402,15 @@ window.APEstudio = (function () {
       '<a class="gmore" href="' + R('glosario/siglas') + '" data-sig="' + esc(r.s) + '">Ver en Siglas y abreviaturas<span class="sr">: ' + esc(r.s) + '</span> →</a></article>';
   }
   function drawFullGloss(v) {
-    var hay = window.MEBuscador.palabras(glosState.q).length > 0, box = $('#gres', v), fams = $$('.gfam', v);
+    var hay = window.MEBuscador.palabras(glosState.q).length > 0, f = glosState.f, box = $('#gres', v), vacio = $('#gempty', v);
+    var fn = f && D.GFAM.filter(function (x) { return x.id === f; })[0].n;
     if (!v._gents) v._gents = $$('.gfam .gent', v).map(function (a) { return [a, a.parentNode]; });
     if (box.firstChild) { v._gents.forEach(function (x) { x[1].appendChild(x[0]); }); box.textContent = ''; }
-    fams.forEach(function (s) { s.hidden = hay; });
-    $('.gnav', v).hidden = hay; box.hidden = !hay; $('#gempty', v).hidden = true;
-    if (!hay) { $('#gcount', v).textContent = v._gents.length + ' términos'; return; }
-    var b = glosIndex(), r = b.buscar(glosState.q), m = GMODO[r.modo];
+    $$('.gfam', v).forEach(function (s) { s.hidden = hay || (f && s.id !== 'gf-' + f); });
+    box.hidden = !hay; vacio.hidden = true;
+    if (!hay) { var n = f ? $$('#gf-' + f + ' .gent', v).length : v._gents.length; $('#gcount', v).textContent = n + (n === 1 ? ' término' : ' términos'); return; }
+    var b = glosIndex(), r = b.buscar(glosState.q), m = GMODO[r.modo], todos = r.res.length;
+    if (f) r.res = r.res.filter(function (x) { return (D.GBY[x.id] || {}).fam === f; });
     var nom = r.res.filter(function (x) { return m || x.nombre; }), men = m ? [] : r.res.filter(function (x) { return !x.nombre; });
     function grupo(t, xs) {
       if (!xs.length) return;
@@ -1411,11 +1422,14 @@ window.APEstudio = (function () {
       });
       s.appendChild(g); box.appendChild(s);
     }
-    grupo(m ? m[0] : 'Por nombre', nom);
+    var por = r.res.some(function (x) { return x.sin; }) ? 'or nombre o sinónimo' : 'or nombre';   // el sinónimo no se ve en la ficha: se avisa
+    grupo(m ? m[0] : 'P' + por, nom);
     grupo(nom.length ? 'Lo mencionan' : 'Ninguna ficha se llama así. Lo mencionan', men);
-    $('#gcount', v).textContent = !r.res.length ? 'Sin resultados' : (m ? 'Sin resultados exactos · ' + (nom.length === 1 ? '1 ' + m[1].slice(0, -1) : nom.length + ' ' + m[1])
-      : nom.length + ' por nombre' + (men.length ? ' · ' + men.length + (men.length === 1 ? ' lo menciona' : ' lo mencionan') : ''));
-    $('#gempty', v).hidden = !!r.res.length;
+    $('#gcount', v).textContent = !r.res.length ? (f && todos ? '0 en ' + fn + ' · ' + todos + ' en todas' : 'Sin resultados') : (m ? 'Sin resultados exactos · ' + (nom.length === 1 ? '1 ' + m[1].slice(0, -1) : nom.length + ' ' + m[1])
+      : nom.length + ' p' + por + (men.length ? ' · ' + men.length + (men.length === 1 ? ' lo menciona' : ' lo mencionan') : ''));
+    if (r.res.length) return;
+    vacio.innerHTML = f && todos ? 'Nada coincide en «' + esc(fn) + '». <button type="button" class="fb">Buscar en todas las familias</button>' : 'Ningún término coincide con la búsqueda.';
+    vacio.hidden = false;
   }
 
   /* ══ CAPÍTULO ═════════════════════════════ */

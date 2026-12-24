@@ -198,20 +198,26 @@ mark.dudoso{background:var(--support-soft);color:var(--support-ink);border-radiu
 
 /* ══ Glosario completo (manuales con glosario.js) ══ */
 .gmh{padding-bottom:16px}
-.gnav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
-.gnav .fb{text-decoration:none}
-.gsec{scroll-margin-top:calc(var(--bar-h) + 8px)}
+.gtop{scroll-margin-top:var(--bar-h)}
+/* barra de búsqueda: se queda fija bajo la cabecera */
+.gbar{position:sticky;top:var(--bar-h);z-index:30;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px);gap:4px 8px;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.gbar .search{min-width:0}
+.gbar .search input{text-overflow:ellipsis}
+.gbar .count{grid-column:1/-1;min-height:1.5em;line-height:1.5}
+.gfs select{width:100%;height:44px;padding:0 8px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:var(--card);color:var(--text);font-size:var(--text-ui);text-overflow:ellipsis;cursor:pointer}
 .gsec .sec-h{margin-top:44px}
-#gres .gsec:first-child .sec-h{margin-top:24px}
+#gempty{margin-top:24px}
+#gempty .fb{margin-top:8px}
+.gbar~.gsec:not([hidden]):not(.gsec:not([hidden])~.gsec) .sec-h,#gres .gsec:first-child .sec-h{margin-top:24px}
 #gres .gent{content-visibility:auto;contain-intrinsic-size:auto 170px}   /* «tren» da más de 200: solo se maquetan las que se ven */
-.gent[hidden],.gsec[hidden],.gnav[hidden],.gtab tr[hidden]{display:none}
+.gent[hidden],.gsec[hidden],.gtab tr[hidden]{display:none}
 .gv-tw{overflow-x:auto;max-width:100%}
 .gtab{width:100%;max-width:1100px;font-size:14px}
 .gtab td.gs{font-family:var(--mono);font-weight:500;white-space:nowrap;color:var(--ink)}
 .gtab .gnote{display:inline-block;margin-top:4px;font-size:var(--text-caption);color:var(--support-ink)}
 .gtab .gto{font-size:var(--text-caption);white-space:nowrap}
 .gents{display:flex;flex-direction:column;gap:12px;max-width:1100px}
-.gent{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--spacing-24) var(--spacing-32);scroll-margin-top:calc(var(--bar-h) + 8px);transition:border-color .18s}
+.gent{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--spacing-24) var(--spacing-32);scroll-margin-top:calc(var(--bar-h) + 92px);transition:border-color .18s}
 .gent.hit{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .gent-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;margin-bottom:8px}
 .gent-h h3{font-family:var(--sans);font-size:22px;font-weight:var(--weight-regular);color:var(--ink);letter-spacing:-.01em}
@@ -569,14 +575,17 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 .gm-back{display:inline-flex;align-items:center;min-height:44px;margin:-6px 0 8px -6px;padding:4px 8px;border:0;border-radius:var(--radius-control);background:transparent;color:var(--accent-ink);font-size:14px;font-weight:600;cursor:pointer}
 .gm-back:hover{background:var(--accent-soft-2)}
 @media(max-width:600px){
-  .gmh-in{align-items:stretch}
-  .gsl-open{width:100%;box-sizing:border-box}
+  .gmh-in{flex-wrap:nowrap}
+  .gmh .gsl-n,.gsl-more{display:none}
+  .gbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .gsl-top{top:-24px;margin:-24px -16px 0;padding:24px 16px 8px}
   .gmodal-box.gmodal-wide{height:92vh}
   .gsl-it{grid-template-columns:1fr;gap:2px;padding:12px 0}
   .gsl-s{font-size:15px;color:var(--accent-ink)}
 }
 .modehead.gmh{max-width:none}
+@media(max-width:767px){.modehead.gmh{padding:24px 0 8px}.gmh .eyebrow{display:none}.gsec .sec-h{gap:4px 16px}}
+@media(max-height:32rem){.gbar{position:static}}
 
 /* Componentes de estudio: fórmulas semánticas y fichas comparables. Sin estilos en el contenido. */
 .formula-block{background:var(--formula-bg);color:var(--formula-fg);border:1px solid var(--formula-line);border-radius:var(--radius-card);padding:20px 24px;margin:24px 0;min-width:0;max-width:100%;overflow-wrap:anywhere}

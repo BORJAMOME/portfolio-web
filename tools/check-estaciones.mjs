@@ -120,7 +120,15 @@ const cuenta = async (page) => Number((await page.$eval('#evcount b', (b) => b.t
 const espera = (page, n) => page.waitForFunction((t) => document.querySelector('.me-host').shadowRoot.querySelector('#evcount b').textContent === t, fmt(n), { timeout: 4000 });
 const barra = (page, k, v) => page.$eval(`[data-r="${k}"]`, (e, i) => { e.value = i; e.dispatchEvent(new Event('input', { bubbles: true })); }, L.STEPS[k[0]].indexOf(v));
 const rango = (page, p) => page.textContent(`[data-range="${p}"] .ev-rv`);
-const mapa = async (page) => { await page.waitForSelector('#evmapbox[data-ready="1"]'); await page.$eval('#evmapbox', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })); };
+// Centra el mapa y espera a que la página esté quieta: el desplazamiento que provoca el clic anterior puede seguir en marcha
+// y dejar el mapa en otro sitio después de haber leído la posición de una estación.
+const mapa = async (page) => {
+  await page.waitForSelector('#evmapbox[data-ready="1"]');
+  await page.$eval('#evmapbox', async (e) => {
+    const quieta = async () => { for (let n = 0, y; n < 10;) { await new Promise(requestAnimationFrame); const t = e.getBoundingClientRect().top; n = t === y ? n + 1 : 0; y = t; } };
+    await quieta(); e.scrollIntoView({ block: 'center', behavior: 'instant' }); await quieta();
+  });
+};
 const enMapa = (page, code) => page.$eval('#evmapbox', (e, k) => e.map.point(k), code);
 const attr = (page, k) => page.$eval('#evmapbox', (e, a) => Number(e.getAttribute('data-' + a)), k);
 const sinDesborde = async (page) => ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'hay desplazamiento horizontal');
