@@ -238,6 +238,9 @@ jobs:
       - name: Portada de Inicio (cifras, enlaces, temas, anchos, ampliación y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/ui.mjs --out "$RUNNER_TEMP/evidencia-inicio"
+      - name: Menú principal del manual y del visor (ratón, teclado, móvil, sesión, CSP y accesibilidad)
+        if: ${{ !cancelled() }}
+        run: node tools/inicio/menu.ui.mjs
       - name: Fichas de trenes del manual (móvil, escritorio, teclado y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/trenes.ui.mjs --out "$RUNNER_TEMP/evidencia-trenes"

@@ -52,7 +52,6 @@ function persistHash() {
     const hash="#" + encodeURIComponent(JSON.stringify(state));
     history.replaceState(null, "", hash);
     const web=document.querySelector("#web-view");if(web)web.href="https://borjamora.es/visor-ferroviario/"+hash;
-    const cabina=document.querySelector("#cabina-link");if(cabina)cabina.href="cabina.html"+hash;
   } catch {}
 }
 /* Etiquetas de lo que restringe el mapa (grupos de Tren y Vías, capas, fondo y relieve), con su botón para quitarlo. */
@@ -559,7 +558,7 @@ $("#saved-query").onchange=async function(){
 };
 $("#web-view").addEventListener("click",persistHash);
 $("#web-view").addEventListener("auxclick",persistHash);
-$("#cabina-link").addEventListener("click",persistHash);
+addEventListener("mm:sale",persistHash);   // el menú principal lleva a la Cabina y al Análisis con esta vista
 $("#share").onclick=async()=>{
   persistHash();
   try{await navigator.clipboard.writeText(location.href);$("#action-message").textContent="Enlace copiado con el tema, los filtros, la cámara, el fondo, el relieve y las capas.";}

@@ -851,6 +851,9 @@ window.APEstudio = (function () {
 
   /* ═══════════ Entrada del módulo ═══════════ */
   function render(c) {
+    return loadScript('me-menu-js', './manual-estudio/menu.js', function () { return !!window.MEMenu; }).then(function () { return prepara(c); });
+  }
+  function prepara(c) {
     ctx = c;
     PROG = lsGet('prog', {});
     /* Inicio del manual de ferrocarriles: solo necesita la ficha meta (unos bytes), no los ~2,4 MB del manual.
@@ -881,11 +884,18 @@ window.APEstudio = (function () {
   function paintSetup() { paintMsg('El manual aún no está creado', 'Ejecuta supabase/manual-estudio.sql en el SQL Editor de Supabase y publica el contenido con node tools/manual-estudio/publish.mjs desde tu terminal.'); }
   function paintEmpty() { paintMsg('El manual todavía no tiene contenido', 'La tabla existe pero está vacía. Publica el contenido con node tools/manual-estudio/publish.mjs desde tu terminal.'); }
 
+  /* Menú principal común con el visor: manual-estudio/menu.js. */
+  var MENU = null;
+  function menuTemas() { return D.TOPICS.map(function (t) { return { id: t.id, num: String(NUM(t)), t: plain(t.t) }; }); }
+  function menuOpc() {
+    var ps = (ctx.arg || '').split('/'), v = INC_OLD[ps[0]] ? 'incidencias' : ps[0] || 'home';
+    return { manual: R(''), visor: './visor-ferroviario/', pagina: v === 'tema' ? 'temas' : v, sub: v === 'estaciones' && ps[1] === 'hoja' ? 'hoja' : '', tema: v === 'tema' ? ps[1] : '', temas: menuTemas(), solo: isRailManual(D.M) ? null : ['temas', 'indicadores', 'glosario'] };
+  }
   function shell() {
     var title = esc(D.M.title || 'Manual de estudio');
     return '<a class="skip-link" href="#" data-skip>Saltar al contenido</a>' +
       '<header class="appbar"><div class="appbar-in"><a class="brand" href="' + R('') + '" aria-label="' + title + ', ir al inicio">' + title + '</a>' +
-      '<nav class="topnav" aria-label="Secciones del manual"><a class="tnb" href="' + R('') + '" data-v="home">Inicio</a><a class="tnb" href="' + R('temas') + '" data-v="temas">Capítulos</a><a class="tnb" href="' + R('indicadores') + '" data-v="indicadores">Indicadores</a><a class="tnb" href="' + R('glosario') + '" data-v="glosario">Glosario</a>' + (isRailManual(D.M) ? '<a class="tnb" href="' + R('estaciones') + '" data-v="estaciones">Estaciones</a><a class="tnb" href="' + R('incidencias') + '" data-v="incidencias">Incidencias</a>' : '') + '</nav>' +
+      window.MEMenu.html(MENU = menuOpc()) +
       '<div class="appbar-r"><a class="iconbtn iconbtn--symbol" href="#/portfolio" aria-label="Volver al portfolio" title="Volver al portfolio"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6-6 6 6 6M3 12h12a5 5 0 0 0 5-5V4"/></svg></a>' +
       '<button class="iconbtn" id="qkBtn" type="button" aria-label="Buscar Ctrl K, un capítulo, un indicador o un término"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="qk-l">Buscar</span> <kbd>Ctrl K</kbd></button>' +
       '<button class="iconbtn iconbtn--symbol" id="themeBtn" type="button" aria-label="Activar tema oscuro" title="Activar tema oscuro"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.1A8.4 8.4 0 0 1 9.9 3.8 8.5 8.5 0 1 0 20.2 14.1Z"/></svg></button></div></div></header>' +
@@ -901,8 +911,8 @@ window.APEstudio = (function () {
     ctx.view.textContent = '';
     host = document.createElement('div'); host.className = 'cm-host me-host'; host.hidden = true;
     root = host.attachShadow({ mode: 'open' });
-    var pending = 3, show = function () { if (--pending <= 0) host.hidden = false; };
-    [['me-base-css', './css/manual-estudio-base.css'], ['me-css', './css/manual-estudio.css'], ['me-sim-css', './css/manual-estudio-sim.css']].forEach(function (a) {
+    var pending = 4, show = function () { if (--pending <= 0) host.hidden = false; };
+    [['me-base-css', './css/manual-estudio-base.css'], ['me-css', './css/manual-estudio.css'], ['me-sim-css', './css/manual-estudio-sim.css'], ['me-menu-css', './css/manual-menu.css']].forEach(function (a) {
       var link = document.createElement('link'); link.rel = 'stylesheet'; link.href = assetUrl(a[0], a[1]);
       link.addEventListener('load', show); link.addEventListener('error', show); root.appendChild(link);
     });
@@ -910,8 +920,10 @@ window.APEstudio = (function () {
     var th = lsGet('theme', null); if (th) host.setAttribute('data-theme', th);
     ctx.view.appendChild(host);
     syncThemeBtn();
-    $('#themeBtn').addEventListener('click', function () { var n = isDark() ? 'light' : 'dark'; host.setAttribute('data-theme', n); lsSet('theme', n); syncThemeBtn(); });
+    $('#themeBtn').addEventListener('click', function () { var n = isDark() ? 'light' : 'dark'; host.setAttribute('data-theme', n); lsSet('theme', n); try { localStorage.setItem('ferro_theme', n); } catch (e) { /* sin almacenamiento */ } syncThemeBtn(); });
     $('#qkBtn').addEventListener('click', openQk);
+    var menu = window.MEMenu.bind($('.mm'), MENU);
+    if (D.light) load().then(function () { menu.temas(menuTemas()); }, function () {}); else menu.temas(MENU.temas);
     gm = null; fija(false); root.addEventListener('click', onLink);
     $('[data-skip]').addEventListener('click', function (e) { e.preventDefault(); $('#main').focus(); });
     if (!listening) { listening = true; document.addEventListener('keydown', onKey); }
@@ -922,7 +934,6 @@ window.APEstudio = (function () {
     gmBase = entryOf(location.hash) ? R('glosario') : location.hash;
     host.classList.toggle('detail-open', isTopic);
     $('#detail').classList.toggle('hidden', !isTopic);
-    $$('.tnb').forEach(function (a) { var on = a.dataset.v === (isTopic ? 'temas' : view); a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     var v = $('#view'), anchor = null;
     if (isTopic) anchor = renderTopic(parts[1], parts[2]);
     else if (view === 'temas') renderTemas(v);

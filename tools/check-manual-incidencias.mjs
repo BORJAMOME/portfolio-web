@@ -149,7 +149,7 @@ function readXlsx(buf) {
 /* ══ 1. Directo ══ */
 let c = await open({ mueve: true }), p = c.page;
 await step('cabecera: una entrada en el menú, hora de los datos y fuera Cercanías, el texto de entrada y «Fuentes»', async () => {
-  eq(await p.$$eval('.tnb', (as) => as.map((a) => a.dataset.v).filter((v) => /avisos|retrasos|incidencias/.test(v))), ['incidencias'], 'menú');
+  eq(await p.$$eval('.mm-p', (as) => as.map((a) => a.dataset.v).filter((v) => /avisos|retrasos|incidencias/.test(v))), ['incidencias'], 'menú');
   ok((await p.textContent('#invivo')).includes('En directo · datos de las 12:00'), 'hora');
   const t = await p.textContent('.in'); for (const x of ['Cercanías', 'Fuentes y cómo', 'no se suman', 'Qué falla']) ok(!t.includes(x), 'sobra «' + x + '»');
 });
