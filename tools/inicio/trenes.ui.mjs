@@ -103,8 +103,10 @@ try {
             // Plazas por coche de las series AVE: cada cuadro, una plaza física (S-106 también en Avlo).
             assert.deepEqual(await fleet.locator('.ferro-home__plan.is-series').evaluateAll(seatsDrawn), [347, 316, 365, 404, 507, 507]);
             assert.deepEqual(await fleet.locator('.ferro-home__plan:not(.is-series)').evaluateAll(n => n.slice(0, 6).map(p => [...p.querySelectorAll('.is-seat,.is-pmr')].reduce((a, e) => a + e.getAttribute('d').split('M').length - 1, 0))), [404, 581, 237, 299, 261, 277]);
+            // Cinco perfiles en AVE (S-100, S-102, S-112, S-103, S-106) y el del S-106 en Avlo.
+            assert.equal(await fleet.locator('.ferro-home__profile').count(), 6);
             // Perfil del S-106: se abre en un diálogo; el coche señalado (ratón, teclado) enseña su ficha y la tecla Esc cierra.
-            const prof = fleet.locator('.ferro-home__profile').first();
+            const prof = fleet.locator('.ferro-home__profile').nth(4);
             await prof.locator('[data-prof-open]').click();
             const dlg = prof.locator('dialog');
             assert.equal(await dlg.evaluate(d => d.open), true);

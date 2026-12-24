@@ -472,10 +472,29 @@
       src: [['Renfe · S-106', renfe + 's-106'], ['Plano S-106', seat61 + 'Renfe-AVE-S106-seat-plan.pdf']]}
   };
   // Perfil lateral de la composición a escala (metros), con una etiqueta por coche. Las clases y plazas salen de seatPlans.
-  // u: vehículos en orden; h = cabeza motriz, c = índice del coche en seatPlans. Longitudes por vehículo estimadas (ver nota).
+  // u: vehículos en orden; h = cabeza motriz (1 izquierda, 2 derecha), c = índice del coche en seatPlans, cab = coche con cabina.
+  // run = rodadura: talgo (un eje entre coches), jacobs (bogie compartido entre coches) o bogie (dos por coche).
+  // height = alto de cabezas y coches; ch = alto de los coches si es otro; nose = largo del morro. Certeza de cada medida en note.
+  function profileCars(from, to, len) { for (var r = [], i = from; i <= to; i++) r.push({c: i, len: len}); return r; }
+  var wikiEs = 'https://es.wikipedia.org/wiki/', wikiEn = 'https://en.wikipedia.org/wiki/';
+  var talgo350 = [{h: 1, len: 20}, {c: 0, len: 13.89}].concat(profileCars(1, 10, 13.14), [{c: 11, len: 13.89}, {h: 2, len: 20}]);
   var profiles = {
-    s106: {total: 202, height: 3.7, floor: 0.76, width: 3.2, u: [{h: 1, len: 19.373}, {c: 0, len: 15.87}, {c: 1, len: 13.14}, {c: 2, len: 13.14}, {c: 3, len: 13.14}, {c: 4, len: 13.14}, {c: 5, len: 13.14},
-      {c: 6, len: 13.14}, {c: 7, len: 13.14}, {c: 8, len: 13.14}, {c: 9, len: 13.14}, {c: 10, len: 13.14}, {c: 11, len: 15.87}, {h: 2, len: 19.373}],
+    1: {total: 200.15, height: 4, ch: 3.45, nose: 6, run: 'jacobs', u: [{h: 1, len: 22.13}, {c: 0, len: 21.845}].concat(profileCars(1, 6, 18.7), [{c: 7, len: 21.845}, {h: 2, len: 22.13}]),
+      head: 'Cabeza motriz · 4.400 kW, sin viajeros',
+      note: 'Verificado: 200,15 m de longitud total, cabezas motrices de 22,13 m y 8 remolques que comparten bogie entre coche y coche (Wikipedia). Estimado: el reparto de los 155,89 m restantes, 21,845 m los remolques extremos y 18,7 m los intermedios, como en la familia TGV de la que deriva: cuadra con el total, pero no se ha contrastado con una ficha de la 100. Altos, aproximados. Silueta esquemática: el morro, las puertas y la posición de los bogies no están contrastados con planos. R1 a R8 de izquierda a derecha, como en el plano de plazas.',
+      src: [['Wikipedia · Serie 100 de Renfe', wikiEs + 'Serie_100_de_Renfe'], ['Wikipedia (en) · Renfe Class 100', wikiEn + 'Renfe_Class_100']]},
+    2: {total: 200, height: 4, ch: 3.36, nose: 9.5, run: 'talgo', u: talgo350,
+      head: 'Cabeza motriz · 4.000 kW, sin viajeros',
+      note: 'Verificado: 2 cabezas motrices de 20 m y 12 coches Talgo, 10 de 13,14 m y los 2 extremos de 13,89 m (Wikipedia), y 200 m de longitud total (ficha de Renfe). Las piezas suman 199,2 m; la diferencia serían enganches y fuelles, sin contrastar. Estimado: los altos (3,36 m los coches, según Wikipedia; las cabezas, aproximado). Silueta esquemática: el morro alargado, las puertas y los ejes no están contrastados con planos. El orden de los coches 1 a 12 se supone de izquierda a derecha.',
+      src: [['Wikipedia (en) · Renfe Class 102', wikiEn + 'Renfe_Class_102'], ['Wikipedia · Serie 102 de Renfe', wikiEs + 'Serie_102_de_Renfe']]},
+    3: {total: 200.24, height: 4, ch: 3.36, nose: 9.5, run: 'talgo', u: talgo350,
+      head: 'Cabeza motriz · 4.000 kW, sin viajeros',
+      note: 'Verificado: 2 cabezas motrices y 12 coches Talgo, 200,24 m de longitud total (Wikipedia). Supuesto: las mismas medidas por vehículo que la 102, de la que es evolución (cabezas de 20 m, coches de 13,14 m y extremos de 13,89 m); no se ha encontrado un desglose propio de la 112. Altos, aproximados. Silueta esquemática: el morro, las puertas y los ejes no están contrastados con planos. El orden de los coches 1 a 12 se supone de izquierda a derecha.',
+      src: [['Wikipedia · Serie 112 de Renfe', wikiEs + 'Serie_112_de_Renfe'], ['Wikipedia (en) · Renfe Class 102', wikiEn + 'Renfe_Class_102']]},
+    4: {total: 200, height: 3.89, nose: 7.5, run: 'bogie', u: [{c: 0, len: 25.675, cab: 1}].concat(profileCars(1, 6, 24.775), [{c: 7, len: 25.675, cab: 2}]),
+      note: 'Verificado: 8 coches con tracción distribuida, sin cabezas motrices (los extremos llevan cabina y viajeros); coches extremos de 25,675 m e intermedios de 24,775 m, que suman 200 m (Wikipedia). Wikipedia en español da 200,32 m de longitud total; la diferencia serían los enganches, sin contrastar. Estimado: el alto y la posición de los bogies. Silueta esquemática: el morro y las puertas no están contrastados con planos. Coches 1 a 8 de izquierda a derecha.',
+      src: [['Wikipedia (en) · Renfe Class 103', wikiEn + 'Renfe_Class_103'], ['Wikipedia · Serie 103 de Renfe', wikiEs + 'Serie_103_de_Renfe'], ['Renfe · S-103', renfe + 's-103']]},
+    s106: {total: 202, height: 3.7, nose: 6.5, run: 'talgo', u: [{h: 1, len: 19.373}, {c: 0, len: 15.87}].concat(profileCars(1, 10, 13.14), [{c: 11, len: 15.87}, {h: 2, len: 19.373}]),
       head: 'Cabeza motriz · tracción concentrada, sin viajeros',
       note: 'Verificado: 202 m de longitud total, 2 cabezas motrices y 12 coches (Renfe); caja de 3,20 m de ancho y piso a 760 mm (Trenvista). Estimado: la longitud de cada vehículo (cabeza de 19,37 m, dato del prototipo; coches extremos de 15,87 m y centrales de 13,14 m, ficha general del Avril), que suma 201,9 m. Alto de la caja, aproximado. Silueta esquemática: la forma exacta del morro y la posición de las puertas no están contrastadas con planos. El orden de los coches 1 a 12 se supone de izquierda a derecha.',
       src: [['Renfe · S-106', renfe + 's-106'], ['Trenvista · la serie 106 en servicio', 'https://www.trenvista.net/revista/numero-4/serie-106-en-servicio/'], ['Ferropedia · Talgo AVRIL', 'https://www.ferropedia.es/wiki/Talgo_AVRIL']]}
@@ -736,44 +755,67 @@
   function profileHTML(id) {
     var pr = profiles[id], sp = seatPlans[id];
     if (!pr || !sp) return '';
-    var k = 7, x0 = 30, rail = 190, top = rail - pr.height * k, floor = rail - 0.45 * k, W = Math.round(x0 * 2 + pr.total * k), x = x0;
-    var num = function (v) { return v.toFixed(1); }, m = function (v) { return String(+v.toFixed(2)).replace('.', ','); };
-    var parts = [], mini = [], labels = [], details = [], up = true;
+    var k = 7, x0 = 30, rail = 190, len = pr.u.reduce(function (t, u) { return t + u.len; }, 0), W = Math.round(x0 * 2 + len * k), x = x0;
+    var top = rail - pr.height * k, ctop = rail - (pr.ch || pr.height) * k, floor = rail - 0.45 * k, nose = pr.nose * k;
+    var num = function (v) { return v.toFixed(1); }, m = function (v) { return String(+v.toFixed(3)).replace('.', ','); };
+    var wheel = function (c) { return '<circle class="is-wheel" cx="' + num(c) + '" cy="' + num(rail - 3) + '" r="3"/>'; };
+    var bogie = function (c, base) { return wheel(c - base * k / 2) + wheel(c + base * k / 2); };
+    // Caja: rectángulo redondeado o, en el lado de la cabina, morro que baja hasta la vía.
+    var body = function (a, b, t, side) {
+      if (!side) return 'M' + num(a + 1) + ',' + num(t + 3) + 'Q' + num(a + 1) + ',' + num(t) + ' ' + num(a + 4) + ',' + num(t) + 'H' + num(b - 4) + 'Q' + num(b - 1) + ',' + num(t) + ' ' + num(b - 1) + ',' + num(t + 3) + 'V' + num(floor) + 'H' + num(a + 1) + 'Z';
+      var s = side === 1 ? 1 : -1, tip = side === 1 ? a : b, end = side === 1 ? b : a, P = function (dx) { return num(tip + s * dx); };
+      return 'M' + P(0) + ',' + num(floor - 6) + 'C' + P(0) + ',' + num(floor - 15) + ' ' + P(nose * .55) + ',' + num(t + 1) + ' ' + P(nose + 8) + ',' + num(t) + 'H' + num(end - s * 2) + 'V' + num(floor) + 'H' + P(4) + 'Q' + P(0) + ',' + num(floor) + ' ' + P(0) + ',' + num(floor - 6) + 'Z';
+    };
+    var cabGlass = function (a, b, t, side) {
+      var s = side === 1 ? 1 : -1, tip = side === 1 ? a : b, P = function (dx) { return num(tip + s * dx); };
+      return '<path class="is-glass" d="M' + P(nose * .42) + ',' + num(t + 9) + 'L' + P(nose * .78) + ',' + num(t + 3.2) + 'H' + P(nose * 1.02) + 'V' + num(t + 9) + 'Z"/>';
+    };
+    var parts = [], mini = [], labels = [], details = [], up = true, last = pr.u.length - 1;
     pr.u.forEach(function (u, i) {
       var w = u.len * k, a = x, b = x + w, car = u.c != null ? sp.cars[u.c] : null, cls = car ? car.k : 'head', d, win = '', name, info;
+      var side = u.h || u.cab || 0, t = u.h ? top : u.cab ? top : ctop, prev = pr.u[i - 1], next = pr.u[i + 1];
+      d = body(a, b, t, side);
       if (u.h) {
-        var left = u.h === 1, nose = 6.5 * k, tip = left ? a : b, cab = left ? a + nose : b - nose;
-        d = left ? 'M' + num(a) + ',' + num(floor - 6) + 'C' + num(a) + ',' + num(floor - 15) + ' ' + num(a + nose * .55) + ',' + num(top + 1) + ' ' + num(cab + 8) + ',' + num(top) + 'H' + num(b - 2) + 'V' + num(floor) + 'H' + num(a + 4) + 'Q' + num(a) + ',' + num(floor) + ' ' + num(a) + ',' + num(floor - 6) + 'Z'
-          : 'M' + num(b) + ',' + num(floor - 6) + 'C' + num(b) + ',' + num(floor - 15) + ' ' + num(b - nose * .55) + ',' + num(top + 1) + ' ' + num(cab - 8) + ',' + num(top) + 'H' + num(a + 2) + 'V' + num(floor) + 'H' + num(b - 4) + 'Q' + num(b) + ',' + num(floor) + ' ' + num(b) + ',' + num(floor - 6) + 'Z';
-        win = '<path class="is-glass" d="' + (left ? 'M' + num(a + nose * .42) + ',' + num(top + 9) + 'L' + num(a + nose * .78) + ',' + num(top + 3.2) + 'H' + num(a + nose * 1.02) + 'V' + num(top + 9) + 'Z'
-          : 'M' + num(b - nose * .42) + ',' + num(top + 9) + 'L' + num(b - nose * .78) + ',' + num(top + 3.2) + 'H' + num(b - nose * 1.02) + 'V' + num(top + 9) + 'Z') + '"/>';
-        [left ? b - 4.2 * k : a + 4.2 * k, left ? b - 12.5 * k : a + 12.5 * k].forEach(function (c) { win += '<circle class="is-wheel" cx="' + num(c - 1.3 * k) + '" cy="' + num(rail - 3) + '" r="3"/><circle class="is-wheel" cx="' + num(c + 1.3 * k) + '" cy="' + num(rail - 3) + '" r="3"/>'; });
+        win = cabGlass(a, b, t, side);
+        var far = side === 1 ? b : a, s = side === 1 ? -1 : 1;
+        win += bogie(far + s * 4.2 * k, 2.6) + bogie(far + s * (u.len - pr.nose - 1.5) * k, 2.6);
         name = 'Cabeza motriz ' + u.h; info = pr.head;
       } else {
-        d = 'M' + num(a + 1) + ',' + num(top + 3) + 'Q' + num(a + 1) + ',' + num(top) + ' ' + num(a + 4) + ',' + num(top) + 'H' + num(b - 4) + 'Q' + num(b - 1) + ',' + num(top) + ' ' + num(b - 1) + ',' + num(top + 3) + 'V' + num(floor) + 'H' + num(a + 1) + 'Z';
-        var door = i % 2 ? a + 2.2 * k : b - 3.2 * k;
-        win = car.k === 'caf' ? '<rect class="is-glass" x="' + num(a + 4 * k) + '" y="' + num(top + 6) + '" width="' + num(w - 6 * k) + '" height="6" rx="1"/>'
-          : '<rect class="is-glass" x="' + num(i % 2 ? a + 4 * k : a + 1.2 * k) + '" y="' + num(top + 7) + '" width="' + num(w - 5.6 * k) + '" height="6" rx="1"/>';
-        win += '<rect class="is-door" x="' + num(door) + '" y="' + num(top + 5) + '" width="' + num(1.0 * k) + '" height="' + num(floor - top - 7) + '" rx="1"/>';
-        if (i < pr.u.length - 2) win += '<circle class="is-wheel" cx="' + num(b) + '" cy="' + num(rail - 3) + '" r="3"/>';
-        name = 'Coche ' + car.n + ' · ' + car.l;
+        // Ventanas corridas (en la cafetería, una franja más ancha) y una puerta por coche, alterna.
+        var from = a + (u.cab === 1 ? nose * 1.2 : 1.2 * k), to = b - (u.cab === 2 ? nose * 1.2 : 1.2 * k), door = u.cab === 1 ? b - 3.2 * k : u.cab === 2 ? a + 2.2 * k : i % 2 ? a + 2.2 * k : b - 3.2 * k;
+        if (!u.cab && i % 2) from += 2.8 * k; else if (!u.cab) to -= 2.8 * k; else if (u.cab === 1) to -= 2.8 * k; else from += 2.8 * k;
+        win = u.cab ? cabGlass(a, b, t, side) : '';
+        win += '<rect class="is-glass" x="' + num(from) + '" y="' + num(t + (car.k === 'caf' ? 6 : 7)) + '" width="' + num(to - from) + '" height="6" rx="1"/>';
+        win += '<rect class="is-door" x="' + num(door) + '" y="' + num(t + 5) + '" width="' + num(1.0 * k) + '" height="' + num(floor - t - 7) + '" rx="1"/>';
+        if (pr.run === 'talgo') {
+          if (next && !next.h) win += wheel(b);
+          if (prev && prev.h) win += wheel(a + 1.2 * k);
+          if (next && next.h) win += wheel(b - 1.2 * k);
+        } else if (pr.run === 'jacobs') {
+          if (next && !next.h) win += bogie(b, 3);
+          if (prev && prev.h) win += bogie(a + 2.6 * k, 3);
+          if (next && next.h) win += bogie(b - 2.6 * k, 3);
+        } else {
+          win += bogie(a + (u.cab === 1 ? pr.nose + 1.5 : 3.7) * k, 2.5) + bogie(b - (u.cab === 2 ? pr.nose + 1.5 : 3.7) * k, 2.5);
+        }
+        name = 'Coche ' + car.n + ' · ' + car.l + (u.cab ? ' · con cabina' : '');
         info = car.s ? car.s + (car.pmr ? ' + ' + car.pmr + ' PMR' : '') + ' plazas · filas ' + car.f.join('+') + (car.x ? ' · ' + car.x : '') : 'Sin plazas de viajero';
       }
-      var mid = (a + b) / 2, ly = up ? 34 : 244, lt = up ? top - 4 : rail + 6;
+      var mid = (a + b) / 2, ly = up ? 34 : 244, lt = up ? t - 4 : rail + 6;
       var shape = '<path class="is-body" d="' + d + '"/>' + win;
-      parts.push('<g class="ferro-home__prof-unit is-' + cls + '" data-prof-unit="' + i + '" tabindex="0" role="button" aria-label="' + esc(name + '. ' + info + '. Longitud estimada ' + m(u.len) + ' m') + '"><rect class="is-hit" x="' + num(a) + '" y="' + num(top - 2) + '" width="' + num(w) + '" height="' + num(rail - top + 2) + '"/>' + shape + '</g>');
+      parts.push('<g class="ferro-home__prof-unit is-' + cls + '" data-prof-unit="' + i + '" tabindex="0" role="button" aria-label="' + esc(name + '. ' + info + '. Longitud ' + m(u.len) + ' m') + '"><rect class="is-hit" x="' + num(a) + '" y="' + num(top - 2) + '" width="' + num(w) + '" height="' + num(rail - top + 2) + '"/>' + shape + '</g>');
       mini.push('<g class="ferro-home__prof-unit is-' + cls + '">' + shape + '</g>');
-      labels.push('<g class="ferro-home__prof-label" data-prof-label="' + i + '"><path d="M' + num(mid) + ',' + num(up ? ly + 16 : lt) + 'V' + num(up ? lt : ly - 26) + '"/><circle cx="' + num(mid) + '" cy="' + num(up ? lt : lt) + '" r="2.5"/>' +
-        '<text x="' + num(mid) + '" y="' + num(up ? ly : ly - 12) + '">' + esc(u.h ? 'Cabeza motriz' : 'Coche ' + car.n) + '</text><text class="is-sub" x="' + num(mid) + '" y="' + num(up ? ly + 11 : ly) + '">' + esc(u.h ? 'Sin plazas' : car.k === 'caf' ? 'Cafetería' : car.l.replace(' · accesible', ' · PMR') + ' · ' + car.s) + '</text></g>');
+      labels.push('<g class="ferro-home__prof-label" data-prof-label="' + i + '"><path d="M' + num(mid) + ',' + num(up ? ly + 16 : lt) + 'V' + num(up ? lt : ly - 26) + '"/><circle cx="' + num(mid) + '" cy="' + num(lt) + '" r="2.5"/>' +
+        '<text x="' + num(mid) + '" y="' + num(up ? ly : ly - 12) + '">' + esc(u.h ? 'Cabeza motriz' : 'Coche ' + car.n) + '</text><text class="is-sub" x="' + num(mid) + '" y="' + num(up ? ly + 11 : ly) + '">' + esc(u.h ? 'Sin plazas' : car.k === 'caf' ? 'Cafetería' : car.l.replace(' · accesible', ' · PMR').replace(/ \(antes [^)]*\)/, '') + ' · ' + car.s) + '</text></g>');
       var g = car && car.s ? coachSVG({n: [car.n], k: car.k, s: car.s, pmr: car.pmr, f: car.f}, 0, Math.max(14, Math.ceil((car.s + (car.pmr || 0)) / (car.f[0] + car.f[1]))) * 9 + 14) : car ? coachSVG({n: [car.n], k: car.k}, 0, 140) : '';
       details.push('<div class="ferro-home__prof-detail" data-prof-detail="' + i + '" hidden><p><strong>' + esc(name) + '</strong> <span>' + esc(info) + '</span></p>' + (g ? '<div class="ferro-home__plan-coaches">' + g + '</div>' : '') +
-        '<p class="ferro-home__routes-src">Longitud estimada: ' + esc(m(u.len)) + ' m</p></div>');
+        '<p class="ferro-home__routes-src">Longitud: ' + esc(m(u.len)) + ' m (certeza en la nota)</p></div>');
       x = b; up = !up;
     });
-    var dim = 272;
+    var dim = 272, xe = x;
     var svg = '<svg class="ferro-home__prof-svg" viewBox="0 0 ' + W + ' 290" role="group" aria-label="' + esc('Perfil lateral de la composición, ' + pr.u.length + ' vehículos y ' + m(pr.total) + ' m') + '">' +
       '<path class="ferro-home__prof-rail" d="M' + (x0 - 10) + ',' + rail + 'H' + (W - x0 + 10) + '"/>' + parts.join('') + labels.join('') +
-      '<g class="ferro-home__prof-dim"><path d="M' + x0 + ',' + (dim - 5) + 'v10M' + num(x0 + pr.total * k) + ',' + (dim - 5) + 'v10M' + x0 + ',' + dim + 'H' + num(W / 2 - 34) + 'M' + num(W / 2 + 34) + ',' + dim + 'H' + num(x0 + pr.total * k) + '"/><text x="' + num(W / 2) + '" y="' + (dim + 4) + '">' + esc(m(pr.total) + ' m') + '</text></g></svg>';
+      '<g class="ferro-home__prof-dim"><path d="M' + x0 + ',' + (dim - 5) + 'v10M' + num(xe) + ',' + (dim - 5) + 'v10M' + x0 + ',' + dim + 'H' + num((x0 + xe) / 2 - 34) + 'M' + num((x0 + xe) / 2 + 34) + ',' + dim + 'H' + num(xe) + '"/><text x="' + num((x0 + xe) / 2) + '" y="' + (dim + 4) + '">' + esc(m(pr.total) + ' m') + '</text></g></svg>';
     var railPath = '<path class="ferro-home__prof-rail" d="M' + (x0 - 10) + ',' + rail + 'H' + (W - x0 + 10) + '"/>';
     var thumb = '<svg class="ferro-home__prof-mini" viewBox="0 ' + num(top - 6) + ' ' + W + ' ' + num(rail - top + 10) + '" aria-hidden="true" focusable="false">' + railPath + mini.join('') + '</svg>';
     var title = 'Perfil de la composición · ' + pr.u.length + ' vehículos · ' + m(pr.total) + ' m';
