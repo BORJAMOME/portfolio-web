@@ -1954,6 +1954,7 @@
 .ferro-home__prof-scroll{overflow-x:auto;padding-block-end:var(--spacing-8);border-radius:var(--radius-card,8px);background:var(--fh-field,#fff)}
 .ferro-home__prof-scroll:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
 .ferro-home__prof-svg{display:block;inline-size:100%;min-inline-size:56rem;block-size:auto}
+.ferro-home__prof-svg.is-short{inline-size:auto;min-inline-size:0;max-inline-size:100%;margin-inline:auto}
 .ferro-home__prof-rail{stroke:var(--fh-muted);stroke-width:2}
 .ferro-home__prof-unit{cursor:pointer;outline:none}
 .ferro-home__prof-unit .is-hit{fill:transparent}
