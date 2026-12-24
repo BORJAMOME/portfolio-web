@@ -46,8 +46,8 @@ test('Plazas por coche de las series AVE: cada plano suma su total y no aparece 
 test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longitudes que cuadran con el total', () => {
   const html = home.renderTrains();
   const blocks = html.split('<div class="ferro-home__profile">').slice(1).map(b => b.slice(0, b.indexOf('</dialog></div>')));
-  // S-100, S-102, S-112, S-103 y S-106 en AVE; la S-106 se repite en Avlo; S-104, S-114 y S-121 en Avant; S-120, S-130 y S-730 en Intercity; siete series en Regional.
-  assert.equal(blocks.length, 19);
+  // S-100, S-102, S-112, S-103 y S-106 en AVE; la S-106 se repite en Avlo; S-104, S-114 y S-121 en Avant; S-120, S-130 y S-730 en Intercity; siete series en Regional; diecinueve en Cercanías (la 592 repite el perfil de Regional).
+  assert.equal(blocks.length, 38);
   const expected = [
     {n: 10, heads: 2, seats: [41, 39, 54, 0, 56, 56, 56, 45], total: '200,15'},
     {n: 14, heads: 2, seats: [24, 21, 26, 26, 24, 0, 21, 36, 36, 36, 36, 30], total: '200'},
@@ -67,7 +67,26 @@ test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longit
     {n: 3, heads: 0, seats: [0, 0, 0], total: '70,214'},
     {n: 2, heads: 0, seats: [0, 0], total: '47,348'},
     {n: 3, heads: 0, seats: [0, 0, 0], total: '75,93'},
-    {n: 3, heads: 0, seats: [0, 0, 0], total: '75,93'}];
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '75,93'},
+    {n: 4, heads: 0, seats: [0, 0, 0, 0], total: '97,72'},
+    {n: 2, heads: 0, seats: [0, 0], total: '44,8'},
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '65,55'},
+    {n: 4, heads: 0, seats: [0, 0, 0, 0], total: '80,3'},
+    {n: 5, heads: 0, seats: [0, 0, 0, 0, 0], total: '98,05'},
+    {n: 3, heads: 0, seats: [66, 72, 66], total: '75,993'},
+    {n: 3, heads: 0, seats: [78, 78, 78], total: '75,993'},
+    {n: 6, heads: 0, seats: [0, 0, 0, 0, 0, 0], total: '159,4'},
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '80,58'},
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '70,214'},
+    {n: 2, heads: 0, seats: [40, 48], total: '36,14'},
+    {n: 2, heads: 0, seats: [0, 0], total: '34,3'},
+    {n: 2, heads: 0, seats: [0, 0], total: '35,29'},
+    {n: 2, heads: 0, seats: [0, 0], total: '35'},
+    {n: 1, heads: 0, seats: [34], total: '17'},
+    {n: 2, heads: 0, seats: [0, 0], total: '30,48'},
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '45,72'},
+    {n: 2, heads: 0, seats: [0, 0], total: '35,3'},
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '48'}];
   blocks.forEach((block, j) => {
     const e = expected[j];
     if (!e) return;
@@ -91,6 +110,7 @@ test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longit
     assert.ok(!/style=/.test(block), 'Sin estilos en línea (CSP)');
   });
   assert.equal(blocks[5], blocks[4]);
+  assert.equal(blocks[28], blocks[15]);
   // Sin reparto publicado, el coche lo dice en lugar de inventar plazas.
   assert.match(blocks[7], /el reparto de las 236 \+ 1 PMR por coche no está publicado/);
   assert.match(blocks[8], /el reparto de las 281 plazas por coche no está publicado/);

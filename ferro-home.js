@@ -562,11 +562,102 @@
       noSeats: 'El tren tiene 185 plazas, 1 PMR incluida (Wikipedia); el reparto por coche no está publicado',
       note: 'Verificado: 3 coches, dos motores y un remolque intermedio con la zona PMR, 75,93 m de longitud y 185 plazas (Wikipedia). Supuesto: el alto de la 598, de la que es evolución. Estimado: los tres coches de igual largo (25,31 m) y la posición de los bogies. Sin publicar: el reparto de plazas por coche. Silueta esquemática.',
       src: [['Wikipedia · Serie 599 de Renfe', wikiEs + 'Serie_599_de_Renfe']]},
+    20: {total: 44.8, height: 4.265, nose: 4, run: 'jacobs', u: [{c: 0, len: 22.4, cab: 1}, {c: 1, len: 22.4, cab: 2}],
+      cars: [{n: 'A1', k: 't', l: 'Extremo'}, {n: 'A2', k: 't', l: 'Extremo'}],
+      noSeats: 'El tren tiene 126 plazas sentadas y 414 en total; el reparto por coche no está publicado',
+      endBogie: 5.3,
+      note: 'Verificado: familia Civia, 2 coches, 44,8 m de longitud (ficha de Renfe en el manual); coches extremos con cabina y piso alto (Renfe). Estimado: el largo de cada coche, repartido en proporción a las medidas de la 449, versión de media distancia del Civia (extremos de 22,7 m y centrales de 17,75 m), hasta sumar el total; bogies compartidos entre coches, como en la 449, y su posición. Sin publicar: el reparto de plazas por coche. Supuesto: el orden de los coches. Silueta esquemática.',
+      src: [['Renfe · Civia', renfe + 'civia'], ['Wikipedia · Civia', wikiEs + 'Civia']]},
+    21: {total: 65.55, height: 4.265, nose: 4, run: 'jacobs', u: [{c: 0, len: 23.563, cab: 1}, {c: 1, len: 18.425}, {c: 2, len: 23.563, cab: 2}],
+      cars: [{n: 'A1', k: 't', l: 'Extremo'}, {n: 'A3', k: 't', l: 'Piso bajo · accesible', t: 'Coche de piso bajo, a la altura del andén, con aseo, zona PMR y bicicletas; el reparto de plazas por coche no está publicado'}, {n: 'A2', k: 't', l: 'Extremo'}],
+      noSeats: 'El tren tiene 184 plazas sentadas; el reparto por coche no está publicado',
+      endBogie: 5.3,
+      note: 'Verificado: familia Civia, 3 coches, 65,55 m de longitud (ficha de Renfe en el manual); coches extremos con cabina y piso alto y un intermedio de piso bajo con aseo (Renfe). Estimado: el largo de cada coche, repartido en proporción a las medidas de la 449, versión de media distancia del Civia (extremos de 22,7 m y centrales de 17,75 m), hasta sumar el total; bogies compartidos entre coches, como en la 449, y su posición. Sin publicar: el reparto de plazas por coche. Supuesto: el orden de los coches. Silueta esquemática.',
+      src: [['Renfe · Civia', renfe + 'civia'], ['Wikipedia · Civia', wikiEs + 'Civia']]},
+    22: {total: 80.3, height: 4.265, nose: 4, run: 'jacobs', u: [{c: 0, len: 22.532, cab: 1}, {c: 1, len: 17.618}, {c: 2, len: 17.618}, {c: 3, len: 22.532, cab: 2}],
+      cars: [{n: 'A1', k: 't', l: 'Extremo'}, {n: 'A4', k: 't', l: 'Intermedio'}, {n: 'A3', k: 't', l: 'Piso bajo · accesible', t: 'Coche de piso bajo, a la altura del andén, con aseo, zona PMR y bicicletas; el reparto de plazas por coche no está publicado'}, {n: 'A2', k: 't', l: 'Extremo'}],
+      noSeats: 'El tren tiene 223 plazas sentadas; el reparto por coche no está publicado',
+      endBogie: 5.3,
+      note: 'Verificado: familia Civia, 4 coches, 80,3 m de longitud (ficha de Renfe en el manual); coches extremos con cabina y piso alto, un intermedio de piso bajo con aseo y otro de piso alto (Renfe). Estimado: el largo de cada coche, repartido en proporción a las medidas de la 449, versión de media distancia del Civia (extremos de 22,7 m y centrales de 17,75 m), hasta sumar el total; bogies compartidos entre coches, como en la 449, y su posición. Sin publicar: el reparto de plazas por coche. Supuesto: el orden de los coches. Silueta esquemática.',
+      src: [['Renfe · Civia', renfe + 'civia'], ['Wikipedia · Civia', wikiEs + 'Civia']]},
+    23: {total: 98.05, height: 4.265, nose: 4, run: 'jacobs', u: [{c: 0, len: 22.562, cab: 1}, {c: 1, len: 17.642}, {c: 2, len: 17.642}, {c: 3, len: 17.642}, {c: 4, len: 22.562, cab: 2}],
+      cars: [{n: 'A1', k: 't', l: 'Extremo'}, {n: 'A4', k: 't', l: 'Intermedio'}, {n: 'A3', k: 't', l: 'Piso bajo · accesible', t: 'Coche de piso bajo, a la altura del andén, con aseo, zona PMR y bicicletas; el reparto de plazas por coche no está publicado'}, {n: 'A5', k: 't', l: 'Intermedio'}, {n: 'A2', k: 't', l: 'Extremo'}],
+      noSeats: 'El tren tiene 277 plazas sentadas y 997 en total; el reparto por coche no está publicado',
+      endBogie: 5.3,
+      note: 'Verificado: familia Civia, 5 coches, 98,05 m de longitud (ficha de Renfe en el manual); coches extremos con cabina y piso alto, un intermedio de piso bajo con aseo y dos de piso alto (Renfe). Estimado: el largo de cada coche, repartido en proporción a las medidas de la 449, versión de media distancia del Civia (extremos de 22,7 m y centrales de 17,75 m), hasta sumar el total; bogies compartidos entre coches, como en la 449, y su posición. Sin publicar: el reparto de plazas por coche. Supuesto: el orden de los coches. Silueta esquemática.',
+      src: [['Renfe · Civia', renfe + 'civia'], ['Wikipedia · Civia', wikiEs + 'Civia']]},
+    24: {total: 36.14, height: 3.46, nose: 1.5, run: 'bogie', u: [{c: 0, len: 18.07, cab: 1}, {c: 1, len: 18.07, cab: 2}],
+      cars: [{n: 'Mc', k: 't', l: 'Coche motor', s: 40}, {n: 'Rc', k: 't', l: 'Remolque con cabina', s: 48}],
+      note: 'Verificado: 2 coches, motor y remolque con cabina (Mc+Rc), 36,14 m de longitud y 3,46 m de alto; el remolque tiene 48 asientos, 8 más que el motor, que no lleva cámara de alta tensión (Wikipedia); 88 plazas en total (ficha de Renfe en el manual). Ancho métrico. Estimado: los dos coches de igual largo y la posición de los bogies. Silueta esquemática.',
+      src: [['Wikipedia · Serie 442 de Renfe', wikiEs + 'Serie_442_de_Renfe']]},
+    25: {total: 75.993, height: 4.185, nose: 2, run: 'bogie', u: [{c: 0, len: 25.331, cab: 1}, {c: 1, len: 25.331}, {c: 2, len: 25.331, cab: 2}],
+      cars: [{n: 'M1', k: 't', l: 'Coche motor', s: 66}, {n: 'R', k: 't', l: 'Remolque', s: 72, x: 'con los dos pantógrafos'}, {n: 'M2', k: 't', l: 'Coche motor', s: 66}],
+      note: 'Verificado: composición M-R-M con los pantógrafos en el remolque, 66 plazas sentadas en cada motor y 72 en el remolque (ficha de Renfe), 75,993 m de longitud y 4,185 m de alto (Wikipedia). Las plazas suman 204, la cifra con estrapontines (202 sin ellos). Estimado: los tres coches de igual largo y la posición de los bogies. Silueta esquemática.',
+      src: [['Renfe · S-446', renfe + 'r446'], ['Wikipedia · Serie 446 de Renfe', wikiEs + 'Serie_446_de_Renfe']]},
+    26: {total: 75.993, height: 4.185, nose: 2, run: 'bogie', u: [{c: 0, len: 25.331, cab: 1}, {c: 1, len: 25.331}, {c: 2, len: 25.331, cab: 2}],
+      cars: [{n: 'M1', k: 't', l: 'Coche motor', s: 78}, {n: 'R', k: 't', l: 'Remolque', s: 78, x: 'con los dos pantógrafos'}, {n: 'M2', k: 't', l: 'Coche motor', s: 78}],
+      note: 'Verificado: composición M-R-M con los pantógrafos en el remolque y 78 plazas sentadas por coche en la composición A, 234 en total (90 por coche y 270 en la B), según la ficha de Renfe; 75,993 m de longitud y 4,185 m de alto (Wikipedia). Las unidades reformadas tienen otras cifras. Estimado: los tres coches de igual largo y la posición de los bogies. Silueta esquemática.',
+      src: [['Renfe · S-447', renfe + 'r447'], ['Wikipedia · Serie 447 de Renfe', wikiEs + 'Serie_447_de_Renfe']]},
+    27: {total: 159.4, height: 4.3, nose: 2.5, run: 'bogie', u: [{c: 0, len: 26.567, cab: 1, deck: 2}, {c: 1, len: 26.567, deck: 2}, {c: 2, len: 26.567, deck: 2}, {c: 3, len: 26.567, deck: 2}, {c: 4, len: 26.567, deck: 2}, {c: 5, len: 26.567, cab: 2, deck: 2}],
+      cars: [{n: 'M1', k: 't', l: 'Motor · dos pisos'}, {n: 'R1', k: 't', l: 'Remolque · dos pisos'}, {n: 'R2', k: 't', l: 'Remolque · dos pisos'}, {n: 'R3', k: 't', l: 'Remolque · dos pisos'}, {n: 'R4', k: 't', l: 'Remolque · dos pisos'}, {n: 'M2', k: 't', l: 'Motor · dos pisos'}],
+      noSeats: 'El tren tiene 1.008 plazas sentadas (884 según la ficha del manual); el reparto por coche no está publicado',
+      note: 'Verificado: 6 coches de dos pisos, 2 motores y 4 remolques, 159,4 m de longitud, 4,30 m de alto y salas de 1,905 m de alto por piso con filas 2+3 (Wikipedia). Plazas: 1.008 sentadas según los datos abiertos de Renfe y Wikipedia, 884 según la ficha del manual; el reparto por coche no está publicado. Supuesto: los motores en los extremos. Estimado: los seis coches de igual largo y la posición de los bogies. Silueta esquemática.',
+      src: [['Wikipedia · Serie 450 de Renfe', wikiEs + 'Serie_450_de_Renfe']]},
+    28: {total: 80.58, height: 4.3, nose: 2.5, run: 'bogie', u: [{c: 0, len: 26.86, cab: 1, deck: 2}, {c: 1, len: 26.86, deck: 2}, {c: 2, len: 26.86, cab: 2, deck: 2}],
+      cars: [{n: 'M', k: 't', l: 'Motor · dos pisos'}, {n: 'R', k: 't', l: 'Remolque · dos pisos'}, {n: 'Rc', k: 't', l: 'Remolque con cabina · dos pisos'}],
+      noSeats: 'El tren tiene 498 plazas sentadas según los datos abiertos de Renfe (unas 442 según la ficha); el reparto por coche no está publicado',
+      note: 'Verificado: 3 coches de dos pisos, motor, remolque y remolque con cabina (ficha del manual), y 80,58 m de longitud (datos abiertos de Renfe); misma familia que la 450 (Wikipedia). Plazas: 498 según los datos abiertos y unas 442 según la ficha; el reparto por coche no está publicado. Estimado: los tres coches de igual largo, el alto (el de la 450) y la posición de los bogies. Silueta esquemática.',
+      src: [['Wikipedia · Series 450 y 451 de Renfe', wikiEs + 'Serie_450_de_Renfe']]},
+    29: {total: 34.3, height: 3.6, nose: 2, run: 'bogie', u: [{c: 0, len: 17.15, cab: 1}, {c: 1, len: 17.15, cab: 2}],
+      cars: [{n: '1', k: 't', l: 'Coche'}, {n: '2', k: 't', l: 'Coche'}],
+      noSeats: 'El tren tiene 64 plazas; el reparto por coche no está publicado',
+      note: 'Verificado: 34,3 m de longitud y 64 plazas (datos abiertos de Renfe), la versión corta («Miniapolo») de la serie 2400, de 2 coches y 3,6 m de alto (Wikipedia). Ancho métrico. Estimado: los dos coches de igual largo y la posición de los bogies. Sin publicar: el reparto de plazas por coche. Silueta esquemática.',
+      src: [['Wikipedia · Serie 2400 de FEVE', wikiEs + 'Serie_524_de_Renfe']]},
+    30: {total: 35.29, height: 3.74, nose: 2, run: 'bogie', u: [{c: 0, len: 17.645, cab: 1}, {c: 1, len: 17.645, cab: 2}],
+      cars: [{n: '1', k: 't', l: 'Coche'}, {n: '2', k: 't', l: 'Coche'}],
+      noSeats: 'El tren tiene 99 plazas; el reparto por coche no está publicado',
+      note: 'Verificado: 35,29 m de longitud y 99 plazas (datos abiertos de Renfe). Ancho métrico. Supuesto: 2 coches y el alto de la serie 2700, de la misma familia; Wikipedia no da la composición. Estimado: los dos coches de igual largo y la posición de los bogies. Sin publicar: el reparto de plazas por coche. Silueta esquemática.',
+      src: [['Wikipedia · Serie 2600 de FEVE', wikiEs + 'Serie_526_de_Renfe']]},
+    31: {total: 35, height: 3.74, nose: 2, run: 'bogie', u: [{c: 0, len: 17.5, cab: 1}, {c: 1, len: 17.5, cab: 2}],
+      cars: [{n: '1', k: 't', l: 'Coche'}, {n: '2', k: 't', l: 'Coche'}],
+      noSeats: 'El tren tiene 80 plazas según los datos abiertos de Renfe; el reparto por coche no está publicado',
+      note: 'Verificado: 2 coches unidos por un pasillo de intercirculación, 35 m de longitud y 3,74 m de alto (Wikipedia); 80 plazas según los datos abiertos de Renfe y 90 con 33 sentadas según Wikipedia. Ancho métrico. Estimado: los dos coches de igual largo y la posición de los bogies. Sin publicar: el reparto de plazas por coche. Silueta esquemática.',
+      src: [['Wikipedia · Serie 2700 de FEVE', wikiEs + 'Serie_527_de_Renfe']]},
+    32: {total: 17, height: 3.74, nose: 2, run: 'bogie', u: [{c: 0, len: 17, cab: 1}],
+      cars: [{n: '1', k: 't', l: 'Automotor', s: 33, pmr: 1, x: 'unas 16 plazas más de pie'}],
+      twin: 1,
+      note: 'Verificado: un solo coche con cabina en los dos extremos, 17 m de longitud (17,7 m según el propio texto de Wikipedia), 3,74 m de alto y 33 plazas + 1 PMR (Wikipedia); los datos abiertos de Renfe dan 30. Ancho métrico. Estimado: la posición de los bogies. Silueta esquemática: una cabina dibujada a cada lado.',
+      src: [['Wikipedia · Serie 2900 de FEVE', wikiEs + 'Serie_529_de_Renfe']]},
+    33: {total: 30.48, height: 3.47, nose: 2, run: 'bogie', u: [{c: 0, len: 15.24, cab: 1}, {c: 1, len: 15.24, cab: 2}],
+      cars: [{n: 'M1', k: 't', l: 'Coche motor'}, {n: 'M2', k: 't', l: 'Coche motor'}],
+      noSeats: 'El tren tiene 76 plazas sentadas según Wikipedia (72 según Renfe); el reparto por coche no está publicado',
+      note: 'Verificado: 2 coches motores (el remolque original se motorizó), 30,48 m de longitud, 3,47 m de alto y 225 plazas, 76 de ellas sentadas (Wikipedia). Los datos abiertos de Renfe dan 45,72 m y 72 plazas, que no cuadran con esta composición: pendiente de contrastar. Ancho métrico. Estimado: los dos coches de igual largo y la posición de los bogies. Silueta esquemática.',
+      src: [['Wikipedia · Serie 3300 de FEVE', wikiEs + 'Serie_433_de_Renfe']]},
+    34: {total: 45.72, height: 3.475, nose: 2, run: 'bogie', u: [{c: 0, len: 15.24, cab: 1}, {c: 1, len: 15.24}, {c: 2, len: 15.24, cab: 2}],
+      cars: [{n: '1', k: 't', l: 'Coche'}, {n: '2', k: 't', l: 'Remolque'}, {n: '3', k: 't', l: 'Coche'}],
+      noSeats: 'El tren tiene 72 plazas según los datos abiertos de Renfe; el reparto por coche no está publicado',
+      note: 'Verificado: 45,72 m de longitud y 72 plazas (datos abiertos de Renfe). Supuesto: 3 coches, porque Wikipedia da 47,71 m para la composición de tres coches de la serie, y el alto de esa ficha (3,475 m); la página de Wikipedia mezcla unidades ya retiradas, así que la composición está pendiente de contrastar. Ancho métrico. Estimado: los coches de igual largo y la posición de los bogies. Silueta esquemática.',
+      src: [['Wikipedia · Serie 3500 de FEVE', wikiEs + 'Serie_435_de_Renfe']]},
+    35: {total: 35.3, height: 3.5, nose: 2.5, run: 'bogie', u: [{c: 0, len: 17.65, cab: 1}, {c: 1, len: 17.65, cab: 2}],
+      cars: [{n: 'M1', k: 't', l: 'Coche motor · accesible', t: 'Coche motor con rampa extensible para PMR; el reparto de las 99 plazas por coche no está publicado'}, {n: 'M2', k: 't', l: 'Coche motor'}],
+      noSeats: 'El tren tiene 99 plazas; el reparto por coche no está publicado',
+      note: 'Verificado: 2 coches motores con cabina, ocho puertas y rampa extensible en uno de ellos, y 99 plazas (Wikipedia); 35,3 m de longitud (datos abiertos de Renfe). Ancho métrico. Supuesto: la rampa, en el primer coche. Estimado: los dos coches de igual largo, el alto y la posición de los bogies. Silueta esquemática.',
+      src: [['Wikipedia · Serie 3600 de FEVE', wikiEs + 'Serie_436_de_Renfe']]},
+    36: {total: 48, height: 3.65, nose: 2, run: 'bogie', u: [{c: 0, len: 16.0, cab: 1}, {c: 1, len: 16.0}, {c: 2, len: 16.0, cab: 2}],
+      cars: [{n: 'M', k: 't', l: 'Coche motor', t: 'Coche motor: 128 viajeros entre sentados y de pie'}, {n: 'Ri', k: 't', l: 'Remolque intermedio', t: 'Remolque intermedio: 115 viajeros entre sentados y de pie'}, {n: 'Rc', k: 't', l: 'Remolque con cabina', t: 'Remolque con cabina: 133 viajeros entre sentados y de pie'}],
+      note: 'Verificado: composición M-Ri-Rc (antes M-Rc), 48 m de longitud, 3,65 m de alto y 376 viajeros, 128 en el motor, 115 en el remolque intermedio y 133 en el remolque con cabina (Wikipedia). Los datos abiertos de Renfe dan 32 m y 134 plazas sentadas, que corresponden a la composición antigua de 2 coches. Ancho métrico. Estimado: los tres coches de igual largo y la posición de los bogies. Silueta esquemática.',
+      src: [['Wikipedia · Serie 3800 de FEVE', wikiEs + 'Serie_438_de_Renfe']]},
+    s453: {total: 97.72, height: 4.297, nose: 4, run: 'bogie', u: [{c: 0, len: 24.43, cab: 1}, {c: 1, len: 24.43, deck: 2}, {c: 2, len: 24.43, deck: 2}, {c: 3, len: 24.43, cab: 2}],
+      cars: [{n: 'Mc1', k: 't', l: 'Motor · un piso, piso bajo'}, {n: 'R1', k: 't', l: 'Remolque · dos pisos'}, {n: 'R2', k: 't', l: 'Remolque · dos pisos'}, {n: 'Mc2', k: 't', l: 'Motor · un piso, piso bajo'}],
+      noSeats: 'La T100 tiene 252 asientos y 664 plazas de pie; el reparto por coche no está publicado',
+      note: 'Verificado: la T100 tiene 4 coches (Mc-R-R-Mc), motores de un piso con piso bajo continuo (familia FLIRT) y remolques de dos pisos (familia KISS), 97,72 m de longitud, 4,297 m de alto y 252 asientos y 664 plazas de pie; la T200 son 8 coches y 191,16 m (Wikipedia). Se dibuja la T100. Estimado: los cuatro coches de igual largo y la posición de los bogies. Sin publicar: el reparto de plazas por coche. Silueta esquemática.',
+      src: [['Wikipedia · Serie 453 de Renfe', wikiEs + 'Serie_453_de_Renfe']]},
     s106: {total: 202, height: 3.7, nose: 6.5, run: 'talgo', u: [{h: 1, len: 19.373}, {c: 0, len: 15.87}].concat(profileCars(1, 10, 13.14), [{c: 11, len: 15.87}, {h: 2, len: 19.373}]),
       head: 'Cabeza motriz · tracción concentrada, sin viajeros',
       note: 'Verificado: 202 m de longitud total, 2 cabezas motrices y 12 coches (Renfe); caja de 3,20 m de ancho y piso a 760 mm (Trenvista). Estimado: la longitud de cada vehículo (cabeza de 19,37 m, dato del prototipo; coches extremos de 15,87 m y centrales de 13,14 m, ficha general del Avril), que suma 201,9 m. Alto de la caja, aproximado. Silueta esquemática: la forma exacta del morro y la posición de las puertas no están contrastadas con planos. El orden de los coches 1 a 12 se supone de izquierda a derecha.',
       src: [['Renfe · S-106', renfe + 's-106'], ['Trenvista · la serie 106 en servicio', 'https://www.trenvista.net/revista/numero-4/serie-106-en-servicio/'], ['Ferropedia · Talgo AVRIL', 'https://www.ferropedia.es/wiki/Talgo_AVRIL']]}
   };
+  profiles[16] = profiles[15];
   var sheetGroups = {av: 'Alta velocidad y larga distancia', variable: 'Ancho variable', cercanias: 'Cercanías y regional', mercancias: 'Mercancías'};
   // Reparto por servicio comercial. Cada _id aparece una sola vez; S-106 presta AVE y Avlo.
   var seriesByService = {
@@ -834,6 +925,11 @@
       var s = side === 1 ? 1 : -1, tip = side === 1 ? a : b, end = side === 1 ? b : a, P = function (dx) { return num(tip + s * dx); };
       return 'M' + P(0) + ',' + num(floor - 6) + 'C' + P(0) + ',' + num(floor - 15) + ' ' + P(nose * .55) + ',' + num(t + 1) + ' ' + P(nose + 8) + ',' + num(t) + 'H' + num(end - s * 2) + 'V' + num(floor) + 'H' + P(4) + 'Q' + P(0) + ',' + num(floor) + ' ' + P(0) + ',' + num(floor - 6) + 'Z';
     };
+    // Automotor de un solo coche con cabina en los dos extremos.
+    var twinBody = function (a, b, t) {
+      var n2 = nose, Q = function (x, y) { return num(x) + ',' + num(y); };
+      return 'M' + Q(a, floor - 6) + 'C' + Q(a, floor - 15) + ' ' + Q(a + n2 * .55, t + 1) + ' ' + Q(a + n2 + 8, t) + 'H' + num(b - n2 - 8) + 'C' + Q(b - n2 * .55, t + 1) + ' ' + Q(b, floor - 15) + ' ' + Q(b, floor - 6) + 'Q' + Q(b, floor) + ' ' + Q(b - 4, floor) + 'H' + num(a + 4) + 'Q' + Q(a, floor) + ' ' + Q(a, floor - 6) + 'Z';
+    };
     var cabGlass = function (a, b, t, side) {
       var s = side === 1 ? 1 : -1, tip = side === 1 ? a : b, P = function (dx) { return num(tip + s * dx); };
       return '<path class="is-glass" d="M' + P(nose * .42) + ',' + num(t + 9) + 'L' + P(nose * .78) + ',' + num(t + 3.2) + 'H' + P(nose * 1.02) + 'V' + num(t + 9) + 'Z"/>';
@@ -844,6 +940,7 @@
       var side = u.h || u.cab || 0, t = u.h || u.f ? top : u.low ? ctop : u.cab ? top : ctop, prev = pr.u[i - 1], next = pr.u[i + 1];
       if (u.f) cls = 'van';
       d = body(a, b, t, side);
+      if (pr.twin && u.cab) d = twinBody(a, b, t);
       if (u.h) {
         win = cabGlass(a, b, t, side);
         var far = side === 1 ? b : a, s = side === 1 ? -1 : 1;
@@ -860,6 +957,7 @@
         if (!u.cab && i % 2) from += 2.8 * k; else if (!u.cab) to -= 2.8 * k; else if (u.cab === 1) to -= 2.8 * k; else from += 2.8 * k;
         win = u.cab ? cabGlass(a, b, t, side) : '';
         win += '<rect class="is-glass" x="' + num(from) + '" y="' + num(t + (car.k === 'caf' ? 6 : 7)) + '" width="' + num(to - from) + '" height="6" rx="1"/>';
+        if (u.deck) win += '<rect class="is-glass" x="' + num(from) + '" y="' + num((t + floor) / 2 + 2) + '" width="' + num(to - from) + '" height="5" rx="1"/>';
         win += '<rect class="is-door" x="' + num(door) + '" y="' + num(t + 5) + '" width="' + num(1.0 * k) + '" height="' + num(floor - t - 7) + '" rx="1"/>';
         if (pr.run === 'talgo') {
           if (next && !next.h) win += wheel(b);
@@ -889,7 +987,8 @@
       x = b; up = !up;
     });
     var dim = 272, xe = x;
-    var svg = '<svg class="ferro-home__prof-svg" viewBox="0 0 ' + W + ' 290" role="group" aria-label="' + esc('Perfil lateral de la composición, ' + pr.u.length + ' vehículos y ' + m(pr.total) + ' m') + '">' +
+    // Un tren corto no se amplía hasta llenar el diálogo: como mucho, 1,4 veces su tamaño natural.
+    var svg = '<svg class="ferro-home__prof-svg' + (W * 1.4 < 896 ? ' is-short" width="' + Math.round(W * 1.4) + '"' : '"') + ' viewBox="0 0 ' + W + ' 290" role="group" aria-label="' + esc('Perfil lateral de la composición, ' + pr.u.length + ' vehículos y ' + m(pr.total) + ' m') + '">' +
       '<path class="ferro-home__prof-rail" d="M' + (x0 - 10) + ',' + rail + 'H' + (W - x0 + 10) + '"/>' + parts.join('') + labels.join('') +
       '<g class="ferro-home__prof-dim"><path d="M' + x0 + ',' + (dim - 5) + 'v10M' + num(xe) + ',' + (dim - 5) + 'v10M' + x0 + ',' + dim + 'H' + num((x0 + xe) / 2 - 34) + 'M' + num((x0 + xe) / 2 + 34) + ',' + dim + 'H' + num(xe) + '"/><text x="' + num((x0 + xe) / 2) + '" y="' + (dim + 4) + '">' + esc(m(pr.total) + ' m') + '</text></g></svg>';
     var railPath = '<path class="ferro-home__prof-rail" d="M' + (x0 - 10) + ',' + rail + 'H' + (W - x0 + 10) + '"/>';
