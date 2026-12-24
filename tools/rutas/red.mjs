@@ -2,8 +2,9 @@
    visor midan la red igual:
    - ancho completado (capas/ancho.json · applyGauge): Adif, IGN mixto, red métrica y topología;
    - electrificación y ancho de la línea de Adif donde el IGN no los da (capas/lineas-adif.json · relleno, fillFromLine);
+   - trazados del IGN sin abrir (capas/en-obras.json): fuera de `rail`, porque no son red existente;
    - clasificación con las reglas del visor (filtros.js · AtlasFilters.prepare) y ámbito peninsular (capas-config.js).
-   Uso: const {datos, rail, F, C, CFG} = loadRed(V); `datos.rail.features[fid]` conserva el índice que usan los
+   Uso: const {datos, rail, obras, F, C, CFG} = loadRed(V); `datos.rail.features[fid]` conserva el índice que usan los
    recorridos de servicios.json (`edges`). */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,6 +34,9 @@ export function loadRed(V) {
     F.prepare(f);
   }
   // Toda España, islas incluidas: peninsular() solo sirve para rótulos y encuadres (v3, MAP 09).
-  const rail = datos.rail.features;
-  return {datos, rail, ancho, F, C, CFG};
+  const obras = read('capas/en-obras.json'), sinAbrir = new Set();
+  if (obras.red !== datos.rail.features.length) throw new Error('capas/en-obras.json es de otra red: node tools/visor/build-en-obras.mjs');
+  for (const l of [obras.hermes, ...obras.obras]) { let i = 0; for (const d of l.tramos) sinAbrir.add(i += d); }
+  const rail = datos.rail.features.filter((f, i) => !sinAbrir.has(i));
+  return {datos, rail, obras, ancho, F, C, CFG};
 }

@@ -1,0 +1,69 @@
+/* Fiabilidad de lo que afirma el visor: vías sin abrir, estaciones mal situadas, semana de referencia, calendarios vencidos y
+   enlaces de los trenes turísticos. Datos del repositorio, sin red.
+   node --test tools/visor/test-fiabilidad.mjs */
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
+import {loadRed} from '../rutas/red.mjs';
+import {festivosNacionales} from '../build-rutas.mjs';
+const V=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../visor-ferroviario'),J=f=>JSON.parse(fs.readFileSync(path.join(V,f),'utf8'));
+const {datos,rail,obras}=loadRed(V),R=datos.rail.features;
+const fids=l=>{let i=0;return l.tramos.map(d=>i+=d);},km=l=>l.reduce((t,f)=>t+f.properties.length_m,0)/1000;
+const caja=(f,[x0,y0,x1,y1])=>{const c=f.geometry.coordinates[0];return c[0]>=x0&&c[0]<=x1&&c[1]>=y0&&c[1]<=y1;};
+const metros=(a,b)=>Math.hypot((a[0]-b[0])*Math.cos((a[1]+b[1])*Math.PI/360),a[1]-b[1])*111195;
+
+test('F-02 · la Y vasca no cuenta como vía existente',()=>{
+  // Ancho estándar sin línea ni red identificada en Álava, Gipuzkoa y Bizkaia: los más de 100 km de plataforma en obras.
+  const y=l=>km(l.filter(f=>f.properties.nominalgauge===1435&&!f.properties.st&&caja(f,[-2.95,42.85,-1.75,43.35])));
+  assert(y(R)>100,'el IGN sigue dibujándola: '+y(R));assert.equal(y(rail),0);
+});
+test('F-02 · tampoco Pulpí–Almería, Palencia–Alar del Rey ni Talayuela–Plasencia',()=>{
+  const sin=c=>km(rail.filter(f=>f.properties.attr&&!f.properties.st&&['standard','notApplicable'].includes(f.properties.gauge_category)&&caja(f,c)));
+  assert(sin([-2.45,36.9,-1.7,37.4])<2,'Almería '+sin([-2.45,36.9,-1.7,37.4]));
+  for(const o of J('../tools/visor/obras.json').obras)assert.equal(sin(o.caja),0,o.nombre);
+});
+test('F-02 · ningún tramo sin abrir lleva trenes, y las obras fuera de Hermes citan un anuncio oficial',()=>{
+  const con=new Set(J('capas/trafico-tramos.json').tramos.filter(t=>t.slice(1).some(n=>n>0)).map(t=>t[0]));
+  for(const l of [obras.hermes,...obras.obras])assert.deepEqual(fids(l).filter(i=>con.has(i)),[]);
+  for(const o of obras.obras){assert.match(o.url,/^https:\/\/www\.boe\.es\//);assert.match(o.fecha,/^\d{4}-\d\d-\d\d$/);assert(o.km>10,o.nombre);}
+});
+test('G-01 · cada corrección de coordenadas mueve la estación más de 200 m y la deja sobre una vía',()=>{
+  const C=J('capas/correcciones-estaciones.json'),S=new Map(datos.stations.features.map(f=>[String(f.properties.CODIGO),f.geometry.coordinates]));
+  const k=Object.entries(C.estaciones).filter(([,x])=>x.coordenadas);assert(k.length>=30);
+  const via=p=>{let b=Infinity;const kx=111195*Math.cos(p[1]*Math.PI/180);for(const f of R){const c=f.geometry.coordinates;if(Math.abs(c[0][0]-p[0])>.2||Math.abs(c[0][1]-p[1])>.2)continue;
+    for(let i=1;i<c.length;i++){const ax=(c[i-1][0]-p[0])*kx,ay=(c[i-1][1]-p[1])*111195,dx=(c[i][0]-c[i-1][0])*kx,dy=(c[i][1]-c[i-1][1])*111195,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0;b=Math.min(b,Math.hypot(ax+t*dx,ay+t*dy));}}return b;};
+  for(const [c,x] of k){assert(S.has(c),c);assert(metros(S.get(c),x.coordenadas)>200,c);assert(via(x.coordenadas)<60,c+' a '+via(x.coordenadas)+' m de la vía');assert(!C.excepciones[c],c);}
+  for(const [c,x] of Object.entries(C.excepciones)){assert(S.has(c),c);assert(x.metros>200&&x.motivo,c);}
+});
+test('G-01 · el mapa, el buscador y la tabla de rutas usan la misma posición corregida',()=>{
+  const C=J('capas/correcciones-estaciones.json').estaciones,sv=Object.values(J('capas/servicios.json').stations),rt=new Map(J('capas/rutas.json').estaciones.map(e=>[e.k,e.c]));let n=0;
+  for(const [c,x] of Object.entries(C)){if(!x.coordenadas)continue;
+    for(const s of sv)if(s.official_id===c&&s.source.startsWith('renfe')){n++;assert(metros(s.coordinates,x.coordenadas)<5,c);}
+    if(rt.get(c))assert(metros(rt.get(c),x.coordenadas)<5,'rutas '+c);}
+  assert(n>25,'estaciones con servicio corregidas: '+n);
+});
+test('D-02 · festivos nacionales, con el Viernes Santo de cada año',()=>{
+  assert.deepEqual(festivosNacionales(['2026-04-03','2027-03-26','2028-04-14','2027-01-01','2027-01-06','2027-01-13','2026-12-24']),['2026-04-03','2027-03-26','2028-04-14','2027-01-01','2027-01-06']);
+});
+test('D-02 · la semana de referencia no tiene festivos nacionales o lo declara y no estima mes ni año',()=>{
+  const T=J('capas/rutas.json'),W=[...Array(7)].map((_,i)=>new Date(Date.parse(T.referencia.semana+'T00:00:00Z')+i*864e5).toISOString().slice(0,10)),f=festivosNacionales(W);
+  assert.deepEqual(T.referencia.festivos,f);
+  for(const r of T.rutas){if(f.length)assert(r.mes===null&&r.anio===null,r.id);else assert.equal(r.anio,r.sem*52);}
+  for(const o of ['oferta','estaciones-oferta'])assert.deepEqual(J('capas/'+o+'.json').referencia.festivos,f,o);
+});
+test('D-08 · un calendario vence al día siguiente de su última fecha, diga lo que diga el estado guardado',()=>{
+  const src=fs.readFileSync(path.join(V,'themes.js'),'utf8'),L=[];
+  const ver=(hoy,l,s)=>{class D extends Date{constructor(...a){a.length?super(...a):super(hoy+'T12:00:00');}}
+    const w={document:{querySelector:()=>null}};vm.runInNewContext(src,{window:w,globalThis:w,Date:D,Intl,document:w.document,fetch:()=>new Promise(()=>{})});return w.AtlasThemes.calendarExpired(l,{sources:{a:s}});};
+  const l={source_id:'a',status:'current'};
+  assert.equal(ver('2026-12-17',l,{valid_to:'2026-12-17'}),false);assert.equal(ver('2026-12-18',l,{valid_to:'2026-12-17'}),true);
+  assert.equal(ver('2026-12-18',{...l,status:'reference'},{valid_to:'2026-05-27'}),true);assert.equal(ver('2026-12-18',{...l,status:'calendar-expired'},{}),true);
+});
+test('D-06 · los trenes de lujo enlazan la temporada a la venta y sus precios llevan fecha',()=>{
+  const T=J('capas/turismo.json'),l=T.experiences.filter(e=>/spanishluxurytrain/.test(e.url||''));assert.equal(l.length,4);
+  for(const e of l){assert.match(e.url,/\/itinerarios-2027$/);assert.match(e.price_checked,/2027, comprobada el \d\d\/\d\d\/\d{4}/);}
+  assert(!JSON.stringify(T).includes('itinerarios-2026'));
+});

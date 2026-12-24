@@ -40,7 +40,7 @@ test('el mapa (estaciones/rutas-mapa.json) es de la misma semana y toda estació
 test('estado y oferta son coherentes', () => {
   assert.ok(rows.length > 1500 && rows.filter((r) => r.apertura).length > 100, 'cobertura hundida: ' + rows.length + ' estaciones');
   rows.forEach((r) => {
-    if (r.estado === 'En autobús por obras') assert.match(r.codigo, /^67/);
+    if (r.estado === 'En autobús por obras') assert.match(r.codigo, /^(67|70|82100$|8410)/);   // avisos de NOTICES: Teruel y C-5, Guadalajara–Plasencia de Jalón y Soria
     else if (r.estado !== 'Con trenes') assert.deepEqual([r.paradas, r.primero, r.servicios.filter((s) => s !== 'Regional autonómico')], ['', '', []], r.codigo);
     else assert.ok(r.operadores.length, r.codigo + ' con trenes y sin operador');
     if (r.estado === 'Fuera de España') assert.notEqual(r.pais, 'ESPAÑA');

@@ -131,7 +131,7 @@
       const f=familyOfVariant(v);out.push({id:v.id,kind:'variant',...f,edges:v.edges,relation:v.relation,draw:f.familia!=='cercanias'});
     }
     for(const e of data.tourism?.experiences||[])if(e.status==='current')out.push({id:'tur:'+e.id,kind:'experience',familia:'turistico',hijo:e.group,edges:e.edges||[],relation:'tur:'+e.id,draw:true});
-    for(const l of transitLines())out.push({id:'line:'+l.id,kind:'line',familia:lineFamily(l),hijo:l.network_id,edges:[],relation:'line:'+l.id,draw:true,line:l.id,expired:l.status==='calendar-expired'});
+    for(const l of transitLines())out.push({id:'line:'+l.id,kind:'line',familia:lineFamily(l),hijo:l.network_id,edges:[],relation:'line:'+l.id,draw:true,line:l.id,expired:Boolean(root.AtlasThemes?.calendarExpired(l,data.transit))});
     return routeCache=out;
   }
   const invalidate=()=>{routeCache=null;};
@@ -161,7 +161,7 @@
     const before=map.getLayer('region-labels')?'region-labels':undefined;
     const offset=0;
     const width=['get','w'];
-    // Tramos de Vías en obras (discontinuo) y en proyecto (punteado), con el color de la clasificación elegida.
+    // Tramos de Vías en obras (discontinuo) y en proyecto (punteado): con el color de su estado al colorear por estado; si no, con el de su corredor (gris si no tiene).
     map.addLayer({id:'vias-extra-construction',type:'line',source:'vias-extra',filter:['==',['get','f_s'],'construction'],paint:{'line-color':'#586278','line-width':['interpolate',['linear'],['zoom'],5,1.2,12,3],'line-dasharray':[4,2]}},before);
     map.addLayer({id:'vias-extra-project',type:'line',source:'vias-extra',filter:['==',['get','f_s'],'project'],layout:{'line-cap':'round'},paint:{'line-color':'#586278','line-width':['interpolate',['linear'],['zoom'],5,1.2,12,3],'line-dasharray':[0.6,2.2]}},before);
     // Tren encima de Vías: halo claro para reconocer la superposición, trazo y núcleo.
@@ -334,6 +334,7 @@
     const vm=i!==undefined&&velocidades?.byFid.get(i);     // velocidad máxima: capas/velocidades.json (setVelocidades)
     if(vm){p.vmax=vm[0];p.vmax_src=vm[1];}
     p.f_vm=E.claseVelocidad(p.vmax);
+    if(sinAbrir.has(i))p.sin_abrir=true;
     return f;
   }
   const NEVER=['==',['get','f_g'],'__ninguno__'];
@@ -357,28 +358,38 @@
   let segIndex=null;
   function segments(){
     if(segIndex)return segIndex;
-    const list=dataset.rail.features.map(canonical);
+    const list=dataset.rail.features.filter((f,i)=>!sinAbrir.has(i)).map(canonical);
     for(const f of extraFeatures())list.push(canonical(f));
     return segIndex=list;
   }
-  // Tramos de corredor en obras o en proyecto (Hermes 2024): no existen en la red IGN; el resto sale de Adif.
+  /* Trazados que el IGN dibuja como vía y no están abiertos (capas/en-obras.json, tools/visor/build-en-obras.mjs): salen de
+     la red existente. Unos ya los representa Hermes; los demás se añaden abajo con el mismo trazo de obra. */
+  let obras=null;const sinAbrir=new Set();
+  function setObras(j,total){
+    if(!j||j.red!==total)return;      // los índices solo valen con la misma red
+    for(const l of [j.hermes,...j.obras]){let i=0;l.fids=l.tramos.map(d=>i+=d);for(const f of l.fids)sinAbrir.add(f);}
+    obras=j.obras;
+  }
+  // Tramos en obras o en proyecto: los de Hermes (2024) y los de la lista con fuente oficial; el resto sale de Adif.
   let extra=null;
   function extraFeatures(){
     if(extra)return extra;
     if(!data.corridors)return [];
     extra=data.corridors.features.filter(f=>f.properties.status!=='service').map(f=>({type:'Feature',geometry:f.geometry,
-      properties:{id:f.properties.id,f_g:'unknown',f_e:'none',f_t:'rail',f_p:'unknown',f_c:','+f.properties.corridor+',',cor1:f.properties.corridor,f_s:f.properties.status,f_v:'unknown',f_el:'unknown',f_vm:'unknown',attr:1,length_m:(f.properties.km||0)*1000,hermes:1,name:f.properties.name,branch:f.properties.branch,line_code:f.properties.line_code,status_source:f.properties.status_source,source_url:f.properties.source_url,source_date:f.properties.source_date}}));
+      properties:{id:f.properties.id,f_g:'unknown',f_e:'none',f_t:'rail',f_p:'unknown',f_c:','+f.properties.corridor+',',cor1:f.properties.corridor,f_s:f.properties.status,f_v:'unknown',f_el:'unknown',f_vm:'unknown',attr:1,length_m:(f.properties.km||0)*1000,hermes:1,obra:'hermes',name:f.properties.name,branch:f.properties.branch,line_code:f.properties.line_code,status_source:f.properties.status_source,source_url:f.properties.source_url,source_date:f.properties.source_date}}));
+    for(const o of obras||[])extra.push({type:'Feature',geometry:{type:'MultiLineString',coordinates:o.fids.map(i=>rail(i).geometry.coordinates)},
+      properties:{id:o.id,f_g:'unknown',f_e:'none',f_t:'rail',f_p:'unknown',f_c:'',f_s:o.estado,f_v:'unknown',f_el:'unknown',f_vm:'unknown',attr:1,length_m:o.km*1000,hermes:1,obra:'ign',name:o.nombre,branch:o.linea,status_source:'trazado dibujado por el IGN, sin trenes en ningún horario publicado',source_url:o.url,source_date:o.fecha,source_label:o.fuente,checked:o.comprobado}});
     segIndex=null;
     return extra;
   }
   function selectVias(){return E.selectVias(segments(),S);}
   function applyVias(){
     if(!map.getLayer('rail'))return;
-    const base=viasExpression();
-    for(const id of ['rail','rail-hit','rail-casing','rail-state'])if(map.getLayer(id))map.setFilter(id,base);
-    if(map.getLayer('rail-double'))map.setFilter('rail-double',['all',base,['==',['get','f_v'],'2']]);
-    if(map.getLayer('rail-electric'))map.setFilter('rail-electric',['all',base,['==',['get','f_el'],'yes']]);
-    if(map.getLayer('rail-unknown'))map.setFilter('rail-unknown',['all',base,['in',['get','f_g'],['literal',['unknown','narrow']]]]);
+    const base=viasExpression(),open=sinAbrir.size?['all',base,['!',['boolean',['get','sin_abrir'],false]]]:base;
+    for(const id of ['rail','rail-hit','rail-casing','rail-state'])if(map.getLayer(id))map.setFilter(id,open);
+    if(map.getLayer('rail-double'))map.setFilter('rail-double',['all',open,['==',['get','f_v'],'2']]);
+    if(map.getLayer('rail-electric'))map.setFilter('rail-electric',['all',open,['==',['get','f_el'],'yes']]);
+    if(map.getLayer('rail-unknown'))map.setFilter('rail-unknown',['all',open,['in',['get','f_g'],['literal',['unknown','narrow']]]]);
     map.getSource('vias-extra')?.setData({type:'FeatureCollection',features:extraFeatures()});
     for(const id of ['vias-extra-construction','vias-extra-project','vias-extra-hit'])if(map.getLayer(id))map.setFilter(id,['all',base,...(id==='vias-extra-hit'?[]:[['==',['get','f_s'],id.endsWith('construction')?'construction':'project']])]);
     applyRailStyle();
@@ -482,9 +493,10 @@
     }).catch(e=>console.warn(e));
   }
   function extraInfo(p){
-    showInfo('Vías · corredor '+(E.CORREDOR.find(c=>c.id===p.cor1)?.name||''),p.branch||p.name,{
-      'Tramo':p.name,'Estado':E.ESTADO.find(x=>x.id===p.f_s)?.name+' · '+(p.status_source||''),'Línea':p.line_code,
-      'Fuente':'Hermes · Ministerio de Transportes ('+p.source_date+'). El catálogo de tramos en servicio de Adif no incluye los tramos en obras o en proyecto.',
+    const own=p.obra==='ign',day=s=>s?new Date(s+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}):'';
+    showInfo(own?'Vías · línea sin abrir':'Vías · corredor '+(E.CORREDOR.find(c=>c.id===p.cor1)?.name||''),own?p.name:p.branch||p.name,{
+      'Tramo':own?p.branch:p.name,'Longitud':own?number.format(Math.round(p.length_m/1000))+' km dibujados por el IGN':undefined,'Estado':E.ESTADO.find(x=>x.id===p.f_s)?.name+' · '+(p.status_source||''),'Línea':p.line_code,
+      'Fuente':own?p.source_label+', '+day(p.source_date)+' (comprobado el '+day(p.checked)+')':'Hermes · Ministerio de Transportes ('+p.source_date+'). El catálogo de tramos en servicio de Adif no incluye los tramos en obras o en proyecto.',
       'Atributos':'Ancho, titularidad y prestaciones sin determinar en esta fuente.'},{chips:[{label:E.ESTADO.find(x=>x.id===p.f_s)?.name}]});
   }
   function tourismBlock(e,m){
@@ -506,7 +518,7 @@
     const m=data.tourism.meta,group=CFG.tourism.find(t=>t.id===e.group);
     const statusText={current:'Oferta vigente',unconfirmed:'Sin oferta vigente confirmada',historical:'Histórico'}[e.status];
     const fields={...(e.programme&&{'Programa':e.programme}),'Estado':statusText,...(e.calendar&&{'Calendario':e.calendar}),...(e.schedule&&{'Horario':e.schedule}),
-      ...(e.price&&{'Precio':e.price}),...(e.includes?.length&&{'Incluye':e.includes.join(' · ')}),...(e.train&&{'Tren':e.train}),...(e.capacity&&{'Plazas':e.capacity}),
+      ...(e.price&&{'Precio':e.price+' ('+(e.price_checked||'consultado el '+fmtDate(m.consulted_extra||m.consulted))+')'}),...(e.includes?.length&&{'Incluye':e.includes.join(' · ')}),...(e.train&&{'Tren':e.train}),...(e.capacity&&{'Plazas':e.capacity}),
       ...(e.stops?.length&&{'Estaciones ferroviarias citadas':e.stops.map(s=>s.name).join(' → ')}),...(e.stations_note&&{'Nota sobre las estaciones':e.stations_note}),
       ...(e.bus&&{'Fuera de la vía':e.bus}),...(e.note&&{'Nota':e.note}),
       'Trazado':e.edges?.length?'Vía entre las estaciones citadas, inferida sobre la red IGN. Los traslados en autocar no se dibujan.':'Sin recorrido ferroviario publicado: solo se marca la estación de salida.'};
@@ -648,7 +660,7 @@
       if(key==='ancho')fs.append(note('Solo una medida confirmada (Adif o IGN) da Métrico, Estándar o Ibérico. El ancho inferido por la topología queda «Sin determinar» y se indica en la ficha.'));
       if(key==='velocidad')fs.append(note(velocidadNote()));
       if(key==='eje')fs.append(note(ejesState==='ok'?'Eje de lectura del catálogo de Adif (diccionario único). Las redes que no son de Adif quedan «Sin eje».':ejesState==='error'?'No se han podido cargar los ejes: todos los tramos cuentan como «Sin eje».':'Cargando los ejes de Adif…'));
-      if(key==='estado')fs.append(note('En servicio: tramo del catálogo de Adif o de una red con horario vigente. En obras y en proyecto: Hermes 2024. Sin acreditar no entra al elegir un estado.'));
+      if(key==='estado')fs.append(note('En servicio: tramo del catálogo de Adif o de una red con horario vigente. En obras y en proyecto: Hermes 2024 y, si no lo recoge, un anuncio oficial que cita la ficha. Los trazados que el IGN dibuja como vía sin estar abiertos no cuentan como red existente. Sin acreditar no entra al elegir un estado.'));
       box.append(fs);
     }
   }
@@ -663,7 +675,7 @@
       for(const id of lastTransit){const l=transitLines().find(l=>l.id===id);if(l&&lineFamily(l)==='urbano')out.push({name:'Tren · '+l.network+' · '+l.code,color:l.color||'#727C8B',group:'urban',outline:root.AtlasServiceBands.casing(l.color)==='#657365'});}
     }
     if(S.vias.on){const d=colorDim(),r=lastVias;const present=new Set(r?.present||[]);
-      for(const it of d.items)if(!present.size||present.has(it.id))out.push({name:'Vías · '+d.name.toLowerCase()+': '+it.name,color:it.color});}
+      for(const it of d.items)if(!present.size||present.has(it.id))out.push({name:'Vías · '+d.name.toLowerCase()+': '+it.name,color:it.color,...(S.color==='estado'&&{construction:{dash:true},project:{pattern:'project'}}[it.id])});}
     if(cutsShown())out.push({name:'Sin trenes: servicio por carretera',color:CUT_COLOR,dash:true});
     return out;
   }
@@ -672,9 +684,9 @@
     const items=legendItems().filter(item=>item.group!=='urban');
     const h=document.createElement('strong');h.textContent=[S.tren.on&&'Tren',S.vias.on&&'Vías coloreadas por '+colorDim().name.toLowerCase()].filter(Boolean).join(' · ')||'Sin capas ferroviarias';container.append(h);
     const ul=document.createElement('ul'),row=document.createElement('ul');ul.className='legend-cols';row.className='legend-row';
-    for(const item of items){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+(item.dash?' dashed':'');sw.style.setProperty('--c',item.color);li.append(sw,document.createTextNode(S.color==='velocidad'&&!S.tren.on?item.name.replace(/^Vías · [^:]+: /,''):item.name));ul.append(li);}   // el título ya dice «velocidad máxima»
+    for(const item of items){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+(item.pattern==='project'?' dotted':item.dash?' dashed':'');sw.style.setProperty('--c',item.color);li.append(sw,document.createTextNode(S.color==='velocidad'&&!S.tren.on?item.name.replace(/^Vías · [^:]+: /,''):item.name));ul.append(li);}   // el título ya dice «velocidad máxima»
     if(S.vias.on){
-      for(const [name,cls] of [['En obras (Hermes)',' dashed'],['En proyecto (Hermes)',' dotted']]){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
+      if(S.color!=='estado')for(const [name,cls] of [['En obras (color de su corredor)',' dashed'],['En proyecto (color de su corredor)',' dotted']]){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
       if(S.grosor!=='traffic')for(const [name,cls] of [['Vía doble (trazo grueso)',' thick'],['Electrificada (marcas al acercar)',' ticks']]){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
     }
     if(S.tren.on){const li=document.createElement('li'),sw=document.createElement('i');sw.className='stop-key';li.append(sw,document.createTextNode('Parada comercial'));row.append(li);}
@@ -700,7 +712,7 @@
     for(const [id,show] of [['rail-double',!flow],['rail-electric',!flow]])if(map.getLayer(id)){
       map.setPaintProperty(id,'line-color',color);map.setLayoutProperty(id,'visibility',show&&railOn()&&S.vias.on?'visible':'none');}
     if(map.getLayer('rail-unknown'))map.setLayoutProperty('rail-unknown','visibility',S.color==='ancho'&&S.vias.on&&railOn()?'visible':'none');
-    for(const id of ['vias-extra-construction','vias-extra-project'])if(map.getLayer(id))map.setPaintProperty(id,'line-color',['match',['get','cor1'],...CFG.corridors.flatMap(c=>[c.id,c.color]),'#586278']);
+    for(const id of ['vias-extra-construction','vias-extra-project'])if(map.getLayer(id))map.setPaintProperty(id,'line-color',S.color==='estado'?colorDim().items.find(i=>i.id===(id.endsWith('project')?'project':'construction')).color:['match',['get','cor1'],...CFG.corridors.flatMap(c=>[c.id,c.color]),'#586278']);
   }
   async function loadTraffic(){
     if(traffic)return traffic;
@@ -842,6 +854,6 @@
   const filteredFeatures=()=>{const ids=new Set(lastVias?.ids||[]);return [...dataset.rail.features,...extraFeatures()].filter(f=>ids.has(f.properties.id));};
   root.AtlasCapas={init,scene3d,hasStation,loadServices,legend,legendItems,transitLegend,getState,getCanonical,restore,result,selection,clearSelection,bandsReady:()=>!S.tren.on||!bandEdges.size||!bandsUpdating,
     setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
-    filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,setVelocidades,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
+    filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,setVelocidades,setObras,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);

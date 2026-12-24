@@ -1,12 +1,145 @@
 {
- "nota": "Ubicación de estaciones que el catálogo de Renfe publica mal. El visor las aplica al cargar datos.json, que conserva el valor original, y lo dice en la ficha. Mismos valores que tools/estaciones-renfe/correcciones.json y que la tabla de estaciones del manual (tools/visor/test-sin-tren.mjs lo comprueba).",
+ "nota": "Ubicación de estaciones que el catálogo de Renfe publica mal: país o provincia, y `coordenadas` [longitud, latitud]. El visor las aplica al cargar datos.json, que conserva el valor original, y lo dice en la ficha; los generadores de servicios.json y rutas.json las aplican a los GTFS, que repiten el mismo error. Las coordenadas son las del IGN (api-features.idee.es, railwaystationnode, CC BY 4.0) y solo se usan cuando OpenStreetMap, como tercera fuente, da la razón al IGN. `excepciones`: estaciones a más de 200 m del IGN en las que se mantiene Renfe, con el motivo. Países y provincias: mismos valores que tools/estaciones-renfe/correcciones.json y que la tabla de estaciones del manual. Pruebas: tools/visor/test-sin-tren.mjs y test-fiabilidad.mjs; contraste completo con el IGN: comprobar-estaciones-ign.mjs.",
  "comprobado": "2026-12-24",
  "estaciones": {
+  "14108": {
+   "coordenadas": [
+    -4.37448,
+    42.47895
+   ],
+   "motivo": "Renfe la publica a 3 km de su sitio (42,4524; -4,3678). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "14117": {
+   "coordenadas": [
+    -4.49585,
+    42.11675
+   ],
+   "motivo": "Renfe la publica a 400 m de su sitio (42,1166; -4,5007). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "20106": {
+   "coordenadas": [
+    -6.295,
+    42.60684
+   ],
+   "motivo": "Renfe la publica a 1,4 km de su sitio (42,6149; -6,2825). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "20214": {
+   "coordenadas": [
+    -7.19457,
+    42.39374
+   ],
+   "motivo": "Renfe la publica a 316 m de su sitio (42,3940; -7,1984). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "20318": {
+   "coordenadas": [
+    -8.19121,
+    43.1453
+   ],
+   "motivo": "Renfe la publica a 3 km de su sitio (43,1279; -8,1635). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "22004": {
+   "coordenadas": [
+    -7.71237,
+    42.45283
+   ],
+   "motivo": "Renfe la publica a 1,4 km de su sitio (42,4414; -7,7041). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "22308": {
+   "coordenadas": [
+    -8.71135,
+    42.24027
+   ],
+   "motivo": "Renfe la publica a 291 m de su sitio (42,2393; -8,7146). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
   "22402": {
    "PAIS": "PORTUGAL",
    "POBLACION": "VALENÇA",
    "PROVINCIA": "",
    "motivo": "Valença do Minho está en Portugal, al sur del Miño (coordenadas 42,025; -8,640; dirección «Avda. do Espanha»); Renfe la asigna a Tui (Pontevedra)."
+  },
+  "23021": {
+   "coordenadas": [
+    -8.65647,
+    42.78122
+   ],
+   "motivo": "Renfe la publica a 4,7 km de su sitio (42,7390; -8,6526). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "37611": {
+   "coordenadas": [
+    -6.47721,
+    38.91537
+   ],
+   "motivo": "Renfe la publica a 275 m de su sitio (38,9158; -6,4741). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "50413": {
+   "coordenadas": [
+    -4.67536,
+    37.93305
+   ],
+   "motivo": "Renfe la publica a 2,1 km de su sitio (37,9223; -4,6948). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "50501": {
+   "coordenadas": [
+    -4.85031,
+    37.86728
+   ],
+   "motivo": "Renfe la publica a 1,1 km de su sitio (37,8703; -4,8389). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "62001": {
+   "coordenadas": [
+    -0.99549,
+    38.04718
+   ],
+   "motivo": "Renfe la publica a 434 m de su sitio (38,0449; -0,9995). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "67206": {
+   "coordenadas": [
+    -0.77338,
+    40.11794
+   ],
+   "motivo": "Renfe la publica a 1,2 km de su sitio (40,1231; -0,7861). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "67207": {
+   "coordenadas": [
+    -0.74085,
+    40.11064
+   ],
+   "motivo": "Renfe la publica a 2,9 km de su sitio (40,1180; -0,7735). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "69001": {
+   "coordenadas": [
+    -0.48513,
+    38.97418
+   ],
+   "motivo": "Renfe la publica a 1,6 km de su sitio (38,9877; -0,4799). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "69003": {
+   "coordenadas": [
+    -0.4456,
+    38.91534
+   ],
+   "motivo": "Renfe la publica a 1,1 km de su sitio (38,9076; -0,4534). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "71205": {
+   "coordenadas": [
+    0.07596,
+    41.22937
+   ],
+   "motivo": "Renfe la publica a 492 m de su sitio (41,2301; 0,0701). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "74214": {
+   "coordenadas": [
+    -0.54394,
+    42.62561
+   ],
+   "motivo": "Renfe la publica a 338 m de su sitio (42,6281; -0,5463). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "78506": {
+   "coordenadas": [
+    1.69863,
+    41.73237
+   ],
+   "motivo": "Renfe la publica a 214 m de su sitio (41,7332; 1,6963). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
   },
   "79316": {
    "PAIS": "FRANCIA",
@@ -21,6 +154,135 @@
   "97015": {
    "PROVINCIA": "TARRAGONA",
    "motivo": "Salou está en Tarragona según CartoCiudad (IGN) en las coordenadas de la estación; Renfe la asigna a Barcelona."
+  },
+  "08240": {
+   "coordenadas": [
+    -4.92271,
+    41.29134
+   ],
+   "motivo": "Renfe la publica a 3,1 km de su sitio (41,3175; -4,9101). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "03412": {
+   "coordenadas": [
+    -0.87559,
+    38.13677
+   ],
+   "motivo": "Renfe la publica a 1,6 km de su sitio (38,1228; -0,8746). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "05736": {
+   "coordenadas": [
+    -3.75584,
+    43.01131
+   ],
+   "motivo": "Renfe la publica a 1,4 km de su sitio (43,0012; -3,7452). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "05722": {
+   "coordenadas": [
+    -3.26588,
+    43.15204
+   ],
+   "motivo": "Renfe la publica a 1 km de su sitio (43,1429; -3,2647). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "05733": {
+   "coordenadas": [
+    -3.61967,
+    43.06056
+   ],
+   "motivo": "Renfe la publica a 994 m de su sitio (43,0630; -3,6079). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "05197": {
+   "coordenadas": [
+    -7.05056,
+    43.47313
+   ],
+   "motivo": "Renfe la publica a 909 m de su sitio (43,4797; -7,0573). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "05743": {
+   "coordenadas": [
+    -4.04267,
+    42.93203
+   ],
+   "motivo": "Renfe la publica a 654 m de su sitio (42,9343; -4,0501). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "02030": {
+   "coordenadas": [
+    -4.5601,
+    37.03
+   ],
+   "motivo": "Renfe la publica a 397 m de su sitio (37,0334; -4,5613). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "05156": {
+   "coordenadas": [
+    -7.59208,
+    43.66308
+   ],
+   "motivo": "Renfe la publica a 270 m de su sitio (43,6614; -7,5945). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "05199": {
+   "coordenadas": [
+    -7.03582,
+    43.4913
+   ],
+   "motivo": "Renfe la publica a 223 m de su sitio (43,4905; -7,0384). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  },
+  "04007": {
+   "coordenadas": [
+    -3.1265,
+    40.58652
+   ],
+   "motivo": "Renfe la publica a 206 m de su sitio (40,5873; -3,1243). Se muestra la posición del IGN, que coincide con OpenStreetMap (comprobado el 24-12-2026)."
+  }
+ },
+ "excepciones": {
+  "17000": {
+   "estacion": "MADRID-CHAMARTÍN-CLARA CAMPOAMOR",
+   "metros": 360,
+   "motivo": "Los dos puntos caen dentro de la estación, que ocupa varios cientos de metros."
+  },
+  "21002": {
+   "estacion": "MIÑO",
+   "metros": 808,
+   "motivo": "OpenStreetMap sitúa «Miño» en el punto de Renfe y llama «Miño-Castro» al del IGN: se mantiene Renfe."
+  },
+  "31412": {
+   "estacion": "A CORUÑA",
+   "metros": 604,
+   "motivo": "Estación en obras: OpenStreetMap distingue la definitiva (56 m del IGN) y una provisional a unos 300 m de los dos puntos. Sin confirmar, se mantiene Renfe."
+  },
+  "69010": {
+   "estacion": "COCENTAINA",
+   "metros": 1730,
+   "motivo": "OpenStreetMap coincide con Renfe (29 m) y el IGN queda a 1,7 km: se mantiene Renfe."
+  },
+  "75104": {
+   "estacion": "VALLFOGONA DE BALAGUER",
+   "metros": 316,
+   "motivo": "OpenStreetMap coincide con Renfe (5 m): se mantiene Renfe."
+  },
+  "75115": {
+   "estacion": "SALAS DE PALLARS",
+   "metros": 699,
+   "motivo": "OpenStreetMap coincide con Renfe (6 m): se mantiene Renfe."
+  },
+  "03213": {
+   "estacion": "REQUENA-UTIEL",
+   "metros": 1026,
+   "motivo": "Las tres fuentes difieren (OpenStreetMap, a 649 m de Renfe y a 382 m del IGN): sin confirmar, se mantiene Renfe."
+  },
+  "05263": {
+   "estacion": "BALLOTA",
+   "metros": 525,
+   "motivo": "OpenStreetMap tiene una parada en cada uno de los dos puntos: sin confirmar, se mantiene Renfe."
+  },
+  "02002": {
+   "estacion": "PUENTE GENIL-HERRERA",
+   "metros": 205,
+   "motivo": "OpenStreetMap queda entre los dos puntos, a menos de 140 m de cada uno: los dos caen en la estación."
+  },
+  "02003": {
+   "estacion": "ANTEQUERA-SANTA ANA",
+   "metros": 203,
+   "motivo": "OpenStreetMap queda más cerca de Renfe (70 m) que del IGN (144 m): se mantiene Renfe."
   }
  }
 }

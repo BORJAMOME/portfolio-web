@@ -32,7 +32,7 @@ const tally = (items, key, val = () => 1) => {
 };
 
 /* ── Red IGN (toda España, islas incluidas; mismas reglas y correcciones que el visor: tools/rutas/red.mjs) ── */
-const {datos, rail, ancho, F, C, CFG} = loadRed(V);
+const {datos, rail, obras, ancho, F, C, CFG} = loadRed(V);
 const unique = [...new Map(rail.map(f => [f.properties.id, f])).values()];
 const km = f => f.properties.attr !== 0 ? (Number(f.properties.length_m) || 0) / 1000 : 0;   // misma regla que AtlasCartography.metrics
 const m = C.metrics(rail);
@@ -69,19 +69,21 @@ const red = {
     return {id: n.id, hs: round(t.get('hs') || 0, 0), conv: round(t.get('conv') || 0, 0), none: round(t.get('none') || 0, 0)};
   }).filter(r => r.hs + r.conv + r.none > 0)
 };
-// Vías añade a la base IGN los mismos tramos Hermes de extraFeatures() en capas.js. Son geometrías de inventarios
+// Vías añade a la base IGN los mismos tramos de extraFeatures() en capas.js: los de Hermes y las obras de capas/en-obras.json. Son geometrías de inventarios
 // distintos: esta suma concilia lo que dibuja el visor, no certifica kilómetros de red operativa ni elimina solapes físicos.
-const adicionales = read('capas/corredores.geojson').features.filter(f => f.properties.status !== 'service');
-const extraKm = adicionales.reduce((s, f) => s + (Number(f.properties.km) || 0), 0);
+const adicionales = [...read('capas/corredores.geojson').features.map(f => f.properties).filter(p => p.status !== 'service'), ...obras.obras.map(o => ({status: o.estado, km: o.km}))];
+const extraKm = adicionales.reduce((s, p) => s + (Number(p.km) || 0), 0);
 red.visor = {km: round(m.km + extraKm, 0), tramos: m.sections + adicionales.length, km_adicionales: round(extraKm, 0),
   tramos_adicionales: adicionales.length,
-  por_estado: ['construction', 'project'].map(id => ({id, km: round(adicionales.filter(f => f.properties.status === id).reduce((s, f) => s + (Number(f.properties.km) || 0), 0), 0)}))};
+  por_estado: ['construction', 'project'].map(id => ({id, km: round(adicionales.filter(p => p.status === id).reduce((s, p) => s + (Number(p.km) || 0), 0), 0)}))};
+// Trazados que el IGN dibuja como vía y no están abiertos: fuera de todas las cifras de red (tools/rutas/red.mjs).
+red.sin_abrir_km = round([obras.hermes, ...obras.obras].reduce((s, o) => s + o.km, 0), 0);
 red.cobertura_ancho_unidad = 'porcentaje de tramos';
 
 /* ── Estaciones Renfe (catálogo, toda España) ── */
 // Las mismas ubicaciones corregidas que aplica atlas.js al cargar; una estación de otro país se cuenta con su país.
 const lugares = read('capas/correcciones-estaciones.json').estaciones;
-const st = datos.stations.features.map(f => ({...f.properties, ...lugares[f.properties.CODIGO]}));
+const st = datos.stations.features.map(f => { const {coordenadas, motivo, ...lugar} = lugares[f.properties.CODIGO] || {}; return {...f.properties, ...lugar}; });
 const title = s => s.toLowerCase().replace(/(^|[\s,(/-])(\p{L})/gu, (a, b, c) => b + c.toUpperCase()).replace(/^(.*), (A|La|Las|Los|El)$/u, '$2 $1');
 const estaciones = {
   total: st.length, total_catalogo: datos.stations.features.length,

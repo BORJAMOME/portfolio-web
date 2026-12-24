@@ -11,6 +11,20 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+EN_OBRAS = ROOT / "../../../visor-ferroviario/capas/en-obras.json"
+
+
+def sin_abrir(path=EN_OBRAS):
+    """Tramos (posición en la red) de las líneas en obras de tools/visor/obras.json: el IGN las dibuja como vía, pero ningún
+    tren puede pasar por ellas. Los índices van guardados como saltos acumulados."""
+    out = set()
+    if path.exists():
+        for obra in json.loads(path.read_text(encoding="utf-8"))["obras"]:
+            i = 0
+            for salto in obra["tramos"]:
+                i += salto
+                out.add(i)
+    return out
 
 
 def haversine(a, b):
@@ -33,7 +47,10 @@ class Red:
         self.coords = []
         self.adj = []
         self.edges = []
+        cerrados = sin_abrir()
         for fid, feature in enumerate(data["features"]):
+            if fid in cerrados:
+                continue
             p = feature["properties"]
             line = feature["geometry"]["coordinates"]
             a, b = self._node(line[0]), self._node(line[-1])

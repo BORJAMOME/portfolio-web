@@ -1,0 +1,27 @@
+{
+ "nota": "Trazados que el IGN dibuja como vía, sin trenes en ningún horario publicado y en obras según un anuncio oficial, que Hermes (capas/corredores.geojson) no recoge. Los que sí están en Hermes se detectan solos (tools/visor/build-en-obras.mjs). Lista revisada a mano: al abrirse una línea, se quita de aquí y se ejecuta «node tools/visor/build-en-obras.mjs».",
+ "obras": [
+  {
+   "id": "obra:palencia-alar",
+   "nombre": "Palencia – Alar del Rey",
+   "linea": "Línea de alta velocidad Palencia – Santander",
+   "estado": "construction",
+   "caja": [-4.7, 42.03, -4.2, 42.72],
+   "fuente": "BOE, anuncio BOE-B-2026-35110 (obras de la LAV Palencia – Aguilar de Campoo)",
+   "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-35110",
+   "fecha": "2026-10-27",
+   "comprobado": "2026-12-24"
+  },
+  {
+   "id": "obra:talayuela-plasencia",
+   "nombre": "Talayuela – Plasencia",
+   "linea": "Línea de alta velocidad Madrid – Extremadura",
+   "estado": "construction",
+   "caja": [-6.1, 39.8, -5.3, 40.05],
+   "fuente": "BOE, anuncio BOE-B-2026-26265 (aparatos de dilatación para el montaje de vía)",
+   "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-26265",
+   "fecha": "2026-08-06",
+   "comprobado": "2026-12-24"
+  }
+ ]
+}

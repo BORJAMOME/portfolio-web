@@ -433,11 +433,10 @@ function applyFilters() {
   // no puede dejar dibujadas vías que la consulta excluye.
   if(ready){const state=window.AtlasCapas?.getCanonical?.();if(state)$('[data-layer="rail"]').checked=state.vias.on;window.AtlasCapas?.applyVias?.();}
   filtered=window.AtlasCapas?.filteredFeatures?.()||[];
-  const metrics=AtlasCartography.metrics(filtered.filter(f=>!f.properties.hermes));
   const visible=$('[data-layer="rail"]').checked&&window.AtlasCapas?.getCanonical?.().vias.on;
   const confirmed=filtered.filter(f=>!f.properties.hermes&&f.properties.attr&&!["unknown"].includes(f.properties.f_g));
   $("#count").textContent=number.format(visible?filtered.length:0);
-  $("#km").textContent=number.format(visible?Math.round(metrics.km):0);
+  $("#km").textContent=number.format(visible?Math.round(filtered.reduce((t,f)=>t+(f.properties.attr?Number(f.properties.length_m)||0:0),0)/1000):0);
   const withAttr=filtered.filter(f=>!f.properties.hermes&&f.properties.attr).length;
   $("#gauge-coverage").textContent=visible&&withAttr?number.format(Math.round(confirmed.length/withAttr*100))+" %":"—";
   updateStationCount();
@@ -599,8 +598,9 @@ function exportSnapshot(){
   const legend=[...AtlasCapas.legendItems().filter(i=>i.group!=='urban'),...AtlasCapas.transitLegend().map(i=>({...i,name:'Tren · '+i.name})),...(AtlasDemography?.legendItems()||[]),...(window.AtlasCross?.legendItems()||[]),...(AtlasInfrastructure?.legendItems()||[])];
   if(st.vias.on){
     const features=AtlasCapas.filteredFeatures(),has=key=>value=>features.some(f=>f.properties[key]===value);
-    if(has('f_s')('construction'))legend.push({name:'En obras',color:'#586278',dash:true});
-    if(has('f_s')('project'))legend.push({name:'En proyecto',color:'#586278',pattern:'project'});
+    const own=st.color==='estado';   // al colorear por estado ya salen arriba, con su color
+    if(!own&&has('f_s')('construction'))legend.push({name:'En obras (color de su corredor)',color:'#586278',dash:true});
+    if(!own&&has('f_s')('project'))legend.push({name:'En proyecto (color de su corredor)',color:'#586278',pattern:'project'});
     if(AtlasCapas.width?.()!=='traffic'&&has('f_v')('2'))legend.push({name:'Vía doble · trazo grueso',color:'#586278',thick:true});
   }
   if(st.tren.on)legend.push({name:'Parada comercial',color:'#586278',point:true});
@@ -650,9 +650,11 @@ const adifPromise=fetch("capas/lineas-adif.json").then(r=>r.ok?r.json():null).ca
 const ejesPromise=fetch("capas/ejes.json").then(r=>r.ok?r.json():null).catch(()=>null);
 // Velocidad máxima por tramo («Colorear por» y filtro de Vías): mismo motivo que los ejes para tenerla antes de crear la fuente.
 const velocidadesPromise=fetch("capas/velocidades.json").then(r=>r.ok?r.json():null).catch(()=>null);
-// Estaciones que el catálogo de Renfe sitúa en otra provincia o país. Sin el archivo, se muestra lo que publica Renfe.
+// Estaciones que el catálogo de Renfe sitúa en otra provincia o país, o lejos de su sitio. Sin el archivo, se muestra lo que publica Renfe.
 const placesPromise=fetch("capas/correcciones-estaciones.json").then(r=>r.ok?r.json():null).catch(()=>null);
-function applyPlaces(features,fixes){for(const f of features){const x=fixes?.estaciones?.[f.properties.CODIGO];if(x){const {motivo,...values}=x;Object.assign(f.properties,values,{place_fix:motivo});}}}
+// Trazados del IGN sin abrir: hacen falta antes de preparar los tramos. Sin el archivo, se ven como antes.
+const obrasPromise=fetch("capas/en-obras.json").then(r=>r.ok?r.json():null).catch(()=>null);
+function applyPlaces(features,fixes){for(const f of features){const x=fixes?.estaciones?.[f.properties.CODIGO];if(x){const {motivo,coordenadas,...values}=x;Object.assign(f.properties,values,{place_fix:motivo});if(coordenadas)f.geometry.coordinates=coordenadas;}}}
 let adifLines=null;
 /* Tramos IGN de Adif sin electrificación o ancho: se completan con el valor de su línea cuando es uniforme
    (regla y recuento en tools/visor-atlas-adif.mjs). Se marcan con fill_e / fill_g para decirlo en la ficha. */
@@ -669,6 +671,7 @@ if(map)map.on("load",async()=>{
     const adif=await adifPromise;adifLines=adif?.lineas||null;
     AtlasCapas.setEjes(await ejesPromise);
     AtlasCapas.setVelocidades(await velocidadesPromise,dataset.rail.features.length);
+    AtlasCapas.setObras(await obrasPromise,dataset.rail.features.length);
     // Toda España: ningún tramo ni estación se descarta por estar fuera de la península (v3, MAP 09).
     dataset.rail.features.forEach((f,i)=>{fillFromLine(f.properties,adif?.relleno);AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f,i);});
     map.addSource("land",{type:"geojson",data:dataset.boundary});

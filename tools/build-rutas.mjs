@@ -9,7 +9,9 @@
      node tools/build-rutas.mjs --hoy=2026-11-21  fija «hoy» (pruebas y regeneración reproducible)
 
    Semana de referencia: la primera semana completa (lunes a domingo), a partir de la de «hoy», que cubren TODAS
-   las fuentes. Mes y año son ESTIMACIONES con esa semana tipo (× 4,35 y × 52): no recogen festivos ni cambios de horario.
+   las fuentes y que no tiene ningún festivo nacional. Mes y año son ESTIMACIONES con esa semana tipo (× 4,35 y × 52): no
+   recogen festivos ni cambios de horario. Si todas las semanas cubiertas tienen festivos, se usa la primera, se declara en
+   `referencia.festivos` y no se estiman ni el mes ni el año.
    Fuentes, licencias y decisiones: visor-ferroviario/RUTAS_ESTADO.md. */
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -46,6 +48,12 @@ const FAMILY={'AVE':'Alta velocidad','AVE Euromed':'Alta velocidad','Avlo':'Alta
   'Avant':'Avant','Avant Exprés':'Avant','Intercity':'Intercity','Regional':'Regional'};
 const COMPANY={Renfe:'Pública · Renfe',iryo:'Privada',OUIGO:'Privada'};
 
+/* Festivos de ámbito nacional entre las fechas dadas (AAAA-MM-DD): los de fecha fija y el Viernes Santo. */
+export function festivosNacionales(dias){
+  const fijos=new Set(['01-01','01-06','05-01','08-15','10-12','11-01','12-06','12-08','12-25']);
+  const pascua=y=>{const a=y%19,b=Math.floor(y/100),c=y%100,h=(19*a+b-(b>>2)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,l=(32+2*(b%4)+2*(c>>2)-h-c%4)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;return Date.UTC(y,Math.floor(n/31)-1,n%31+1);};
+  return dias.filter(d=>fijos.has(d.slice(5))||new Date(pascua(+d.slice(0,4))-2*864e5).toISOString().slice(0,10)===d);
+}
 /* ── territorio: comunidad por coordenadas (NUTS 2 de Eurostat/GISCO en datos.json) ── */
 function inRing(p,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];
   if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c;}return c;}
@@ -163,6 +171,9 @@ function build(today){
   for(const s of G.renfe.stops)seeStop(s.stop_id,s,1);
   for(const s of G.cercanias.stops)seeStop(s.stop_id,s,2);
   for(const s of G.iryo.stops)seeStop(s.stop_id,s,3);
+  // Estaciones que Renfe sitúa mal también en sus GTFS (mismas correcciones que el visor).
+  for(const [code,x] of Object.entries(JSON.parse(fs.readFileSync(path.join(V,'capas','correcciones-estaciones.json'),'utf8')).estaciones))
+    if(x.coordenadas&&stations.has(code))stations.get(code).coord=x.coordenadas;
 
   const bad={};
   const add=(k,res)=>{all.push(...res.trains);bad[k]=res.bad;sources[k]={...SOURCES[k],file:undefined,trains:res.trains.length,
@@ -185,12 +196,14 @@ function build(today){
   // de los viajes de la mediana de su fuente no cuenta como cubierto.
   const thin=new Set();for(const k of Object.keys(sources)){const n=new Map();for(const t of all)if(t.src===k)for(const x of t.days)n.set(x,(n.get(x)||0)+1);
     const v=[...n.values()].sort((a,b)=>a-b);if(!v.length)continue;const floor=v[v.length>>1]/2;for(const [d,c] of n)if(c<floor)thin.add(d);}
-  const t0=U(today);let mon=t0-((new Date(t0).getUTCDay()+6)%7)*864e5,week=null;
+  const t0=U(today);let mon=t0-((new Date(t0).getUTCDay()+6)%7)*864e5,week=null,conFestivo=null;
   for(let w=0;w<60&&!week;w++,mon+=7*864e5){const sun=iso(mon+6*864e5),m=iso(mon);
     const days=[...Array(7)].map((_,i)=>iso(mon+i*864e5));
-    if(Object.values(sources).filter(s=>s.from).every(s=>s.from<=m&&s.to>=sun)&&days.every(d=>!thin.has(d)))week=m;}
+    if(Object.values(sources).filter(s=>s.from).every(s=>s.from<=m&&s.to>=sun)&&days.every(d=>!thin.has(d))){if(festivosNacionales(days).length)conFestivo??=m;else week=m;}}
+  week??=conFestivo;
   if(!week)throw new Error('No hay ninguna semana completa cubierta por todas las fuentes');
   const W=[...Array(7)].map((_,i)=>iso(U(week)+i*864e5)),WD=W[2];   // miércoles = día laborable de referencia
+  const festivos=festivosNacionales(W);
   // Lo excluido, contado también el día laborable de referencia, para poder reconciliar con el GTFS.
   for(const [k,b] of Object.entries(bad)){const on=a=>a.filter(d=>d?.has(WD)).length,parts=[];
     if(b.bus.length)parts.push(b.bus.length+' viajes de autobús de sustitución ('+on(b.bus)+' el día de referencia)');
@@ -244,7 +257,7 @@ function build(today){
     out.push({
       id:r.key,src:r.src,op:r.operador,emp:r.empresa,fam:r.familia,marca:r.marca,nuc:r.nucleo,color:r.color,
       o:o?stIdx.get(o):null,d:d?stIdx.get(d):null,linea:r.long?r.long.replace(/\s+-\s*/g,' – '):null,
-      lab:wd.length,sab:per[5].length,dom:per[6].length,sem:week7,mes:Math.round(week7*4.35),anio:week7*52,
+      lab:wd.length,sab:per[5].length,dom:per[6].length,sem:week7,mes:festivos.length?null:Math.round(week7*4.35),anio:festivos.length?null:week7*52,
       dias:per.map(x=>x.length),
       // Días con la línea partida en tramos (obras): más viajes, pero cada uno recorre un trozo. No son más trenes.
       ...(()=>{if(r.familia!=='Cercanías'||!base.length)return{};const st=a=>a.reduce((s,t)=>s+t.stops.length,0)/a.length,ref=st(base),n=base.length;
@@ -277,8 +290,9 @@ function build(today){
   {const cp=capitalPairs(all,stOut,stIdx,WD);oferta.capitales=cp.pares;oferta.capitales_trenes=cp.trenes;}   // [capital A, capital B, trenes directos A→B el miércoles]
   const totals={};for(const k of ['renfe','cercanias','ouigo','iryo'])totals[k]={lab:out.filter(r=>r.src===k).reduce((a,r)=>a+r.lab,0),filas:out.filter(r=>r.src===k).length};
   return {version:1,generado:today,generado_con:'tools/build-rutas.mjs',
-    referencia:{semana:W[0],laborable:WD,sabado:W[5],domingo:W[6],
-      nota:'Semana completa (lunes a domingo) que cubren todas las fuentes. Mes = semana × 4,35 y año = semana × 52: estimaciones con semana tipo, sin festivos ni cambios de horario.'},
+    referencia:{semana:W[0],laborable:WD,sabado:W[5],domingo:W[6],festivos,
+      nota:festivos.length?'Semana completa (lunes a domingo) que cubren todas las fuentes. Tiene festivos nacionales ('+festivos.join(', ')+') porque los horarios publicados no llegan a otra sin ellos: no es una semana tipo y no se estiman el mes ni el año.'
+        :'Primera semana completa (lunes a domingo) sin festivos nacionales que cubren todas las fuentes. Mes = semana × 4,35 y año = semana × 52: estimaciones con semana tipo, sin festivos ni cambios de horario.'},
     fuentes:sources,totales:totals,notas:notes,estaciones:stOut,rutas:out,oferta,activity};
 }
 /* Oferta por estación y por familia en la semana de referencia, con TODOS los trenes de viajeros con horario público
@@ -321,7 +335,7 @@ function stationOffer(all,stIdx,n,W,sources){
       for(let j=i+1;j<t.stops.length;j++){if(t.board?.[i]===false||t.alight?.[j]===false)continue;const d=stIdx.get(t.stops[j]);x.dest.add(d);if(d===k||ahead.has(d))continue;ahead.add(d);x.destN.set(d,(x.destN.get(d)||0)+1);}});
   }
   return {
-    referencia:{laborable:WD,sabado:SA,domingo:SU},
+    referencia:{laborable:WD,sabado:SA,domingo:SU,festivos:festivosNacionales(W)},
     universo:'Trenes de viajeros con horario público: Renfe (alta velocidad, larga y media distancia y Cercanías de todos los núcleos, de ancho ibérico y métrico), OUIGO e iryo.',
     fuentes:Object.fromEntries(Object.entries(sources).filter(([,s])=>s.from).map(([k,s])=>[k,{label:s.label,from:s.from,to:s.to,official:s.official,...(s.sha256?{sha256:s.sha256}:{})}])),
     familias:fam,marcas,semana:W,av_claves:AVK,
