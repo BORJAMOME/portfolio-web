@@ -20,7 +20,7 @@
   apply();
   var header=document.querySelector('.atlas-header'),footer=document.querySelector('body>footer'),mm=document.getElementById('mm');
   if(header&&document.getElementById('map')){
-   var last=-1;var resize=()=>{var h=Math.ceil(header.getBoundingClientRect().height+(mm?mm.getBoundingClientRect().height:0)+(footer?footer.getBoundingClientRect().height:0));if(h===last)return;last=h;root.style.setProperty('--atlas-chrome-height',h+'px');requestAnimationFrame(()=>dispatchEvent(new Event('resize')));};
+   var last=-1;var resize=()=>{var h=Math.ceil((getComputedStyle(header).position==='absolute'?0:header.getBoundingClientRect().height)+(mm?mm.getBoundingClientRect().height:0)+(footer?footer.getBoundingClientRect().height:0));if(h===last)return;last=h;root.style.setProperty('--atlas-chrome-height',h+'px');requestAnimationFrame(()=>dispatchEvent(new Event('resize')));};
    new ResizeObserver(resize).observe(header);resize();
   }
  });

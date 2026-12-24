@@ -39,3 +39,11 @@ button{font-weight:400}
 .atlas-header .back{min-height:44px;display:inline-flex;align-items:center;font-size:var(--text-caption)}
 #map{height:calc(100dvh - var(--atlas-chrome-height,120px))}
 @media(max-width:1023px){.atlas-header{grid-template-columns:minmax(0,1fr)}.atlas-header nav{justify-content:flex-start}}
+/* Móvil en horizontal: el menú principal y los controles del mapa comparten una sola fila para no quitarle alto al mapa. */
+@media(max-height:520px) and (orientation:landscape){
+  #mm{height:48px;--mm-boton:0;--mm-marca:none}
+  .atlas-header{position:absolute;top:0;right:0;z-index:61;display:block;width:auto;height:48px;min-height:0;padding:2px 12px 0 0;border:0;background:none}
+  .atlas-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .atlas-header nav{flex-wrap:nowrap;max-width:calc(100vw - 144px);overflow-x:auto;scrollbar-width:none}
+  #web-view{display:none}
+}
