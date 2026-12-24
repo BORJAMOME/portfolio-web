@@ -1043,6 +1043,7 @@ window.APEstudio = (function () {
   function catalogo() { return loadScript('ferro-stations-data', './estaciones/catalogo.js', function () { return !!window.FerroStationsData; }).then(function () { return window.FerroStationsData; }); }
   function loadVista() {
     return Promise.all([
+      loadScript('me-est-mapa', './manual-estudio/estaciones-mapa.js', function () { return !!window.MEEstacionesMapa; }),
       loadScript('me-est-vista', './manual-estudio/estaciones-vista.js', function () { return !!window.MEEstacionesVista; }),
       loadScript('me-est-data', './estaciones/renfe.js', function () { return !!window.RenfeEstaciones; })
     ]);

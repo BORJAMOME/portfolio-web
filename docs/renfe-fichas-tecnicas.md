@@ -117,3 +117,24 @@ No incluido todavía: series 412 y 413 de CAF (ancho métrico, en pruebas, servi
 - **Textos retirados a petición del usuario.** Avisos «Cifras que no cuadran en la fuente», notas de novedades, nota de los billetes de AVE y Avlo y párrafo sobre el conjunto de 2020. Las etiquetas de estado («Revisada 2026», etc.) se sustituyen por el botón «Ver el tren». Las discrepancias entre fuentes siguen en este documento y en el historial de git.
 - **Planta de los coches** (`plan` de cada ficha). Dibuja tantas plazas como declara la ficha. Donde Renfe solo publica el total de varios coches, se reparten por igual en el dibujo, se rotula el total del grupo y se avisa: no son capacidades por coche publicadas. Orden de coches de la S-103 y la S-130 y filas 2+2 del Avlo, según la ficha de Renfe. Filas de Avant, Regional y Cercanías (2+2; 2+1 en la antigua Preferente): esquema, sin fuente propia.
 - **Rutas por serie.** `node tools/inicio/series-rutas.mjs` suma a `tools/inicio/series-rutas.json` los trenes en circulación del tiempo real de Renfe (`flotaLD.json`, campo `mat` = unidad) y reescribe el bloque de `ferro-home.js`. La tarea `.github/workflows/series-rutas.yml` captura cada hora y publica una vez al día los días terminados (ventana de 90 días; con 14 o más, solo rutas vistas al menos dos días). El manual local se actualiza al ejecutar `sync-inicio`. Es una muestra: no ver una ruta no prueba que no se haga. Cercanías no publica la unidad; ahí, y como complemento, se citan Renfe, La Moncloa o Wikipedia (fuente secundaria, sin contrastar con Renfe).
+
+## Plazas por coche de las series AVE
+
+Consulta de fuentes: **23 de diciembre de 2026**. Cada ficha de serie AVE (S-100, S-102, S-112, S-103 y S-106) lleva un plegable «Plazas por coche» con un coche por fila (`seatPlans` en `ferro-home.js`). Las cifras son **plazas físicas**: incluyen las butacas que el plano marca como no vendibles y las plazas PMR; donde la fuente lo da, se añade cuántas salen a la venta. El esquema no sitúa mesas, aseos ni puertas.
+
+| Serie | Suma | Reparto | Fuentes | Certeza |
+| --- | --- | --- | --- | --- |
+| S-100 | 347 | R1 41 (33 + sala de 8) · R2 39 · R3 54 · R4 cafetería · R5–R7 56 · R8 43 + 2 PMR | [Folleto Renfe-SNCF](https://www.seat61.com/reference/trainseatplans/AVE%20S100%20international.pdf), [plano doméstico](https://www.seat61.com/reference/trainseatplans/Renfe-AVE-S100-domestic.pdf) | Verificado (dos planos) |
+| S-102 | 316 | 24 · 21 · 26 · 26 · 24 · cafetería · 19 + 2 PMR · 36 × 4 · 30 | [Vía Libre, 02/2008](https://vialibre-ffe.com/pdf/11626_pdf_04.pdf) | Una fuente; numeración deducida del plano de la 112 |
+| S-112 | 365 | 24 · 21 · 26 · 40 · 34 · cafetería · 22 + 2 PMR · 40 × 4 · 36 | [Vía Libre, 06/2010](https://vialibre-ffe.com/pdf/VL_542_112.pdf), [plano](https://www.seat61.com/reference/trainseatplans/Renfe-AVE-S112-seat-plan.pdf) | Verificado (dos fuentes) |
+| S-103 | 404 | 37 · 50 · 53 · cafetería · 64 + 2 PMR · 70 · 72 · 56 | [Siemens](https://adfersit.pt/site/revista-fer-xxi/ferxxi28.pdf#page=111), [plano](https://www.seat61.com/reference/trainseatplans/Renfe-AVE-S103-seat-plan.pdf) | Coche 3 deducido (103 − 50) |
+| S-106 (AVE) | 507 | 44 · 36 · 49 · 49 · 28 + 2 PMR · cafetería · 49 × 5 · 54 | [Renfe](https://grupo.renfe.com/es/es/conoce-renfe/nuestros-trenes/s-106), [plano](https://www.seat61.com/reference/trainseatplans/Renfe-AVE-S106-seat-plan.pdf) | Una fuente para el reparto |
+
+Los planos de seat61 no son oficiales ni llevan fecha; se usan porque coinciden con los totales oficiales o con una segunda fuente. Discrepancias que se dicen en la ficha, sin forzarlas:
+
+- **S-100:** Renfe publica 329 y 332; el plano suma 347 físicas (331 a la venta). No se ha encontrado el reparto de 329/332.
+- **S-112:** 365 físicas frente a las 353 de Renfe; no se ha encontrado el reparto de 353.
+- **S-103:** el plano actual pone el coche 3 en Estándar (70); con él saldrían 421 y no hay total publicado de esa versión. Se dibuja el reparto de origen de 404.
+- **S-106:** la configuración Avlo (581) no tiene reparto por coche publicado; el plegable aparece también en la ficha de Avlo con la configuración AVE rotulada.
+
+Club/Preferente se venden hoy como Confort y Turista como Estándar; los planos de 2008 conservan sus nombres de entonces. La prueba `tools/inicio/inicio.test.mjs` comprueba que cada plano suma su total.

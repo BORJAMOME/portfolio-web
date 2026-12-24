@@ -1,0 +1,49 @@
+{
+  "nota": "Últimas relaciones de Renfe que pararon en estaciones extranjeras hoy sin trenes. Solo lo que confirma una fuente; la línea del mapa une las paradas en recta (esquema, no trazado). Consultado el 23-12-2026.",
+  "relaciones": [
+    {
+      "nombre": "Sud Expreso",
+      "entre": "Irún/Hendaya – Lisboa",
+      "hasta": "marzo de 2020",
+      "paradas": ["11602", "11600", "11511", "11208", "11200", "11014", "10600", "10500", "30100", "33013", "33016", "94563", "94551", "94543", "94536", "94524", "94452", "94438", "94434", "94428", "94404", "94401"],
+      "fuente": "https://es.wikipedia.org/wiki/Surexpreso"
+    },
+    {
+      "nombre": "Trenhotel Lusitania",
+      "entre": "Madrid – Lisboa",
+      "hasta": "marzo de 2020",
+      "paradas": ["17000", "10400", "10500", "30100", "33013", "33016", "94563", "94551", "94536", "94452", "94438", "94428", "94404", "94401"],
+      "fuente": "https://es.wikipedia.org/wiki/Trenhotel_Lusitania"
+    },
+    {
+      "nombre": "Trenhotel Francisco de Goya (Elipsos)",
+      "entre": "Madrid – París",
+      "hasta": "diciembre de 2013",
+      "paradas": ["17000", "10600", "11014", "87081", "87011"],
+      "fuente": "https://en.wikipedia.org/wiki/Elipsos",
+      "fuente_paradas": "https://www.elindependiente.com/?p=297995"
+    },
+    {
+      "nombre": "Trenhotel Joan Miró (Elipsos)",
+      "entre": "Barcelona – París",
+      "hasta": "diciembre de 2013",
+      "paradas": ["79300", "79309", "79315", "87374", "87004", "87011"],
+      "fuente": "https://en.wikipedia.org/wiki/Elipsos"
+    },
+    {
+      "nombre": "Renfe-SNCF en Cooperación",
+      "entre": "Barcelona – París",
+      "hasta": "diciembre de 2022",
+      "paradas": ["71801", "79300", "04307", "87374", "87088", "87078", "87287", "87175", "87173", "87302", "87810", "87013"],
+      "fuente": "https://es.wikipedia.org/wiki/Renfe-SNCF_en_Cooperaci%C3%B3n"
+    },
+    {
+      "nombre": "Renfe-SNCF en Cooperación",
+      "entre": "Barcelona – Toulouse",
+      "hasta": "2020 (suspendida; no volvió)",
+      "paradas": ["71801", "79300", "04307", "87374", "87088", "87079"],
+      "fuente": "https://en.wikipedia.org/wiki/Elipsos"
+    }
+  ],
+  "mismo_lugar": { "87300": "87173", "87896": "87814", "87901": "87912" }
+}

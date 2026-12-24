@@ -28,6 +28,15 @@ test('toda estación con trenes está en la tabla y sus paradas, primer y últim
   });
   assert.ok(n > 1300, 'solo ' + n + ' estaciones con trenes');
 });
+test('el mapa (estaciones/rutas-mapa.json) es de la misma semana y toda estación con trenes tiene ruta', () => {
+  const M = JSON.parse(readFileSync(join(ROOT, 'estaciones', 'rutas-mapa.json'), 'utf8')), on = new Set(M.rutas.flatMap((r) => r.st)), ko = 'ejecuta node tools/estaciones-renfe/rutas-mapa.mjs';
+  assert.equal(M.semana, D.offer.week, ko);
+  assert.deepEqual(rows.filter((r) => r.estado === 'Con trenes' && !on.has(r.codigo)).map((r) => r.codigo), [], ko);
+  on.forEach((k) => assert.ok(by[k], 'ruta con una estación que no está en la tabla: ' + k));
+  assert.deepEqual(M.rutas.map((_, i) => i).filter((i) => !M.tramos.some((t) => t[0].includes(i))), [], 'rutas sin línea');
+  M.historico.forEach((h) => { assert.match(h.src, /^https:\/\//); h.st.forEach((k) => assert.ok(by[k], h.n + ': ' + k)); });
+  Object.entries(M.mismo).forEach(([a, b]) => { assert.notEqual(by[a].estado, 'Con trenes'); assert.equal(by[b].estado, 'Con trenes'); });
+});
 test('estado y oferta son coherentes', () => {
   assert.ok(rows.length > 1500 && rows.filter((r) => r.apertura).length > 100, 'cobertura hundida: ' + rows.length + ' estaciones');
   rows.forEach((r) => {

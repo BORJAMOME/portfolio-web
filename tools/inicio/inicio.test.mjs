@@ -33,3 +33,12 @@ test('La imagen publicada es exactamente la imagen original del manual', {skip:!
   const local = resolve(process.env.INICIO_MANUAL);
   assert.ok(readFileSync(resolve(root,'img/manuales/portada-alta-velocidad.webp')).equals(readFileSync(resolve(local,'visuales/portada-alta-velocidad.webp'))));
 });
+
+test('Plazas por coche de las series AVE: cada plano suma su total y no aparece en otras series', () => {
+  const html = home.renderTrains();
+  const totals = [...html.matchAll(/Plazas por coche · (\d+)/g)].map(m => +m[1]);
+  // S-100, S-102, S-112, S-103 y S-106 en AVE; la S-106 se repite en Avlo.
+  assert.deepEqual(totals, [347, 316, 365, 404, 507, 507]);
+  for (const t of totals) assert.match(html, new RegExp('Suma ' + t + ' '));
+  assert.equal((html.match(/class="ferro-home__series-full ferro-home__seatplan"/g) || []).length, 6);
+});
