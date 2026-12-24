@@ -16,7 +16,7 @@
     const unique=new Map(features.map(f=>[f.properties.id,f]));
     let length=0,known=0;const gauges=new Set();
     for(const f of unique.values()){
-      // Solo ejes con atributos IGN: los tramos sin atributos son en su mayoría duplicados esquemáticos en nudos.
+      // Solo ejes con atributos IGN: los tramos sin atributos son vías y ramales de los que el IGN no publica ancho ni electrificación.
       if(f.properties.attr!==0)length+=Number(f.properties.length_m)||0;
       const g=root.AtlasFilters.value(f,'gauge');
       if(!['unknown','narrow','notApplicable','pending'].includes(g)){known++;gauges.add(g);}
