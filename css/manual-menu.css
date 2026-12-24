@@ -3,9 +3,9 @@
    Cada grupo se dibuja como una línea con sus paradas: la parada llena es la página en la que estás. */
 .mm-head,.mm-head *,.mm,.mm *,.mm *::before,.mm *::after{box-sizing:border-box;margin:0;padding:0}
 .mm-head[hidden]{display:none}
-.mm-head{position:relative;z-index:60;height:56px;background:var(--surface-page);border-bottom:1px solid var(--border-decorative);color:var(--text-body-color);font:400 var(--text-ui)/1.5 var(--font-brand)}
+.mm-head{position:relative;z-index:60;height:100%;background:var(--surface-page);border-bottom:1px solid var(--border-decorative);color:var(--text-body-color);font:400 var(--text-ui)/1.5 var(--font-brand)}
 .mm-head-in{display:flex;align-items:center;gap:16px;height:100%;max-width:calc(var(--page-max-width) + 2 * var(--page-gutter));margin:0 auto;padding:0 var(--page-gutter)}
-.mm-brand{color:var(--text-heading-color);font-weight:500;font-size:20px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none}
+.mm-brand{display:var(--mm-marca,inline);color:var(--text-heading-color);font-weight:500;font-size:20px;letter-spacing:-.01em;white-space:nowrap;text-decoration:none}
 
 .mm{flex:1;align-self:stretch;display:flex;align-items:center;min-width:0}
 .mm ul{list-style:none}
@@ -76,7 +76,7 @@
 
 /* ── pantalla estrecha: botón «Menú» y la línea en vertical ── */
 @media (max-width:899px){
-  .mm{flex:none;margin-left:auto}
+  .mm{flex:none;margin-left:var(--mm-boton,auto)}
   .mm-bar{display:none}
   .mm-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--border-control);border-radius:var(--radius-control);background:none;color:var(--text-heading-color);font:500 var(--text-ui)/1 var(--font-brand);cursor:pointer}
   .mm-ic{position:relative;width:16px;height:8px;border-block:1.5px solid currentColor;transition:height .2s,border-color .2s}
