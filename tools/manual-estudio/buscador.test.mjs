@@ -13,7 +13,7 @@ const F = [
   { id: 'paso-nivel', k: 'Paso a nivel', d: 'Cruce de una carretera y la vía.' },
   { id: 'tren', k: 'Tren', al: ['Trenes'], d: 'Vehículos que circulan juntos.' },
   { id: 'tren-km', k: 'Tren·km', d: 'Un tren recorre un kilómetro.' },
-  { id: 'catenaria', k: 'Catenaria', d: 'Cables sobre la vía.', c: 'Se ve desde el <b>andén</b>.' },
+  { id: 'catenaria', k: 'Catenaria', d: 'Cables sobre la vía.', q: ['cable de la luz'], c: 'Se ve desde el <b>andén</b>.' },
   { id: 'osp', k: 'Obligación de servicio público (OSP)', d: 'Servicio que se compensa.' },
   { id: 'acero', k: 'Carril', d: 'Perfil de acero laminado.' },
   { id: 'ef', k: 'Empresa ferroviaria', d: 'Presta el transporte.' },
@@ -42,6 +42,10 @@ test('las erratas solo cuentan si no hay nada exacto', () => {
 });
 test('al empezar a teclear salen nombres; sin nada que buscar o sin coincidencias, vacío', () => {
   assert.ok(ids('ca').includes('catenaria')); for (const q of ['', '  ', '·', 'zzzz']) assert.deepEqual(ids(q), [], q);
+});
+test('frases en lenguaje llano: cuentan enteras, no por palabras sueltas', () => {
+  for (const q of ['cable de la luz', 'la luz del cable', 'cable de la luz del tren', 'cable de']) { const x = m.buscar(q).res[0]; assert.equal(x.id, 'catenaria', q); assert.ok(x.sin && x.nombre, q); }
+  assert.ok(!ids('luz').includes('catenaria')); assert.ok(m.buscar('catenaria').res.every((x) => !x.sin));
 });
 test('caracteres especiales no rompen la búsqueda', () => { for (const q of ['(', '[a', '\\', '*', '<b>', 'constructor', '__proto__']) assert.ok(Array.isArray(ids(q)), q); });
 

@@ -58,7 +58,7 @@ export function loadSource(src) {
 }
 
 /* Contexto ampliado del glosario (opcional): glosario-contexto.js define GCTX = { <id>: { k, c, e, r } }.
-   c = «En contexto», e = «Ejemplo», r = ids de entradas relacionadas. Se añade a la entrada completa (gterm) por id,
+   c = «En contexto», e = «Ejemplo», r = ids de entradas relacionadas, q = frases solo para buscar. Se añade a la entrada completa (gterm) por id,
    y a las fichas de capítulo (gloss) y al vocabulario de cada capítulo por término, que es como el motor las fusiona.
    En el vocabulario va en la 5.ª posición [término, definición, figura, enlace oficial, contexto]: la figura (HTML)
    y el enlace oficial del manual se conservan.
@@ -71,7 +71,7 @@ export function mergeContext(src, d) {
   const sb = {}; sb.window = sb;
   vm.runInNewContext(readFileSync(f, 'utf8'), sb, { timeout: 5000 });
   const ctx = sb.GCTX || {};
-  const pick = (x) => { const o = {}; if (x.c) o.c = String(x.c); if (x.e) o.e = String(x.e); if (Array.isArray(x.r) && x.r.length) o.r = x.r.filter((r) => SLUG.test(r)); return o; };
+  const pick = (x) => { const o = {}; if (x.c) o.c = String(x.c); if (x.e) o.e = String(x.e); if (Array.isArray(x.r) && x.r.length) o.r = x.r.filter((r) => SLUG.test(r)); if (Array.isArray(x.q) && x.q.length) o.q = x.q.map(String); return o; };
   const byK = {};
   Object.values(ctx).forEach((x) => { if (x && x.k) byK[nk(x.k)] = x; });
   d.GLOSARIO.GTERMS.forEach((g) => { if (ctx[g.id]) { Object.assign(g, pick(ctx[g.id])); d.GLOSARIO.CTX++; } });

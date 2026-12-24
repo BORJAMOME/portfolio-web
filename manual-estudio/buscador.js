@@ -3,9 +3,10 @@
    ─────────────────────────────────────────────────
    Lógica pura, sin DOM. Navegador: window.MEBuscador; Node (pruebas): module.exports.
 
-   crear(docs) → { buscar(consulta) }. Cada documento: { id, k: nombre, sig: [siglas], al: [alias], txt: texto, r: desempate }.
-   buscar() → { modo, res: [{ i: posición en docs, id, nombre, p: puntos }] }, de más a menos relevante.
+   crear(docs) → { buscar(consulta) }. Cada documento: { id, k: nombre, sig: [siglas], al: [alias], q: [frases], txt: texto, r: desempate }.
+   buscar() → { modo, res: [{ i: posición en docs, id, nombre, sin, p: puntos }] }, de más a menos relevante.
      nombre: la consulta está en el nombre, la sigla o un alias; si no, el documento solo la menciona en su texto.
+     sin:    se encuentra gracias a una de sus frases en lenguaje llano (q), que cuentan enteras y no por palabras sueltas.
      modo:   'todo'     están todas las palabras (en cualquier orden)
              'parecido' no había nada: se admiten erratas y nombres que empiezan por una o dos letras
              'parcial'  tampoco: la mayor parte de las palabras
@@ -18,7 +19,7 @@
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MEBuscador = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var PESO = { k: 10, sig: 9, al: 7 };
+  var PESO = { k: 10, sig: 9, al: 7, q: 6 };
   var VACIAS = {}; 'a al con de del el en la las lo los o para por que se sin un una unos unas y como cuanto cuanta quien'.split(' ').forEach(function (w) { VACIAS[w] = 1; });
 
   function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -50,7 +51,7 @@
   }
 
   function crear(docs) {
-    var nom = new Map(), txt = new Map(), enteros = [];                     // palabra → Map(documento → peso) | [documentos]
+    var nom = new Map(), txt = new Map(), enteros = [], frases = [];                     // palabra → Map(documento → peso) | [documentos]
     docs.forEach(function (d, i) {
       var ent = new Map();
       function campo(s, peso, siglas) {
@@ -62,6 +63,7 @@
       (d.sig || []).forEach(function (s) { campo(s, PESO.sig, true); });
       (d.al || []).forEach(function (s) { campo(s, PESO.al); });
       enteros.push(Array.from(ent));
+      frases.push((d.q || []).map(claves));
       new Set(claves(d.txt || '')).forEach(function (w) { var l = txt.get(w); if (l) l.push(i); else txt.set(w, [i]); });
     });
     var vNom = Array.from(nom.keys()).sort(), vTxt = Array.from(txt.keys()).sort();
@@ -83,6 +85,13 @@
       if (laxo && n >= 4) { var max = n >= 9 ? 2 : 1; vNom.forEach(function (w) { if (distancia(q, w, max) <= max) enNombre(w, 0.45); }); }
       return out;
     }
+    /* puntos por una frase en lenguaje llano: está entera en la consulta (y es la mayor parte de ella) o la consulta la empieza */
+    function porFrase(i, qs, qc) {
+      return frases[i].reduce(function (p, f) {
+        var toda = f.length && f.length >= 0.6 * qs.length && f.every(function (w) { return qs.indexOf(w) > -1; });
+        return Math.max(p, toda ? 10 * PESO.q : qc.length >= 4 && f.join('').slice(0, qc.length) === qc ? 2 * PESO.q : 0);
+      }, 0);
+    }
     function recorrer(qs, qc, laxo) {
       var mapas = qs.map(function (q) { return puntuar(q, laxo); }), out = [];
       docs.forEach(function (d, i) {
@@ -92,8 +101,10 @@
           if (e[0] === qc) extra = Math.max(extra, 10 * e[1]);              // es exactamente lo que se busca
           else if (qc.length >= 3 && e[0].slice(0, qc.length) === qc) extra = Math.max(extra, 2 * e[1]);
         });
+        var f = porFrase(i, qs, qc), sin = f > 0 && nombres < qs.length && !extra;
+        extra = Math.max(extra, f);
         if (!hay && !extra) return;
-        out.push({ i: i, id: d.id, nombre: nombres === qs.length || extra > 0, cubre: extra >= 60 ? 1 : hay / qs.length, p: p / qs.length + extra });
+        out.push({ i: i, id: d.id, nombre: nombres === qs.length || extra > 0, sin: sin, cubre: f || extra >= 60 ? 1 : hay / qs.length, p: p / qs.length + extra });
       });
       return out;
     }
@@ -125,7 +136,7 @@
     siglas.forEach(function (r) { if (r.g && ids[r.g]) (de[r.g] = de[r.g] || []).push(r); });
     return fichas.map(function (g) {
       var s = de[g.id] || [], par = String(g.k).match(/\(([^)]{2,8})\)/), al = g.al || [];
-      return { id: g.id, k: g.k, al: al, txt: [g.d, g.x, g.c, g.e].map(limpio).concat(s.map(function (r) { return r.d; })).join(' '),
+      return { id: g.id, k: g.k, al: al, q: g.q || [], txt: [g.d, g.x, g.c, g.e].map(limpio).concat(s.map(function (r) { return r.d; })).join(' '),
         sig: s.map(function (r) { return String(r.s).replace(/\s*\(.*\)/, ''); }).concat(par ? [par[1]] : [], al.filter(function (a) { return a.length <= 6 && /[A-Z].*[A-Z]/.test(a); })) };
     }).concat(siglas.filter(function (r) { return !r.g || !ids[r.g]; }).map(function (r) { return { id: 'sigla:' + r.s, k: r.s, sig: [r.s], al: [r.d], txt: limpio(r.x), sigla: r }; }));
   }

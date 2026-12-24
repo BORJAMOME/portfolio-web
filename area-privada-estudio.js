@@ -814,7 +814,7 @@ window.APEstudio = (function () {
       if (id) { var g = d.GBY[id]; if (!g.m.some(function (x) { return x[0] === t && x[1] === a; })) g.m.push([t, a]); return; }
       var nid = gkey(k).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 't'; while (d.GBY[nid]) nid += '-b';
       var e = { id: nid, k: k, fam: famK[k] || famT[t] || (d.GFAM[0] || {}).id, d: esc(txt), m: [[t, a]], kind: kind };
-      if (more && typeof more === 'object') { if (more.c) e.c = String(more.c); if (more.e) e.e = String(more.e); if (Array.isArray(more.r)) e.r = more.r.filter(function (x) { return ID.test(String(x)); }); }
+      if (more && typeof more === 'object') { if (more.c) e.c = String(more.c); if (more.e) e.e = String(more.e); if (Array.isArray(more.r)) e.r = more.r.filter(function (x) { return ID.test(String(x)); }); if (Array.isArray(more.q)) e.q = more.q; }
       d.GBY[nid] = e; alias[gkey(k)] = nid; all.push(e);
     }
     d.GLOSS.forEach(function (g) { addCap(g.k, g.d, g.t, g.a, 'cap', g); });
@@ -843,7 +843,7 @@ window.APEstudio = (function () {
     });
     d.INDIC.forEach(function (x) { add('Indicador', x.n, x.q, 'indicadores/' + x.id, indText(x)); });
     var docs = window.MEBuscador.glosario(d.ALLG, d.GBY ? d.SIGLAS : []);
-    d.ALLG.forEach(function (g, i) { add('Glosario', g.k, plain(g.d), gHref(g), docs[i].txt, { sig: docs[i].sig, al: docs[i].al }); });
+    d.ALLG.forEach(function (g, i) { add('Glosario', g.k, plain(g.d), gHref(g), docs[i].txt, { sig: docs[i].sig, al: docs[i].al, q: docs[i].q }); });
     if (d.GBY) d.SIGLAS.forEach(function (r) { add('Sigla', r.s, r.d, 'glosario/' + (r.g && d.GBY[r.g] ? r.g : 'siglas'), '', { sig: [r.s], al: [r.d] }); });
     [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Incidencias (en directo e histórico)', 'incidencias']] : []).forEach(function (v) { add('Sección', v[0], 'Ir a la sección', v[1], ''); });
     return idx;
@@ -1411,10 +1411,11 @@ window.APEstudio = (function () {
       });
       s.appendChild(g); box.appendChild(s);
     }
-    grupo(m ? m[0] : 'Por nombre', nom);
+    var por = r.res.some(function (x) { return x.sin; }) ? 'or nombre o sinónimo' : 'or nombre';   // el sinónimo no se ve en la ficha: se avisa
+    grupo(m ? m[0] : 'P' + por, nom);
     grupo(nom.length ? 'Lo mencionan' : 'Ninguna ficha se llama así. Lo mencionan', men);
     $('#gcount', v).textContent = !r.res.length ? 'Sin resultados' : (m ? 'Sin resultados exactos · ' + (nom.length === 1 ? '1 ' + m[1].slice(0, -1) : nom.length + ' ' + m[1])
-      : nom.length + ' por nombre' + (men.length ? ' · ' + men.length + (men.length === 1 ? ' lo menciona' : ' lo mencionan') : ''));
+      : nom.length + ' p' + por + (men.length ? ' · ' + men.length + (men.length === 1 ? ' lo menciona' : ' lo mencionan') : ''));
     $('#gempty', v).hidden = !!r.res.length;
   }
 
