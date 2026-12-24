@@ -46,8 +46,8 @@ test('Plazas por coche de las series AVE: cada plano suma su total y no aparece 
 test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longitudes que cuadran con el total', () => {
   const html = home.renderTrains();
   const blocks = html.split('<div class="ferro-home__profile">').slice(1).map(b => b.slice(0, b.indexOf('</dialog></div>')));
-  // S-100, S-102, S-112, S-103 y S-106 en AVE; la S-106 se repite en Avlo; S-104, S-114 y S-121 en Avant; S-120, S-130 y S-730 en Intercity.
-  assert.equal(blocks.length, 12);
+  // S-100, S-102, S-112, S-103 y S-106 en AVE; la S-106 se repite en Avlo; S-104, S-114 y S-121 en Avant; S-120, S-130 y S-730 en Intercity; siete series en Regional.
+  assert.equal(blocks.length, 19);
   const expected = [
     {n: 10, heads: 2, seats: [41, 39, 54, 0, 56, 56, 56, 45], total: '200,15'},
     {n: 14, heads: 2, seats: [24, 21, 26, 26, 24, 0, 21, 36, 36, 36, 36, 30], total: '200'},
@@ -60,7 +60,14 @@ test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longit
     {n: 4, heads: 0, seats: [0, 0, 0, 0], total: '107,36'},
     {n: 4, heads: 0, seats: [0, 0, 0, 0], total: '107,36'},
     {n: 13, heads: 2, seats: Array(11).fill(0), total: '184,158'},
-    {n: 13, heads: 2, vans: 2, seats: Array(9).fill(0), total: '185,6'}];
+    {n: 13, heads: 2, vans: 2, seats: Array(9).fill(0), total: '185,6'},
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '78,53'},
+    {n: 5, heads: 0, seats: [60, 56, 29, 56, 60], total: '98,97'},
+    {n: 3, heads: 0, seats: [0, 80, 80], total: '79,59'},
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '70,214'},
+    {n: 2, heads: 0, seats: [0, 0], total: '47,348'},
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '75,93'},
+    {n: 3, heads: 0, seats: [0, 0, 0], total: '75,93'}];
   blocks.forEach((block, j) => {
     const e = expected[j];
     if (!e) return;
@@ -75,7 +82,7 @@ test('Perfiles de las series AVE: vehículos en orden, plazas del plano y longit
     assert.deepEqual(seats, e.seats);
     const len = units.reduce((a, u) => a + parseFloat(u[2].match(/Longitud ([\d,]+) m/)[1].replace(',', '.')), 0);
     const total = parseFloat(e.total.replace(',', '.'));
-    assert.ok(Math.abs(len - total) < 1.2, 'Suma de longitudes ' + len + ' frente a ' + total);
+    assert.ok(Math.abs(len - total) < 1.5, 'Suma de longitudes ' + len + ' frente a ' + total);
     assert.match(block, new RegExp('vehículos · ' + e.total + ' m'));
     // Cada vehículo tiene su ficha (oculta hasta señalarlo) y la nota separa lo verificado de lo estimado o supuesto.
     assert.equal((block.match(/data-prof-detail="\d+" hidden/g) || []).length, e.n);

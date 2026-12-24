@@ -529,6 +529,39 @@
       van: 'Furgón generador (coche extremo técnico) · grupo diésel para circular sin catenaria, sin viajeros',
       note: 'Verificado: es una 130 en la que los coches extremos se sustituyen por dos furgones con grupo generador diésel, con bogie convencional en el lado de la cabeza (Wikipedia); 185,6 m de longitud total y 265 plazas (Wikipedia en inglés). El manual publica 262 plazas y «11 coches + 2 furgones»: no cuadra con Wikipedia y está pendiente de contrastar. Supuesto: cabezas y coches con las medidas de la 130 (20,749 m y 13,14 m). Estimado: cada furgón, 12,92 m, lo que falta hasta 185,6 m. Silueta esquemática.',
       src: [['Wikipedia · Serie 730 de Renfe', wikiEs + 'Serie_730_de_Renfe'], ['Wikipedia (en) · Renfe Class 730', wikiEn + 'Renfe_Class_730'], ['Renfe · S-130', renfe + 's-130']]},
+    12: {total: 78.53, height: 4.18, nose: 2.5, run: 'bogie', u: [{c: 0, len: 25.945, cab: 1}, {c: 1, len: 26.2}, {c: 2, len: 26.385, cab: 2}],
+      cars: [{n: 'M', k: 't', l: 'Coche motor'}, {n: 'Ri', k: 't', l: 'Remolque intermedio'}, {n: 'Rc', k: 't', l: 'Remolque con cabina'}],
+      noSeats: 'Clase única; el reparto de las 238 plazas por coche no está publicado',
+      note: 'Verificado: composición M–Ri–Rc, coche motor de 25,945 m, remolque intermedio de 26,2 m y remolque con cabina de 26,385 m, que suman los 78,53 m del tren, 4,18 m de alto y 238 plazas (ficha de Renfe). El manual publica 236 + 1 PMR + 8 trasportines; el reparto por coche no está publicado. Estimado: la posición de los bogies. Silueta esquemática: el frontal y las puertas no están contrastados con planos.',
+      src: [['Renfe · S-448', renfe + 'r448']]},
+    13: {total: 98.97, height: 4.3, nose: 4, run: 'jacobs', endBogie: 5.3, u: [{c: 0, len: 22.7, cab: 1}, {c: 1, len: 17.75}, {c: 2, len: 17.75}, {c: 3, len: 17.75}, {c: 4, len: 22.7, cab: 2}],
+      cars: [{n: 'A1', k: 't', l: 'Extremo', s: 60, f: [2, 2]}, {n: 'A4', k: 't', l: 'Intermedio', s: 56, f: [2, 2]}, {n: 'A3', k: 't', l: 'Central accesible', s: 28, pmr: 1, f: [2, 2], x: 'piso bajo, rampa y aseo adaptado'}, {n: 'A5', k: 't', l: 'Intermedio', s: 56, f: [2, 2]}, {n: 'A2', k: 't', l: 'Extremo', s: 60, f: [2, 2]}],
+      note: 'Verificado: 5 coches en el orden A1-A4-A3-A5-A2, articulados con bogies compartidos; extremos de 22,7 m entre enganches y centrales de 17,75 m entre rótulas, que suman 98,65 m de los 98,97 m del tren; 4,30 m de alto; plazas de cada coche (260 + 1 PMR), todo de la ficha de Renfe. Estimado: el bogie de cabina a 5,3 m del frontal (lo que dejan los 17,4 m entre centros de bogies). Silueta esquemática.',
+      src: [['Renfe · S-449', renfe + 'r449']]},
+    14: {total: 79.59, height: 4.26, ch: 3.682, nose: 2, run: 'bogie', u: [{c: 0, len: 26.205, cab: 1}, {c: 1, len: 26.16, low: 1}, {c: 2, len: 26.205, cab: 2, low: 1}],
+      cars: [{n: 'M', k: 't', l: 'Coche motor', t: 'Coche motor: 60, 64 o 74 plazas según la versión'}, {n: 'Ri', k: 't', l: 'Remolque intermedio', s: 80}, {n: 'Rc', k: 't', l: 'Remolque con cabina', s: 80}],
+      note: 'Verificado: composición M–Ri–Rc, coche motor de 26,205 m y 4,26 m de alto, remolques de 26,16 y 26,205 m y 3,682 m de alto, y 80 plazas en cada remolque y 60, 64 o 74 en el coche motor (220, 224 o 234 por tren, según versión), todo de la ficha de Renfe. Los coches suman 78,57 m frente a los 79,59 m del tren; la diferencia serían los enganches, sin contrastar. Estimado: la posición de los bogies. Silueta esquemática.',
+      src: [['Renfe · S-470', renfe + 'r470']]},
+    15: {total: 70.214, height: 3.965, nose: 1.5, run: 'bogie', u: [{c: 0, len: 23.08, cab: 1}, {c: 1, len: 22.62}, {c: 2, len: 23.08, cab: 2}],
+      cars: [{n: 'M1', k: 't', l: 'Coche motor'}, {n: 'R', k: 't', l: 'Remolque'}, {n: 'M2', k: 't', l: 'Coche motor'}],
+      noSeats: 'El tren tiene entre 200 y 228 plazas, según la subserie; el reparto por coche no está publicado',
+      note: 'Verificado: 3 coches, dos motores con cabina y un remolque intermedio con el generador auxiliar (Wikipedia); coches motores de 23,08 m y remolque de 22,62 m (Wikipedia en inglés), que suman 68,78 m, y 3,965 m de alto. Wikipedia en español da 70,214 m de longitud total: la diferencia no está explicada. Sin publicar: el reparto de plazas por coche. Estimado: la posición de los bogies. Silueta esquemática.',
+      src: [['Wikipedia · Serie 592 de Renfe', wikiEs + 'Serie_592_de_Renfe'], ['Wikipedia (en) · Renfe Class 592', wikiEn + 'Renfe_Class_592']]},
+    17: {total: 47.348, height: 3.888, nose: 2.5, run: 'bogie', u: [{c: 0, len: 23.674, cab: 1}, {c: 1, len: 23.674, cab: 2}],
+      cars: [{n: '1', k: 't', l: 'Coche motor'}, {n: '2', k: 't', l: 'Coche motor'}],
+      noSeats: 'El tren tiene 124 plazas según la ficha del manual y 126 según Wikipedia; el reparto por coche no está publicado',
+      note: 'Verificado: 2 coches motores con cabina, 47,348 m de longitud y 3,888 m de alto (Wikipedia); deriva del IC3 danés. Estimado: cada coche, la mitad del tren (23,67 m), y la posición de los bogies. Sin publicar: el reparto de plazas por coche. Silueta esquemática: el frontal y las puertas no están contrastados con planos.',
+      src: [['Wikipedia · Serie 594 de Renfe', wikiEs + 'Serie_594_de_Renfe']]},
+    18: {total: 75.93, height: 4.168, nose: 4, run: 'bogie', u: [{c: 0, len: 25.31, cab: 1}, {c: 1, len: 25.31}, {c: 2, len: 25.31, cab: 2}],
+      cars: [{n: 'M1', k: 't', l: 'Coche motor'}, {n: 'R', k: 't', l: 'Remolque'}, {n: 'M2', k: 't', l: 'Coche motor'}],
+      noSeats: 'El tren tiene 189 plazas + 1 PMR (Wikipedia); el reparto por coche no está publicado',
+      note: 'Verificado: 3 coches, dos motores extremos y un remolque intermedio, 75,93 m de longitud y 4,168 m de alto (Wikipedia). Estimado: los tres coches de igual largo (25,31 m) y la posición de los bogies. Sin publicar: el reparto de plazas por coche. Silueta esquemática.',
+      src: [['Wikipedia · Serie 598 de Renfe', wikiEs + 'Serie_598_de_Renfe']]},
+    19: {total: 75.93, height: 4.168, nose: 4, run: 'bogie', u: [{c: 0, len: 25.31, cab: 1}, {c: 1, len: 25.31}, {c: 2, len: 25.31, cab: 2}],
+      cars: [{n: 'M1', k: 't', l: 'Coche motor'}, {n: 'R', k: 't', l: 'Remolque · accesible', t: 'Remolque intermedio con la zona PMR y el aseo adaptado; el reparto de las 185 plazas por coche no está publicado'}, {n: 'M2', k: 't', l: 'Coche motor'}],
+      noSeats: 'El tren tiene 185 plazas, 1 PMR incluida (Wikipedia); el reparto por coche no está publicado',
+      note: 'Verificado: 3 coches, dos motores y un remolque intermedio con la zona PMR, 75,93 m de longitud y 185 plazas (Wikipedia). Supuesto: el alto de la 598, de la que es evolución. Estimado: los tres coches de igual largo (25,31 m) y la posición de los bogies. Sin publicar: el reparto de plazas por coche. Silueta esquemática.',
+      src: [['Wikipedia · Serie 599 de Renfe', wikiEs + 'Serie_599_de_Renfe']]},
     s106: {total: 202, height: 3.7, nose: 6.5, run: 'talgo', u: [{h: 1, len: 19.373}, {c: 0, len: 15.87}].concat(profileCars(1, 10, 13.14), [{c: 11, len: 15.87}, {h: 2, len: 19.373}]),
       head: 'Cabeza motriz · tracción concentrada, sin viajeros',
       note: 'Verificado: 202 m de longitud total, 2 cabezas motrices y 12 coches (Renfe); caja de 3,20 m de ancho y piso a 760 mm (Trenvista). Estimado: la longitud de cada vehículo (cabeza de 19,37 m, dato del prototipo; coches extremos de 15,87 m y centrales de 13,14 m, ficha general del Avril), que suma 201,9 m. Alto de la caja, aproximado. Silueta esquemática: la forma exacta del morro y la posición de las puertas no están contrastadas con planos. El orden de los coches 1 a 12 se supone de izquierda a derecha.',
@@ -808,7 +841,7 @@
     var parts = [], mini = [], labels = [], details = [], up = true, last = pr.u.length - 1;
     pr.u.forEach(function (u, i) {
       var w = u.len * k, a = x, b = x + w, car = u.c != null ? sp.cars[u.c] : null, cls = car ? car.k : 'head', d, win = '', name, info;
-      var side = u.h || u.cab || 0, t = u.h || u.f ? top : u.cab ? top : ctop, prev = pr.u[i - 1], next = pr.u[i + 1];
+      var side = u.h || u.cab || 0, t = u.h || u.f ? top : u.low ? ctop : u.cab ? top : ctop, prev = pr.u[i - 1], next = pr.u[i + 1];
       if (u.f) cls = 'van';
       d = body(a, b, t, side);
       if (u.h) {
@@ -836,11 +869,13 @@
           if (next && !next.h) win += bogie(b, 3);
           if (prev && prev.h) win += bogie(a + 2.6 * k, 3);
           if (next && next.h) win += bogie(b - 2.6 * k, 3);
+          if (u.cab === 1) win += bogie(a + (pr.endBogie || pr.nose + 1.5) * k, 2.5);
+          if (u.cab === 2) win += bogie(b - (pr.endBogie || pr.nose + 1.5) * k, 2.5);
         } else {
           win += bogie(a + (u.cab === 1 ? pr.nose + 1.5 : 3.7) * k, 2.5) + bogie(b - (u.cab === 2 ? pr.nose + 1.5 : 3.7) * k, 2.5);
         }
         name = 'Coche ' + car.n + ' · ' + car.l + (u.cab ? ' · con cabina' : '');
-        info = car.s ? car.s + (car.pmr ? ' + ' + car.pmr + ' PMR' : '') + ' plazas · filas ' + car.f.join('+') + (car.x ? ' · ' + car.x : '') : car.k !== 'caf' && (car.t || pr.noSeats) || 'Sin plazas de viajero';
+        info = car.s ? car.s + (car.pmr ? ' + ' + car.pmr + ' PMR' : '') + ' plazas' + (car.f ? ' · filas ' + car.f.join('+') : '') + (car.x ? ' · ' + car.x : '') : car.k !== 'caf' && (car.t || pr.noSeats) || 'Sin plazas de viajero';
       }
       var mid = (a + b) / 2, ly = up ? 34 : 244, lt = up ? t - 4 : rail + 6;
       var shape = '<path class="is-body" d="' + d + '"/>' + win;
@@ -848,7 +883,7 @@
       mini.push('<g class="ferro-home__prof-unit is-' + cls + '">' + shape + '</g>');
       labels.push('<g class="ferro-home__prof-label" data-prof-label="' + i + '"><path d="M' + num(mid) + ',' + num(up ? ly + 16 : lt) + 'V' + num(up ? lt : ly - 26) + '"/><circle cx="' + num(mid) + '" cy="' + num(lt) + '" r="2.5"/>' +
         '<text x="' + num(mid) + '" y="' + num(up ? ly : ly - 12) + '">' + esc(u.h ? 'Cabeza motriz' : u.f ? 'Furgón' : 'Coche ' + car.n) + '</text><text class="is-sub" x="' + num(mid) + '" y="' + num(up ? ly + 11 : ly) + '">' + esc(u.h ? 'Sin plazas' : u.f ? 'Generador diésel' : car.k === 'caf' ? 'Cafetería' : !car.s ? car.l : car.l.replace(' · accesible', ' · PMR').replace(/ \(antes [^)]*\)/, '') + ' · ' + car.s) + '</text></g>');
-      var g = car && car.s ? coachSVG({n: [car.n], k: car.k, s: car.s, pmr: car.pmr, f: car.f}, 0, Math.max(14, Math.ceil((car.s + (car.pmr || 0)) / (car.f[0] + car.f[1]))) * 9 + 14) : car && car.k === 'caf' ? coachSVG({n: [car.n], k: car.k}, 0, 140) : '';
+      var g = car && car.s && car.f ? coachSVG({n: [car.n], k: car.k, s: car.s, pmr: car.pmr, f: car.f}, 0, Math.max(14, Math.ceil((car.s + (car.pmr || 0)) / (car.f[0] + car.f[1]))) * 9 + 14) : car && car.k === 'caf' ? coachSVG({n: [car.n], k: car.k}, 0, 140) : '';
       details.push('<div class="ferro-home__prof-detail" data-prof-detail="' + i + '" hidden><p><strong>' + esc(name) + '</strong> <span>' + esc(info) + '</span></p>' + (g ? '<div class="ferro-home__plan-coaches">' + g + '</div>' : '') +
         '<p class="ferro-home__routes-src">Longitud: ' + esc(m(u.len)) + ' m (certeza en la nota)</p></div>');
       x = b; up = !up;
