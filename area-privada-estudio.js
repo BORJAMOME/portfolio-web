@@ -746,7 +746,11 @@ window.APEstudio = (function () {
   function load() {
     if (fresh()) { D = cache.data; return Promise.resolve(); }
     if (loading) return loading;
-    loading = ctx.api('/rest/v1/me_docs?select=kind,pos,data&order=pos.asc&limit=10000').then(function (rows) {
+    loading = Promise.all([
+      ctx.api('/rest/v1/me_docs?select=kind,pos,data&order=pos.asc&limit=10000'),
+      loadScript('me-busca', './manual-estudio/buscador.js', function () { return !!window.MEBuscador; })
+    ]).then(function (res) {
+      var rows = res[0];
       rows = (rows || []).filter(function (x) { return x && x.data && typeof x.data === 'object'; });
       function of(kind) { return rows.filter(function (x) { return x.kind === kind; }).map(function (x) { return x.data; }); }
       var meta = of('meta')[0] || {};
@@ -820,22 +824,28 @@ window.APEstudio = (function () {
   /* contexto ampliado de una entrada del vocabulario: 5.º campo (o el 3.º en datos publicados antes, cuando era un objeto) */
   function vctx(v) { return v[4] && typeof v[4] === 'object' ? v[4] : (v[2] && typeof v[2] === 'object' ? v[2] : null); }
   function gHref(g) { return g.id && D.GBY ? R('glosario/' + g.id) : R('tema/' + g.t + (g.a && ID.test(g.a) ? '/' + g.a : '')); }
-  function gText(g) { return g._s || (g._s = norm([g.k].concat(g.al || []).join(' ') + ' ' + plain(g.d) + ' ' + plain(g.x || '') + ' ' + plain(g.c || ''))); }
 
-  /* ── búsqueda ── */
+  /* ── búsqueda: el motor y la preparación de las fichas están en manual-estudio/buscador.js ── */
+  function glosIndex() {   // fichas del glosario + siglas que no tienen ficha
+    if (!D.GIDX) { var docs = window.MEBuscador.glosario(D.ALLG, D.SIGLAS); D.GIDX = { docs: docs, buscar: window.MEBuscador.crear(docs).buscar }; }
+    return D.GIDX;
+  }
+  function todoIndex() { return D.TIDX || (D.TIDX = window.MEBuscador.crear(D.IDX)); }   // Ctrl K: todo el manual
   function topicText(t) { return t._tx || (t._tx = norm([t.t, t.q, t.one, (t.rec || []).join(' '), (D.BOOK[t.id].secs || []).map(function (s) { return s.t; }).join(' ')].join(' '))); }
   function indText(x) { return x._s || (x._s = norm([x.n, x.q, plain(x.d), plain(x.ej), x.u, (D.famById[x.fam] || {}).n].join(' '))); }
   var RANK = { 'Sección': 0, 'Indicador': 1, 'Capítulo': 2, 'Sigla': 3, 'Glosario': 3, 'Apartado': 4 };
-  function buildIndex(d) {
+  function buildIndex(d) {   // k: nombre; t: tipo; d: descripción; h: destino; frag: texto del que se saca el fragmento
     var idx = [];
+    function add(t, k, desc, h, txt, o) { idx.push(Object.assign({ t: t, k: k, d: desc, h: h.charAt(0) === '#' ? h : R(h), txt: txt, r: RANK[t] }, o)); }
     d.TOPICS.forEach(function (t) {
-      idx.push({ k: 'Capítulo', n: t.t, d: t.q, h: R('tema/' + t.id), s: topicText(t), txt: '' });
-      d.BOOK[t.id].secs.forEach(function (s) { idx.push({ k: 'Apartado', n: s.t, d: 'Cap. ' + NUM(t) + ' · ' + t.t, h: R('tema/' + t.id + '/' + s.id), s: norm(s.t + ' ' + (s.txt || '')), txt: s.txt || '' }); });
+      add('Capítulo', t.t, t.q, 'tema/' + t.id, topicText(t));
+      d.BOOK[t.id].secs.forEach(function (s) { add('Apartado', s.t, 'Cap. ' + NUM(t) + ' · ' + t.t, 'tema/' + t.id + '/' + s.id, s.txt || '', { frag: s.txt || '' }); });
     });
-    d.INDIC.forEach(function (x) { idx.push({ k: 'Indicador', n: x.n, d: x.q, h: R('indicadores/' + x.id), s: indText(x), txt: '' }); });
-    d.ALLG.forEach(function (g) { idx.push({ k: 'Glosario', n: g.k, d: plain(g.d), h: gHref(g), s: d.GBY ? gText(g) : norm(g.k + ' ' + g.d), txt: '' }); });
-    if (d.GBY) d.SIGLAS.forEach(function (r) { idx.push({ k: 'Sigla', n: r.s, d: r.d, h: R('glosario/' + (r.g && d.GBY[r.g] ? r.g : 'siglas')), s: norm(r.s + ' ' + r.d), txt: '' }); });
-    [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Incidencias (en directo e histórico)', 'incidencias']] : []).forEach(function (v) { idx.push({ k: 'Sección', n: v[0], d: 'Ir a la sección', h: R(v[1]), s: norm(v[0]), txt: '' }); });
+    d.INDIC.forEach(function (x) { add('Indicador', x.n, x.q, 'indicadores/' + x.id, indText(x)); });
+    var docs = window.MEBuscador.glosario(d.ALLG, d.GBY ? d.SIGLAS : []);
+    d.ALLG.forEach(function (g, i) { add('Glosario', g.k, plain(g.d), gHref(g), docs[i].txt, { sig: docs[i].sig, al: docs[i].al }); });
+    if (d.GBY) d.SIGLAS.forEach(function (r) { add('Sigla', r.s, r.d, 'glosario/' + (r.g && d.GBY[r.g] ? r.g : 'siglas'), '', { sig: [r.s], al: [r.d] }); });
+    [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Incidencias (en directo e histórico)', 'incidencias']] : []).forEach(function (v) { add('Sección', v[0], 'Ir a la sección', v[1], ''); });
     return idx;
   }
 
@@ -1230,7 +1240,7 @@ window.APEstudio = (function () {
   function gTag(g) { return g.kind === 'vocab' ? '<span class="chip">Definición general, no del libro</span>' : (g.kind === 'cap' ? '<span class="chip">Concepto de un capítulo</span>' : ''); }
   function gEntry(g) {
     var sig = gSiglas(g);
-    return '<article class="gent" id="g-' + esc(g.id) + '" data-s="' + esc(gText(g)) + '">' +
+    return '<article class="gent" id="g-' + esc(g.id) + '">' +
       '<div class="gent-h"><h3>' + esc(g.k) + '</h3>' + (sig.length ? '<span class="gsig-l">' + sig.map(esc).join(' · ') + '</span>' : '') + gTag(g) + '</div>' +
       '<p class="gd">' + clean(g.d) + '</p>' +
       '<a class="gmore" href="' + R('glosario/' + g.id) + '">Ver la ficha completa<span class="sr"> de ' + esc(g.k) + '</span> →</a>' +
@@ -1365,27 +1375,47 @@ window.APEstudio = (function () {
     }).join('');
     var sigBtn = D.SIGLAS.length ? '<a class="gsl-open" href="' + R('glosario/siglas') + '" aria-haspopup="dialog"><span class="gsl-ic" aria-hidden="true">Aa</span><span class="gsl-l"><span class="gsl-t">Siglas y abreviaturas</span><span class="gsl-n">' + D.SIGLAS.length + ' siglas</span></span></a>' : '';
     v.innerHTML = '<div class="modehead gmh"><div class="gmh-in"><div><div class="eyebrow">Glosario</div><h1 class="th-title">Glosario</h1></div>' + sigBtn + '</div></div>' +
-      '<div class="toolbar"><label class="search"><span class="sr">Buscar en el glosario</span><input id="gq" type="search" placeholder="Busca un término o una palabra de su definición…" value="' + esc(glosState.q) + '"></label><span class="count" id="gcount"></span></div>' +
-      '<p class="gsl-hint" id="gsl-hint" hidden></p>' +
-      nav + fams + '<p class="lead" id="gempty" hidden>Ningún término coincide con la búsqueda.</p>';
+      '<div class="toolbar"><label class="search"><span class="sr">Buscar en el glosario</span><input id="gq" type="search" placeholder="Busca un término o una palabra de su definición…" value="' + esc(glosState.q) + '"></label><span class="count" id="gcount" role="status"></span></div>' +
+      nav + '<div id="gres" hidden></div>' + fams + '<p class="lead" id="gempty" hidden>Ningún término coincide con la búsqueda.</p>';
     $('#gq', v).addEventListener('input', function (e) { glosState.q = e.target.value; drawFullGloss(v); });
-    $('#gsl-hint', v).addEventListener('click', function (e) { if (e.target.closest('.gsl-hint-a')) { e.preventDefault(); sigQ = glosState.q; openEntry('siglas', true); } });
+    $('#gq', v).addEventListener('focus', function () { setTimeout(glosIndex, 0); }, { once: true });   // el índice se prepara antes de la primera letra
+    $('#gres', v).addEventListener('click', function (e) { var a = e.target.closest('[data-sig]'); if (a) sigQ = a.dataset.sig; });   // abre la ventana de siglas ya filtrada
     drawFullGloss(v);
     if (anchor === 'siglas') { setTimeout(function () { openEntry('siglas', false); }, 0); return null; }
     if (!anchor || !ID.test(anchor)) return null;
     return D.GBY[anchor] ? 'g-' + anchor : anchor;
   }
+  /* Resultados: una sola lista, de más a menos relevante. Las tarjetas se mueven a ella (no se copian: los id no se repiten)
+     y al borrar la búsqueda vuelven a su familia. Las siglas sin ficha salen como una fila más. */
+  var GMODO = { parecido: ['Sin resultados exactos. Quizá busques', 'parecidos'], parcial: ['Ninguna ficha tiene todas las palabras. Se acercan', 'aproximados'] };
+  function sigRow(r) {
+    return '<article class="gent"><div class="gent-h"><h3>' + esc(r.s) + '</h3><span class="chip">Sigla</span></div><p class="gd">' + esc(r.d) + (r.x ? '. ' + esc(r.x) : '') + '</p>' +
+      '<a class="gmore" href="' + R('glosario/siglas') + '" data-sig="' + esc(r.s) + '">Ver en Siglas y abreviaturas<span class="sr">: ' + esc(r.s) + '</span> →</a></article>';
+  }
   function drawFullGloss(v) {
-    var q = norm(glosState.q.trim()), n = 0;
-    $$('.gent', v).forEach(function (a) { var on = !q || a.dataset.s.indexOf(q) > -1; a.hidden = !on; if (on) n++; });
-    $$('.gfam', v).forEach(function (s) { s.hidden = !!q && !$('.gent:not([hidden])', s); });
-    $('.gnav', v).hidden = !!q;
-    $('#gcount', v).textContent = n + (n === 1 ? ' término' : ' términos');
-    // Las siglas viven en su ventana: si la búsqueda coincide con alguna, se avisa con un acceso directo.
-    var ns = q ? D.SIGLAS.filter(function (r) { return norm(r.s + ' ' + r.d + ' ' + (r.x || '')).indexOf(q) > -1; }).length : 0, hint = $('#gsl-hint', v);
-    hint.hidden = !ns;
-    hint.innerHTML = ns ? (ns === 1 ? '1 sigla coincide' : ns + ' siglas coinciden') + ' con la búsqueda. <a class="gsl-hint-a" href="' + R('glosario/siglas') + '">Ver en Siglas y abreviaturas →</a>' : '';
-    $('#gempty', v).hidden = !!n;
+    var hay = window.MEBuscador.palabras(glosState.q).length > 0, box = $('#gres', v), fams = $$('.gfam', v);
+    if (!v._gents) v._gents = $$('.gfam .gent', v).map(function (a) { return [a, a.parentNode]; });
+    if (box.firstChild) { v._gents.forEach(function (x) { x[1].appendChild(x[0]); }); box.textContent = ''; }
+    fams.forEach(function (s) { s.hidden = hay; });
+    $('.gnav', v).hidden = hay; box.hidden = !hay; $('#gempty', v).hidden = true;
+    if (!hay) { $('#gcount', v).textContent = v._gents.length + ' términos'; return; }
+    var b = glosIndex(), r = b.buscar(glosState.q), m = GMODO[r.modo];
+    var nom = r.res.filter(function (x) { return m || x.nombre; }), men = m ? [] : r.res.filter(function (x) { return !x.nombre; });
+    function grupo(t, xs) {
+      if (!xs.length) return;
+      var s = document.createElement('section'), g = document.createElement('div'); s.className = 'gsec'; g.className = 'gents';
+      s.innerHTML = '<div class="sec-h"><h2>' + esc(t) + '</h2></div>';
+      xs.forEach(function (x) {
+        var c = root.getElementById('g-' + x.id); if (c) { g.appendChild(c); return; }
+        var o = b.docs[x.i]; if (o.sigla) g.insertAdjacentHTML('beforeend', sigRow(o.sigla));
+      });
+      s.appendChild(g); box.appendChild(s);
+    }
+    grupo(m ? m[0] : 'Por nombre', nom);
+    grupo(nom.length ? 'Lo mencionan' : 'Ninguna ficha se llama así. Lo mencionan', men);
+    $('#gcount', v).textContent = !r.res.length ? 'Sin resultados' : (m ? 'Sin resultados exactos · ' + (nom.length === 1 ? '1 ' + m[1].slice(0, -1) : nom.length + ' ' + m[1])
+      : nom.length + ' por nombre' + (men.length ? ' · ' + men.length + (men.length === 1 ? ' lo menciona' : ' lo mencionan') : ''));
+    $('#gempty', v).hidden = !!r.res.length;
   }
 
   /* ══ CAPÍTULO ═════════════════════════════ */
@@ -1488,7 +1518,7 @@ window.APEstudio = (function () {
     if (!D || !D.IDX) { load().then(function () { if (host && host.isConnected) openQk(); }, function () {}); return; }   // inicio ligero: espera al manual completo
     qkPrev = root.activeElement;
     qk = document.createElement('div'); qk.className = 'qk';
-    qk.innerHTML = '<div class="qk-box" role="dialog" aria-modal="true" aria-label="Buscar en el manual"><input type="text" placeholder="Busca un concepto, una sigla o una palabra del texto…" aria-label="Buscar" autocomplete="off"><div class="qk-res" role="listbox"></div><div class="qk-foot"><span>↑ ↓ para moverte</span><span>Intro para abrir</span><span>Esc para cerrar</span></div></div>';
+    qk.innerHTML = '<div class="qk-box" role="dialog" aria-modal="true" aria-label="Buscar en el manual"><input type="text" placeholder="Busca un concepto, una sigla o una palabra del texto…" aria-label="Buscar" autocomplete="off"><div class="qk-res" role="listbox" aria-label="Resultados"></div><div class="qk-foot"><span>↑ ↓ para moverte</span><span>Intro para abrir</span><span>Esc para cerrar</span></div></div>';
     root.appendChild(qk);
     var inp = $('input', qk);
     inp.addEventListener('input', function () { qkSel = 0; drawQk(inp.value); });
@@ -1499,7 +1529,7 @@ window.APEstudio = (function () {
       else if (e.key === 'Enter' && qkRes[qkSel]) { var h = qkRes[qkSel].h; closeQk(); goTo(h); }
       else if (e.key === 'Escape') { closeQk(); }
     });
-    drawQk(''); inp.focus();
+    drawQk(''); inp.focus(); setTimeout(todoIndex, 0);
   }
   function goTo(h) {
     var id = entryOf(h);
@@ -1508,20 +1538,25 @@ window.APEstudio = (function () {
     else { if (gm) gmBase = null; location.hash = h; }
   }
   function closeQk() { if (!qk) return; qk.remove(); qk = null; if (qkPrev && qkPrev.focus) qkPrev.focus(); }
-  function snippet(x, q) {
-    if (!x.txt || norm(x.n).indexOf(q) > -1) return esc(plain(x.d));
-    var i = norm(x.txt).indexOf(q); if (i < 0) return esc(plain(x.d));
-    var a = Math.max(0, i - 50), z = Math.min(x.txt.length, i + q.length + 90);
-    return (a ? '…' : '') + esc(x.txt.slice(a, i)) + '<mark>' + esc(x.txt.slice(i, i + q.length)) + '</mark>' + esc(x.txt.slice(i + q.length, z)) + (z < x.txt.length ? '…' : '');
+  function snippet(x, q) {   // fragmento del apartado alrededor de la frase buscada o, si no está seguida, de una de sus palabras
+    if (!x.frag || x.nombre) return esc(plain(x.d));
+    var t = norm(x.frag), i = t.indexOf(q), n = q.length;
+    window.MEBuscador.palabras(q).sort(function (a, b) { return b.length - a.length; }).some(function (w) {
+      if (i > -1) return true;
+      var m = new RegExp('(^|[^a-z0-9])' + (w.length > 3 ? w.replace(/s$/, '') : w)).exec(t);
+      if (m) { i = m.index + m[1].length; n = w.length; }
+      return !!m;
+    });
+    if (i < 0) return esc(plain(x.d));
+    var a = Math.max(0, i - 50), z = Math.min(x.frag.length, i + n + 90);
+    return (a ? '…' : '') + esc(x.frag.slice(a, i)) + '<mark>' + esc(x.frag.slice(i, i + n)) + '</mark>' + esc(x.frag.slice(i + n, z)) + (z < x.frag.length ? '…' : '');
   }
   function drawQk(raw) {
     var q = norm(raw.trim());
     if (q) {
-      qkRes = D.IDX.filter(function (x) { return x.s.indexOf(q) > -1 || norm(x.n).indexOf(q) > -1; });
-      qkRes.sort(function (a, b) { var ta = norm(a.n).indexOf(q) > -1 ? 0 : 1, tb = norm(b.n).indexOf(q) > -1 ? 0 : 1; return ta - tb || RANK[a.k] - RANK[b.k]; });
-      qkRes = qkRes.slice(0, 30);
-    } else qkRes = D.IDX.filter(function (x) { return x.k === 'Sección' || x.k === 'Capítulo'; }).slice(0, 12);
-    $('.qk-res', qk).innerHTML = qkRes.length ? qkRes.map(function (x, i) { return '<button type="button" class="qk-it' + (i === qkSel ? ' on' : '') + '" role="option" aria-selected="' + (i === qkSel) + '" data-h="' + esc(x.h) + '"><span class="qi">' + esc(x.k) + '</span><span class="qt"><span class="qn">' + esc(x.n) + '</span><span class="qd">' + (q ? snippet(x, q) : esc(plain(x.d))) + '</span></span></button>'; }).join('') : '<div class="qk-empty">Sin resultados. Prueba con una palabra más corta.</div>';
+      qkRes = todoIndex().buscar(q).res.slice(0, 30).map(function (x) { return Object.assign({}, D.IDX[x.i], { nombre: x.nombre }); });
+    } else qkRes = D.IDX.filter(function (x) { return x.t === 'Sección' || x.t === 'Capítulo'; }).slice(0, 12);
+    $('.qk-res', qk).innerHTML = qkRes.length ? qkRes.map(function (x, i) { return '<button type="button" class="qk-it' + (i === qkSel ? ' on' : '') + '" role="option" aria-selected="' + (i === qkSel) + '" data-h="' + esc(x.h) + '"><span class="qi">' + esc(x.t) + '</span><span class="qt"><span class="qn">' + esc(x.k) + '</span><span class="qd">' + (q ? snippet(x, q) : esc(plain(x.d))) + '</span></span></button>'; }).join('') : '<div class="qk-empty">Sin resultados. Prueba con una palabra más corta.</div>';
   }
   function onKey(e) {
     if (!host || !host.isConnected) return;                    // otra pestaña del área privada: no es asunto del manual

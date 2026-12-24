@@ -36,6 +36,7 @@ jobs:
             /tools/rutas/
             /tools/visor/actualizar-horarios.mjs
             /tools/visor/anotar-taxonomia.mjs
+            /estaciones/renfe.js
             /visor-ferroviario/taxonomia.js
             /visor-ferroviario/transit-catalog.json
             /visor-ferroviario/capas/cortes.json

@@ -202,6 +202,8 @@ mark.dudoso{background:var(--support-soft);color:var(--support-ink);border-radiu
 .gnav .fb{text-decoration:none}
 .gsec{scroll-margin-top:calc(var(--bar-h) + 8px)}
 .gsec .sec-h{margin-top:44px}
+#gres .gsec:first-child .sec-h{margin-top:24px}
+#gres .gent{content-visibility:auto;contain-intrinsic-size:auto 170px}   /* «tren» da más de 200: solo se maquetan las que se ven */
 .gent[hidden],.gsec[hidden],.gnav[hidden],.gtab tr[hidden]{display:none}
 .gv-tw{overflow-x:auto;max-width:100%}
 .gtab{width:100%;max-width:1100px;font-size:14px}
@@ -548,9 +550,6 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 .gsl-l{display:flex;flex-direction:column;line-height:1.2}
 .gsl-t{font-size:14.5px;font-weight:600}
 .gsl-n{font-size:var(--text-caption);color:var(--muted)}
-.gsl-hint{margin:-6px 0 16px;font-size:14px;color:var(--muted)}
-.gsl-hint[hidden]{display:none}
-.gsl-hint a{color:var(--accent-ink);font-weight:600}
 .gmodal-box.gmodal-wide{width:min(880px,100%);height:min(86vh,820px)}   /* alto fijo: al filtrar, la ventana no salta */
 .gsl-lead{font-size:14.5px!important;color:var(--muted)!important;margin:0 0 16px!important}
 /* Título y buscador fijos al desplazar la lista: el hueco de la × queda siempre libre. */
@@ -667,6 +666,6 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 
 /* Familias de consulta: títulos próximos, metadatos legibles y acciones comunes. */
 .ind{padding:var(--card-padding);gap:var(--spacing-16)}
-.ind .ik,.ind .iex-src,.gsl-n,.gsl-hint,.gnote-ai{font-size:var(--text-caption)}
+.ind .ik,.ind .iex-src,.gsl-n,.gnote-ai{font-size:var(--text-caption)}
 .gsl-open,.gm-back{min-height:44px;border-radius:var(--radius-control)}
 @media(max-width:767px){.libro h3.s1{margin-top:24px;padding-top:16px;margin-bottom:16px}}
