@@ -22,13 +22,18 @@ const server=createServer((req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/visor-ferroviario/index.html';
-let browser;
+let browser;const diagnostico=[];   // caídas y recargas inesperadas
 try{
   browser=await chromium.launch({executablePath:process.env.VISOR_CHROME||undefined,headless:true,args:['--enable-unsafe-swiftshader']});
   const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  // Playwright da el mismo mensaje («Execution context was destroyed») para una recarga y para otros fallos del protocolo:
+  // aquí se apuntan las caídas y las recargas de verdad, que nunca son válidas fuera de abrir().
+  let opening=false;const fatal=diagnostico;
+  page.on('crash',()=>fatal.push('la página se ha caído'));
+  page.on('request',q=>{if(q.isNavigationRequest()&&q.frame()===page.mainFrame()&&!opening)fatal.push('recarga inesperada: '+q.url().slice(0,120));});
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
-  const abrir=async()=>{await page.goto(url,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs,null,{timeout:120000});await page.evaluate(async()=>{await AtlasCapas.loadCuts();});};
+  const abrir=async()=>{opening=true;await page.goto('about:blank');await page.goto(url,{waitUntil:'domcontentloaded'});opening=false;await page.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs,null,{timeout:120000});await page.evaluate(async()=>{await AtlasCapas.loadCuts();});};
   const foto=async n=>{if(OUT)await page.screenshot({path:path.join(OUT,n+'.png')});};
   const ok=t=>console.log('✓ '+t);
   await abrir();
@@ -69,7 +74,8 @@ try{
   ok('PortAventura y Portave.Ferrari en Tarragona, Cerbère en Francia y Valença en Portugal');
 
   // ── buscador
-  const ruta=async(a,b,iso)=>{await page.evaluate(async v=>{await AtlasRoute.restore(v);},'c:'+a+'>c:'+b+'@'+iso+'T06:00');await page.locator('.route-card').waitFor({timeout:60000});await page.waitForTimeout(300);return page.locator('#info').innerText();};
+  const ruta=async(a,b,iso)=>{await page.evaluate(v=>{window.__ruta=null;AtlasRoute.restore(v).then(()=>{window.__ruta='ok';},e=>{window.__ruta=String(e);});},'c:'+a+'>c:'+b+'@'+iso+'T06:00');
+    await page.waitForFunction(()=>window.__ruta,null,{timeout:60000});assert.equal(await page.evaluate(()=>window.__ruta),'ok');await page.locator('.route-card').waitFor({timeout:60000});await page.waitForTimeout(300);return page.locator('#info').innerText();};
   const zt=await ruta('04040','67200',laborable);
   assert.match(zt,/Sin trenes entre Zaragoza, Teruel y Sagunt/);assert.match(zt,/17 de febrero de 2025/);assert.match(zt,/por carretera/i);
   assert.doesNotMatch(zt,/Recomendada/);assert.doesNotMatch(zt,/\d:\d\d?\.\d/,'horas sin decimales');assert.doesNotMatch(zt,/hasta el 29-11-2026/);
@@ -78,10 +84,9 @@ try{
   const mv=await ruta('60000','03216',laborable);
   assert.match(mv,/Recomendada/);assert.doesNotMatch(mv,/aún no ha publicado|Sin trenes entre/);
   ok('Buscador: Madrid–València dentro del horario sigue con su recomendada y sin avisos');
-  const lejos=await page.evaluate(async()=>{const h=await fetch('capas/horarios.json').then(r=>r.json());return h.meta.coverage;});
   const tarde=add(H.end,-20)>'2027-03-01'?'2027-02-10':add(H.end,-1);
   const mvl=await ruta('60000','03216',tarde>laborable?tarde:laborable);
-  assert(lejos);assert.match(mvl,/Renfe \(alta velocidad, larga y media distancia\) aún no ha publicado los horarios de ese día/);assert.doesNotMatch(mvl,/Recomendada/);
+  assert.match(mvl,/Renfe \(alta velocidad, larga y media distancia\) aún no ha publicado los horarios de ese día/);assert.doesNotMatch(mvl,/Recomendada/);
   await foto('ruta-sin-publicar');ok('Buscador: pasada la cobertura de Renfe avisa y no recomienda ('+tarde+')');
   await page.setViewportSize({width:390,height:844});await ruta('04040','67200',laborable);await page.waitForTimeout(600);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'sin desbordamiento en móvil');await foto('movil-ruta');ok('Móvil: el aviso cabe a 390 px');
@@ -100,5 +105,9 @@ try{
   assert.equal(c.color,0,'cambiar el color no rehace Tren');assert.equal(c.antes,c.despues);assert.match(c.leyenda,/ancho/i);
   assert(c.filtro>0,'un filtro de Tren sí la rehace');assert(c.solo<c.antes);
   console.log('✓ Cambiar «Colorear por» no rehace Tren ('+Math.round(c.ms)+' ms por cambio) y un filtro de Tren sí');
-  assert.deepEqual(errors,[]);
+  assert.deepEqual(errors,[]);assert.deepEqual(fatal,[]);
+  await page.close();
+}catch(e){
+  if(diagnostico.length)console.error('Causa: '+diagnostico.join(' · '));
+  throw e;
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
