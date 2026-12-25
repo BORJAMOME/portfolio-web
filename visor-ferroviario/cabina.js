@@ -26,7 +26,7 @@
   const signed=v=>(v>0?'+':v<0?'−':'')+pf.format(Math.abs(v))+' %';
 
   /* ── enlaces con el visor (estado en el hash, atlas.js · readHash) ── */
-  const visorHash=location.hash&&location.hash.length>1?location.hash:'';
+  const visorHash=/^#(%7B|\{)/i.test(location.hash)?location.hash:'';   // solo el estado del mapa; «#red» es una sección de esta página
   for(const a of [$('#back'),$('#back-foot')])a.href='index.html'+visorHash;
   const visor=state=>'index.html#'+encodeURIComponent(JSON.stringify(state));
   // Marca del diccionario → capa Tren del visor (estado v2): AVE Euromed va dentro de AVE (D09).
@@ -742,6 +742,10 @@
     ol.replaceChildren(...items.map(x=>{const li=el('li');li.append(el('h3',null,x.t),el('p',null,x.i),link(x.href,x.l));return li;}));
   }
 
+  /* Un enlace directo a una sección llega antes que los gráficos, que la empujan hacia abajo: se recoloca al pintarlos, salvo que ya se esté leyendo. */
+  let tocado=false;for(const e of ['wheel','touchmove','keydown','pointerdown'])addEventListener(e,()=>{tocado=true;},{once:true,passive:true});
+  function aSeccion(){const s=!visorHash&&!tocado&&location.hash.length>1&&document.getElementById(location.hash.slice(1));if(s)s.scrollIntoView({behavior:'instant'});}
+
   async function start(){
     tocSpy();let J;
     const analisis=fetch('capas/analisis.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -761,6 +765,7 @@
       svg.before(wrapper);wrapper.append(svg);
     });
     document.querySelectorAll('.tbl-wrap').forEach(w=>{w.tabIndex=0;w.setAttribute('role','region');w.setAttribute('aria-label',w.querySelector('caption')?.textContent||'Tabla de datos ferroviarios');});
+    aSeccion();
   }
   start();
 })();

@@ -335,6 +335,10 @@
     $('#filters').addEventListener('submit',e=>e.preventDefault());
     $('#filters').addEventListener('reset',()=>setTimeout(()=>{F.activas.checked=true;sort={key:'sem',dir:-1};dependentOptions();apply();}));
     stickyBar();apply();
+    // «#t=viaje» a secas (menú principal): además de elegir la pestaña, lleva a la tabla. Con filtros es un enlace compartido y se queda arriba.
+    const aTabla=()=>{const v=/^#t=(\w+)$/.exec(location.hash)?.[1],i=VIEWS[v]&&document.querySelector('[name=rt-tab][value='+v+']');if(!i)return;
+      if(!i.checked){i.checked=true;i.dispatchEvent(new Event('change'));}$('.rt-table-sec').scrollIntoView({behavior:'instant'});};
+    addEventListener('hashchange',aTabla);if(performance.getEntriesByType('navigation')[0]?.type==='navigate')aTabla();
   }
   start();
 })();

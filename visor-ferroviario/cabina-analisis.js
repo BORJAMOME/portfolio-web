@@ -16,7 +16,7 @@
   const plural=(n,a,b)=>fmt(n)+' '+(Math.round(n)===1?a:b);
   const TIPO={'Alta velocidad':'av','Mixta':'mx','Convencional':'cv'};
 
-  const visorHash=location.hash&&location.hash.length>1?location.hash:'';
+  const visorHash=/^#(%7B|\{)/i.test(location.hash)?location.hash:'';   // solo el estado del mapa; «#red» es una sección de esta página
   for(const a of [$('#back'),$('#back-foot')])a.href='index.html'+visorHash;
 
   /* ── piezas (las mismas de la Cabina) ── */
@@ -435,11 +435,15 @@
       ['Qué no responde','Viajeros por ruta, estación o tren (no hay fuente pública), puntualidad (sin histórico) ni tiempo real de acceso a la estación. Mes y año serían estimaciones con semana tipo: aquí solo se usa el miércoles, salvo en el fin de semana.']]));
   }
 
+  /* Un enlace directo a una sección llega antes que los gráficos, que la empujan hacia abajo: se recoloca al pintarlos, salvo que ya se esté leyendo. */
+  let tocado=false;for(const e of ['wheel','touchmove','keydown','pointerdown'])addEventListener(e,()=>{tocado=true;},{once:true,passive:true});
+  function aSeccion(){const s=!visorHash&&!tocado&&location.hash.length>1&&document.getElementById(location.hash.slice(1));if(s)s.scrollIntoView({behavior:'instant'});}
   function fail(msg){const a=$('#alert');a.hidden=false;a.textContent=msg;}
   fetch('capas/analisis.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(D=>{
     $('#ref').textContent='Día de referencia: '+longDate(D.referencia.laborable)+'. Todos los trenes de viajeros con horario público (Renfe, también Cercanías, OUIGO e iryo).';
     for(const [f,n] of [[s1,'simulador de capitales'],[s2,'simulador de velocidad'],[rodeo,'rodeos'],[paradas,'paradas'],[espera,'espera'],[finde,'fin de semana'],[horas,'horas de servicio'],[mapaShell,'mapa'],[elec,'electrificación'],[densidad,'densidad'],[metodo,'método']]){
       try{f(D);}catch(e){console.error(n,e);fail('No se ha podido pintar «'+n+'». El resto de la página funciona.');}
     }
+    aSeccion();
   }).catch(()=>fail('No se han podido cargar los datos del análisis (capas/analisis.json). Recarga la página para reintentar.'));
 })();

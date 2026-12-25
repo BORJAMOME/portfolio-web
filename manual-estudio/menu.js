@@ -127,8 +127,13 @@
     l.addEventListener('load', function () { w.hidden = false; }); l.addEventListener('error', function () { w.hidden = false; });
     r.append(l, w);
     var nav = r.querySelector('.mm'); bind(nav, o);
-    // Del mapa a la Cabina se conserva la vista: es la que usa «Volver al visor».
-    if (o.pagina === 'visor') nav.addEventListener('click', function (e) { var a = e.target.closest('a[data-v="cabina"],a[data-v="analisis"]'); if (a) { dispatchEvent(new Event('mm:sale')); a.href = a.getAttribute('href').split('#')[0] + location.hash; } });
+    // La vista del mapa viaja en el hash entre Visor, Cabina y Análisis: así «Visor» y «Volver al visor» la recuperan.
+    var vista = /^#(%7B|\{)/i.test(location.hash) ? location.hash : '';
+    nav.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-v="visor"],a[data-v="cabina"],a[data-v="analisis"]'); if (!a) return;
+      if (o.pagina === 'visor') { dispatchEvent(new Event('mm:sale')); vista = location.hash; }
+      a.href = a.getAttribute('href').split('#')[0] + vista;
+    });
   }
 
   window.MEMenu = { html: html, bind: bind };

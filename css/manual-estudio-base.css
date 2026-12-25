@@ -276,7 +276,7 @@ code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);color
  .appbar-in{gap:8px}
  .appbar-r{flex:none}
 }
-@media(max-height:32rem){:host{--bar-h:0px}.appbar{position:static}}   /* pantalla baja (móvil apaisado): la cabecera no se queda fija */
+@media(max-height:32rem){:host{--bar-h:0px}.appbar{position:relative}}   /* pantalla baja (móvil apaisado): la cabecera no se queda fija (relative: el panel del menú se coloca respecto a ella) */
 
 /* ══ CABECERAS DE MODO ═══════════════════ */
 .modehead{padding:56px 0 32px;max-width:1040px}
