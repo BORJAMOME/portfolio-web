@@ -51,7 +51,18 @@ window.MERepaso = (function () {
   const regla = (t) => t.regla || (t.caras && t.caras[0].regla) || '';   // las que tienen variantes la llevan en cada una
   const segura = (u) => (/^https:\/\//.test(u || '') ? u : '');
   const arriba = () => { window.scrollTo({ top: 0, behavior: 'instant' }); $('h1').focus({ preventScroll: true }); };
-  const pantalla = (clase, html) => { modo(/^v-tarjeta/.test(clase)); app.className = clase; app.innerHTML = html; };
+  const pantalla = (clase, html) => { modo(/^v-tarjeta/.test(clase)); app.className = clase; app.innerHTML = html + (/^v-(tarjeta|aviso)/.test(clase) ? '' : pestanas()); };
+  /* Barra inferior del móvil (en pantallas anchas se oculta: está el menú del Manual). */
+  function pestanas() {
+    const ic = (d) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, n = CALC.errores(TARJETAS, intentos).filter((e) => e.abierto).length;
+    return `<nav class="pest" aria-label="Repaso">${[
+      ['', INICIO, 'Hoy', '<path d="M4 8.5C4 5 6 3.5 12 3.5S20 5 20 8.5V16c0 1.5-1 2.5-2.5 2.500h-11C5 18.5 4 17.5 4 16ZM4 12h16M8.5 15.300h.01M15.5 15.300h.01M8 18.5 6.5 21M16 18.500l1.5 2.5"/>'],
+      ['fallos', FALLOS, `Mis fallos${n ? `<b class="cuenta">${n}<span class="sr"> ${n === 1 ? 'abierto' : 'abiertos'}</span></b>` : ''}`, '<path d="M5 21V4M5 4.500c4-2 7 2 14 0v9c-7 2-10-2-14 0"/>'],
+      ['examenes', EXAMENES, 'Exámenes', '<path d="M6 3.500h12v17H6ZM9.5 8.500h5M9.5 12h5M9.5 15.500H12"/>'],
+    ].map(([v, h, t, d]) => `<a href="${h}" ${v === vista ? 'aria-current="page"' : ''}>${ic(d)}<span>${t}</span></a>`).join('')}</nav>`;
+  }
+  /* En la sección en la que ya se está, el enlace no cambia la dirección: se vuelve a su principio. */
+  function pulsa(e) { const a = e.target.closest('.pest a'); if (!a || a.getAttribute('href') !== location.hash) return; e.preventDefault(); sesion = carta = null; EX.olvida(); pintaVista(); arriba(); }
   /* Como mucho 18 asientos por vagón: con más tarjetas, cada uno representa varias. */
   const butacas = (total, si, max = 18) => { const n = Math.min(max, total), k = si ? Math.max(1, Math.floor(si / total * n)) : 0; return Array.from({ length: n }, (_, i) => `<i class="${i < k ? 'si' : ''}"></i>`).join(''); };
 
@@ -127,13 +138,14 @@ window.MERepaso = (function () {
   function pinta() {
     const c = carta, fin = c.fase === 'fin', L = c.leccion || {}, b = bloque(c.bloque), sol = !c.caras && c.tipo === 'u' ? c.ops.find((o) => o.ok).t : '';
     const p = sesion.progreso(), total = Math.max(p.tamano, paradas.length), i = paradas.findIndex((x) => x.id === c.id);
+    const humor = c.fase === 'pregunta' ? 'serio' : c.fase === 'fallo' || (!c.r.ok && !c.sola) ? 'mal' : 'bien';
     const botones = fin ? '<button class="b" id="sig" type="button">Siguiente</button><button class="b s" id="mas" type="button">Saber más</button>'
       : c.fase === 'fallo' ? '<button class="b" data-s="1" type="button">Responder</button><button class="b s" id="rinde" type="button">Ver la solución</button>'
         : '<button class="b" data-s="1" type="button">Estoy seguro</button><button class="b s" data-s="0" type="button">Tengo dudas</button>';
-    pantalla(`v-tarjeta ${c.fase}`, `<div class="barra"><button class="t" id="salir" type="button">Salir</button><ol aria-hidden="true">${Array.from({ length: total }, (_, k) => `<li class="${[paradas[k]?.e, k === i && 'aqui'].filter(Boolean).join(' ')}"></li>`).join('')}</ol><span>${i + 1} de ${total}${p.porRepetir ? `, ${p.porRepetir} por repetir` : ''}</span></div>
-    <section class="banda f-${b.color}"><span class="dib">${dib(c.bloque)}</span><p class="lugar"><strong>${esc(b.n)}</strong>${NIVELES[c.nivel][0]}</p><div class="profe"><p class="dice" role="status">${esc(voz())}</p>${DIBUJOS.pato(c.fase === 'pregunta' ? 'serio' : c.fase === 'fallo' || (!c.r.ok && !c.sola) ? 'mal' : 'bien')}</div></section>
+    pantalla(`v-tarjeta ${c.fase}`, `<div class="barra"><button class="t" id="salir" type="button">Salir</button><ol aria-hidden="true">${Array.from({ length: total }, (_, k) => `<li class="${[paradas[k]?.e, k === i && 'aqui'].filter(Boolean).join(' ')}"></li>`).join('')}</ol><span>${i + 1} de ${total}${p.porRepetir ? `<span class="rep">, ${p.porRepetir} por repetir</span>` : ''}</span></div>
+    <section class="banda f-${b.color}"><span class="dib">${dib(c.bloque)}</span><p class="lugar"><strong>${esc(b.n)}</strong>${NIVELES[c.nivel][0]}</p><div class="profe ${c.repite ? '' : 'calla'}"><p class="dice" role="status">${esc(voz())}</p>${DIBUJOS.pato(humor)}</div></section>
     <section id="hoja"><div class="dos"><div class="enun">${fin ? `<h1 tabindex="-1">${esc(c.regla)}</h1><p>${esc(c.exp)}</p>` : `<h1 tabindex="-1">${esc(c.q)}</h1>${c.ctx ? `<p class="ctx">${esc(c.ctx)}</p>` : ''}${c.fig ? '<div class="lam" id="lam"></div>' : ''}`}</div>${opciones()}
-      <div class="acc"><div class="fila">${botones}</div><p class="aviso" role="alert"></p>${!fin && c.nota ? `<p class="nota">${esc(c.nota)}</p>` : ''}
+      <div class="acc"><div class="pie ${humor}">${c.fase === 'pregunta' ? '' : `<div class="vere">${DIBUJOS.pato(humor)}<p role="status">${esc(voz())}</p></div>`}<div class="fila">${botones}</div><p class="aviso" role="alert"></p></div>${!fin && c.nota ? `<p class="nota">${esc(c.nota)}</p>` : ''}
         ${fin && L.dilo ? `<section class="sala f-lila"><h2>Dilo así en la reunión</h2><blockquote>«${esc(L.dilo)}»</blockquote></section>` : ''}${sync()}</div></div>
     ${fin ? `<div class="salas">${c.fig2 || c.pasos?.length ? `<section class="sala f-trigo"><h2>${c.fig2 ? 'Míralo' : esCuenta(c.pasos, sol) ? 'La cuenta' : 'En corto'}</h2>${c.fig2 ? '<div id="lam2"></div>' : pasos(c.pasos, sol)}</section>` : ''}
       <div>${c.r.err.length ? `<section class="sala f-rosa"><h2>Para no repetirlo</h2>${c.r.err.map((k) => `<p><strong>${err(k)}.</strong> ${REMEDIO[k] || ''}</p>`).join('')}<fieldset class="chips" id="motivo"><legend>¿Por qué has fallado?</legend><div>${MOTIVOS.map((t) => `<button type="button" aria-pressed="${c.a.motivo === t}">${t}</button>`).join('')}</div></fieldset></section>` : ''}
@@ -203,7 +215,7 @@ window.MERepaso = (function () {
     };
     pantalla('v-final v-fallos', `<section class="cierre"><div><h1 tabindex="-1">Mis fallos</h1>
         <p class="gran">${intentos.length ? `<b>${r.bien} de ${r.respondidas}</b> bien a la primera, desde que empezaste` : 'Todavía no has contestado ninguna tarjeta.'}</p>
-        <div class="fila"><a class="b" href="${INICIO}" id="volver">Volver al repaso</a></div>${sync()}</div>${DIBUJOS.pato(abiertos.length ? 'mal' : 'serio')}</section>
+        <div class="fila"><a class="b volver" href="${INICIO}" id="volver">Volver al repaso</a></div>${sync()}</div>${DIBUJOS.pato(abiertos.length ? 'mal' : 'serio')}</section>
       <section class="partes"><h2>${abiertos.length ? (abiertos.length === 1 ? 'Un error abierto' : `${mayus(CUANTOS[abiertos.length] || String(abiertos.length))} errores abiertos`) : 'Ningún error abierto'}</h2>
         ${abiertos.length ? `<ul class="errores">${abiertos.map(tarjeta).join('')}</ul>` : '<p class="nada">Un error se abre cuando fallas tres tarjetas distintas por lo mismo en dos semanas. Aquí saldrá qué repasar para cerrarlo.</p>'}
         ${vigilados.length ? `<h3 class="vig">En observación</h3><ul class="fallos">${vigilados.map((e) => `<li><strong>${err(e.tipo)}: ${e.veces} ${e.veces === 1 ? 'fallo' : 'fallos'}</strong><span>${REMEDIO[e.tipo] || ''}</span></li>`).join('')}</ul>` : ''}</section>
@@ -266,7 +278,7 @@ window.MERepaso = (function () {
     const host = document.createElement('div'), css = document.createElement('link'), estrecha = matchMedia('(max-width: 640px)'); host.className = 'rp-host'; host.hidden = true;
     sh = host.attachShadow({ mode: 'open' }); app = document.createElement('div'); app.id = 'app';
     css.rel = 'stylesheet'; css.href = o.css; css.onload = css.onerror = () => { host.hidden = false; };
-    sh.append(css, app); app.insertAdjacentHTML('afterend', DIBUJOS.DEFS);
+    sh.append(css, app); app.addEventListener('click', pulsa); app.insertAdjacentHTML('afterend', DIBUJOS.DEFS);
     view.textContent = ''; view.append(host); montada = true;
     const reloj = setInterval(() => { if (datos.estado().pendientes) datos.envia(); }, 30e3);
     document.addEventListener('keydown', tecla); document.addEventListener('pointermove', mira); document.addEventListener('visibilitychange', vuelve); window.addEventListener('online', enLinea); estrecha.addEventListener('change', dibuja);

@@ -43,7 +43,7 @@ window.MERepasoExamen = (function () {
       };
       const T = S[S.length - 1];
       pantalla('v-final v-examenes', `<section class="cierre"><div><h1 tabindex="-1">Exámenes</h1><p>Sin ayudas y sin corrección hasta el final. Se aprueba con el ${Math.round(C.NOTA * 100)} % y sin fallar, estando seguro, ninguna pregunta básica. Si suspendes, esperas ${C.REPETIR} días.</p>
-          <div class="fila"><a class="b s" href="${R.INICIO}">Volver al repaso</a></div>${sync()}</div>${DIBUJOS.pato('serio')}</section>
+          <div class="fila"><a class="b s volver" href="${R.INICIO}">Volver al repaso</a></div>${sync()}</div>${DIBUJOS.pato('serio')}</section>
         <section class="partes"><h2>Un examen por nivel</h2>${x ? '<p class="nada">Tienes uno a medias. Termínalo antes de empezar otro.</p>' : ''}<ul class="errores">${S.slice(0, -1).map(nivel).join('')}</ul></section>
         <section class="tribunal ${T.estado}"><div><h2>Tribunal</h2><p>${cuantas('tribunal')} preguntas de todo el Manual, ${C.EXAMENES.tribunal.segundos} segundos para cada una. Si se acaba el tiempo, cuenta como fallada.</p><p>${texto(T)}</p><div class="fila">${boton(T)}</div></div>${patos(T.estado === 'aprobado' ? 'bien' : 'serio')}</section>`);
       $$('[data-examen]').forEach((b) => b.addEventListener('click', () => empieza(b.dataset.examen)));
@@ -65,10 +65,10 @@ window.MERepasoExamen = (function () {
       if (seg && x.limite <= Date.now()) return apunta(null);
       const p = actual(x), c = cara(p), b = R.bloque(c.bloque), n = x.respuestas.length + 1, multi = c.tipo === 'm', ops = p.orden.map((i) => c.ops[i]), corta = ops.every((o) => /^[−×\d]/.test(o.t) && o.t.length < 12);
       pantalla(`v-tarjeta pregunta examen${seg ? ' tribu' : ''}`, `<div class="barra"><button class="t" id="salir" type="button">Salir</button><progress max="${x.preguntas.length}" value="${n - 1}" aria-label="Preguntas contestadas"></progress><span>${n} de ${x.preguntas.length}</span></div>
-        <section class="banda f-${b.color}"><span class="dib">${R.dib(c.bloque)}</span><p class="lugar"><strong>${nombre(x.tipo)}</strong>${esc(b.n)}</p><div class="profe">${seg ? `<p class="reloj" role="timer" aria-label="Tiempo que queda"></p>${patos('serio')}` : `<p class="dice">Sin ayudas. La corrección, al final.</p>${DIBUJOS.pato('serio')}`}</div></section>
+        <section class="banda f-${b.color}"><span class="dib">${R.dib(c.bloque)}</span><p class="lugar"><strong>${nombre(x.tipo)}</strong>${esc(b.n)}</p><div class="profe calla">${seg ? `<p class="reloj" role="timer" aria-label="Tiempo que queda"></p>${patos('serio')}` : `<p class="dice">Sin ayudas. La corrección, al final.</p>${DIBUJOS.pato('serio')}`}</div></section>
         <section id="hoja"><div class="dos"><div class="enun"><h1 tabindex="-1">${esc(c.q)}</h1>${c.ctx ? `<p class="ctx">${esc(c.ctx)}</p>` : ''}${c.fig ? '<div class="lam" id="lam"></div>' : ''}</div>
           <fieldset class="ops ${corta ? 'cifras' : ''} ${multi ? 'multi' : ''}"><legend class="${multi ? '' : 'sr'}">${multi ? 'Puede haber varias correctas' : 'Elige una respuesta'}</legend>${ops.map((o, i) => `<div class="op f-${R.TONOS[i % 4]}"><label><input type="${multi ? 'checkbox' : 'radio'}" name="o" value="${i}"><span class="txt">${esc(o.t)}</span><span class="punto" aria-hidden="true">${i + 1}</span></label></div>`).join('')}</fieldset>
-          <div class="acc"><div class="fila"><button class="b" data-s="1" type="button">Estoy seguro</button><button class="b s" data-s="0" type="button">Tengo dudas</button></div><p class="aviso" role="alert"></p>${c.nota ? `<p class="nota">${esc(c.nota)}</p>` : ''}${sync()}</div></div></section>`);
+          <div class="acc"><div class="pie"><div class="fila"><button class="b" data-s="1" type="button">Estoy seguro</button><button class="b s" data-s="0" type="button">Tengo dudas</button></div><p class="aviso" role="alert"></p></div>${c.nota ? `<p class="nota">${esc(c.nota)}</p>` : ''}${sync()}</div></div></section>`);
       dibuja();
       $('#salir').addEventListener('click', () => { lista(); arriba(); });
       $$('[data-s]').forEach((y) => y.addEventListener('click', () => responde(+y.dataset.s)));
