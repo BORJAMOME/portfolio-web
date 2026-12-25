@@ -12,7 +12,7 @@ const pv = await createPreview({ axePath }), otro = await createPreview({ title:
 const MANUAL = '/portfolio/area-privada.html#/estudio', VISOR = '/portfolio/visor-ferroviario/';
 const browser = await chromium.launch();
 let bien = 0, mal = 0;
-const TODAS = ['temas', 'indicadores', 'glosario', 'visor', 'estaciones', 'rutas', 'cabina', 'analisis', 'incidencias'], PUBLICAS = ['visor', 'rutas', 'cabina', 'analisis'];
+const TODAS = ['temas', 'indicadores', 'glosario', 'repaso', 'visor', 'estaciones', 'rutas', 'cabina', 'analisis', 'incidencias'], PUBLICAS = ['visor', 'rutas', 'cabina', 'analisis'];
 
 async function paso(nombre, url, { ancho = 1280, alto = 800, tema = 'light', sesion = false, base = pv.base, prepara } = {}, fn) {
   if (solo && !new RegExp(solo).test(nombre)) return;
@@ -124,7 +124,7 @@ await paso('Manual · «Atrás» y recargar vuelven al punto de lectura; una vis
   await t(p, 'estudiar').click(); await a(p, 'temas').click(); await p.waitForURL(/temas$/); await p.locator('#tcards a.card').first().click(); await p.waitForURL(/tema\//); await y(0);
 });
 await paso('Manual · Ctrl K encuentra todas las páginas del menú y las abre', MANUAL + '/temas', {}, async (p) => {
-  for (const q of ['Capítulos', 'Indicadores', 'Glosario', 'Siglas y abreviaturas', 'Visor', 'Estaciones', 'Hoja de Excel', 'Rutas', 'Cabina', 'Análisis', 'Incidencias']) {
+  for (const q of ['Capítulos', 'Indicadores', 'Glosario', 'Siglas y abreviaturas', 'Repaso', 'Mis fallos', 'Visor', 'Estaciones', 'Hoja de Excel', 'Rutas', 'Cabina', 'Análisis', 'Incidencias']) {
     await p.keyboard.press('Control+k'); await p.locator('.qk input').fill(q); assert.match(await p.locator('.qk-it').first().innerText(), new RegExp('^Sección\\s+' + q, 'i')); await p.keyboard.press('Escape');
   }
   await p.keyboard.press('Control+k'); await p.locator('.qk input').fill('cabina'); await p.keyboard.press('Enter'); await p.waitForURL(/cabina\.html$/);

@@ -203,7 +203,7 @@ export function validate(d, rows) {
   return errors;
 }
 
-async function login(env) {
+export async function login(env) {
   const url = (env.ME_SUPABASE_URL || fromShell('SUPABASE_URL') || '').replace(/\/$/, '');
   const key = env.ME_SUPABASE_KEY || fromShell('SUPABASE_KEY');
   const email = env.ME_EMAIL || fromShell('OWNER_EMAIL');
@@ -283,7 +283,7 @@ async function askConfirm(s, yes) {
 }
 
 /* Pide la contraseña sin mostrarla. Solo con terminal interactivo: una sesión de Claude Code no puede publicar sola. */
-async function askPassword() {
+export async function askPassword() {
   if (!process.stdin.isTTY) return '';
   const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
   const write = rl._writeToOutput.bind(rl); let muted = false;
