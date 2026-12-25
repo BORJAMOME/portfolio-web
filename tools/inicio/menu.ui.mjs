@@ -87,5 +87,18 @@ for (const [pag, id] of [['index.html', 'visor'], ['cabina.html', 'cabina'], ['c
     await a(p, 'glosario').click(); await p.waitForURL(/area-privada\.html#\/estudio\/glosario$/);
   });
 }
+await paso('Manual · pantalla baja (móvil en horizontal): el panel cabe en la ventana', MANUAL, { ancho: 844, alto: 390 }, async (p) => {
+  await p.locator('.mm-btn').click(); const b = await p.locator('.mm-panel').boundingBox(); assert.ok(b.y >= 0 && b.y + b.height <= 391, JSON.stringify(b));
+});
+await paso('cabina-rutas.html · un subenlace del menú elige la pestaña y lleva a la tabla estando ya en Rutas', VISOR + 'cabina-rutas.html', {}, async (p) => {
+  await p.waitForFunction(() => window.RutasHeatmapSelection?.rows.length > 0); await t(p, 'explorar').click(); await p.locator('.mm-sl', { hasText: 'Viaje y vía' }).click();
+  await p.waitForFunction(() => document.querySelector('[name=rt-tab]:checked').value === 'viaje' && document.querySelector('#rt-tabs').getBoundingClientRect().top < innerHeight);
+});
+await paso('cabina.html · abrir una sección la deja a la vista y no estropea «Volver al visor»', VISOR + 'cabina.html#cobertura', {}, async (p) => {
+  await p.waitForFunction(() => Math.abs(document.getElementById('cobertura').getBoundingClientRect().top - 64) < 40); assert.equal(await p.getAttribute('#back', 'href'), 'index.html');
+});
+await paso('cabina.html · «Visor» del menú vuelve con la vista del mapa', VISOR + 'cabina.html#' + encodeURIComponent('{"v":2}'), {}, async (p) => {
+  await t(p, 'explorar').click(); await a(p, 'visor').click(); await p.waitForURL(/index\.html#%7B/);
+});
 await browser.close(); for (const s of [pv, otro]) await new Promise((r) => { s.server.close(r); s.server.closeAllConnections(); });
 console.log(bien + '/' + (bien + mal) + ' comprobaciones correctas.'); if (mal) process.exitCode = 1;
