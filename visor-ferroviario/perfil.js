@@ -70,9 +70,8 @@
   function metres(a,b){const k=Math.cos((a[1]+b[1])/2*Math.PI/180);return Math.hypot((a[0]-b[0])*k,a[1]-b[1])*111320;}
   // parts: [{coords:[[lng,lat],…], gap:true|false}]. Los tramos «gap» (cambio de estación por la ciudad) cuentan
   // distancia pero no se dibujan.
-  function sample(parts){
-    const total=parts.reduce((s,p)=>s+p.coords.slice(1).reduce((t,c,i)=>t+metres(p.coords[i],c),0),0);
-    const step=Math.max(60,total/420);
+  const length=parts=>parts.reduce((s,p)=>s+p.coords.slice(1).reduce((t,c,i)=>t+metres(p.coords[i],c),0),0);
+  function sample(parts,step){
     const out=[];let d=0;
     for(const part of parts){
       const cs=part.coords;if(cs.length<2)continue;
@@ -83,22 +82,28 @@
         while(next+step<seg){next+=step;const t=next/seg;out.push({d:d+next,c:[cs[i-1][0]+(cs[i][0]-cs[i-1][0])*t,cs[i-1][1]+(cs[i][1]-cs[i-1][1])*t],gap:part.gap});}
         d+=seg;next-=seg;
       }
-      out.push({d,c:cs.at(-1),gap:part.gap});
+      out.push({d,c:cs.at(-1),gap:part.gap,end:true});
     }
-    return {samples:out,total:d};
+    return out;
   }
   async function build(parts,marks=[]){
-    const {samples,total}=sample(parts);
-    if(!Number.isFinite(total)||total<=0||samples.length<2)return null;
-    const h=await heights(samples.map(s=>s.c));
-    samples.forEach((s,i)=>{s.h=s.gap?null:h[i];s.z=zoomAt(s.c[0],s.c[1]);});
+    const total=length(parts);
+    if(!Number.isFinite(total)||total<=0)return null;
+    // La altitud se lee cada 60 m (algo más en viajes de más de 1.200 km) para no saltarse la máxima; el gráfico dibuja unos 420 puntos más el máximo.
+    const step=Math.max(60,total/20000),fine=sample(parts,step);
+    if(fine.length<2)return null;
+    const h=await heights(fine.map(s=>s.c));
+    fine.forEach((s,i)=>{s.h=s.gap?null:h[i];});
+    let peak=-1;fine.forEach((s,i)=>{if(s.h!=null&&(peak<0||s.h>fine[peak].h))peak=i;});
+    const every=Math.max(1,Math.round(total/420/step)),samples=fine.filter((s,i)=>i%every===0||i===peak||s.start||s.end);
+    samples.forEach(s=>{s.z=zoomAt(s.c[0],s.c[1]);});
     const valid=samples.filter(s=>s.h!==null&&s.h!==undefined);
     if(valid.length<2)return null;
     const top=valid.reduce((a,b)=>b.h>a.h?b:a),low=valid.reduce((a,b)=>b.h<a.h?b:a);
     // Cada marca (estación) se sitúa en la muestra más próxima.
     const placed=marks.map(m=>{let best=null,bm=Infinity;for(const s of samples){const x=metres(s.c,m.c);if(x<bm){bm=x;best=s;}}return best&&bm<3000?{...m,d:best.d}:null;}).filter(Boolean);
     const detail=valid.filter(s=>s.z>=12).length/valid.length;
-    return {samples,total,top,low,marks:placed,detail};
+    return {samples,total,top,low,marks:placed,detail,step,drawn:step*every};
   }
 
   /* ── marcador en el mapa ── */
@@ -153,8 +158,8 @@
     const readout=el('p','profile-readout');readout.setAttribute('aria-live','polite');
     box.append(wrap,readout);
     // MDT detallado (~30 m) en Guadarrama, Pajares, Despeñaperros y Contreras; ~470 m en el resto.
-    const res=profile.detail>0.9?'unos 30 m (MDT detallado de este corredor)':profile.detail>0.05?'unos 30 m en los puertos de montaña con MDT detallado y unos 470 m en el resto':'unos 470 m entre puntos del modelo';
-    box.append(el('p','muted profile-note','Relieve del terreno bajo el trazado (MDT del IGN), no la cota de la vía: en túneles y viaductos la vía pasa por debajo o por encima del terreno, y las pendientes del perfil no son las de la línea. Muestreo horizontal aproximado: '+res+'; no indica precisión altimétrica. Las teselas históricas no distinguen NoData de altitud cero. Escala vertical exagerada.'));
+    const res=profile.detail>0.9?'unos 30 m entre puntos (MDT detallado de este corredor)':profile.detail>0.05?'unos 30 m entre puntos en los puertos de montaña con MDT detallado y unos 470 m en el resto':'unos 470 m entre puntos del modelo';
+    box.append(el('p','muted profile-note','Relieve del terreno bajo el trazado (MDT del IGN), no la cota de la vía: en túneles y viaductos la vía pasa por debajo o por encima del terreno, y las pendientes del perfil no son las de la línea. El modelo tiene '+res+'. La altitud se lee cada '+nf.format(Math.round(profile.step))+' m de recorrido, también la máxima, y el gráfico dibuja un punto cada '+(profile.drawn<1000?nf.format(Math.round(profile.drawn))+' m':nf1.format(profile.drawn/1000)+' km')+'; no indica precisión altimétrica. Las teselas históricas no distinguen NoData de altitud cero. Escala vertical exagerada.'));
 
     let cursor=-1,svgEl,geom,disposed=false;
     function draw(){
