@@ -1944,7 +1944,7 @@
 .ferro-home__prof-open:hover{border-color:var(--accent-ink)}
 .ferro-home__prof-open:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
 .ferro-home__prof-mini{display:block;inline-size:100%;block-size:auto}
-.ferro-home__prof-dialog{inline-size:min(96vw,100rem);max-inline-size:none;max-block-size:92vh;padding:var(--spacing-16);border:1px solid var(--fh-rule);border-radius:var(--radius-card,12px);background:var(--fh-field,#fff);color:var(--fh-copy)}
+.ferro-home__prof-dialog{position:fixed;inset:0;margin:auto;block-size:fit-content;inline-size:min(96vw,100rem);max-inline-size:none;max-block-size:92vh;padding:var(--spacing-16);border:1px solid var(--fh-rule);border-radius:var(--radius-card,12px);background:var(--fh-field,#fff);color:var(--fh-copy)}
 .ferro-home__prof-dialog::backdrop{background:rgb(0 0 0 / .45)}
 .ferro-home__prof-head{display:flex;align-items:center;justify-content:space-between;gap:var(--spacing-12)}
 .ferro-home__prof-head h5{margin:0}
@@ -1981,4 +1981,25 @@
 .ferro-home__prof-panel span{color:var(--fh-muted)}
 .ferro-home__prof-panel .ferro-home__plan-coaches{margin-block:var(--spacing-8)}
 .ferro-home__prof-hint{color:var(--fh-muted)}
+.ferro-home__prof-detail > p:first-child{text-align:center}
+.ferro-home__prof-detail > .ferro-home__routes-src{text-align:center}
+.ferro-home__cplan-wrap{margin-block:var(--spacing-12)}
+.ferro-home__cplan{display:block;inline-size:100%;block-size:auto;max-block-size:min(40vh,22rem);margin-inline:auto}
+.ferro-home__cplan .is-shell{fill:var(--fh-field,#fff);stroke:color-mix(in srgb,var(--fh-ink) 70%,transparent);stroke-width:2.2}
+.ferro-home__cplan .is-gang{fill:color-mix(in srgb,var(--fh-ink) 16%,var(--fh-field,#fff));stroke:color-mix(in srgb,var(--fh-ink) 45%,transparent);stroke-width:1}
+.ferro-home__cplan .is-floor{fill:color-mix(in srgb,var(--fh-ink) 4%,var(--fh-field,#fff))}
+.ferro-home__cplan .is-aisle{fill:color-mix(in srgb,var(--fh-ink) 9%,var(--fh-field,#fff))}
+.ferro-home__cplan .is-vest{fill:color-mix(in srgb,var(--fh-ink) 12%,var(--fh-field,#fff))}
+.ferro-home__cplan .is-part{fill:none;stroke:color-mix(in srgb,var(--fh-ink) 60%,transparent);stroke-width:2}
+.ferro-home__cplan .is-door{fill:var(--fh-field,#fff);stroke:var(--accent-ink);stroke-width:1.6}
+.ferro-home__cplan .is-glass{fill:color-mix(in srgb,var(--accent-ink) 35%,var(--fh-field,#fff))}
+.ferro-home__cplan .is-desk{fill:color-mix(in srgb,var(--fh-ink) 30%,var(--fh-field,#fff))}
+.ferro-home__cplan .is-seat{fill:color-mix(in srgb,var(--accent-ink) 45%,var(--fh-field,#fff))}
+.ferro-home__cplan .is-back{fill:color-mix(in srgb,var(--accent-ink) 80%,var(--fh-ink))}
+.ferro-home__cplan.is-b .is-seat,.ferro-home__cplan.is-p .is-seat{fill:color-mix(in srgb,var(--accent-ink) 65%,var(--fh-field,#fff))}
+.ferro-home__cplan.is-a .is-seat{fill:color-mix(in srgb,var(--accent-ink) 85%,var(--fh-field,#fff))}
+.ferro-home__cplan .is-pmr rect{fill:color-mix(in srgb,var(--fh-warn,#9a6700) 22%,var(--fh-field,#fff));stroke:var(--fh-warn,#9a6700);stroke-width:1.2}
+.ferro-home__cplan .is-pmr circle{fill:none;stroke:var(--fh-warn,#9a6700);stroke-width:1.6}
+.ferro-home__cplan :is(.is-bar,.is-table){fill:color-mix(in srgb,var(--fh-ink) 28%,var(--fh-field,#fff));stroke:color-mix(in srgb,var(--fh-ink) 50%,transparent)}
+@media (forced-colors:active){.ferro-home__cplan :is(.is-shell,.is-part){stroke:CanvasText}.ferro-home__cplan :is(.is-seat,.is-back,.is-door){fill:CanvasText}}
 @media (forced-colors:active){.ferro-home__prof-unit .is-body{stroke:CanvasText}.ferro-home__prof-unit.is-on .is-body{stroke:Highlight}.ferro-home__prof-label text{fill:CanvasText}}
