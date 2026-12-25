@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "d4afed2",
+ "huella": "b00b88f",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -9,10 +9,10 @@ export default {
   "capitulos": 10,
   "plataformas": 11,
   "pestanas": 10,
-  "tablas": 50,
+  "tablas": 51,
   "funciones": 8,
   "herramientas": 62,
-  "relaciones": 239,
+  "relaciones": 240,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2077,6 +2077,21 @@ export default {
      "familia": "dato"
     },
     {
+     "id": "d:manual-estudio-notas",
+     "tipo": "esquema",
+     "etiqueta": "manual-estudio-notas.sql",
+     "archivo": "supabase/manual-estudio-notas.sql",
+     "hijos": [
+      {
+       "id": "q:me_notas",
+       "tipo": "tabla",
+       "etiqueta": "me_notas",
+       "familia": "dato"
+      }
+     ],
+     "familia": "dato"
+    },
+    {
      "id": "d:manual-estudio",
      "tipo": "esquema",
      "etiqueta": "manual-estudio.sql",
@@ -3462,6 +3477,14 @@ export default {
    "a": "p:index",
    "tipo": "lee",
    "detalle": []
+  },
+  {
+   "de": "h:inicio",
+   "a": "d:manual-estudio-notas",
+   "tipo": "usa",
+   "detalle": [
+    "me_notas"
+   ]
   },
   {
    "de": "h:inicio",
