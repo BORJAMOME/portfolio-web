@@ -1,0 +1,125 @@
+/* node --test tools/manual-estudio/repaso.test.mjs · Repaso del manual: intervalos, sesión, errores, guardado en dos dispositivos y
+   sin conexión, y validación de lo que se publica. Tarjetas inventadas: el contenido real no está en el repositorio. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { tarjetas as inventa, documentos, baseFalsa } from './repaso-prueba.mjs';
+import { revisa } from './publish-repaso.mjs';
+const require = createRequire(import.meta.url), C = require('../../manual-estudio/repaso-calc.js'), D = require('../../manual-estudio/repaso-datos.js');
+const { corrige, estado, creaSesion, baraja, resumen, errores, refuerzo, trampas, HUECO, suma } = C;
+const T = inventa(60);
+
+const ops = [{ ok: 1 }, { ok: 1 }, { err: 'vecino' }, { err: 'grano' }];
+const it = (dia, ok = true, seguro = true, id = 'x', err = []) => ({ id, dia, ok, seguro, err });
+
+test('corrige: todo o nada', () => {
+  assert.deepEqual(corrige(ops, [0, 1]), { ok: true, estados: ['acertada', 'acertada', 'descartada', 'descartada'], err: [] });
+  assert.deepEqual(corrige(ops, [0]), { ok: false, estados: ['acertada', 'olvidada', 'descartada', 'descartada'], err: ['incompleta'] });
+  assert.deepEqual(corrige(ops, [0, 1, 2]).err, ['vecino']);
+});
+test('escalera: 3, 7, 16 y dominada al cuarto acierto seguro tras 16 días; un fallo la devuelve al principio', () => {
+  const l = [it('2027-01-01')]; assert.equal(estado(l).vence, '2027-01-04');
+  l.push(it('2027-01-04')); assert.equal(estado(l).vence, '2027-01-11');
+  l.push(it('2027-01-11')); assert.equal(estado(l).vence, '2027-01-27'); assert.equal(estado(l).dominada, false);
+  l.push(it('2027-01-27')); assert.equal(estado(l).dominada, true); assert.equal(estado(l).vence, '2027-03-03');
+  l.push(it('2027-03-10', false)); assert.equal(estado(l).dominada, false); assert.equal(estado(l).vence, '2027-03-11'); assert.equal(estado(l).subidas, 0);
+});
+test('acertar dudando no sube y vuelve mañana; repetir el mismo día tampoco sube', () => {
+  const e = estado([it('2027-01-01'), it('2027-01-04', true, false)]); assert.equal(e.subidas, 1); assert.equal(e.vence, '2027-01-05');
+  const f = estado([it('2027-01-01', false), it('2027-01-01')]); assert.equal(f.acertada, true); assert.equal(f.subidas, 0); assert.equal(f.vence, '2027-01-02');
+});
+test('acertar antes de que toque (refuerzo) no la hace subir; fallarla sí la baja', () => {
+  const e = estado([it('2027-01-01'), it('2027-01-02'), it('2027-01-03')]); assert.equal(e.subidas, 1); assert.equal(e.vence, '2027-01-04');
+  assert.equal(estado([it('2027-01-01'), it('2027-01-02', false)]).vence, '2027-01-03');
+});
+
+function juega(s, falla) {
+  const orden = [], v = {}; let t;
+  while ((t = s.siguiente())) { v[t.id] = (v[t.id] || 0) + 1; const ok = !falla(t, v[t.id]); orden.push({ id: t.id, nivel: t.nivel, ok }); s.responde({ ok, seguro: true, err: [] }); assert.ok(orden.length < 200, 'la sesión no termina'); }
+  return orden;
+}
+test('sesión: 12 distintas, base antes que avanzado y los cuatro niveles', () => {
+  const o = juega(creaSesion({ tarjetas: T, hoy: '2027-01-01' }), () => false), ids = o.map((x) => x.id);
+  assert.equal(new Set(ids).size, 12); assert.equal(o.length, 12); assert.equal(new Set(o.map((x) => x.nivel)).size, 4);
+  for (const id of ids) for (const r of T.find((t) => t.id === id).requiere) assert.ok(ids.indexOf(r) >= 0 && ids.indexOf(r) < ids.indexOf(id), `${id} salió antes que ${r}`);
+});
+test('las sesiones seguidas enseñan todas las tarjetas', () => {
+  const intentos = [], vistas = new Set();
+  for (let i = 0; i < Math.ceil(T.length / 12); i++) { const s = creaSesion({ tarjetas: T, intentos, hoy: '2027-01-01' }); let t; while ((t = s.siguiente())) { vistas.add(t.id); intentos.push(s.responde({ ok: true, seguro: true, err: [] })); } }
+  assert.equal(vistas.size, T.length);
+});
+test('lo fallado vuelve con tres distintas por medio y la sesión no acaba con fallos', () => {
+  const una = juega(creaSesion({ tarjetas: T, hoy: '2027-01-01' }), () => false)[2].id, o = juega(creaSesion({ tarjetas: T, hoy: '2027-01-01' }), (t, n) => n === 1 && t.id === una), ids = o.map((x) => x.id);
+  const a = ids.indexOf(una), b = ids.lastIndexOf(una); assert.ok(b > a && new Set(ids.slice(a + 1, b)).size >= HUECO); assert.equal(o[b].ok, true);
+  const todo = juega(creaSesion({ tarjetas: T, hoy: '2027-01-01' }), (t, n) => n === 1), ult = {}; todo.forEach((x) => { ult[x.id] = x.ok; }); assert.ok(Object.values(ult).every(Boolean));
+});
+test('dos fallos seguidos traen de vuelta la base; las vencidas van antes que las nuevas; una lista fija no añade más', () => {
+  const X = [{ id: 'base', nivel: 1, bloque: 'a' }, { id: 'alta', nivel: 2, bloque: 'b', requiere: ['base'] }, ...[1, 2, 3, 4, 5, 6].map((i) => ({ id: 'r' + i, nivel: 1, bloque: 'c' }))];
+  const ids = juega(creaSesion({ tarjetas: X, hoy: '2027-01-01', tamano: 8 }), (t, n) => t.id === 'alta' && n <= 2).map((x) => x.id), segundo = ids.indexOf('alta', ids.indexOf('alta') + 1);
+  assert.ok(ids.indexOf('base', segundo) > segundo);
+  assert.equal(creaSesion({ tarjetas: T, intentos: [it('2027-01-01', true, true, T[30].id)], hoy: '2027-01-04' }).siguiente().id, T[30].id);
+  const f = creaSesion({ tarjetas: T, hoy: '2027-01-01', fijas: [T[0].id, T[4].id, 'no-existe'] }); assert.deepEqual(juega(f, () => false).map((x) => x.id), [T[0].id, T[4].id]);
+});
+test('barajar conserva las opciones y el resumen cuenta solo el primer intento del día', () => {
+  assert.deepEqual(baraja([1, 2, 3, 4], () => 0.3).sort(), [1, 2, 3, 4]);
+  const r = resumen([it('2027-01-01', false, true, 'a', ['denominador']), it('2027-01-01', true, true, 'a'), it('2027-01-01', true, false, 'b')]);
+  assert.deepEqual([r.respondidas, r.bien, r.seguras, r.segurasBien, r.dudosas, r.dudosasBien, r.errores], [2, 1, 1, 0, 1, 1, [['denominador', 1]]]);
+});
+
+test('un error se abre con 3 tarjetas distintas en 14 días y se cierra con 5 aciertos y otro a los 7 días', () => {
+  const con = T.filter((t) => trampas(t).has('unidad')).map((t) => t.id), mal = (dia, i) => it(dia, false, i === 0, con[i], ['unidad']);
+  assert.ok(con.length >= 12); assert.equal(errores(T, [mal('2027-01-01', 0), mal('2027-01-01', 0), mal('2027-01-02', 1)])[0].abierto, null, 'dos tarjetas no bastan');
+  assert.equal(errores(T, [mal('2027-01-01', 0), mal('2027-01-02', 1), mal('2027-01-15', 2)])[0].abierto, null, 'fuera de los 14 días');
+  const l = [mal('2027-01-01', 0), mal('2027-01-02', 1), mal('2027-01-10', 2)]; let [e] = errores(T, l);
+  assert.deepEqual([e.tipo, e.abierto, e.veces, e.seguros, e.faltan, e.comprueba], ['unidad', '2027-01-10', 3, 1, 5, null]);
+  const r = refuerzo(T, l, '2027-01-11', 'unidad'); assert.equal(r.length, 5); assert.ok(r.every((id) => con.includes(id) && !con.slice(0, 3).includes(id)));
+  r.forEach((id) => l.push(it('2027-01-11', true, true, id))); [e] = errores(T, l); assert.equal(e.faltan, 0); assert.equal(e.comprueba, '2027-01-17'); assert.ok(e.abierto);
+  assert.ok(errores(T, [...l, it('2027-01-12', true, true, con[9])])[0].abierto, 'antes de los 7 días no se cierra');
+  assert.ok(errores(T, [...l, it('2027-01-17', true, false, con[9])])[0].abierto, 'acertar dudando no lo cierra');
+  assert.equal(errores(T, [...l, it('2027-01-17', true, true, con[9])]).length, 0, 'cerrado');
+  [e] = errores(T, [...l, it('2027-01-17', false, true, con[9], ['unidad'])]); assert.equal(e.faltan, 5); assert.equal(e.abierto, '2027-01-10');
+});
+test('repetir una tarjeta recién fallada no cuenta para cerrar el error; los abiertos van primero y los seguros pesan el doble', () => {
+  const con = T.filter((t) => trampas(t).has('unidad')).map((t) => t.id), l = [0, 1, 2].flatMap((i) => [it('2027-01-01', false, true, con[i], ['unidad']), it('2027-01-01', true, true, con[i])]);
+  assert.equal(errores(T, l)[0].faltan, 5);
+  const E = errores(T, [...[1, 2, 3, 4].map((i) => it('2027-01-0' + i, false, true, 'z', ['causa'])), ...l]); assert.deepEqual(E.map((e) => [e.tipo, !!e.abierto]), [['unidad', true], ['causa', false]]);
+});
+
+/* ── Guardado ── */
+const almacen = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
+let reloj = Date.parse('2027-01-01T10:00:00Z');
+const aparato = (base, a = almacen(), alEstado) => D.crear({ api: base.api, almacen: a, ahora: () => (reloj += 1000), alEstado });
+const responde = (d, id, ok = true) => d.guarda(it('2027-01-01', ok, true, id, ok ? [] : ['vecino']));
+
+test('dos dispositivos llegan a la misma situación y nada se duplica', async () => {
+  const b = baseFalsa(documentos(60)), movil = aparato(b), pc = aparato(b), m = await movil.carga(), p = await pc.carga();
+  assert.equal(m.tarjetas.length, 60); assert.ok(m.config.bloques);
+  responde(movil, 't1'); const f = responde(movil, 't2', false); movil.motivo(f, 'Leí mal'); await movil.envia(); await movil.envia(); responde(pc, 't3'); await pc.envia();
+  assert.equal(b.intentos.length, 3); assert.equal(b.intentos.find((x) => x.tarjeta === 't2').motivo, 'Leí mal');
+  assert.equal(await pc.refresca(), true); assert.equal(await movil.refresca(), true); assert.equal(await pc.refresca(), false);
+  assert.deepEqual(C.situacion(m.tarjetas, m.intentos), C.situacion(p.tarjetas, p.intentos)); assert.deepEqual(m.intentos.map((x) => x.id), ['t1', 't2', 't3']);
+  assert.deepEqual((await aparato(b).carga()).intentos.map((x) => [x.id, x.ok, x.motivo]), [['t1', true, undefined], ['t2', false, 'Leí mal'], ['t3', true, undefined]]);
+});
+test('sin conexión se guarda en el navegador, sobrevive a cerrar la página y se sube después en su orden', async () => {
+  const b = baseFalsa(documentos(60)), a = almacen(), d = aparato(b, a); await d.carga();
+  b.caida = true; const x = responde(d, 't1', false); responde(d, 't2'); d.motivo(x, 'No lo sabía'); await d.envia(); assert.deepEqual(d.estado(), { pendientes: 3, fallo: true, local: true }); assert.equal(b.intentos.length, 0);
+  b.caida = false; const pc = aparato(b); await pc.carga(); responde(pc, 't5'); await pc.envia();
+  const otra = aparato(b, a), c = await otra.carga(); assert.deepEqual(c.intentos.map((i) => i.id), ['t1', 't2', 't5']); await otra.envia();
+  assert.equal(b.intentos.length, 3); assert.equal(b.intentos.find((i) => i.tarjeta === 't1').motivo, 'No lo sabía'); assert.deepEqual(otra.estado(), { pendientes: 0, fallo: false, local: true });
+  await pc.refresca(); assert.deepEqual((await pc.carga()).intentos.map((i) => i.id), ['t1', 't2', 't5']);
+});
+test('si la respuesta llegó pero el navegador no se enteró, reenviarla no la duplica', async () => {
+  const b = baseFalsa(documentos(60)), d = aparato(b); await d.carga(); b.corta = true; responde(d, 't1'); await d.envia(); assert.equal(b.intentos.length, 1); assert.equal(d.estado().pendientes, 1);
+  b.corta = false; await d.envia(); assert.equal(b.intentos.length, 1); assert.equal(d.estado().pendientes, 0);
+});
+test('lee más filas de las que da la base por consulta, y sin almacenamiento sigue funcionando', async () => {
+  const b = baseFalsa(documentos(60), { tope: 25 }), d = aparato(b, { getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } }), c = await d.carga(); assert.equal(c.tarjetas.length, 60);
+  for (let i = 0; i < 60; i++) responde(d, 't' + (i % 59 + 1)); await d.envia(); await d.envia(); assert.equal(b.intentos.length, 60); assert.equal((await aparato(b).carga()).intentos.length, 60);
+});
+
+test('la revisión antes de publicar acepta lo correcto y dice qué está mal', () => {
+  assert.deepEqual(revisa(documentos(60)), []);
+  const mal = (f) => { const d = documentos(60); f(d.find((x) => x.id === 'card:t5').data, d); return revisa(d).join(' | '); };
+  assert.match(mal((t) => { t.ops[1].err = 'otro'; }), /t5: una respuesta sin texto/); assert.match(mal((t) => { t.ops[1].ok = 1; }), /t5: número de respuestas/); assert.match(mal((t) => { t.ops[1].t = t.ops[0].t; }), /repetidas/);
+  assert.match(mal((t) => { t.requiere = ['nada']; }), /requiere «nada»/); assert.match(mal((t) => { t.fig = { tipo: 'raro' }; }), /figura «raro»/); assert.match(mal((t) => { t.refs = ['x/y']; }), /sin título/); assert.match(mal((t, d) => { d.shift(); }), /conf:base/);
+});

@@ -16,7 +16,7 @@ window.APEstudio = (function () {
 
   var P = 'bm_me_', TTL = 5 * 60 * 1000;
   var ctx = null, cache = null, D = null;
-  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null, estTable = null, estP = null, incPage = null, incD = {};
+  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null, estTable = null, estP = null, incPage = null, incD = {}, repPage = null;
   var PROG = {};
   var temasState = { q: '' }, glosState = { q: '', f: '' }, indState = { q: '', f: '', m: 'fichas' };
   var tocObs = null, qk = null, qkSel = 0, qkRes = [], qkPrev = null, listening = false;
@@ -929,7 +929,7 @@ window.APEstudio = (function () {
     /* Inicio del manual de ferrocarriles: solo necesita la ficha meta (unos bytes), no los ~2,4 MB del manual.
        Se pinta con ella y el manual completo se descarga en segundo plano para el resto de vistas y la búsqueda. */
     var first = (c.arg || '').split('/')[0];
-    if (!fresh() && (!first || first === 'estaciones' || first === 'incidencias' || INC_OLD[first])) {   // «Estaciones» e «Incidencias» tampoco necesitan el manual completo
+    if (!fresh() && (!first || first === 'estaciones' || first === 'incidencias' || first === 'repaso' || INC_OLD[first])) {   // «Estaciones», «Incidencias» y «Repaso» tampoco necesitan el manual completo
       return ctx.api('/rest/v1/me_docs?select=data&kind=eq.meta&limit=1').then(function (rows) {
         var meta = rows && rows[0] && rows[0].data;
         if (!meta || typeof meta !== 'object' || !isRailManual(meta)) return full();
@@ -960,7 +960,7 @@ window.APEstudio = (function () {
   function menuBase(m) { return { manual: R(''), visor: './visor-ferroviario/', solo: isRailManual(m) ? null : ['temas', 'indicadores', 'glosario'] }; }
   function menuOpc() {
     var base = menuBase(D.M), ps = (ctx.arg || '').split('/'), v = INC_OLD[ps[0]] ? 'incidencias' : ps[0] || 'home';
-    return { manual: base.manual, visor: base.visor, pagina: v === 'tema' ? 'temas' : v, sub: v === 'estaciones' && ps[1] === 'hoja' ? 'hoja' : '', tema: v === 'tema' ? ps[1] : '', temas: menuTemas(), solo: base.solo };
+    return { manual: base.manual, visor: base.visor, pagina: v === 'tema' ? 'temas' : v, sub: (v === 'estaciones' && ps[1] === 'hoja') || (v === 'repaso' && ps[1] === 'fallos') ? ps[1] : '', tema: v === 'tema' ? ps[1] : '', temas: menuTemas(), solo: base.solo };
   }
   function shell() {
     var title = esc(D.M.title || 'Manual de estudio');
@@ -980,6 +980,7 @@ window.APEstudio = (function () {
     if (ferroHome) { ferroHome.destroy(); ferroHome = null; }
     if (estTable) { estTable.destroy(); estTable = null; }
     if (incPage) { incPage.destroy(); incPage = null; }
+    if (repPage) { repPage.destroy(); repPage = null; }
     Marcas.unmount(); Marcas.unpinBar(); Marcas.removeTop();
     ctx.view.textContent = '';
     host = document.createElement('div'); host.className = 'cm-host me-host'; host.hidden = true;
@@ -1015,6 +1016,7 @@ window.APEstudio = (function () {
     else if (view === 'glosario') anchor = renderGlosario(v, parts[1]);
     else if (view === 'estaciones' && isRailManual(D.M)) renderEstaciones(v, parts[1] === 'hoja');
     else if (view === 'incidencias' && isRailManual(D.M)) renderIncidencias(v);
+    else if (view === 'repaso' && isRailManual(D.M)) renderRepaso(v, parts[1]);
     else renderHome(v);
     setWidths(root);
     /* Una entrada del historial ya visitada («Atrás», «Adelante», recargar) vuelve a donde estaba; una visita nueva va a su apartado o arriba. */
@@ -1253,6 +1255,29 @@ window.APEstudio = (function () {
       });
     }
     show();
+  }
+
+  /* ══ REPASO (solo Manual de ferrocarriles) ══ */
+  /* Tarjetas con repaso espaciado: manual-estudio/repaso.js (página), repaso-calc.js (intervalos y errores), repaso-datos.js (tablas
+     fc_tarjetas y fc_intentos, con cola sin conexión), repaso-dibujos.js y repaso-figuras.js. Con una tarjeta delante, el Manual
+     esconde su cabecera (data-repaso="carta"). */
+  function renderRepaso(v, vista) {
+    var h = host; h.setAttribute('data-repaso', '');
+    v.innerHTML = '<p role="status" class="lead">Cargando el repaso…</p>';
+    Promise.all([
+      loadScript('me-rp-calc', './manual-estudio/repaso-calc.js', function () { return !!window.MERepasoCalc; }),
+      loadScript('me-rp-datos', './manual-estudio/repaso-datos.js', function () { return !!window.MERepasoDatos; }),
+      loadScript('me-rp-dib', './manual-estudio/repaso-dibujos.js', function () { return !!window.MERepasoDibujos; }),
+      loadScript('me-rp-fig', './manual-estudio/repaso-figuras.js', function () { return !!window.MERepasoFiguras; })
+    ]).then(function () { return loadScript('me-rp-js', './manual-estudio/repaso.js', function () { return !!window.MERepaso; }); }).then(function () {
+      if (!v.isConnected) return;
+      repPage = window.MERepaso.mount(v, { vista: vista || '', api: function (path, op) { return ctx.api(path, op); }, css: assetUrl('me-rp-css', './css/manual-estudio-repaso.css'),
+        modo: function (carta) { h.setAttribute('data-repaso', carta ? 'carta' : ''); } });
+    }).catch(function () {
+      if (!v.isConnected) return;
+      v.innerHTML = '<p role="status">No se ha podido cargar el repaso.</p><button class="btn" type="button" data-rep-retry>Reintentar</button>';
+      $('[data-rep-retry]', v).addEventListener('click', function () { renderRepaso(v, vista); });
+    });
   }
 
   /* ══ CAPÍTULOS ═══════════════════════════ */

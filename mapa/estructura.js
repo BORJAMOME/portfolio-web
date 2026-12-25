@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "b00b88f",
+ "huella": "55807a1",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -9,10 +9,10 @@ export default {
   "capitulos": 10,
   "plataformas": 11,
   "pestanas": 10,
-  "tablas": 51,
+  "tablas": 53,
   "funciones": 8,
   "herramientas": 62,
-  "relaciones": 240,
+  "relaciones": 241,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2092,6 +2092,27 @@ export default {
      "familia": "dato"
     },
     {
+     "id": "d:manual-estudio-repaso",
+     "tipo": "esquema",
+     "etiqueta": "manual-estudio-repaso.sql",
+     "archivo": "supabase/manual-estudio-repaso.sql",
+     "hijos": [
+      {
+       "id": "q:fc_tarjetas",
+       "tipo": "tabla",
+       "etiqueta": "fc_tarjetas",
+       "familia": "dato"
+      },
+      {
+       "id": "q:fc_intentos",
+       "tipo": "tabla",
+       "etiqueta": "fc_intentos",
+       "familia": "dato"
+      }
+     ],
+     "familia": "dato"
+    },
+    {
      "id": "d:manual-estudio",
      "tipo": "esquema",
      "etiqueta": "manual-estudio.sql",
@@ -3499,6 +3520,14 @@ export default {
    "a": "p:index",
    "tipo": "lee",
    "detalle": []
+  },
+  {
+   "de": "h:manual-estudio",
+   "a": "d:manual-estudio-repaso",
+   "tipo": "usa",
+   "detalle": [
+    "fc_tarjetas"
+   ]
   },
   {
    "de": "h:manual-estudio",
