@@ -20,7 +20,7 @@ import { chromium } from 'playwright';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webp': 'image/webp' };
 const server = createServer((req, res) => {
   const p = normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^(\.\.[/\\])+/, '');
   const f = join(ROOT, p);
@@ -147,8 +147,15 @@ await step('vista: las cifras salen de los datos', async () => {
   eq(f.live, DATA.offer.states['Con trenes']); eq(f.total, tot); eq(Math.round(1e6 * f.share10), Math.round(1e6 * s.slice(0, n10).reduce((a, b) => a + b, 0) / tot));
   eq(k[0], fmt(f.live)); ok(k[2].startsWith(new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(100 * f.share10)), 'concentración ' + k[2]);
   ok(await p.$eval('.ev-kpis strong.ev-neg', (e) => e.textContent.startsWith('−') && getComputedStyle(e).color === 'rgb(196, 20, 43)'), 'la caída del domingo va en rojo');
-  ok(await p.$$eval('.ev-t td[data-c="domingo"] small', (x) => x.every((e) => e.textContent.startsWith('−') === !!e.querySelector('.ev-neg'))), 'en la tabla, rojo solo en los negativos');
+  ok(await p.$$eval('.ev-t td[data-c="finde"] small', (x) => x.every((e) => e.textContent.startsWith('−') === !!e.querySelector('.ev-neg'))), 'en la tabla, rojo solo en los negativos');
   const dom = vivas.reduce((a, r) => a + r.domingo, 0) / tot - 1; ok(k[3].includes(new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(100 * Math.abs(dom))), 'domingo ' + k[3]);
+});
+await step('vista: «Finde» es la media de sábado y domingo, y las horas son de reloj (nada de 24:07)', async () => {
+  const t = await p.$$eval('.ev tbody tr[data-code]', (x) => x.map((e) => [e.dataset.code, e.querySelector('[data-c="finde"]').firstChild.textContent.trim(), e.querySelector('[data-c="primero"]').textContent])), nd = new Intl.NumberFormat('es-ES');
+  const h = (s) => { const [a, b] = s.split(':'); return String(a % 24).padStart(2, '0') + ':' + b; };
+  for (const [k, f, x] of t) { const r = R.find((y) => y.codigo === k); eq(f, nd.format((r.sabado + r.domingo) / 2), 'finde ' + k); eq(x, h(r.primero) + '–' + h(r.ultimo), 'horario ' + k); }
+  ok(t.some(([k]) => R.find((y) => y.codigo === k).ultimo >= '24'), 'la prueba necesita algún último tren pasada la medianoche'); eq([L.reloj('24:07'), L.reloj('23:59'), L.reloj('05:00')], ['00:07', '23:59', '05:00']);
+  await p.click('[data-sort="finde"]'); eq(await codes(p), L.sorted(R, '-finde').slice(0, 100).map((r) => r.codigo)); eq(L.read('#/estudio/estaciones/ver/orden=-domingo').orden, '-finde', 'enlace antiguo'); await p.click('[data-sort="paradas"]');
 });
 await step('vista: rangos, reglas y enlace compartible', async () => {
   await p.focus('[data-r="pmin"]'); await p.keyboard.press('ArrowRight'); await barra(p, 'pmax', 4); eq(await rango(p, 'p'), '1 – 4');
@@ -187,7 +194,8 @@ await step('vista: perfil por horas y destinos principales salen de la oferta se
   eq(OF.referencia.laborable, DATA.offer.weekday, 'misma semana');
   await p.goto(BASE + '#/estudio/estaciones/ver/e=17000'); await p.waitForSelector('#evhours .ev-hours');
   const f = FI['17000'], q = L.profile(f); eq(q.h[0], f[6][4]); eq(q.h[23], f[6][3]); eq(q.max, Math.max(...f[6]));
-  eq(await p.$$eval('#evhours .ev-hours i', (x) => x.length), 24); ok((await p.textContent('#evhours')).includes(fmt(f[8][0][1]) + ' trenes'), 'trenes al primer destino');
+  eq(await p.$$eval('#evhours .ev-hours i', (x) => x.length), 24);
+  for (const i of [0, q.h.indexOf(q.max), 12]) { await p.hover(`#evhours .ev-hours span:nth-child(${i + 1})`); await p.waitForFunction((a) => { const e = document.querySelector('.me-host').shadowRoot.querySelector('.pd'); return e && !e.hidden && e.textContent.startsWith('De ' + a + ' a '); }, (i + 4) % 24); const t = await p.textContent('.pd'); ok(q.h[i] ? t.includes(q.h[i] + ' tren') : t.includes('Sin trenes'), 'barra ' + i + ': ' + t); } ok((await p.textContent('#evhours')).includes(fmt(f[8][0][1]) + ' trenes'), 'trenes al primer destino');
   eq([L.mins(45), L.mins(60), L.mins(135)], ['45 min', '1 h', '2 h 15 min']);
 });
 await step('vista: comparación de dos estaciones, en el enlace y con las cifras de la tabla', async () => {
@@ -197,8 +205,21 @@ await step('vista: comparación de dos estaciones, en el enlace y con las cifras
   await p.click('[data-uncmp="17000"]'); eq(await p.$$eval('#evcmp table', (x) => x.length), 0); await p.click('[data-cmpclear]'); ok(await p.isHidden('#evcmp'));
 });
 const RM = JSON.parse(readFileSync(join(ROOT, 'estaciones', 'rutas-mapa.json'), 'utf8'));
+const zonas = (page) => page.$eval('#evmapbox', (e) => e.map3._val()), listo3 = (page) => page.waitForSelector('.e3-stage[data-listo]', { timeout: 40000 });
+await step('vista: el mapa en relieve suma los trenes de las rutas de cada zona, sigue a los filtros y se descarga', async () => {
+  await p.click('#evmap'); await listo3(p); ok(/m=3/.test(p.url()), p.url()); await shot(p, 'vista-3d');
+  const z = await zonas(p), suma = (x, on) => x.rutas.filter((i) => !on || on.has(i)).reduce((a, i) => a + (RM.rutas[i].l || 0), 0); ok(z.length > 1000, z.length + ' zonas'); ok(z.every((x) => x.v === suma(x)), 'suma de una zona'); eq(await p.$eval('.e3-stage', (e) => +e.dataset.max), Math.max(...z.map((x) => x.v)));
+  // cada vértice del trazado cae en una zona que cuenta sus rutas (proyección y rejilla recalculadas aquí)
+  const mx = (l) => l * Math.PI / 180, my = (l) => -Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360)), cx = (mx(-9.5) + mx(4.5)) / 2, cy = (my(43.95) + my(35.85)) / 2; let n = 0;
+  RM.tramos.forEach(([on, lineas], j) => { if (j % 9) return; for (const c of lineas) { let x = 0, y = 0; for (let i = 0; i < c.length; i += 2) { x += c[i]; y += c[i + 1]; if (i % 20) continue; const X = (mx(x / 1e4) - cx) * 400, Z = (my(y / 1e4) - cy) * 400; if (Math.abs(X) > 47 || Math.abs(Z) > 34) continue; let b = null, d = 1e9; for (const q of z) { const e = Math.hypot(q.x - X, q.z - Z); if (e < d) { d = e; b = q; } } n++; ok(d <= .51 && on.every((r) => b.rutas.includes(r)), 'vértice fuera de su zona: ' + d); } } }); ok(n > 100, n + ' vértices');
+  const zoom = () => p.$eval('.e3-stage', (e) => +e.dataset.d), d0 = await zoom(); await p.click('[data-z3="in"]'); ok(await zoom() < d0, 'botón +'); await p.focus('#evcanvas3'); await p.keyboard.press('0'); eq(await zoom(), d0, 'tecla 0'); const a0 = await p.getAttribute('.e3-stage', 'data-a'); await p.keyboard.press('ArrowLeft'); ok(await p.getAttribute('.e3-stage', 'data-a') !== a0, 'giro'); await p.keyboard.press('0');
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-z3="png"]')]); eq(d.suggestedFilename(), 'mapa-3d-trenes-' + RM.semana + '.png'); ok(readFileSync(await d.path()).readUInt32BE(16) >= 2200, 'PNG');
+  await p.click('[data-rule="nudo"]'); const en = new Set(vivas.filter(L.RULES[2].f).map((r) => r.codigo)), on = new Set(RM.rutas.map((r, i) => i).filter((i) => RM.rutas[i].st.some((k) => en.has(k)))); await espera(p, en.size); await listo3(p); ok((await zonas(p)).every((x) => x.v === suma(x, on)), 'filtro');
+  await p.$eval('#evmapbox', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' })); const b = await p.$eval('#evmapbox', (e) => { const v = e.map3._val(), k = v.reduce((m, x, i) => (x.v > v[m].v ? i : m), 0), s = e.map3._sitio(k), c = e.querySelector('#evcanvas3').getBoundingClientRect(); return [c.left + s[0], c.top + s[1] + 8, v[k].v]; }); await p.mouse.move(b[0], b[1]); await p.waitForSelector('#evtip3:not([hidden])'); ok(/trenes al día/.test(await p.textContent('#evtip3')), 'bocadillo');
+  await p.click('#evclear'); await espera(p, R.length); await p.click('[data-m="1"]'); ok(/m=1/.test(p.url()) && await p.isHidden('.e3-stage'), 'vuelve al plano');
+});
 await step('vista: el mapa sigue a los filtros, dibuja sus rutas y abre la ficha', async () => {
-  await p.click('#evmap'); await mapa(p); eq(await attr(p, 'on'), R.filter((r) => typeof r.lat === 'number').length); eq(await attr(p, 'rutas'), RM.rutas.length);
+  await mapa(p); eq(await attr(p, 'on'), R.filter((r) => typeof r.lat === 'number').length); eq(await attr(p, 'rutas'), RM.rutas.length);
   await p.click('[data-rule="nudo"]'); const nudos = vivas.filter(L.RULES[2].f), en = new Set(nudos.map((r) => r.codigo)); await espera(p, nudos.length);
   eq(await attr(p, 'on'), nudos.length); eq(await attr(p, 'rutas'), RM.rutas.filter((r) => r.st.some((k) => en.has(k))).length); ok(/m=1/.test(p.url()));
   await mapa(p); const b = await enMapa(p, nudos[0].codigo); await p.mouse.move(b[0], b[1]); await p.waitForSelector('#evtip:not([hidden])'); ok(/paradas al día/.test(await p.textContent('#evtip')), 'bocadillo de la estación');
@@ -243,7 +264,7 @@ for (const w of [390, 820]) {
     await c.page.click('#evcard [data-close]'); ok(await c.page.isHidden('#evcard')); eq(c.errors, []);
   });
   if (w === 390) await step('vista a 390 px: tocar una estación del mapa fija su bocadillo y desde él se abre la ficha', async () => {
-    await c.page.click('#evmap'); await mapa(c.page); const b = await enMapa(c.page, '30100'); await c.page.touchscreen.tap(b[0], b[1]); await c.page.waitForSelector('#evtip.is-pin [data-z="open"]'); await c.page.waitForTimeout(80);
+    await c.page.click('#evmap'); await listo3(c.page); await sinDesborde(c.page); await shot(c.page, 'vista-3d-390'); await c.page.click('[data-m="1"]'); await mapa(c.page); const b = await enMapa(c.page, '30100'); await c.page.touchscreen.tap(b[0], b[1]); await c.page.waitForSelector('#evtip.is-pin [data-z="open"]'); await c.page.waitForTimeout(80);
     const y = (await enMapa(c.page, '30100'))[1], q = await c.page.$eval('#evtip', (e) => e.getBoundingClientRect().top); ok(y < q, 'el bocadillo tapa la estación: ' + y + ' / ' + q); await shot(c.page, 'vista-mapa-390');
     await c.page.click('#evtip [data-z="open"]'); await c.page.waitForSelector('#evcard h2'); await c.page.click('#evcard [data-close]'); await sinDesborde(c.page); eq(c.errors, []);
   });
