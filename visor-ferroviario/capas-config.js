@@ -55,28 +55,28 @@
   // «Todas las vías»: tres clasificaciones independientes de la red (prestaciones, titularidad y gestión,
   // ancho de vía). La propiedad de cada tramo sale de preparar_clasificacion_red.py (net, perf) o del IGN (ancho).
   const classifications={
-    perf:{name:'Prestaciones',prop:'perf',items:[
+    perf:{name:'Tipo de línea',prop:'perf',items:[
       {id:'hs',name:'Alta velocidad',color:'#C45C00'},
       {id:'conv',name:'Convencional',color:'#0072B2'},
-      {id:'none',name:'Sin determinar',color:'#A0A7B2'}]},
+      {id:'none',name:'Sin dato',color:'#A0A7B2'}]},
     net:{name:'Titularidad y gestión',prop:'net',items:[
-      {id:'adif',name:'Adif',group:'Estatal (RFIG)',color:'#0072B2'},
-      {id:'adifav',name:'Adif AV',group:'Estatal (RFIG)',color:'#C45C00'},
-      {id:'port',name:'Autoridades portuarias',group:'Estatal (RFIG)',color:'#0B4F6C'},
-      {id:'lfp',name:'LFP Perthus (concesión)',group:'Estatal (RFIG)',color:'#D55E00'},
-      {id:'other',name:'Otros titulares',group:'Estatal (RFIG)',color:'#56B4E9'},
+      {id:'adif',name:'Adif',group:'Estatal',color:'#0072B2'},
+      {id:'adifav',name:'Adif AV',group:'Estatal',color:'#C45C00'},
+      {id:'port',name:'Autoridades portuarias',group:'Estatal',color:'#0B4F6C'},
+      {id:'lfp',name:'LFP Perthus (concesión)',group:'Estatal',color:'#D55E00'},
+      {id:'other',name:'Otros titulares',group:'Estatal',color:'#56B4E9'},
       {id:'fgc',name:'FGC · Cataluña',group:'Autonómica',color:'#00856A'},
       {id:'fgv',name:'FGV · Comunitat Valenciana',group:'Autonómica',color:'#4E9A06'},
       {id:'ets',name:'ETS · Euskadi',group:'Autonómica',color:'#1B6B3A'},
       {id:'urban',name:'Metros y metros ligeros',group:'Municipal o metropolitana',color:'#7A2E86'},
       {id:'part',name:'Derivaciones particulares',group:'Privada',color:'#8A5A00'},
-      {id:'none',name:'Sin identificar',group:'',color:'#A0A7B2'}]},
+      {id:'none',name:'Sin dato',group:'',color:'#A0A7B2'}]},
     gauge:{name:'Ancho de vía',prop:'filter_gauge',items:[
       {id:'1668',name:'Ibérico · 1.668 mm',color:'#0072B2'},
       {id:'1435',name:'Estándar · 1.435 mm',color:'#C45C00'},
       {id:'1000',name:'Métrico · 1.000 mm',color:'#00856A'},
       {id:'mixed',name:'Mixto (dos anchos)',color:'#AA4499'},
-      {id:'unknown',name:'Sin determinar',color:'#A0A7B2',values:['unknown','narrow','notApplicable','pending','other']}]}
+      {id:'unknown',name:'Sin dato',color:'#A0A7B2',values:['unknown','narrow','notApplicable','pending','other']}]}
   };
   const transport={
     ports:{name:'Puertos de interés general',color:'#0B4F6C'},
@@ -120,8 +120,8 @@
   };
   // «Colorear por» de Vías: cada paleta nombra el atributo que codifica (prop = faceta canónica del tramo).
   const viasColor={
-    prestaciones:{name:'Prestaciones',prop:'f_p',items:[
-      {id:'hs',name:'Alta velocidad',color:'#C45C00'},{id:'conv',name:'Convencional',color:'#0072B2'},{id:'unknown',name:'Sin determinar',color:'#A0A7B2'}]},
+    prestaciones:{name:'Tipo de línea',prop:'f_p',items:[
+      {id:'hs',name:'Alta velocidad',color:'#C45C00'},{id:'conv',name:'Convencional',color:'#0072B2'},{id:'unknown',name:'Sin dato',color:'#A0A7B2'}]},
     // Escala ordenada (de ámbar claro a violeta oscuro): la luminosidad baja al subir la velocidad, también sin distinguir tonos.
     velocidad:{name:'Velocidad máxima',prop:'f_vm',items:[
       {id:'v80',name:'Hasta 80 km/h',color:'#D99A1C'},{id:'v120',name:'De 81 a 120 km/h',color:'#E0702A'},{id:'v160',name:'De 121 a 160 km/h',color:'#CC4060'},
@@ -133,17 +133,17 @@
       {id:'fgv',name:'FGV',color:'#4E9A06'},{id:'ets',name:'ETS',color:'#1B6B3A'},{id:'sfm',name:'SFM',color:'#2F6F8F'},
       {id:'crtm',name:'Metro de Madrid y metros ligeros',color:'#7A2E86'},{id:'metro-bilbao',name:'Metro Bilbao',color:'#B5179E'},
       {id:'tenerife',name:'Metropolitano de Tenerife',color:'#5B8C2A'},{id:'aopja',name:'Metros de Andalucía (Junta)',color:'#B8860B'},{id:'urban',name:'Otras redes metropolitanas',color:'#9B59B6'},
-      {id:'part',name:'Derivaciones particulares (privada)',color:'#8A5A00'},{id:'soller',name:'Ferrocarril de Sóller (privado; identificado con OSM)',color:'#9C2F2F'},{id:'none',name:'Sin identificar',color:'#A0A7B2'}]},
+      {id:'part',name:'Derivaciones particulares (privada)',color:'#8A5A00'},{id:'soller',name:'Ferrocarril de Sóller (privado; identificado con OSM)',color:'#9C2F2F'},{id:'none',name:'Sin dato',color:'#A0A7B2'}]},
     ancho:{name:'Ancho de vía',prop:'f_g',items:[
       {id:'1668',name:'Ibérico · 1.668 mm',color:'#0072B2'},{id:'1435',name:'Estándar · 1.435 mm',color:'#C45C00'},{id:'1000',name:'Métrico · 1.000 mm',color:'#00856A'},
       {id:'mixed',name:'Mixto',color:'#AA4499'},{id:'narrow',name:'Estrecho sin medida confirmada',color:'#6B8E23'},{id:'other',name:'Otros anchos documentados',color:'#76542C'},
-      {id:'unknown',name:'Sin determinar',color:'#A0A7B2'}]},
+      {id:'unknown',name:'Sin dato',color:'#A0A7B2'}]},
     tipo:{name:'Tipo de red',prop:'f_t',items:[
       {id:'rail',name:'Ferrocarril',color:'#1D2638'},{id:'metro',name:'Metro',color:'#7A2E86'},{id:'lightrail',name:'Metro ligero',color:'#AA4499'},
-      {id:'tram',name:'Tranvía',color:'#00856A'},{id:'unknown',name:'Sin determinar',color:'#A0A7B2'}]},
-    estado:{name:'Estado',prop:'f_s',items:[
-      {id:'service',name:'En servicio',color:'#1D2638'},{id:'construction',name:'En construcción',color:'#C45C00'},{id:'project',name:'En proyecto',color:'#AA4499'},
-      {id:'unknown',name:'Sin acreditar',color:'#A0A7B2'}]}
+      {id:'tram',name:'Tranvía',color:'#00856A'},{id:'unknown',name:'Sin dato',color:'#A0A7B2'}]},
+    estado:{name:'Estado de la vía',prop:'f_s',items:[
+      {id:'service',name:'Vía existente',color:'#1D2638'},{id:'construction',name:'En construcción',color:'#C45C00'},{id:'project',name:'En proyecto',color:'#AA4499'},
+      {id:'unknown',name:'Sin dato',color:'#A0A7B2'}]}
   };
   root.AtlasConfig={peninsular,bounds,maxBounds,views,trenStyles,viasColor,themes,themeGroups,themeOrder,corridors,status,classifications,transport,families,tourism,population,zoomFactor,radius,reducedMotion,compact,phoneLandscape};
 })(window);

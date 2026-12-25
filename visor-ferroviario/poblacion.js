@@ -23,7 +23,7 @@
   }
   function ensureLayers(){
     if(map.getSource('population'))return;
-    map.addSource('population',{type:'geojson',data:collection(),attribution:'Población: INE, Censo anual 2025 · Áreas urbanas: MIVAU, Atlas 2025'});
+    map.addSource('population',{type:'geojson',data:collection(),attribution:'Población: INE, Censo anual '+data.meta.reference_date.slice(0,4)+' · Áreas urbanas: MIVAU, Atlas 2025'});
     const before=map.getLayer('rail')?'rail':undefined;
     // Halo difuminado en #490938 bajo cada círculo: da volumen sin endurecer el borde.
     map.addLayer({id:'population-halo',type:'circle',source:'population',layout:{'circle-sort-key':['-',['get','pop']]},paint:{
@@ -97,13 +97,13 @@
     const fields=u.kind==='area'?{
       'Qué cuenta':'La suma de todos los municipios del área, no solo la ciudad central.',
       'Delimitación':m.areas.edition,
-      'Posición del círculo':'Municipio de '+u.anchor+', el más poblado del área.'
+      'Posición del círculo':'Municipio de '+u.anchor+', el más poblado del área con el censo de 2025.'
     }:{
       'Qué cuenta':'El municipio completo de la capital.',
       'Provincia':u.province
     };
     const kind=u.kind==='area'?'Gran área urbana':'Capital de provincia';
-    const opts={subtitle:'Población a 1 de enero de 2025',
+    const opts={subtitle:m.label.split(' · ')[0],
       facts:[{value:number.format(u.population),label:'habitantes'},...(u.kind==='area'?[{value:number.format(u.municipalities),label:'municipios'}]:[])]};
     showInfo(kind,u.name,fields,opts);
     // Oferta de tren en la zona (oferta.js): estaciones con servicio en un radio del centro (15 km en áreas, 5 km en capitales).

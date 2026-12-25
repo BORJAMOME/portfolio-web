@@ -3,6 +3,7 @@ const CFG = window.AtlasConfig;
 const statusText = document.querySelector("#status");
 const loading = document.querySelector("#loading");
 const number = new Intl.NumberFormat("es-ES");
+const fecha = iso => iso ? iso.split("-").reverse().join("-") : "";
 const UNKNOWN_GAUGE=["in",["get","f_g"],["literal",["unknown","narrow"]]];
 const bounds = CFG.bounds;
 const padding = () => CFG.compact() ? {top:20,bottom:20,left:20,right:20} : {top:30,bottom:40,left:document.querySelector("#tools")?.hidden?40:(document.querySelector("#tools")?.offsetWidth||340)+24,right:40};
@@ -104,8 +105,8 @@ function writeHash() {
 try { savedQueries = JSON.parse(localStorage.getItem("ferro_atlas_queries") || "[]"); if(!Array.isArray(savedQueries))savedQueries=[]; } catch {}
 
 function label(dimension, value) {
-  if(dimension === "gauge" && value === "unknown") return "Sin determinar";
-  if(value === "unknown") return "Sin información";
+  if(dimension === "gauge" && value === "unknown") return "Sin dato";
+  if(value === "unknown") return "Sin dato";
   if(value === "notApplicable") return "No aplica";
   if(value === "pending") return "Pendiente de verificación";
   if(dimension === "gauge" && ["mixed","other"].includes(value)) return AtlasCartography.style(value).name;
@@ -218,6 +219,19 @@ document.addEventListener("keydown",event=>{
 });
 /* Ficha: antetítulo, título, subtítulo, etiquetas (líneas o marcas), cifras clave y atributos.
    La procedencia de cada dato queda en la atribución del mapa y en CAPAS.md, no en la ficha. */
+function fillList(list,fields){
+  for(const [key,value] of Object.entries(fields||{})) {
+    if(value===undefined||value===null||value==="")continue;
+    const dt=document.createElement("dt"),dd=document.createElement("dd");
+    dt.textContent=key;
+    dd.textContent=value?.title??value;
+    list.append(dt,dd);
+  }
+}
+function sourcesBlock(sources){
+  const box=document.createElement("details"),summary=document.createElement("summary"),dl=document.createElement("dl");
+  box.className="info-how";summary.textContent="De dónde sale cada dato";dl.className="info-dl";fillList(dl,sources);box.append(summary,dl);return box;
+}
 function showInfo(kind,title,fields,opts={},actions,media) {
   if(opts?.url!==undefined)opts={};                       // llamadas antiguas: (…, fuente, acciones, imagen)
   opts={actions,media,...opts};
@@ -238,13 +252,14 @@ function showInfo(kind,title,fields,opts={},actions,media) {
   const figure=$("#info-media");figure.hidden=!opts.media;
   if(opts.media){const img=figure.querySelector("img");img.src=opts.media.src;img.alt=opts.media.alt;figure.querySelector("figcaption").textContent=opts.media.caption;}
   const list=$("#attributes");
-  list.replaceChildren();
-  for(const [key,value] of Object.entries(fields||{})) {
-    if(value===undefined||value===null||value==="")continue;
-    const dt=document.createElement("dt"),dd=document.createElement("dd");
-    dt.textContent=key;
-    dd.textContent=value?.title??value;
-    list.append(dt,dd);
+  list.replaceChildren();fillList(list,fields);
+  // Fichas de tramo: lo del tramo y lo de su línea, en bloques; la procedencia de cada dato, plegada.
+  const own=$("#info-own"),more=$("#info-more");own.hidden=!opts.own;own.textContent=opts.own||"";
+  more.replaceChildren();more.hidden=!opts.sources&&!opts.line;
+  if(opts.sources)more.append(sourcesBlock(opts.sources));
+  if(opts.line){
+    const h=document.createElement("h3"),dl=document.createElement("dl");h.textContent=opts.line.title;dl.className="info-dl";fillList(dl,opts.line.fields);
+    more.append(h,dl,sourcesBlock(opts.line.sources));
   }
   if(opts.actions?.length){
     const dt=document.createElement("dt"),dd=document.createElement("dd"),ul=document.createElement("ul");
@@ -345,21 +360,34 @@ async function sectionInfo(rendered, location) {
   if(requestRevision!==infoRevision)return;
   const cut=AtlasCapas.cutOnEdge(rendered.id),road=cut&&AtlasCapas.cutNotice(cut);
   const services = AtlasCapas.servicesOnEdge?.(rendered.id) || [];
+  const eje=p.f_ej&&p.f_ej!=="unknown"?AtlasEstado.GRUPOS_VIAS.eje.items.find(e=>e.id===p.f_ej)?.name:null,red=fecha(dataset.meta?.retrieved),rinf=p.vmax_src==="rinf";
   const base = {
-    "Titularidad y gestión":net.id==="none"?"Sin identificar: no coincide con el catálogo de Adif ni con los trazados oficiales de FGC, FGV, ETS, Metro Bilbao, SFM, Metropolitano de Tenerife o el CRTM. No se considera privada.":net.name+" · titular o gestor identificado por coincidencia de trazado (≤ 35 m)",
+    "Titularidad y gestión":net.id==="none"?"Sin dato: no coincide con el catálogo de Adif ni con los trazados oficiales de FGC, FGV, ETS, Metro Bilbao, SFM, Metropolitano de Tenerife o el CRTM. No se considera privada.":net.name,
     "Tipo de red":pick("tipo",p.f_t).name,
-    "Prestaciones":perf.id==="unknown"?"Sin determinar: sin correspondencia con el catálogo de Adif":perf.name+" · catálogo de Adif",
-    "Velocidad máxima de la vía":p.vmax?number.format(p.vmax)+" km/h · "+(p.vmax_src==="rinf"?"registro europeo RINF, declarada por Adif para la sección entre estaciones":"OpenStreetMap (dato comunitario, no oficial)")+". No incluye limitaciones temporales.":"Sin dato en las fuentes consultadas",
-    "Estado":pick("estado",p.f_s).name+(p.f_s==="service"?" · tramo del catálogo de Adif o de una red con horario vigente":"")+(road?". Es el estado del inventario: ahora no circulan trenes de viajeros":""),
-    "Corredor":p.f_c?p.f_c.split(",").filter(Boolean).map(id=>AtlasEstado.CORREDOR.find(c=>c.id===id)?.name).join(" · ")+(p.line?" · línea Adif "+p.line:" · continuidad inferida por la topología (eje IGN sin correspondencia con el catálogo de Adif)"):undefined,
-    "Red Ferroviaria de Interés General":rfig?"Sí":undefined,
+    "Tipo de línea":perf.id==="unknown"?"Sin dato: no figura en el catálogo de Adif":perf.name,
+    "Velocidad máxima de la vía":p.vmax?number.format(p.vmax)+" km/h"+(rinf?"":" · dato comunitario, no oficial"):"Sin dato en las fuentes consultadas",
+    "Estado de la vía":pick("estado",p.f_s).name+(road?". Ahora no circulan trenes de viajeros":""),
+    "Corredor":p.f_c?p.f_c.split(",").filter(Boolean).map(id=>AtlasEstado.CORREDOR.find(c=>c.id===id)?.name).join(" · ")+(p.line?"":" · deducido"):undefined,
+    "Eje de Adif":eje?eje+(p.f_ejd?" · deducido":""):undefined,
+    "Red Ferroviaria de Interés General":rfig?"Sí · deducido de su titular":undefined,
     // Solo hay horarios integrados de Renfe, OUIGO y las Cercanías métricas: en otras redes no se afirma la ausencia.
     "Servicios que circulan":services.length?services.join(" · "):(["adif","adifav","lfp"].includes(net.id)?"Ningún servicio de viajeros de los horarios integrados usa este tramo.":undefined),
     "Estación más próxima":station?station.name+" · a "+(station.metres<1000?number.format(Math.round(station.metres/10)*10)+" m":number.format(Math.round(station.metres/100)/10)+" km"):undefined,
     "Longitud del tramo seleccionado":number.format(Math.round(p.length_m))+" m"
   };
-  const opts = {subtitle:station?"Cerca de "+station.name:undefined,chips:[...(road?[road.chip]:[]),...(perf.id!=="unknown"?[{label:perf.name,color:perf.color}]:[]),...(net.id!=="none"?[{label:net.name,color:net.color}]:[])],facts,extra:road?.block()};
-  showInfo("Tramo ferroviario", "Tramo ferroviario", {"Línea":"Buscando en el catálogo de Adif…", ...base}, opts);
+  // Procedencia y método de cada dato del tramo, con su fecha.
+  const sources = {
+    "Trazado, ancho, vías y electrificación":"Red de transporte del IGN"+(red?", descargada el "+red:"")+". Lo que el IGN no publica se completa con la línea de Adif («de la línea») o se infiere, y entonces se indica.",
+    "Titularidad y tipo de línea":net.id==="none"?undefined:"Por coincidencia del trazado (≤ 35 m) con el catálogo de Adif o con el trazado oficial de cada red. Alta velocidad o convencional: catálogo de Adif.",
+    "Velocidad máxima de la vía":p.vmax?(rinf?"Registro europeo RINF"+(AtlasCapas.velocidadFecha()?", consultado el "+fecha(AtlasCapas.velocidadFecha()):"")+": la que declara Adif para la sección entre estaciones.":"OpenStreetMap, dato comunitario.")+" No incluye limitaciones temporales.":undefined,
+    "Estado de la vía":"Describe la infraestructura, no si hoy pasan trenes. Vía existente: figura en el catálogo de Adif o en una red con horario vigente.",
+    "Corredor":p.f_c?(p.line?"Línea "+p.line+" del catálogo de Adif.":"Deducido por la continuidad de la vía: el tramo no figura con línea en el catálogo de Adif."):undefined,
+    "Eje de Adif":eje?(p.f_ejd?"Deducido: es el de la línea de Adif más próxima siguiendo la vía.":p.net==="lfp"?"Asignado a la concesión LFP Perthus, que no tiene código de línea de Adif.":"El de la línea de Adif del tramo.")+" Agrupa las líneas por su código.":undefined,
+    "Red Ferroviaria de Interés General":rfig?"Deducido de su titular o gestor; ninguna fuente del visor lo indica tramo a tramo.":undefined,
+    "Trenes y servicios":"Horarios publicados por los operadores, asignados a la vía por el recorrido entre paradas."
+  };
+  const opts = {own:"Este tramo",sources,subtitle:station?"Cerca de "+station.name:undefined,chips:[...(road?[road.chip]:[]),...(perf.id!=="unknown"?[{label:perf.name,color:perf.color}]:[]),...(net.id!=="none"?[{label:net.name,color:net.color}]:[])],facts,extra:road?.block()};
+  showInfo("Tramo ferroviario", "Tramo ferroviario", {...base,"Línea":"Buscando en el catálogo de Adif…"}, opts);
   const revision = infoRevision;
   const match = await loadLineCatalog();
   if(revision !== infoRevision || $("#info").hidden) return;
@@ -386,24 +414,26 @@ async function sectionInfo(rendered, location) {
   const axis = sharedValue("axis"), status = sharedValue("status");
   const corridors = AtlasCapas.corridorsForLine?.(identity.code) || [];
   const lineTitle = section.line_name || (identity.sections.length === 1 && endpoints) || "Línea "+identity.code;
-  finish("Tramo ferroviario · línea "+identity.code, lineTitle, {
+  finish("Tramo ferroviario · línea "+identity.code, lineTitle, base, {...opts,line:{title:"Su línea: "+identity.code,fields:{
     ...(identity.sections.length === 1 && endpoints && {"Origen y destino":endpoints}),
     ...(corridors.length && {"Corredor de alta velocidad":corridors.join(" · ")}),
-    ...(axis && {"Eje":axis}),
-    ...(status && {"Estado de explotación":status}),
-    ...adifLineFields(adifLines?.[identity.code]),
-    ...base
-  }, {...opts, subtitle:endpoints && endpoints!==lineTitle ? endpoints : opts.subtitle,
+    ...(axis && {"Eje en el catálogo":axis}),
+    ...(status && {"Estado en el catálogo de Adif":status}),
+    ...adifLineFields(adifLines?.[identity.code],p.vmax)
+  },sources:{
+    "Línea, origen y destino, eje y estado":"Catálogo de líneas y tramos de Adif. El tramo se identifica por coincidencia del trazado.",
+    ...(adifLines?.[identity.code]&&{"Velocidad de diseño, uso, electrificación y longitud":"Atlas Estratégico de España"+(adifMeta?.release?", edición "+adifMeta.release.replace("datos-",""):"")+", que transcribe datos de Adif (CC BY 4.0). Son de la línea entera, no de este tramo."})
+  }}, subtitle:endpoints && endpoints!==lineTitle ? endpoints : opts.subtitle,
       chips:[...opts.chips,...corridors.map(name=>({label:"Corredor "+name}))]});
 }
 window.AtlasStationInfo=stationInfo;
 /* Atributos de la línea entera según Adif (vía la capa del Atlas Estratégico de España). Son de la línea,
    no del tramo seleccionado: la velocidad es la de DISEÑO, no la comercial, y el 0 que declara Adif no se muestra. */
-function adifLineFields(l){
+function adifLineFields(l,vmax){
   if(!l)return {};
   const electrification={total:"Toda la línea",ninguna:"Ninguna",parcial:l.tramos_electrificados&&l.n_tramos?"Parcial · "+l.tramos_electrificados+" de "+l.n_tramos+" tramos de Adif":"Parcial"}[l.electrificacion];
   return {
-    "Velocidad de diseño de la línea":l.velocidad_diseno_kmh>0?number.format(l.velocidad_diseno_kmh)+" km/h · no es la velocidad comercial":undefined,
+    "Velocidad de diseño de la línea":l.velocidad_diseno_kmh>0?number.format(l.velocidad_diseno_kmh)+" km/h"+(vmax>l.velocidad_diseno_kmh?". Es un único valor para toda la línea y en este tramo se queda corto: vale la velocidad máxima de la vía, "+number.format(vmax)+" km/h":" · no es la velocidad comercial"):undefined,
     "Uso de la línea":l.uso?{viajeros:"Viajeros",mercancías:"Mercancías",mixto:"Mixto: viajeros y mercancías"}[l.uso]||l.uso:undefined,
     "Electrificación de la línea":electrification,
     "Longitud de la línea":l.longitud_medida_km?number.format(l.longitud_medida_km)+" km · medida sobre el trazado":undefined
@@ -496,7 +526,7 @@ function renderLegend() {
   for(const item of infrastructure){const row=document.createElement("div"),sw=document.createElement("i");row.className="infrastructure-legend";sw.className="demo-swatch";sw.style.background=item.color;row.append(sw,document.createTextNode(item.name));legend.append(row);}
   const sizes=window.AtlasPopulation?.legend();
   if(sizes)legend.append(sizes);
-  if(basemapController?.state()==="pnoa"){const p=document.createElement("p");p.className="legend-note";p.textContent="Fondo: vista aérea PNOA Máxima Actualidad (IGN). Las vías llevan contorno claro para leerse sobre la imagen.";legend.append(p);}
+  if(basemapController?.state()==="pnoa"){const p=document.createElement("p");p.className="legend-note";p.textContent="Fondo: ortofoto PNOA Máxima Actualidad de cerca y satélite Sentinel-2 de lejos (IGN), con imágenes de fechas distintas. Las vías llevan contorno claro para leerse sobre la imagen.";legend.append(p);}
   syncTerrainLegend();
   for(const sw of [...legend.querySelectorAll(".legend-cols .swatch")].slice(0,6))preview.append(sw.cloneNode());
   if(legend.querySelector(".legend-sizes")){const dot=document.createElement("i");dot.className="legend-dot";preview.append(dot);}
@@ -567,9 +597,20 @@ $("#share").onclick=async()=>{
   catch{$("#action-message").textContent="Copia la dirección del navegador para conservar esta vista.";}
 };
 /* GeoJSON del conjunto lógico seleccionado completo (Vías y Tren), con IDs, capa y metadatos; no es la imagen del encuadre. */
+/* De dónde sale cada atributo que puede no ser del propio tramo (null: sin dato). */
+function origins(p){
+  const extra=p.hermes?"Hermes o anuncio oficial":null;
+  return {
+    entidad_origen:p.f_e==="none"?null:extra||(p.f_e==="soller"?"OpenStreetMap":"deducida: coincidencia de trazado (≤ 35 m)"),
+    ancho_origen:p.f_inf?"inferido, sin confirmar: "+p.f_inf:p.f_g==="unknown"?null:extra||(p.gauge_fix?(p.gauge_src==="adif"?"Adif":"IGN (mixto)"):p.fill_g?"línea de Adif":"IGN"),
+    electrificacion_origen:p.f_el==="unknown"?null:extra||(p.fill_e?"línea de Adif":"IGN"),
+    eje:p.f_ej&&p.f_ej!=="unknown"?p.f_ej:null,
+    eje_origen:!p.f_ej||p.f_ej==="unknown"?null:extra||(p.f_ejd?"deducido: línea de Adif más próxima por la red":p.net==="lfp"?"asignado a la concesión LFP Perthus":"línea de Adif del tramo")
+  };
+}
 function logicalExport(){
   const C=window.AtlasCapas,res=C.result(),features=[];
-  if(res.vias.on)for(const f of C.filteredFeatures())features.push({type:"Feature",geometry:f.geometry,properties:{capa:"vias",id:f.properties.id,ancho:f.properties.f_g,entidad:f.properties.f_e,tipo:f.properties.f_t,prestaciones:f.properties.f_p,corredor:f.properties.f_c?f.properties.f_c.split(",").filter(Boolean):[],estado:f.properties.f_s,vias:f.properties.f_v,electrificacion:f.properties.f_el,velocidad_max_kmh:f.properties.vmax??null,velocidad_fuente:f.properties.vmax_src==="rinf"?"RINF (ERA/Adif)":f.properties.vmax_src==="osm"?"OpenStreetMap (ODbL)":null,longitud_m:f.properties.length_m,con_atributos:Boolean(f.properties.attr),fuente:f.properties.hermes?"Hermes":"IGN"}});
+  if(res.vias.on)for(const f of C.filteredFeatures())features.push({type:"Feature",geometry:f.geometry,properties:{capa:"vias",id:f.properties.id,ancho:f.properties.f_g,entidad:f.properties.f_e,...origins(f.properties),tipo:f.properties.f_t,prestaciones:f.properties.f_p,corredor:f.properties.f_c?f.properties.f_c.split(",").filter(Boolean):[],estado:f.properties.f_s,vias:f.properties.f_v,electrificacion:f.properties.f_el,velocidad_max_kmh:f.properties.vmax??null,velocidad_fuente:f.properties.vmax_src==="rinf"?"RINF (ERA/Adif)":f.properties.vmax_src==="osm"?"OpenStreetMap (ODbL)":null,longitud_m:f.properties.length_m,con_atributos:Boolean(f.properties.attr),fuente:f.properties.hermes?"Hermes":"IGN"}});
   if(res.tren.on){
     const chosen=new Set(res.tren.ids),edgeRoutes=new Map();
     for(const r of C.routes())if(chosen.has(r.id))for(const e of r.edges){if(!edgeRoutes.has(e))edgeRoutes.set(e,[]);edgeRoutes.get(e).push(r.id);}
@@ -656,7 +697,7 @@ const placesPromise=fetch("capas/correcciones-estaciones.json").then(r=>r.ok?r.j
 // Trazados del IGN sin abrir: hacen falta antes de preparar los tramos. Sin el archivo, se ven como antes.
 const obrasPromise=fetch("capas/en-obras.json").then(r=>r.ok?r.json():null).catch(()=>null);
 function applyPlaces(features,fixes){for(const f of features){const x=fixes?.estaciones?.[f.properties.CODIGO];if(x){const {motivo,coordenadas,...values}=x;Object.assign(f.properties,values,{place_fix:motivo});if(coordenadas)f.geometry.coordinates=coordenadas;}}}
-let adifLines=null;
+let adifLines=null,adifMeta=null;
 /* Tramos IGN de Adif sin electrificación o ancho: se completan con el valor de su línea cuando es uniforme
    (regla y recuento en tools/visor-atlas-adif.mjs). Se marcan con fill_e / fill_g para decirlo en la ficha. */
 function fillFromLine(p,relleno){
@@ -669,7 +710,7 @@ if(map)map.on("load",async()=>{
     dataset=await dataPromise;
     applyGauge(dataset.rail.features,await gaugePromise);
     applyPlaces(dataset.stations.features,await placesPromise);
-    const adif=await adifPromise;adifLines=adif?.lineas||null;
+    const adif=await adifPromise;adifLines=adif?.lineas||null;adifMeta=adif?.meta||null;
     AtlasCapas.setEjes(await ejesPromise);
     AtlasCapas.setVelocidades(await velocidadesPromise,dataset.rail.features.length);
     AtlasCapas.setObras(await obrasPromise,dataset.rail.features.length);

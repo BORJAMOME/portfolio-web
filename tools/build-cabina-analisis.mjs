@@ -196,7 +196,7 @@ for (const f of uniq) {
 }
 const areaTot = comms.reduce((a, c) => a + c.area, 0), pobTot = comms.reduce((a, c) => a + c.pob, 0), kmAsig = comms.reduce((a, c) => a + c.km, 0);
 const densidad = {
-  fecha_poblacion: comms[0].fecha, provisional: comms.some(c => c.prov),
+  fecha_capitales: POB.meta.reference_date.split('-').reverse().map(Number).join('-'), fecha_poblacion: comms[0].fecha, provisional: comms.some(c => c.prov),
   comunidades: comms.map(c => ({n: c.n, km: round(c.km, 0), area: round(c.area, 0), pob: c.pob, m_km2: round(1000 * c.km / c.area, 0), km_100k: round(100000 * c.km / c.pob, 1)})).sort((a, b) => b.m_km2 - a.m_km2),
   total: {km: round(kmAsig, 0), km_red: round(kmTotal, 0), km_sin_comunidad: round(kmFuera, 0), m_km2: round(1000 * kmAsig / areaTot, 0), km_100k: round(100000 * kmAsig / pobTot, 1)}
 };

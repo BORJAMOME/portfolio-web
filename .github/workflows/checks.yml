@@ -70,6 +70,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           node tools/repair-demografia.mjs --check
+          node tools/visor/build-poblacion.mjs --check
           node --max-old-space-size=6144 tools/build-cabina-analisis.mjs --check
       - name: Histórico de incidencias (deduplicación y cambio de año)
         if: ${{ !cancelled() }}
@@ -208,6 +209,9 @@ jobs:
       - name: Vías sin abrir, estaciones corregidas, calendarios vencidos y trenes de lujo en el visor
         if: ${{ !cancelled() }}
         run: node tools/visor/check-fiabilidad.mjs
+      - name: Ficha de tramo, filtros de Vías, procedencia en la exportación, perfil y censo de Población
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-fichas.mjs
       - name: Cabina (incidencias, histórico, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: |

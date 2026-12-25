@@ -26,7 +26,7 @@
       pending[k]=(async()=>{
         if(def.raster){
           const source='basemap-'+id;sources.add(source);
-          if(!map.getSource(source))map.addSource(source,{type:'raster',tiles:[def.raster.url||IGN(def.raster.layer)],tileSize:256,maxzoom:def.photo?19:20,bounds:[-18.6,27,4.7,44.3],attribution:def.photo?'PNOA Máxima Actualidad · '+attribution:attribution});
+          if(!map.getSource(source))map.addSource(source,{type:'raster',tiles:[def.raster.url||IGN(def.raster.layer)],tileSize:256,maxzoom:def.photo?19:20,bounds:[-18.6,27,4.7,44.3],attribution:def.photo?'PNOA Máxima Actualidad y Sentinel-2 · '+attribution:attribution});
           const layer={id:source,type:'raster',source,layout:{visibility:'none'},paint:{'raster-saturation':def.photo?-.25:0,'raster-opacity':1}};
           if(!map.getLayer(source))map.addLayer(layer,'land');installed[k]=[layer];return;
         }
@@ -66,7 +66,7 @@
       for(const listener of listeners)listener(mode);
     }
     const activeSources=()=>new Set(mode==='topographic'?['topography']:(installed[key(mode)]||[]).map(layer=>layer.source).filter(Boolean));
-    function settled(){const broken=[...activeSources()].some(id=>failed.has(id));message(broken?'El fondo puede estar incompleto. Comprueba la conexión o usa el fondo local.':MODES[mode].photo?'PNOA Máxima Actualidad · IGN. Ajusta el sombreado adicional desde Relieve.':mode==='topographic'?'Topografía IGN como mapa de referencia, con su rotulación integrada.':D.isStyle(mode)?MODES[mode].label+' · cartografía OpenFreeMap / OpenMapTiles / OpenStreetMap.':'Cartografía de referencia · '+MODES[mode].label,broken);}
+    function settled(){const broken=[...activeSources()].some(id=>failed.has(id));message(broken?'El fondo puede estar incompleto. Comprueba la conexión o usa el fondo local.':MODES[mode].photo?'De cerca, ortofoto PNOA Máxima Actualidad; de lejos (escalas menores de 1:70.000), satélite Sentinel-2. IGN: las imágenes son de fechas distintas según la zona. Ajusta el sombreado adicional desde Relieve.':mode==='topographic'?'Topografía IGN como mapa de referencia, con su rotulación integrada.':D.isStyle(mode)?MODES[mode].label+' · cartografía OpenFreeMap / OpenMapTiles / OpenStreetMap.':'Cartografía de referencia · '+MODES[mode].label,broken);}
     async function set(value){
       const request=++revision;mode=valid(value);if(D.isStyle(mode))designId=mode;
       try{await install(mode);}catch(error){if(disposed||request!==revision)return;mode='simple';sync();message('No se pudo cargar el diseño. Se muestra el fondo local; puedes volver a intentarlo.',true);onChange(mode);return;}

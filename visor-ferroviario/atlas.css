@@ -182,9 +182,14 @@ footer{height:30px;display:flex;align-items:center;justify-content:space-between
 .tour-h{margin:12px 0 4px;font-size:var(--fs-xs);font-weight:600;letter-spacing:.02em;color:var(--muted)}
 .tour-days{margin:0;padding-left:20px;font-size:var(--fs-s);line-height:1.45}.tour-days li{margin:2px 0}
 @media(max-width:760px){.tour-links a{min-height:var(--hit)}}
-#attributes{margin:0}
-#attributes dt{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-weight:600;letter-spacing:.02em}
-#attributes dt:first-child{border-top:0;padding-top:2px}
+#info .info-dl{margin:0}
+#info .info-dl dt{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-weight:600;letter-spacing:.02em}
+#info .info-dl dt:first-child{border-top:0;padding-top:2px}
+#info-own,#info-more h3{margin:14px 0 4px;padding-top:10px;border-top:2px solid var(--line-strong);font:600 16px/1.3 "Newsreader",Georgia,serif;color:var(--ink)}
+#info-more h3{margin-top:20px}
+#info .info-how{margin:10px 0 0}
+#info .info-how summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--navy)}
+#info .info-how summary::before{content:"i";flex:none;width:18px;height:18px;margin-right:8px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;font:italic 600 var(--text-caption)/1 var(--font-brand);color:var(--muted)}
 .type-list{list-style:none;padding:0;margin:4px 0 8px}.type-list li{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:var(--fs-s);border-bottom:1px solid var(--line)}
 .type-list .count{margin-left:auto;color:var(--muted);font-size:var(--fs-xs);white-space:nowrap}
 .swatch.thick{border-top-width:7px}

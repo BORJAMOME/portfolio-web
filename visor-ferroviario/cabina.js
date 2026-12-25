@@ -582,9 +582,9 @@
   }
 
   /* ════════ 5 · Red ════════ */
-  const GAUGE={'1668':'Ibérico · 1.668 mm','1435':'Estándar · 1.435 mm','1000':'Métrico · 1.000 mm','mixed':'Mixto','unknown':'Sin determinar'};
+  const GAUGE={'1668':'Ibérico · 1.668 mm','1435':'Estándar · 1.435 mm','1000':'Métrico · 1.000 mm','mixed':'Mixto','unknown':'Sin dato'};
   const GAUGE_CLS={'1668':'g-iberico','1435':'g-std','1000':'g-met','mixed':'g-mix','unknown':'g-unknown'};
-  const ORIGIN={ign:'IGN: ancho nominal del tramo',fix_adif:'Adif: tramos en servicio',linea:'Adif: ancho de la línea',fix_ign:'IGN: ancho mixto',fix_net:'Inferido: red de ancho métrico',fix_topo:'Inferido por la red (tramos vecinos)',none:'Sin determinar'};
+  const ORIGIN={ign:'IGN: ancho nominal del tramo',fix_adif:'Adif: tramos en servicio',linea:'Adif: ancho de la línea',fix_ign:'IGN: ancho mixto',fix_net:'Inferido: red de ancho métrico',fix_topo:'Inferido por la red (tramos vecinos)',none:'Sin dato'};
   function renderRed(J,A){
     const R=J.red;
     // Titular con el cruce red ↔ servicio (capas/analisis.json): qué parte del servicio de media y larga distancia circula sin catenaria.
@@ -599,13 +599,13 @@
       note('El IGN solo publica el ancho de una parte de la red; el resto se completa con Adif y, donde falta, se infiere por la red métrica o por los tramos vecinos (capas/ancho.json).'),
       note('Conciliación con Vías: '+fmt(R.km)+' km de base IGN + '+fmt(R.visor.km_adicionales)+' km de '+fmt(R.visor.tramos_adicionales)+' geometrías de obras y proyectos (Hermes y anuncios oficiales) = '+fmt(R.visor.km)+' km con todos los filtros abiertos. Los porcentajes de esta sección usan la base IGN. La suma de inventarios no equivale a longitud de red operativa y puede contener solapes físicos.'));
     c.append(link(visor({v:2,vi:{on:1},col:'ancho'}),'Ver los anchos en el mapa'));
-    c=card('c-electrica','Electrificación y prestaciones','Km de la red; electrificación completada con la línea de Adif donde el IGN no la da');
+    c=card('c-electrica','Electrificación y tipo de línea','Km de la red; electrificación completada con la línea de Adif donde el IGN no la da');
     const EL={yes:'Electrificada',no:'Sin electrificar',unknown:'Sin dato'},TR={'1':'Vía única','2':'Vía doble','3':'Tres vías','4':'Cuatro vías',unknown:'Sin dato'};
-    const G=J.glosario.km_av,PN={hs:'Alta velocidad',conv:'Convencional',none:'Sin determinar'};
-    c.append(hbars(R.electrificacion.filter(v=>v.km).map(v=>({label:EL[v.id]||v.id,values:[v.km],hi:v.id==='no',extra:pct(v.km,R.km)}))),el('p','cb-sub2','Prestaciones de la vía'),
+    const G=J.glosario.km_av,PN={hs:'Alta velocidad',conv:'Convencional',none:'Sin dato'};
+    c.append(hbars(R.electrificacion.filter(v=>v.km).map(v=>({label:EL[v.id]||v.id,values:[v.km],hi:v.id==='no',extra:pct(v.km,R.km)}))),el('p','cb-sub2','Tipo de línea'),
       hbars(R.prestaciones.map(p=>({label:PN[p.id]||p.id,values:[p.km],hi:p.id==='hs',extra:pct(p.km,R.km)}))),
       note('Km de alta velocidad: '+fmt(G.prestaciones)+' (clasificación del atlas). Los '+fmt(G.corredores)+' km de corredores Hermes y los '+fmt(G.adifav)+' km de Adif AV miden otra cosa: ver el glosario.'),
-      link(visor({v:2,vi:{on:1},col:'prestaciones'}),'Ver las prestaciones en el mapa'));
+      link(visor({v:2,vi:{on:1},col:'prestaciones'}),'Ver los tipos de línea en el mapa'));
     const cor=[...J.corredores.por_corredor].sort((a,b)=>(b.service+b.construction+b.project)-(a.service+a.construction+a.project)),T=J.corredores.total;
     const VF=J.corredores.verificado;
     c=card('c-corredores','Corredores de alta velocidad: en servicio, en obras y en proyecto','Hermes (Ministerio de Transportes), '+date(J.corredores.fecha)+(VF?' · estado contrastado el '+date(VF.fecha):'')+' · km por corredor');
@@ -619,7 +619,7 @@
     b.append(el('p','cb-sub2','Número de vías'),hbars(R.vias.filter(v=>v.km).map(v=>({label:TR[v.id]||v.id,values:[v.km],extra:pct(v.km,R.km)}))));
     b.append(el('p','cb-sub2','Km por titularidad y gestión'),hbars(R.titularidad.filter(t=>t.km>=1).sort((a,b)=>b.km-a.km).map(t=>({label:netName(t.id),values:[t.km],extra:pct(t.km,R.km)}))));
     const rows=R.net_perf.map(r=>({...r,name:netName(r.id),total:r.hs+r.conv+r.none})).sort((a,b)=>b.total-a.total);
-    b.append(el('p','cb-sub2','Titularidad frente a prestaciones (km)'),table([{label:'Titularidad',key:'name'},{label:'Alta velocidad',key:'hs',n:1},{label:'Convencional',key:'conv',n:1},{label:'Sin determinar',key:'none',n:1},{label:'Total',key:'total',n:1}],rows,{bar:'total'}));
+    b.append(el('p','cb-sub2','Titularidad frente a tipo de línea (km)'),table([{label:'Titularidad',key:'name'},{label:'Alta velocidad',key:'hs',n:1},{label:'Convencional',key:'conv',n:1},{label:'Sin dato',key:'none',n:1},{label:'Total',key:'total',n:1}],rows,{bar:'total'}));
     const TT=J.tenT;
     b.append(el('p','cb-sub2','Red transeuropea TEN-T (Hermes, '+date(TT.fecha)+')'),legend([['c-navy','En servicio'],['c-ctx','En construcción'],['c-soft','Planificado']]),
       hbars(TT.por_corredor.map(x=>({label:x.nombre,values:[x['En servicio'],x['En construcción'],x['Planificado']],shown:x['En servicio']})),{classes:['c-navy','c-ctx','c-soft'],extra:()=>'km en servicio'}),
@@ -639,7 +639,7 @@
     row('Universo de la oferta',O.universo+' Las fichas de estación del visor usan los mismos datos y el mismo día. El mapa incorpora iryo y Cercanías; los recorridos sobre la red pueden ser inferidos y no constituyen un trazado oficial del operador.');
     row('Tren',' Cada circulación programada del día, contada una vez en cada estación donde para. OUIGO se reconstruye uniendo los trayectos de su PDF (mismo tren si coincide estación, hora y sentido).');
     row('Día de referencia','Miércoles de la primera semana completa (lunes a domingo) que cubren todas las fuentes'+((O.referencia.festivos||[]).length?'. Tiene festivos nacionales porque los horarios publicados no llegan a otra sin ellos: ':' y no tiene festivos nacionales: ')+longDate(O.referencia.laborable)+'. Los horarios se regeneran cada lunes'+(O.actualizacion?' (próxima: '+longDate(O.actualizacion.proxima)+')':'')+'.');
-    row('Km de alta velocidad',fmt(G.km_av.prestaciones)+' km (prestaciones de la vía, clasificación del atlas sobre el IGN). No confundir con '+fmt(G.km_av.corredores)+' km de corredores Hermes en servicio ni con '+fmt(G.km_av.adifav)+' km gestionados por Adif AV.');
+    row('Km de alta velocidad',fmt(G.km_av.prestaciones)+' km (tipo de línea, clasificación del atlas sobre el IGN). No confundir con '+fmt(G.km_av.corredores)+' km de corredores Hermes en servicio ni con '+fmt(G.km_av.adifav)+' km gestionados por Adif AV.');
     row('Alta velocidad (trenes)','AVE, AVE Euromed, Avlo, iryo y OUIGO: '+fmt(G.av.comercial)+' trenes un laborable. Avant ('+fmt(G.av.avant)+') es media distancia por vía de alta velocidad y va aparte.');
     row('Estaciones',fmt(G.estaciones.con_tren)+' con tren el día de referencia, de '+fmt(G.estaciones.horario)+' en los horarios. El catálogo de Renfe tiene '+fmt(G.estaciones.catalogo)+' (no incluye todas las de Cercanías) y el catálogo de servicios del visor, '+fmt(G.estaciones.variantes)+'. Municipio del punto GTFS según el INE. Si el polígono simplificado lo deja fuera, se usa una consulta documentada al límite original del INE; Bordils-Juià se asigna a Juià para su coordenada publicada.');
     row('Red',fmt(J.red.km)+' km de ejes IGN con atributos en toda España, islas incluidas, con las redes autonómicas y metropolitanas y todos los estados del inventario. Se excluyen '+fmt(J.red.tramos_sin_atributos)+' tramos sin atributos (vías y ramales de los que el IGN no publica ancho, electrificación ni número de vías). Tampoco cuentan '+fmt(J.red.sin_abrir_km)+' km que el IGN dibuja como vía y aún no están abiertos. Vías suma además '+fmt(J.red.visor.km_adicionales)+' km de geometrías de obras y proyectos: '+fmt(J.red.visor.km)+' km en total. Son longitudes representadas, no kilómetros certificados de red en servicio.');

@@ -67,3 +67,18 @@ test('D-06 · los trenes de lujo enlazan la temporada a la venta y sus precios l
   for(const e of l){assert.match(e.url,/\/itinerarios-2027$/);assert.match(e.price_checked,/2027, comprobada el \d\d\/\d\d\/\d{4}/);}
   assert(!JSON.stringify(T).includes('itinerarios-2026'));
 });
+test('D-05 · la capa Población usa el mismo censo que Demografía y cada área suma sus municipios',()=>{
+  const P=J('capas/poblacion.json'),D=J('capas/demografia.json'),muni=new Map(D.municipalities.features.map(f=>[f.properties.id,f.properties.population]));
+  const A=JSON.parse(fs.readFileSync(path.join(V,'../tools/visor/areas-urbanas.json'),'utf8')).areas,vistos=new Set();
+  assert.equal(P.meta.reference_date,D.meta.municipalityDate);assert(P.meta.label.includes(P.meta.reference_date.slice(0,4)));
+  for(const u of P.units){const l=u.kind==='area'?A[u.id]:[u.ine];assert.equal(u.population,l.reduce((t,c)=>t+muni.get(c),0),u.name);assert.equal(u.municipalities,l.length,u.name);
+    if(u.kind==='area')for(const c of l){assert(!vistos.has(c),c+' en dos áreas');vistos.add(c);}}
+  assert.equal(vistos.size,720);
+});
+test('F-05 · los ejes declaran cuántos km tienen línea conocida y cuántos son deducidos',()=>{
+  const E=J('capas/ejes.json'),k=m=>km(R.filter((f,i)=>E.metodo[i]===m&&/^adif/.test(f.properties.net))),c=E.meta.cobertura;
+  assert(Math.abs(k(1)-c.km_adif_directo)<1);assert(Math.abs(k(1)+k(2)-c.km_adif_con_eje)<1);assert(k(2)>k(1),'la mayoría es deducida: la nota del filtro debe decirlo');
+});
+test('Q-04 · el GTFS del TRAM de Alacant se cita con su dominio actual',()=>{
+  for(const f of ['transit-catalog.json','../tools/estaciones/sources.json','../tools/estaciones/download.py'])assert(!fs.readFileSync(path.join(V,f),'utf8').includes('tramalicante.es'),f);
+});

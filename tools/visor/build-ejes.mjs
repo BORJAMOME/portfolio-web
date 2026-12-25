@@ -60,7 +60,7 @@ export function buildEjes(rail, adif) {
   const km = (pred) => Math.round(f.reduce((s, x, i) => s + (pred(i) ? x.properties.length_m || 0 : 0), 0) / 1000);
   const meta = {version: 1, generado_con: 'tools/visor/build-ejes.mjs', fuente: adif.meta?.cita || 'lineas-adif.json',
     metodo: `Línea de Adif del tramo (lineas-adif.json) o, si no la tiene, la del tramo de Adif con línea más cercano por la red (hasta ${MAX_KM} km; trozos aislados, el extremo con línea más cercano a menos de 3 km; deducción [D]). LFP → noreste.`,
-    cobertura: {tramos: n, adif: metodo.filter(m => m === 'adif').length, propagado: metodo.filter(m => m === 'propagado').length,
+    cobertura: {tramos: n, km_adif_directo: km(i => metodo[i] === 'adif' && ADIF.has(f[i].properties.net)), adif: metodo.filter(m => m === 'adif').length, propagado: metodo.filter(m => m === 'propagado').length,
       km_adif_con_eje: km(i => lectura[i] && ADIF.has(f[i].properties.net)), km_adif_sin_eje: km(i => !lectura[i] && ADIF.has(f[i].properties.net))}};
   return {meta, linea, metodo: metodo.map(m => m === 'adif' ? 1 : m === 'propagado' ? 2 : 0), rfig, lectura};
 }
