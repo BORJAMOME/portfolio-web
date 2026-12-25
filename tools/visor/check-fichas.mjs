@@ -53,6 +53,16 @@ try{
   assert((await page.locator('#info .info-how summary').first().boundingBox()).height>=44);await foto('ficha-procedencia');
   const menor=await page.evaluate(()=>adifLineFields({velocidad_diseno_kmh:300},200)['Velocidad de diseño de la línea']);assert.equal(menor,'300 km/h · no es la velocidad comercial');
 
+  // ── electrificación: corregida con RINF, en discrepancia y sin cambios
+  const EL=J('capas/electrificacion.json'),RF=J('datos.json').rail.features,ids=l=>{let i=0;return l.map(d=>i+=d);};
+  const el=(l,t)=>{const i=ids(l).find(x=>RF[x].properties.length_m>1000&&t(RF[x].properties));assert(i!==undefined);return abrir(i);};
+  const av=await el(EL.tramos.yes,p=>p.line==='026');await foto('ficha-electrificada');
+  assert.equal(av.tramo['Electrificación'],'Sí, según el registro europeo RINF');
+  assert.match(av.fuentes[0]['Electrificación'],/^El IGN la da sin electrificar\. Se usa el registro europeo RINF, consultado el \d\d-\d\d-\d{4}, porque OpenStreetMap coincide con él\.$/);
+  const dis=await el(EL.discrepan.yes,p=>p.line==='202');await foto('ficha-discrepa');
+  assert.equal(dis.tramo['Electrificación'],'No. El registro europeo RINF la declara con catenaria, y OpenStreetMap no lo confirma');
+  ok('Electrificación: la alta velocidad de Extremadura sale con catenaria y Torralba–Soria avisa de que RINF discrepa');
+
   // ── eje deducido frente a eje de su línea
   const E=J('capas/ejes.json'),R=J('datos.json').rail.features,con=m=>E.metodo.findIndex((x,i)=>x===m&&R[i].properties.length_m>1500&&R[i].properties.st);
   assert.match((await abrir(con(2))).tramo['Eje de Adif'],/ · deducido$/);assert.doesNotMatch((await abrir(con(1))).tramo['Eje de Adif'],/deducido/);
