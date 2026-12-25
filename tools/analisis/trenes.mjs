@@ -34,9 +34,12 @@ export function trenesParadas({R, A, H, S, capitales}) {
   for (const [mask, num, est, horas] of trenesDeLaSemana(ouigoFromAtlas().trains.map(t => ({...t, lleg: t.times})), W)) mete('OUIGO', mask, num, est, horas);
   for (const [mask, num, est, horas] of A.iryo) mete('iryo', mask, num, est, horas);
   // Un mismo tren con calendarios partidos (un tramo de fechas cada uno) se une en una sola fila. También los que la fuente publica dos
-  // veces el mismo día (mismo número, paradas y horas; solo cambian los permisos de subida y bajada, p. ej. Madrid–Badajoz): aquí son un tren.
-  const unidos = new Map(), delMiercoles = filas.filter(f => f[1] & 4).map(f => [f[0], f[3][0], f[3].at(-1)]);
+  // veces el mismo día (mismo número, paradas y horas; solo cambian los permisos de subida y bajada, p. ej. Madrid–Badajoz): son un tren,
+  // como en la tabla de rutas (sinRepetidos, tools/build-rutas.mjs).
+  const unidos = new Map(), miercoles = a => a.filter(f => f[1] & 4).map(f => [f[0], f[3][0], f[3].at(-1)]), brutos = miercoles(filas);
   for (const f of filas) { const k = JSON.stringify([f[0], f[2], f[3], f[4]]), x = unidos.get(k); if (x) x[1] |= f[1]; else unidos.set(k, f); }
+  // Un rutas.json sin «repetidos» es anterior a sinRepetidos y los cuenta dos veces: se compara con lo que él cuenta.
+  const delMiercoles = R.fuentes.renfe.repetidos === undefined ? brutos : miercoles([...unidos.values()]);
   const trenes = [...unidos.values()].sort((a, b) => a[4][0] - b[4][0] || a[0] - b[0] || String(a[2]).localeCompare(String(b[2])) || a[1] - b[1] || a[3][0] - b[3][0]);
   // Lugares: una capital reúne sus estaciones (a ≤ 12 km, la misma regla que oferta.json); el resto, cada estación.
   const usadas = [...new Set(trenes.flatMap(t => t[3]))].sort((a, b) => a - b), re = new Map(usadas.map((i, k) => [i, k]));
@@ -47,7 +50,7 @@ export function trenesParadas({R, A, H, S, capitales}) {
   // Horas en diferencias: ocupa menos y se deshace con una suma.
   const salida = {version: 1, generado_con: 'tools/build-cabina-analisis.mjs', referencia: R.referencia, marcas: MARCAS, familias: FAM, sin_llegada: [MARCAS.indexOf('OUIGO')], lugares, estaciones,
     trenes: trenes.map(([m, d, n, e, h]) => [m, d, n, e.map(i => re.get(i)), h.slice(1).map((x, i) => i ? x - h[i] : x).slice(0, -1)])};
-  return {salida, trenes, MARCAS, sinEstacion: [...sinEstacion], delMiercoles, repetidos: delMiercoles.length - trenes.filter(t => t[1] & 4).length};
+  return {salida, trenes, MARCAS, sinEstacion: [...sinEstacion], delMiercoles, repetidos: brutos.length - trenes.filter(t => t[1] & 4).length};
 }
 
 /* Franjas del mapa: minuto de comienzo de cada una. */
