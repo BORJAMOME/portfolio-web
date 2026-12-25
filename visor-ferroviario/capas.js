@@ -663,6 +663,7 @@
       if(key==='corredor')fs.append(note('Gran eje de alta velocidad al que pertenece el tramo, con sus obras y proyectos. Un tramo puede estar en varios. No es el eje de Adif, que agrupa las líneas por su código.'));
       if(key==='prestaciones')fs.append(note('Alta velocidad o convencional según el catálogo de Adif. No es la velocidad del tramo, que va en «Velocidad máxima».'));
       if(key==='velocidad')fs.append(note(velocidadNote()));
+      if(key==='electrificacion'&&electrificacion)fs.append(note('Dato del IGN, completado con la línea de Adif. En '+number.format(Math.round(electrificacion.tramos_yes_km+electrificacion.tramos_no_km))+' km se usa el registro europeo RINF, porque OpenStreetMap coincide con él. En otros '+number.format(Math.round(electrificacion.discrepan_yes_km+electrificacion.discrepan_no_km))+' km el RINF declara otra cosa sin que OpenStreetMap lo confirme: se deja el valor anterior y la ficha del tramo lo dice.'));
       if(key==='eje')fs.append(note(ejesState==='ok'?'Agrupa las líneas de Adif por su código. Solo '+number.format(ejes.meta.cobertura.km_adif_directo)+' de '+number.format(ejes.meta.cobertura.km_adif_con_eje)+' km tienen línea conocida: en el resto, el eje se deduce de la línea más próxima siguiendo la vía, y la ficha lo dice. Las redes que no son de Adif quedan «Sin eje».':ejesState==='error'?'No se han podido cargar los ejes: todos los tramos cuentan como «Sin eje».':'Cargando los ejes de Adif…'));
       if(key==='estado')fs.append(note('Describe la infraestructura, no si hoy pasan trenes: eso lo dicen la ficha del tramo y la capa Tren. Vía existente: tramo del catálogo de Adif o de una red con horario vigente. En construcción y en proyecto: Hermes 2024 y, si no lo recoge, un anuncio oficial que cita la ficha. Los trazados que el IGN dibuja como vía sin estar abiertos no cuentan como red existente. Los tramos sin dato no entran al elegir un estado.'));
       box.append(fs);
@@ -816,6 +817,9 @@
       (c.osm_km?'; '+number.format(c.osm_km)+' km, de OpenStreetMap (comunitario), donde Adif no publica el dato o la red no es suya. La ficha del tramo dice cuál es.'
         :'. En gris, «Sin dato»: Adif aún no lo publica (por ejemplo, en buena parte de Madrid–Barcelona y Madrid–València), la red no es suya o la sección no se ha podido situar en el mapa. No significa que sea lenta.');
   }
+  // Cobertura de capas/electrificacion.json, para la nota del filtro (atlas.js aplica los valores).
+  let electrificacion=null;
+  const setElectrificacion=c=>{electrificacion=c;};
   const velocidadFecha=()=>velocidades?.fuentes?.rinf?.consultado;
   function setEjes(e){ejes=e;ejesState=e?'ok':'error';}
   function init(options){
@@ -858,7 +862,7 @@
   async function loadServices(){return load('services');}
   const filteredFeatures=()=>{const ids=new Set(lastVias?.ids||[]);return [...dataset.rail.features,...extraFeatures()].filter(f=>ids.has(f.properties.id));};
   root.AtlasCapas={init,scene3d,hasStation,loadServices,legend,legendItems,transitLegend,getState,getCanonical,restore,result,selection,clearSelection,bandsReady:()=>!S.tren.on||!bandEdges.size||!bandsUpdating,
-    setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,velocidadFecha,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
+    setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,velocidadFecha,setElectrificacion,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
     filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,setVelocidades,setObras,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);

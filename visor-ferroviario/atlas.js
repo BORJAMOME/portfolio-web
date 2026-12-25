@@ -366,6 +366,7 @@ async function sectionInfo(rendered, location) {
     "Tipo de red":pick("tipo",p.f_t).name,
     "Tipo de línea":perf.id==="unknown"?"Sin dato: no figura en el catálogo de Adif":perf.name,
     "Velocidad máxima de la vía":p.vmax?number.format(p.vmax)+" km/h"+(rinf?"":" · dato comunitario, no oficial"):"Sin dato en las fuentes consultadas",
+    "Electrificación":(electric==="unknown"?"Sin dato":(electric==="yes"?"Sí":"No")+(p.el_src?", según el registro europeo RINF":p.fill_e?", como toda la línea de Adif":""))+(p.el_rinf?". El registro europeo RINF la declara "+(p.el_rinf==="yes"?"con catenaria":"sin electrificar")+", y OpenStreetMap no lo confirma":""),
     "Estado de la vía":pick("estado",p.f_s).name+(road?". Ahora no circulan trenes de viajeros":""),
     "Corredor":p.f_c?p.f_c.split(",").filter(Boolean).map(id=>AtlasEstado.CORREDOR.find(c=>c.id===id)?.name).join(" · ")+(p.line?"":" · deducido"):undefined,
     "Eje de Adif":eje?eje+(p.f_ejd?" · deducido":""):undefined,
@@ -378,6 +379,7 @@ async function sectionInfo(rendered, location) {
   // Procedencia y método de cada dato del tramo, con su fecha.
   const sources = {
     "Trazado, ancho, vías y electrificación":"Red de transporte del IGN"+(red?", descargada el "+red:"")+". Lo que el IGN no publica se completa con la línea de Adif («de la línea») o se infiere, y entonces se indica.",
+    "Electrificación":p.el_src?(p.el_ign===null?"El IGN no la da.":"El IGN la da "+(p.el_ign?"electrificada":"sin electrificar")+".")+" Se usa el registro europeo RINF, consultado el "+fecha(electricMeta.rinf.consultado)+", porque OpenStreetMap coincide con él.":undefined,
     "Titularidad y tipo de línea":net.id==="none"?undefined:"Por coincidencia del trazado (≤ 35 m) con el catálogo de Adif o con el trazado oficial de cada red. Alta velocidad o convencional: catálogo de Adif.",
     "Velocidad máxima de la vía":p.vmax?(rinf?"Registro europeo RINF"+(AtlasCapas.velocidadFecha()?", consultado el "+fecha(AtlasCapas.velocidadFecha()):"")+": la que declara Adif para la sección entre estaciones.":"OpenStreetMap, dato comunitario.")+" No incluye limitaciones temporales.":undefined,
     "Estado de la vía":"Describe la infraestructura, no si hoy pasan trenes. Vía existente: figura en el catálogo de Adif o en una red con horario vigente.",
@@ -601,7 +603,7 @@ function origins(p){
   return {
     entidad_origen:p.f_e==="none"?null:extra||(p.f_e==="soller"?"OpenStreetMap":"deducida: coincidencia de trazado (≤ 35 m)"),
     ancho_origen:p.f_inf?"inferido, sin confirmar: "+p.f_inf:p.f_g==="unknown"?null:extra||(p.gauge_fix?(p.gauge_src==="adif"?"Adif":"IGN (mixto)"):p.fill_g?"línea de Adif":"IGN"),
-    electrificacion_origen:p.f_el==="unknown"?null:extra||(p.fill_e?"línea de Adif":"IGN"),
+    electrificacion_origen:p.f_el==="unknown"?null:extra||(p.el_src?"RINF y OpenStreetMap":(p.fill_e?"línea de Adif":"IGN")+(p.el_rinf?" (RINF declara lo contrario)":"")),
     eje:p.f_ej&&p.f_ej!=="unknown"?p.f_ej:null,
     eje_origen:!p.f_ej||p.f_ej==="unknown"?null:extra||(p.f_ejd?"deducido: línea de Adif más próxima por la red":p.net==="lfp"?"asignado a la concesión LFP Perthus":"línea de Adif del tramo")
   };
@@ -690,18 +692,31 @@ const adifPromise=fetch("capas/lineas-adif.json").then(r=>r.ok?r.json():null).ca
 const ejesPromise=fetch("capas/ejes.json").then(r=>r.ok?r.json():null).catch(()=>null);
 // Velocidad máxima por tramo («Colorear por» y filtro de Vías): mismo motivo que los ejes para tenerla antes de crear la fuente.
 const velocidadesPromise=fetch("capas/velocidades.json").then(r=>r.ok?r.json():null).catch(()=>null);
+// Electrificación en la que RINF y OpenStreetMap contradicen o completan al IGN. Sin el archivo, se muestra la del IGN.
+const electricPromise=fetch("capas/electrificacion.json").then(r=>r.ok?r.json():null).catch(()=>null);
 // Estaciones que el catálogo de Renfe sitúa en otra provincia o país, o lejos de su sitio. Sin el archivo, se muestra lo que publica Renfe.
 const placesPromise=fetch("capas/correcciones-estaciones.json").then(r=>r.ok?r.json():null).catch(()=>null);
 // Trazados del IGN sin abrir: hacen falta antes de preparar los tramos. Sin el archivo, se ven como antes.
 const obrasPromise=fetch("capas/en-obras.json").then(r=>r.ok?r.json():null).catch(()=>null);
 function applyPlaces(features,fixes){for(const f of features){const x=fixes?.estaciones?.[f.properties.CODIGO];if(x){const {motivo,coordenadas,...values}=x;Object.assign(f.properties,values,{place_fix:motivo});if(coordenadas)f.geometry.coordinates=coordenadas;}}}
-let adifLines=null,adifMeta=null;
+let adifLines=null,adifMeta=null,electricMeta=null;
 /* Tramos IGN de Adif sin electrificación o ancho: se completan con el valor de su línea cuando es uniforme
    (regla y recuento en tools/visor-atlas-adif.mjs). Se marcan con fill_e / fill_g para decirlo en la ficha. */
 function fillFromLine(p,relleno){
   const r=relleno?.[p.id];if(!r)return;
   if("e" in r&&(p.electrified===null||p.electrified===undefined)){p.electrified=r.e===1;p.fill_e=1;}
   if("g" in r&&!(p.nominalgauge>0)){p.nominalgauge=r.g;p.fill_g=1;}
+}
+/* capas/electrificacion.json (tools/visor/build-electrificacion.mjs): `tramos` cambia el valor y guarda el anterior en
+   el_ign; `discrepan` solo anota lo que declara el RINF, para decirlo en la ficha. */
+function applyElectric(features,j){
+  if(!j||j.red!==features.length)return;
+  electricMeta=j.fuentes;AtlasCapas.setElectrificacion(j.cobertura);
+  const each=(jumps,fn)=>{let i=0;for(const d of jumps)fn(features[i+=d].properties);};
+  for(const v of ["yes","no"]){
+    each(j.tramos[v],p=>{p.el_ign=p.fill_e?null:p.electrified??null;p.electrified=v==="yes";p.el_src="rinf";delete p.fill_e;});
+    each(j.discrepan[v],p=>{p.el_rinf=v;});
+  }
 }
 if(map)map.on("load",async()=>{
   try {
@@ -713,7 +728,9 @@ if(map)map.on("load",async()=>{
     AtlasCapas.setVelocidades(await velocidadesPromise,dataset.rail.features.length);
     AtlasCapas.setObras(await obrasPromise,dataset.rail.features.length);
     // Toda España: ningún tramo ni estación se descarta por estar fuera de la península (v3, MAP 09).
-    dataset.rail.features.forEach((f,i)=>{fillFromLine(f.properties,adif?.relleno);AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f,i);});
+    dataset.rail.features.forEach(f=>fillFromLine(f.properties,adif?.relleno));
+    applyElectric(dataset.rail.features,await electricPromise);
+    dataset.rail.features.forEach((f,i)=>{AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f,i);});
     map.addSource("land",{type:"geojson",data:dataset.boundary});
     map.addLayer({id:"land",type:"fill",source:"land",paint:{"fill-color":"#f5f7fa"}});
     map.addSource("topography",{type:"raster",tileSize:256,
@@ -731,7 +748,7 @@ if(map)map.on("load",async()=>{
         attribution:'Relieve <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen y colaboradores</a>'});
       map.addLayer({id:"hillshade",type:"hillshade",source:"terrain",maxzoom:14,paint:{"hillshade-exaggeration":.2,"hillshade-shadow-color":"#526a8e","hillshade-highlight-color":"#fbfbfb"}},"outside");
     }
-    map.addSource("rail",{type:"geojson",data:dataset.rail,tolerance:.2,attribution:'Obra derivada IGR-RT · IGN/SCNE · CC BY 4.0 · Atributos de línea: Adif vía <a href="https://atlas.eltercioviejo.com/ficha/ferrocarril/">Atlas Estratégico de España</a> · CC BY 4.0 · Velocidad máxima: <a href="https://rinf.era.europa.eu/">RINF (ERA)</a>'});
+    map.addSource("rail",{type:"geojson",data:dataset.rail,tolerance:.2,attribution:'Obra derivada IGR-RT · IGN/SCNE · CC BY 4.0 · Atributos de línea: Adif vía <a href="https://atlas.eltercioviejo.com/ficha/ferrocarril/">Atlas Estratégico de España</a> · CC BY 4.0 · Velocidad máxima y parte de la electrificación: <a href="https://rinf.era.europa.eu/">RINF (ERA)</a> y © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
     window.AtlasBaseRailColor=["case",["boolean",["feature-state","selected"],false],"#101e36",
       ["match",AtlasFilters.expression("gauge"),...Object.entries(AtlasCartography.styles).flatMap(([key,value])=>[key,value.color]),"#76542C"]];
     // Jerarquía de la red: contorno claro (separa la vía del relieve, la ortofoto y los rellenos),
