@@ -14,7 +14,7 @@ const browser = await chromium.launch();
 let bien = 0, mal = 0;
 const TODAS = ['temas', 'indicadores', 'glosario', 'visor', 'estaciones', 'rutas', 'cabina', 'analisis', 'incidencias'], PUBLICAS = ['visor', 'rutas', 'cabina', 'analisis'];
 
-async function paso(nombre, url, { ancho = 1280, alto = 800, tema = 'light', sesion = false, base = pv.base } = {}, fn) {
+async function paso(nombre, url, { ancho = 1280, alto = 800, tema = 'light', sesion = false, base = pv.base, prepara } = {}, fn) {
   if (solo && !new RegExp(solo).test(nombre)) return;
   const ctx = await browser.newContext({ viewport: { width: ancho, height: alto }, reducedMotion: 'reduce', colorScheme: tema });
   await ctx.route(/fonts\.(googleapis|gstatic)|googletagmanager|google-analytics|openfreemap/, (r) => r.abort());
@@ -22,6 +22,7 @@ async function paso(nombre, url, { ancho = 1280, alto = 800, tema = 'light', ses
     if (sesion) sessionStorage.setItem('bm_ap_session', JSON.stringify({ access_token: 'prueba', refresh_token: 'prueba', expires_at: 9e9 }));
     document.addEventListener('securitypolicyviolation', (e) => { (window.__csp ||= []).push(e.violatedDirective); });
   }, { sesion });
+  if (prepara) await prepara(ctx);
   const p = await ctx.newPage(); p.setDefaultTimeout(30000);
   try {
     await p.goto(base + url, { waitUntil: 'domcontentloaded' }); await p.locator('.mm').waitFor({ state: 'attached' }); await p.locator('.mm-bar,.mm-btn').first().waitFor({ state: 'attached' });
@@ -99,6 +100,34 @@ await paso('cabina.html · abrir una sección la deja a la vista y no estropea �
 });
 await paso('cabina.html · «Visor» del menú vuelve con la vista del mapa', VISOR + 'cabina.html#' + encodeURIComponent('{"v":2}'), {}, async (p) => {
   await t(p, 'explorar').click(); await a(p, 'visor').click(); await p.waitForURL(/index\.html#%7B/);
+});
+/* Navegación del Manual: un capítulo largo con apartados y los estilos tardando en llegar. */
+const LARGO = async (ctx) => {
+  await ctx.route('**/__inicio_docs*', async (r) => {
+    const rows = await (await r.fetch()).json(), id = rows.find((x) => x.kind === 'topic').data.id, ps = '<p>Texto de prueba.</p>'.repeat(40);
+    const secs = [1, 2, 3, 4].map((n) => ({ id: 'ap-' + n, t: 'Apartado ' + n, txt: 'texto de prueba' }));
+    await r.fulfill({ json: rows.filter((x) => x.kind !== 'chunk').concat({ kind: 'chunk', pos: 9000, data: { t: id, i: 0, html: secs.map((s) => '<h3 class="s1" id="' + s.id + '">' + s.t + '</h3>' + ps).join(''), secs } }) });
+  });
+  await ctx.route(/\/css\/manual-.*\.css/, async (r) => { await new Promise((z) => setTimeout(z, 300)); await r.continue(); });
+};
+const arriba = (p, id) => p.waitForFunction((id) => { const e = document.querySelector('.me-host')?.shadowRoot.getElementById(id); return e && !document.querySelector('.me-host').hidden && Math.abs(e.getBoundingClientRect().top - 120) < 60; }, id);
+const capitulo = (await (await fetch(pv.base + '/__inicio_docs')).json()).find((x) => x.kind === 'topic').data.id;
+await paso('Manual · un enlace directo a un apartado cae en su sitio aunque los estilos tarden', MANUAL + '/tema/' + capitulo + '/ap-3', { prepara: LARGO }, async (p) => {
+  await arriba(p, 'ap-3'); await p.waitForTimeout(400); await arriba(p, 'ap-3');
+});
+await paso('Manual · «Atrás» y recargar vuelven al punto de lectura; una visita nueva empieza arriba', MANUAL + '/tema/' + capitulo, { prepara: LARGO }, async (p) => {
+  const y = (n) => p.waitForFunction((n) => !document.querySelector('.me-host')?.hidden && Math.abs(scrollY - n) < 3, n);
+  await p.mouse.move(640, 500); await p.mouse.wheel(0, 1400); await y(1400); await p.waitForTimeout(150);
+  await t(p, 'estudiar').click(); await a(p, 'indicadores').click(); await p.waitForURL(/indicadores$/); await y(0);
+  await p.goBack(); await y(1400); await p.reload(); await y(1400);
+  await t(p, 'analizar').click(); await a(p, 'cabina').click(); await p.waitForURL(/cabina\.html/); await p.goBack(); await y(1400);
+  await t(p, 'estudiar').click(); await a(p, 'temas').click(); await p.waitForURL(/temas$/); await p.locator('#tcards a.card').first().click(); await p.waitForURL(/tema\//); await y(0);
+});
+await paso('Manual · Ctrl K encuentra todas las páginas del menú y las abre', MANUAL + '/temas', {}, async (p) => {
+  for (const q of ['Capítulos', 'Indicadores', 'Glosario', 'Siglas y abreviaturas', 'Visor', 'Estaciones', 'Hoja de Excel', 'Rutas', 'Cabina', 'Análisis', 'Incidencias']) {
+    await p.keyboard.press('Control+k'); await p.locator('.qk input').fill(q); assert.match(await p.locator('.qk-it').first().innerText(), new RegExp('^Sección\\s+' + q, 'i')); await p.keyboard.press('Escape');
+  }
+  await p.keyboard.press('Control+k'); await p.locator('.qk input').fill('cabina'); await p.keyboard.press('Enter'); await p.waitForURL(/cabina\.html$/);
 });
 await browser.close(); for (const s of [pv, otro]) await new Promise((r) => { s.server.close(r); s.server.closeAllConnections(); });
 console.log(bien + '/' + (bien + mal) + ' comprobaciones correctas.'); if (mal) process.exitCode = 1;
