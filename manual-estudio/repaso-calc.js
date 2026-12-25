@@ -180,6 +180,48 @@
       .map((t, i) => [t, n(t), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, cuantas).map(([t]) => t.id);
   }
 
-  const API = { ESCALERA, HUECO, ERRORES, CIERRA, suma, dias, corrige, estado, situacion, creaSesion, baraja, primeros, resumen, trampas, errores, refuerzo };
+  /* ── Exámenes ──
+     Prueba de nivel: 20 preguntas; de la segunda en adelante, 16 de su nivel y 4 básicas (nivel 1). Tribunal: 40, diez de cada nivel,
+     con 90 segundos por pregunta. Se aprueba con el 85 % y sin fallar, estando seguro, ninguna básica. */
+  const NOTA = 0.85, REPETIR = 3;   // días de espera tras suspender
+  const EXAMENES = {
+    n1: { reparto: [[1, 20]] }, n2: { reparto: [[2, 16], [1, 4]] }, n3: { reparto: [[3, 16], [1, 4]] }, n4: { reparto: [[4, 16], [1, 4]] },
+    tribunal: { reparto: [[1, 10], [2, 10], [3, 10], [4, 10]], segundos: 90 },
+  };
+  /* Preguntas de un examen: [{ id, variante, orden }]; orden = cómo salen sus opciones. Se reparten entre las partes del manual y
+     se dejan para el final las tarjetas ya contestadas hoy, que estarían demasiado recientes. */
+  function creaExamen({ tarjetas, intentos = [], hoy, tipo, rnd = Math.random }) {
+    const deHoy = new Set(intentos.filter((a) => a.dia === hoy).map((a) => a.id)), veces = {}, elegidas = [];
+    intentos.forEach((a) => { veces[a.id] = (veces[a.id] || 0) + 1; });
+    for (const [nivel, n] of EXAMENES[tipo].reparto) {
+      const suyas = baraja(tarjetas.filter((t) => t.nivel === nivel), rnd), van = [];
+      for (const lote of [suyas.filter((t) => !deHoy.has(t.id)), suyas.filter((t) => deHoy.has(t.id))]) {
+        const partes = new Map(); lote.forEach((t) => { if (!partes.has(t.bloque)) partes.set(t.bloque, []); partes.get(t.bloque).push(t); });
+        for (let quedan = lote.length; quedan && van.length < n;) for (const l of partes.values()) if (l.length && van.length < n) { van.push(l.pop()); quedan--; }
+      }
+      elegidas.push(...van);
+    }
+    return baraja(elegidas, rnd).map((t) => { const variante = t.caras?.length ? (veces[t.id] || 0) % t.caras.length : 0, ops = t.caras?.length ? t.caras[variante].ops : t.ops; return { id: t.id, variante, orden: baraja(ops.map((_, i) => i), rnd) }; });
+  }
+  const minimo = (total) => Math.ceil(total * NOTA - 1e-9);
+  /* respuestas: [{ id, ok, seguro }]. basicas = las de nivel 1 falladas estando seguro: una sola suspende. */
+  function notaExamen(tarjetas, respuestas) {
+    const nivel = new Map(tarjetas.map((t) => [t.id, t.nivel])), bien = respuestas.filter((r) => r.ok).length, total = respuestas.length;
+    const basicas = respuestas.filter((r) => !r.ok && r.seguro && nivel.get(r.id) === 1).map((r) => r.id);
+    return { bien, total, minimo: minimo(total), basicas, aprobado: total > 0 && bien >= minimo(total) && !basicas.length };
+  }
+  /* Qué examen se puede hacer hoy. Cada nivel se abre al aprobar el anterior, y el Tribunal, al aprobar los cuatro.
+     estado: 'aprobado' | 'abierto' | 'espera' (hasta `desde`) | 'cerrado'. ultimo = el aprobado o, si no, el más reciente. */
+  function situacionExamenes(examenes, hoy) {
+    let abierto = true;
+    return Object.keys(EXAMENES).map((tipo) => {
+      const l = examenes.filter((e) => e.tipo === tipo), ok = l.find((e) => e.aprobado), ultimo = ok || l[l.length - 1] || null, desde = ultimo && !ok ? suma(ultimo.dia, REPETIR) : null;
+      const estado = ok ? 'aprobado' : !abierto ? 'cerrado' : desde && desde > hoy ? 'espera' : 'abierto';
+      if (!ok) abierto = false;
+      return { tipo, estado, desde, ultimo };
+    });
+  }
+
+  const API = { EXAMENES, NOTA, REPETIR, creaExamen, minimo, notaExamen, situacionExamenes, ESCALERA, HUECO, ERRORES, CIERRA, suma, dias, corrige, estado, situacion, creaSesion, baraja, primeros, resumen, trampas, errores, refuerzo };
   if (typeof module === 'object' && module.exports) module.exports = API; else raiz.MERepasoCalc = API;
 }(typeof window === 'undefined' ? globalThis : window));

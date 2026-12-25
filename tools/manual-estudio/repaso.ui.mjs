@@ -1,7 +1,8 @@
 /* node tools/manual-estudio/repaso.ui.mjs [--out=<carpeta de capturas>] [--solo=<texto del nombre>]
    Repaso del manual (#/estudio/repaso) con Playwright, Supabase falso en memoria, la CSP real y axe: sesión con ratón, teclado y móvil,
-   fallos, Mis fallos y refuerzo, dos dispositivos, sin conexión y base sin preparar. Tarjetas inventadas (repaso-prueba.mjs).
-   Con el contenido real, solo en local: --src=<carpeta del manual> [--parte=k/n] [--movil] juega todas las tarjetas y no hace lo demás. */
+   fallos, Mis fallos y refuerzo, exámenes de nivel y Tribunal, dos dispositivos, sin conexión y base sin preparar. Tarjetas inventadas (repaso-prueba.mjs).
+   Con el contenido real, solo en local: --src=<carpeta del manual> [--parte=k/n] [--movil] juega todas las tarjetas y no hace lo demás;
+   --src=… --examenes [--movil] hace los cinco exámenes seguidos. */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -72,9 +73,33 @@ async function contesta(p, tarjetas, { falla = false, seguro = true, tecla = fal
 }
 const sigue = async (p, tecla) => { if (tecla) await p.keyboard.press('Enter'); else await p.locator('#sig').click(); };
 const enCarta = (p) => p.locator('.ops').count();
+/* Contesta un examen entero. falla(nivel, n): si esa pregunta va mal; seguro(nivel, n): cómo se contesta. Devuelve cuántas por nivel. */
+async function examina(p, X, { falla = () => false, seguro = () => true, tecla, cada } = {}) {
+  const caras = X.flatMap((t) => (t.caras ? t.caras.map((c) => ({ ...t, ...c })) : [t])), niveles = {}; let n = 0;
+  while (await p.locator('.examen').count()) {
+    const q = await h1(p), textos = (await p.locator('.op .txt').allTextContents()).map(limpia), t = caras.find((x) => limpia(x.q) === q && x.ops.every((o) => textos.includes(limpia(o.t)))); assert.ok(t, 'tarjeta desconocida: ' + q); n++; niveles[t.nivel] = (niveles[t.nivel] || 0) + 1;
+    assert.equal(await p.locator('.por, .sello, #mas, .op.ok').count(), 0, 'enseña algo antes de tiempo'); if (cada) await cada(n, t);
+    const mal = falla(t.nivel, niveles[t.nivel]), va = textos.flatMap((x, i) => (t.ops.some((o) => o.ok && limpia(o.t) === x) !== mal ? [i] : [])).slice(0, mal ? 1 : 4), s = seguro(t.nivel, niveles[t.nivel]);
+    for (const i of va) { if (tecla) await p.keyboard.press(String(i + 1)); else await p.locator('.op').nth(i).click(); }
+    if (tecla) await p.keyboard.press(s ? 'Enter' : 'd'); else await p.locator(`[data-s="${s ? 1 : 0}"]`).click();
+    if (await p.locator('.examen').count()) assert.notEqual(await h1(p), q);
+  }
+  return niveles;
+}
 let mal = 0; const pasos = [], paso = (nombre, fn) => { if (!solo || nombre.includes(solo)) pasos.push([nombre, fn]); };
 
-if (src) {
+if (src && process.argv.includes('--examenes')) {
+  process.env.PORTFOLIO_WEB ||= ROOT;
+  const docs = await (await import(pathToFileURL(resolve(src, 'tarjetas/exporta.mjs')).href)).exporta(), X = docs.slice(1).map((d) => d.data), base = baseFalsa(docs), movil = process.argv.includes('--movil');
+  paso(`${movil ? 'móvil' : 'escritorio'}: los cinco exámenes con las tarjetas reales`, async () => {
+    const p = await abre(base, movil ? MOVIL : ESCRITORIO, { ruta: '/repaso/examenes' });
+    for (const tipo of ['n1', 'n2', 'n3', 'n4', 'tribunal']) {
+      await p.click(`[data-examen="${tipo}"]`); const h = await examina(p, X, { falla: (nv, k) => nv === (+tipo[1] || 4) && k <= 3, seguro: () => false, cada: (n, t) => revisa(p, `${tipo} ${t.id}`) });
+      assert.equal(Object.values(h).reduce((x, y) => x + y, 0), tipo === 'tribunal' ? 40 : 20); assert.match(await h1(p), /: aprobado$/); await revisa(p, tipo + ' nota'); await foto(p, `${movil ? 'm' : 'e'}-real-${tipo}`); await p.click('#lista');
+    }
+    await p.cierra();
+  });
+} else if (src) {
   process.env.PORTFOLIO_WEB ||= ROOT;
   const docs = await (await import(pathToFileURL(resolve(src, 'tarjetas/exporta.mjs')).href)).exporta(), [k, n] = (arg('parte') || '1/1').split('/').map(Number), movil = process.argv.includes('--movil');
   const mios = docs.filter((d, i) => !i || i % n === k - 1), tarjetas = mios.slice(1).map((d) => d.data), base = baseFalsa(mios), vistas = new Set(); let turno = 0;
@@ -132,7 +157,7 @@ if (src) {
     const base = baseFalsa(DOCS), p = await abre(base, MOVIL); await p.click('#empezar'); base.caida = true;
     await contesta(p, T, { falla: true }); await p.locator('.sync', { hasText: /navegador/ }).waitFor(); assert.match(await p.locator('.sync').textContent(), /^Una respuesta está solo en este navegador\. Se subirán? solas? cuando/); await revisa(p, 'sin conexión'); await foto(p, 'm-sin-conexion'); await sigue(p);
     await contesta(p, T); await p.click('#salir'); await p.locator('.sync', { hasText: '2 respuestas' }).waitFor(); assert.equal(base.intentos.length, 0);
-    base.caida = false; await p.reload(); await p.waitForSelector('#fallos'); await p.waitForFunction(() => !JSON.parse(localStorage.bm_me_repaso_cola).filas.length); assert.equal(base.intentos.length, 2);
+    base.caida = false; await p.reload(); await p.locator('#fallos').waitFor({ state: 'attached' }); await p.waitForFunction(() => !JSON.parse(localStorage.bm_me_repaso_cola).filas.length); assert.equal(base.intentos.length, 2);
     base.caida = true; await p.reload(); await p.locator('#reintenta').waitFor(); assert.match(await h1(p), /No se han podido cargar/); base.caida = false; await p.click('#reintenta'); await p.locator('#empezar').waitFor(); await p.cierra();
   });
 
@@ -141,7 +166,7 @@ if (src) {
     for (const id of con.slice(0, 3)) base.intentos.push(fila(id, '2027-01-02', false, i === 0, ['unidad'], i++));
     base.intentos.push(fila('t1', '2027-01-02', false, false, ['causa'], i++)); T.filter((t) => t.nivel < 4 && !con.slice(0, 3).includes(t.id) && t.id !== 't1').forEach((t) => base.intentos.push(fila(t.id, '2027-01-02', true, false, [], i++)));
     for (const [n, ap] of [['e', ESCRITORIO], ['m', MOVIL]]) {
-      const p = await abre(base, ap); await p.locator('#fallos .cuenta').waitFor(); await p.click('#fallos'); await p.locator('.errores').waitFor(); assert.equal(await h1(p), 'Mis fallos');
+      const p = await abre(base, ap); const va = ap === MOVIL ? '.pest [href$=fallos]' : '#fallos'; await p.locator(va + ' .cuenta').waitFor(); await p.click(va); await p.locator('.errores').waitFor(); assert.equal(await h1(p), 'Mis fallos');
       assert.equal(await p.locator('.mm-sl[aria-current="page"]').textContent(), 'Mis fallos'); assert.equal(await p.locator('.errores>li').count(), 1); assert.match(limpia(await p.locator('.errores>li').textContent()), /Unidad o escala3 fallos, uno estando seguro/); assert.match(await p.locator('.v-fallos').textContent(), /En observaciónCausa sin prueba: 1 fallo/); assert.ok((await p.locator('.reglas li').allTextContents()).every((x) => /^Regla \d+/.test(x)), 'regla vacía'); await revisa(p, 'mis fallos'); await foto(p, `${n}-mis-fallos`);
       if (n === 'm') { await p.cierra(); continue; }
       await p.click('[data-ref]'); let k = 0; while (await enCarta(p)) { const id = await contesta(p, T); assert.ok(con.includes(id)); k++; await sigue(p); } assert.equal(k, 5);
@@ -149,6 +174,62 @@ if (src) {
       const d = await abre(base, ap, { ruta: '/repaso/fallos', dia: '2027-01-09T10:00:00' }); assert.match(await d.locator('[data-ref]').textContent(), /Hacer la comprobación/); await d.click('[data-ref]'); await contesta(d, T); await d.click('#mas'); await d.locator('#leccion .datos a').click(); await d.waitForURL(/tema/); await d.goBack(); await d.locator('.v-tarjeta').waitFor(); await d.click('#salir'); await d.locator('.v-fallos').waitFor(); assert.match(await d.locator('.partes h2').first().textContent(), /Ningún error abierto/); await d.cierra();
       base.intentos.splice(base.intentos.findIndex((x) => x.dia > '2027-01-02'));
     }
+  });
+
+  const subido = (p) => p.waitForFunction(() => { const c = JSON.parse(localStorage.bm_me_repaso_cola); return !c.filas.length && !c.examenes.length; });
+  const GRANDE = documentos(120), G = GRANDE.slice(1).map((d) => d.data), aprobada = (tipo, i) => ({ id: `00000000-0000-4000-9000-${String(i).padStart(12, '0')}`, tipo, dia: '2027-01-02', hecho_en: `2027-01-02T09:00:0${i}+00:00`, aprobado: true, bien: 20, total: 20, respuestas: [], created_at: `2027-01-02T09:00:0${i}+00:00` });
+
+  for (const [n, ap, tecla] of [['e', ESCRITORIO, true], ['m', MOVIL, false]]) paso(`Prueba de nivel suspendida y después aprobada (${n === 'e' ? 'escritorio con teclado' : 'móvil'})`, async () => {
+    const base = baseFalsa(GRANDE); let p = await abre(base, ap);
+    await p.click('#examenes'); await p.locator('.v-examenes').waitFor(); assert.equal(await h1(p), 'Exámenes'); assert.equal(await p.locator('[data-examen]').count(), 1); assert.equal(await p.locator('.cerrado').count(), 4); await revisa(p, 'exámenes'); await foto(p, `${n}-examenes`);
+    await p.click('[data-examen="n1"]'); const hechas = await examina(p, G, { tecla, falla: (_, k) => k <= 4, seguro: () => false, cada: async (k) => { if (k === 1) { await revisa(p, 'pregunta de examen'); await foto(p, `${n}-examen`); } if (k === 2) assert.equal(base.intentos.length, 0, 'sube respuestas antes de acabar'); } });
+    assert.deepEqual(hechas, { 1: 20 }); assert.equal(await h1(p), 'Reconocer: suspenso'); assert.match(limpia(await p.locator('.cierre').textContent()), /16 de 20.*Necesitabas 17: te ha faltado una\..*dentro de 3 días/); assert.equal(await p.locator('.errores>li').count(), 4); await revisa(p, 'suspenso'); await foto(p, `${n}-suspenso`);
+    await subido(p); assert.equal(base.examenes.length, 1); assert.equal(base.examenes[0].aprobado, false); assert.equal(base.intentos.length, 20); await p.click('#lista'); assert.equal(await p.locator('[data-examen]').count(), 0); assert.match(await p.locator('.espera').textContent(), /Suspenso, 16 de 20/); await p.cierra();
+    p = await abre(base, ap, { ruta: '/repaso/examenes', dia: '2027-01-06T10:00:00' }); assert.equal(await p.locator('[data-examen]').count(), 0, 'dos días después'); await p.cierra();
+    p = await abre(base, ap, { ruta: '/repaso/examenes', dia: '2027-01-07T10:00:00' }); await p.click('[data-examen="n1"]'); await examina(p, G, { falla: (_, k) => k <= 3, seguro: (_, k) => k > 3 });
+    assert.equal(await h1(p), 'Reconocer: aprobado'); assert.match(await p.locator('.cierre').textContent(), /Se ha abierto Distinguir/); await revisa(p, 'aprobado'); await foto(p, `${n}-aprobado`); await subido(p);
+    await p.click('#lista'); await p.click('[data-examen="n2"]'); assert.deepEqual(await examina(p, G, { falla: (nv, k) => nv === 1 && k === 1 }), { 1: 4, 2: 16 }); assert.equal(await h1(p), 'Distinguir: suspenso'); assert.match(limpia(await p.locator('.cierre').textContent()), /19 de 20.*La nota te daba\. Pero has fallado estando seguro una pregunta básica/);
+    await p.click('#lista'); await p.locator(n === 'e' ? '.volver' : '.pest a >> nth=0').click(); await p.locator('#examenes').waitFor(); assert.match(await p.locator('.niveles .hecho').textContent(), /Examen aprobado/); await p.cierra();
+  });
+
+  paso('Tribunal: 40 preguntas, reloj de 90 segundos, salir no lo para, y se aprueba', async () => {
+    const base = baseFalsa(GRANDE); base.examenes.push(...['n1', 'n2', 'n3', 'n4'].map(aprobada)); const p = await abre(base, ESCRITORIO, { ruta: '/repaso/examenes' }); await foto(p, 'e-tribunal-abierto'); await p.click('[data-examen="tribunal"]');
+    assert.equal(await p.locator('.reloj').textContent(), '1:30'); await revisa(p, 'tribunal'); await foto(p, 'e-tribunal'); const uno = await h1(p); await p.clock.fastForward(76000); await p.locator('.reloj.poco').waitFor(); assert.match(await p.locator('.aviso').textContent(), /15 segundos/); await p.clock.fastForward(15000); await p.waitForFunction((q) => document.querySelector('.me-host').shadowRoot.querySelector('.rp-host').shadowRoot.querySelector('div.barra span').textContent === '2 de 40', uno);
+    await p.click('#salir'); assert.match(await p.locator('.tribunal').textContent(), /no se ha parado.*Seguir, 1 de 40/); await p.clock.fastForward(120000); await p.reload(); await p.locator('[data-sigue]').click(); assert.equal(await p.locator('div.barra span').textContent(), '3 de 40'); assert.equal(await p.locator('.reloj').textContent(), '1:30');
+    const h = await examina(p, G, { falla: (nv, k) => nv === 4 && k <= 4 }); assert.equal(Object.values(h).reduce((a, b) => a + b, 0), 38); assert.equal(await h1(p), 'Tribunal: aprobado'); assert.match(limpia(await p.locator('.cierre').textContent()), /34 de 40/); assert.equal(await p.locator('dd', { hasText: 'Se acabó el tiempo' }).count(), 2); await revisa(p, 'tribunal aprobado'); await foto(p, 'e-tribunal-aprobado');
+    await subido(p); assert.equal(base.examenes.at(-1).tipo, 'tribunal'); assert.equal(base.intentos.length, 40); await p.reload(); await p.locator('.tribunal [data-ver]').click(); assert.equal(await h1(p), 'Tribunal: aprobado'); assert.equal(await p.locator('.errores>li').count(), 6); await p.cierra();
+    const m = await abre(base, MOVIL, { ruta: '/repaso/examenes' }); assert.match(await m.locator('.tribunal').textContent(), /Aprobado hoy, 34 de 40/); await m.locator('.tribunal [data-ver]').click(); await revisa(m, 'corrección en otro dispositivo'); await m.cierra();
+    const b2 = baseFalsa(GRANDE); b2.examenes.push(...['n1', 'n2', 'n3', 'n4'].map(aprobada)); const t = await abre(b2, MOVIL, { ruta: '/repaso/examenes' }); await revisa(t, 'tribunal abierto en móvil'); await foto(t, 'm-tribunal-abierto'); await t.click('[data-examen="tribunal"]'); await revisa(t, 'tribunal en móvil'); await foto(t, 'm-tribunal');
+    await examina(t, G, { falla: (nv, k) => nv > 1 && k <= 3 }); assert.equal(await h1(t), 'Tribunal: suspenso'); assert.match(limpia(await t.locator('.cierre').textContent()), /31 de 40.*han faltado 3/); await t.cierra();
+  });
+
+  /* Lo que lo hace usable con el pulgar: los botones siempre a la vista, sin desplazar, en cualquier tamaño y giro. */
+  const TAMANOS = [[320, 568], [360, 640], [390, 664], [430, 740], [768, 1024], [844, 390]];
+  paso('Móvil como app: botones siempre a la vista, barra de secciones y nada pisado, de 320 px a tableta y en horizontal', async () => {
+    const base = baseFalsa(DOCS), p = await abre(base, MOVIL), T = DOCS.slice(1).map((d) => d.data);
+    const mide = async (donde) => { for (const [w, h] of TAMANOS) {
+      await p.setViewportSize({ width: w, height: h });
+      const mal = await p.evaluate(() => {
+        const m = document.querySelector('.me-host').shadowRoot, r = m.querySelector('.rp-host').shadowRoot, caja = (e) => e.getBoundingClientRect(), ve = (e) => e.getClientRects().length > 0, x = [];
+        for (const b of r.querySelectorAll('.pie .b, .pest a')) if (ve(b) && (caja(b).bottom > innerHeight + 1 || caja(b).top < 0)) x.push('fuera de la pantalla: ' + b.textContent);
+        if (!r.querySelector('.pie') && !ve(r.querySelector('.pest'))) x.push('sin barra');
+        for (const b of r.querySelectorAll('button, a.b, a.t, .pest a, .op:not(.ab) label')) if (ve(b) && (caja(b).height < 43.5 || caja(b).width < 43.5)) x.push(`pequeño: ${b.textContent} ${Math.round(caja(b).width)}×${Math.round(caja(b).height)}`);
+        const marca = m.querySelector('.mm-brand'), boton = m.querySelector('.mm-btn'); if (marca && ve(marca)) { const q = document.createRange(); q.selectNodeContents(marca); if (q.getBoundingClientRect().right > caja(boton).left) x.push('la cabecera se pisa'); }
+        if (document.documentElement.scrollWidth > innerWidth) x.push('desborda');
+        return x;
+      });
+      assert.deepEqual(mal, [], `${donde} a ${w}×${h}`); if ([320, 844].includes(w)) await revisa(p, `${donde} a ${w}×${h}`);
+    } await p.setViewportSize(MOVIL.viewport); };
+    await mide('portada'); await p.click('#empezar'); await contesta(p, T, { falla: true, repite: false, mira: async (fase) => mide(fase) });
+    await p.click('#mas'); assert.ok(await p.evaluate(() => { const d = document.querySelector('.me-host').shadowRoot.querySelector('.rp-host').shadowRoot.querySelector('dialog').getBoundingClientRect(); return Math.abs(d.bottom - innerHeight) < 2; }), 'Saber más no sale desde abajo'); await p.click('#cierra');
+    await p.click('#salir'); const pest = p.locator('.pest a');
+    await pest.nth(1).click(); await p.locator('.v-fallos').waitFor(); await mide('fallos'); await pest.nth(2).click(); await p.locator('.v-examenes').waitFor(); assert.equal(await p.locator('.pest [aria-current]').textContent(), 'Exámenes'); await mide('exámenes');
+    await p.click('[data-examen="n1"]'); await mide('examen'); await p.click('#salir'); await pest.nth(0).click(); await p.locator('.v-inicio').waitFor(); await p.evaluate(() => scrollTo(0, 900)); await pest.nth(0).click(); assert.equal(await p.evaluate(() => scrollY), 0, 'tocar la sección actual sube al principio'); await p.cierra();
+    const e = await abre(baseFalsa(DOCS), ESCRITORIO); assert.equal(await e.locator('.pest').isVisible(), false); await e.cierra();
+  });
+
+  paso('Examen sin su tabla: lo dice y el repaso sigue funcionando', async () => {
+    const base = baseFalsa(DOCS); base.sinExamenes = true; const p = await abre(base, ESCRITORIO); await p.locator('#empezar').waitFor(); await p.click('#examenes'); await p.locator('.v-examenes').waitFor(); assert.match(await p.locator('.cierre').textContent(), /manual-estudio-examenes\.sql/); await p.cierra();
   });
 
   paso('Se abre un apartado del manual y «Atrás» vuelve a la misma tarjeta; el tema oscuro y el buscador no estorban', async () => {

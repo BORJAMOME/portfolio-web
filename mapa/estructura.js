@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "55807a1",
+ "huella": "90b737a",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -9,10 +9,10 @@ export default {
   "capitulos": 10,
   "plataformas": 11,
   "pestanas": 10,
-  "tablas": 53,
+  "tablas": 54,
   "funciones": 8,
-  "herramientas": 62,
-  "relaciones": 241,
+  "herramientas": 63,
+  "relaciones": 242,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2077,6 +2077,21 @@ export default {
      "familia": "dato"
     },
     {
+     "id": "d:manual-estudio-examenes",
+     "tipo": "esquema",
+     "etiqueta": "manual-estudio-examenes.sql",
+     "archivo": "supabase/manual-estudio-examenes.sql",
+     "hijos": [
+      {
+       "id": "q:fc_examenes",
+       "tipo": "tabla",
+       "etiqueta": "fc_examenes",
+       "familia": "dato"
+      }
+     ],
+     "familia": "dato"
+    },
+    {
      "id": "d:manual-estudio-notas",
      "tipo": "esquema",
      "etiqueta": "manual-estudio-notas.sql",
@@ -2650,6 +2665,13 @@ export default {
      "etiqueta": "sin clasificar/",
      "nota": "añádela a un grupo en mapa.config.json",
      "hijos": [
+      {
+       "id": "h:analisis",
+       "tipo": "herramienta",
+       "etiqueta": "analisis/",
+       "archivo": "tools/analisis/",
+       "familia": "herramienta"
+      },
       {
        "id": "h:avisos",
        "tipo": "herramienta",
@@ -4174,6 +4196,12 @@ export default {
     "sb_runs",
     "sb_snapshots"
    ]
+  },
+  {
+   "de": "w:checks",
+   "a": "h:analisis",
+   "tipo": "ejecuta",
+   "detalle": []
   },
   {
    "de": "w:checks",

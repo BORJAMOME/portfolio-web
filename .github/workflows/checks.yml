@@ -58,6 +58,9 @@ jobs:
           python3 tools/inicio-analisis/ciudades_tren.py --check
           python3 tools/inicio-analisis/aena.py --check
           node --test tools/inicio-analisis/data.test.mjs
+      - name: Visor ferroviario · renovación de los calendarios urbanos (qué se aplica y qué no se toca)
+        if: ${{ !cancelled() }}
+        run: python3 tools/visor/test-renovar-urbanas.py
       - name: Visor ferroviario · clasificación con el diccionario único (bloque tx y comprobaciones de taxonomia.js)
         if: ${{ !cancelled() }}
         run: |
@@ -96,12 +99,15 @@ jobs:
       - name: Buscador del manual de estudio (glosario y Ctrl K)
         if: ${{ !cancelled() }}
         run: node --test tools/manual-estudio/buscador.test.mjs
+      - name: Notas y progreso del manual de estudio (sincronización con la cuenta)
+        if: ${{ !cancelled() }}
+        run: node --test tools/manual-estudio/notas.test.mjs
       - name: Repaso del manual de estudio (intervalos, errores, guardado sin conexión y revisión de lo que se publica)
         if: ${{ !cancelled() }}
         run: node --test tools/manual-estudio/repaso.test.mjs
       - name: Buscador ferroviario, horarios y actualización segura
         if: ${{ !cancelled() }}
-        run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs
+        run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs tools/analisis/test-modelo.mjs
       - name: Visor ferroviario · tramos sin trenes y ubicaciones corregidas
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-sin-tren.mjs && node tools/visor/build-sin-tren.mjs --check
@@ -251,6 +257,12 @@ jobs:
       - name: Menú principal del manual y del visor (ratón, teclado, móvil, sesión, CSP y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/menu.ui.mjs
+      - name: Notas y progreso del manual en la cuenta (dos dispositivos, sin conexión, copia, CSP y accesibilidad)
+        if: ${{ !cancelled() }}
+        run: node tools/inicio/notas.ui.mjs
+      - name: Capítulos del manual (axe en Inicio, listados y todos los simuladores, claro y oscuro)
+        if: ${{ !cancelled() }}
+        run: node tools/inicio/capitulos.ui.mjs
       - name: Fichas de trenes del manual (móvil, escritorio, teclado y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/trenes.ui.mjs --out "$RUNNER_TEMP/evidencia-trenes"

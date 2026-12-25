@@ -109,7 +109,7 @@ window.MEEstaciones3D = (function () {
         var d = Math.min(1, Math.hypot(Z[i].x, Z[i].z) / 60) * .35, u = clamp((k - d) / .65, 0, 1), e = 1 - Math.pow(1 - u, 3), h = alt[i] = de[i] + (val[i] / max * ALTO - de[i]) * e, w = h > .001 ? 1 : 0;
         M4.makeScale(w, Math.max(h, val[i] ? .12 : 0) || 1e-6, w); M4.setPosition(Z[i].x, 0, Z[i].z); malla.setMatrixAt(i, M4);
       }
-      malla.instanceMatrix.needsUpdate = true;
+      malla.instanceMatrix.needsUpdate = true; malla.boundingSphere = null;   // Three.js la guarda en el primer paso del ratón: si era antes de colocar las torres, no salía ningún bocadillo
     }
 
     /* ── cámara: va suave hacia donde se le pide ── */

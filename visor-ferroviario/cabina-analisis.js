@@ -1,7 +1,7 @@
-/* Análisis de la oferta (cabina-analisis.html): pinta capas/analisis.json y, al llegar al mapa, capas/analisis-mapa.json
-   (tools/build-cabina-analisis.mjs). No calcula horarios: todo llega precalculado; los simuladores solo reclasifican.
-   Reglas (manual de Data Storytelling y Cabina): titular = conclusión sacada de los datos; énfasis solo en lo que nombra;
-   cada gráfico con su tabla («Ver los datos»); sin estilos en línea (CSP): anchos con CSSOM y SVG con atributos. */
+/* Análisis de la oferta (cabina-analisis.html): piezas comunes, simuladores de capitales, velocidad, rodeos y densidad, y arranque.
+   El resto de la página: cabina-analisis-modelo.js (cálculos sin DOM), -trenes.js (paradas, hora punta, ida y vuelta), -mapa.js y
+   -demanda.js, que añaden sus secciones a AN.secciones. Datos: capas/analisis*.json (tools/build-cabina-analisis.mjs).
+   Sin estilos en línea (CSP): anchos con CSSOM y SVG con atributos. */
 (function(){
   'use strict';
   const nf=new Intl.NumberFormat('es-ES'),pf=new Intl.NumberFormat('es-ES',{maximumFractionDigits:1}),p0=new Intl.NumberFormat('es-ES',{maximumFractionDigits:0});
@@ -20,7 +20,6 @@
   for(const a of [$('#back'),$('#back-foot')])a.href='index.html'+visorHash;
 
   /* ── piezas (las mismas de la Cabina) ── */
-  function card(id,title,sub){const c=document.getElementById(id);c.replaceChildren(el('h3',null,title));if(sub)c.append(el('p','sub',sub));return c;}
   const note=t=>el('p','cb-note',t);
   function hbars(items,{format=fmt,classes=[],max}={}){
     const M=max||Math.max(1,...items.map(i=>i.values.reduce((a,b)=>a+b,0))),ul=el('ul','hb');
@@ -55,395 +54,219 @@
     const box=el('div','an-ctrl'),lab=el('label'),out=el('output');lab.htmlFor=id;out.htmlFor=id;out.id=id+'-o';
     lab.append(el('span',null,label),out);const inp=el('input');Object.assign(inp,{type:'range',id,min,max,step,value});
     inp.setAttribute('aria-describedby',id+'-o');const sc=el('div','an-scale');sc.append(el('span',null,scale[0]),el('span',null,scale[1]));
-    const show=()=>{out.textContent=nf.format(+inp.value)+' '+unit;inp.setAttribute('aria-valuetext',out.textContent);};show();inp.addEventListener('input',show);
+    const show=()=>{out.textContent=typeof unit==='function'?unit(+inp.value):nf.format(+inp.value)+' '+unit;inp.setAttribute('aria-valuetext',out.textContent);};show();inp.addEventListener('input',show);
     box.append(lab,inp,sc);return {box,inp};
   }
-  function setH2(id,text){const h=document.getElementById(id);if(h&&text)h.textContent=text;}
 
-  /* ══ 1 · Simulador de capitales ══ */
+  /* ── Piezas nuevas ── */
+  const CORTO={'Coruña, A':'A Coruña','Alacant/Alicante':'Alicante','Castelló de la Plana/Castellón de la Plana':'Castellón','Pamplona/Iruña':'Pamplona','Donostia/San Sebastián':'San Sebastián'};
+  const ciudad=n=>CORTO[n]||n;
+  const estacion=n=>n.replace('-Puerta de Atocha-Almudena Grandes','-Atocha').replace('-Clara Campoamor','').replace(' Delicias','').replace('-Pirineus','').replace('/Alacant-Terminal','');
+  const rutaCorta=n=>n.split(' → ').map(estacion).join(' → ');
+  const pct=v=>p0.format(v)+'\u00a0%',signo=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
+  /* Aviso junto al ratón: se coloca dentro de su caja (position:relative) y no se sale por los lados. */
+  function aviso(caja){
+    const t=el('div','an-tip');t.hidden=true;caja.append(t);
+    return {pon(x,y,lineas){t.replaceChildren(...lineas.map((l,i)=>el(i?'span':'strong',null,l)));t.hidden=false;
+        const w=t.offsetWidth,h=t.offsetHeight,W=caja.clientWidth;t.style.left=Math.max(4,Math.min(W-w-4,x-w/2))+'px';t.style.top=(y-h-14<0?y+18:y-h-14)+'px';},
+      quita(){t.hidden=true;},el:t};
+  }
+  function lista(id,label,opciones,valor){
+    const box=el('div','an-field'),lab=el('label',null,label),s=el('select');s.id=id;lab.htmlFor=id;
+    const pon=(ops,v)=>{s.replaceChildren(...ops.map(o=>{if(o.grupo){const g=el('optgroup');g.label=o.grupo;for(const x of o.ops)g.append(opt(x));return g;}return opt(o);}));if(v!==undefined)s.value=String(v);if(s.selectedIndex<0)s.selectedIndex=0;};
+    const opt=([v,t])=>{const o=el('option',null,t);o.value=String(v);return o;};
+    pon(opciones,valor);box.append(lab,s);return {box,sel:s,pon,get valor(){return s.value;}};
+  }
+  function buscador(id,label,ph){const box=el('div','an-field'),lab=el('label',null,label),inp=el('input');inp.type='search';inp.id=id;inp.placeholder=ph;lab.htmlFor=id;box.append(lab,inp);return {box,inp};}
+  function segmentos(label,ops,valor,cb){
+    const g=el('div','an-seg');g.setAttribute('role','group');g.setAttribute('aria-label',label);
+    const pon=v=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(v))));
+    for(const [v,t] of ops){const b=el('button',null,t);b.type='button';b.dataset.v=v;b.onclick=()=>{pon(v);cb(v);};g.append(b);}
+    pon(valor);return {box:g,pon};
+  }
+  function boton(t,cb,cls='an-reset'){const b=el('button',cls,t);b.type='button';b.onclick=cb;return b;}
+  /* Tarjetas de cifra en una línea: número y, al lado, lo que cuenta. */
+  function cifras(items){const d=el('div','an-kpis n'+items.length);for(const k of items){const b=el('div','an-kpi'+(k.cls?' '+k.cls:''));b.append(el('strong',null,k.v),el('span',null,k.t));d.append(b);}return d;}
+  /* Botón «i»: enseña la explicación sin ocupar sitio. */
+  function info(card,titulo,cuerpo){
+    const id=card.id+'-info',b=el('button','an-i','i'),p=el('div','an-info');b.type='button';b.setAttribute('aria-label',titulo);b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',id);
+    p.id=id;p.hidden=true;p.append(el('h4',null,titulo),...cuerpo);
+    const pon=v=>{p.hidden=!v;b.setAttribute('aria-expanded',String(v));};
+    b.onclick=()=>pon(p.hidden);card.addEventListener('keydown',e=>{if(e.key==='Escape'&&!p.hidden){pon(false);b.focus();}});
+    document.addEventListener('click',e=>{if(!p.hidden&&!p.contains(e.target)&&e.target!==b)pon(false);});
+    card.classList.add('an-con-i');card.append(b,p);
+  }
+  /* Tabla blanca con celdas que pueden llevar elementos: col.nodo(fila) devuelve un nodo. */
+  function tabla(cols,rows,{caption,alto=false,vacio='Nada cumple los filtros.'}={}){
+    const w=el('div','an-white'+(alto?' an-alta':'')),t=el('table');if(caption)t.append(el('caption','visually-hidden',caption));
+    if(alto){w.tabIndex=0;w.setAttribute('role','region');w.setAttribute('aria-label',caption||'Tabla');}
+    const cls=c=>[c.n?'n':'',c.opt?'opt':'',c.cls||''].join(' ').trim()||null,tr=el('tr');
+    for(const c of cols){const th=el('th',cls(c),c.label);th.scope='col';tr.append(th);}
+    const h=el('thead');h.append(tr);const b=el('tbody');
+    for(const r of rows){const row=el('tr',r._cls||null);for(const c of cols){const td=el('td',cls(c));if(c.nodo)td.append(c.nodo(r));else{const v=c.get?c.get(r):r[c.key];td.textContent=v===null||v===undefined?'—':(c.n&&typeof v==='number'?fmt(v):v);}row.append(td);}b.append(row);}
+    if(!rows.length){const td=el('td',null,vacio);td.colSpan=cols.length;const row=el('tr');row.append(td);b.append(row);}
+    t.append(h,b);w.append(t);return w;
+  }
+  const barra=(partes,max)=>{const t=el('span','an-barra');t.setAttribute('aria-hidden','true');for(const [cls,v] of partes){const s=el('span',cls);s.style.width=(100*v/max)+'%';t.append(s);}return t;};
+  const SERV=['Alta velocidad','Avant','Intercity','Regional'];
+
+  /* ══ 1 · Capitales ══ */
   function s1(D){
-    const C=D.capitales,DEF={n:10,v:120};
-    const panel=$('#s1-panel');panel.replaceChildren(el('h3',null,'Simula el listón de servicio con Madrid'),
-      el('p',null,'Elige cuántos trenes directos al día y a qué velocidad pides. Cada capital cae en uno de cuatro grupos según cumpla las dos condiciones, una o ninguna.'));
-    const r1=range('s1-n',{label:'Trenes directos al día (mínimo)',min:1,max:50,step:1,value:DEF.n,unit:'trenes',scale:['1','50']});
-    const r2=range('s1-v',{label:'Velocidad en línea recta (mínimo)',min:50,max:200,step:5,value:DEF.v,unit:'km/h',scale:['50 km/h','200 km/h']});
-    const res=el('p','an-result');res.setAttribute('aria-live','polite');
-    const reset=el('button','an-reset','Volver al listón inicial');reset.type='button';
-    panel.append(r1.box,r2.box,res,reset,el('p','an-how','Trenes directos: los que salen de Madrid el miércoles y paran en la capital, sea o no su destino final. Velocidad en línea recta: distancia en recta entre las dos estaciones ÷ tiempo del tren directo más rápido; incluye el rodeo de la vía, así que es lo que avanza de verdad el viajero hacia su destino (y siempre es menor que la velocidad por la vía).'));
+    const C=D.capitales,DEF={n:10,v:120},con=C.filter(x=>x.trenes&&x.kmh_recta!==null);
+    const r1=range('s1-n',{label:'Trenes al día, como mínimo',min:1,max:50,step:1,value:DEF.n,unit:'trenes',scale:['1','50']});
+    const r2=range('s1-v',{label:'Velocidad, como mínimo',min:50,max:200,step:5,value:DEF.v,unit:'km/h',scale:['50 km/h','200 km/h']});
+    $('#s1-panel').replaceChildren(r1.box,r2.box,boton('Volver al inicio',()=>{r1.inp.value=DEF.n;r2.inp.value=DEF.v;for(const r of [r1,r2])r.inp.dispatchEvent(new Event('input'));}));
     const G=[['g0','Frecuentes y rápidas'],['g1','Frecuentes, pero lentas'],['g2','Rápidas, pero con pocos trenes'],['g3','Ni frecuentes ni rápidas']];
-    const c=card('s1-chart','Capitales de provincia según el listón','Número de capitales en cada grupo y su población (INE). Madrid no cuenta: es el origen.');
-    const totals=el('div','an-totals'),bars=el('div'),groups=el('div','an-groups'),extra=el('div');c.append(totals,bars,groups,extra);
-    const sinDirecto=C.filter(x=>!x.trenes||x.kmh_recta===null);
-    extra.append(note(sinDirecto.length?('Sin tren directo desde Madrid un laborable: '+sinDirecto.map(x=>x.n).join(', ')+'. No entra en ningún grupo.'):''),
-      dataTable([{label:'Capital',key:'n'},{label:'Trenes desde Madrid',key:'trenes',n:true},{label:'Más rápido',get:r=>dur(r.min)},{label:'En recta (km)',key:'recta',n:true,opt:true},{label:'Velocidad en recta (km/h)',key:'kmh_recta',n:true},{label:'Por la red, estimada (km/h)',key:'kmh',n:true,opt:true},{label:'Población',key:'pob',n:true,opt:true}],C,'Trenes directos del miércoles y tren más rápido entre Madrid y cada capital'));
+    const c=$('#s1-chart'),out=el('div'),res=el('p','visually-hidden');res.setAttribute('aria-live','polite');
+    const sin=C.filter(x=>!con.includes(x));
+    c.replaceChildren(out,res,note('Cuentan los trenes directos de un miércoles. La velocidad se mide en línea recta: los km que separan las dos ciudades entre lo que tarda el tren más rápido.'+(sin.length?' Sin tren directo: '+sin.map(x=>ciudad(x.n)).join(', ')+'.':'')),
+      dataTable([{label:'Capital',get:r=>ciudad(r.n)},{label:'Trenes desde Madrid',key:'trenes',n:true},{label:'El más rápido',get:r=>dur(r.min)},{label:'Km en recta',key:'recta',n:true,opt:true},{label:'Km/h en recta',key:'kmh_recta',n:true},{label:'Población',key:'pob',n:true,opt:true}],C,'Trenes directos del miércoles entre Madrid y cada capital'));
     const draw=()=>{
-      const n=+r1.inp.value,v=+r2.inp.value,with_=C.filter(x=>x.trenes&&x.kmh_recta!==null);
-      const g=x=>(x.trenes>=n?0:2)+(x.kmh_recta>=v?0:1);   // 0 las dos · 1 solo frecuencia · 2 solo velocidad · 3 ninguna
-      const by=G.map((_,i)=>with_.filter(x=>g(x)===i).sort((a,b)=>b.pob-a.pob));
-      totals.replaceChildren(...G.map(([cls,t],i)=>{const b=el('div','an-total'+(i===0?' hi':''));b.append(el('span',null,t),el('strong',null,fmt(by[i].length)),el('span',null,mill(by[i].reduce((a,x)=>a+x.pob,0))+' hab.'));return b;}));
-      bars.replaceChildren(legend(G.map(([cls,t])=>['c-'+cls,t])),hbars(G.map(([cls,t],i)=>({label:t,values:[by[i].length],segCls:'c-'+cls,extra:mill(by[i].reduce((a,x)=>a+x.pob,0))+' hab.'})),{max:with_.length}));
-      groups.replaceChildren(...G.flatMap(([,t],i)=>{const h=el('h4',null,t+' ('+by[i].length+')'),p=el('p',null,by[i].length?by[i].map(x=>x.n+' ('+x.trenes+' · '+x.kmh_recta+')').join(', '):'Ninguna');const d=el('div');d.append(h,p);return [d];}));
-      const pob0=by[0].reduce((a,x)=>a+x.pob,0),pobAll=with_.reduce((a,x)=>a+x.pob,0);
-      res.replaceChildren('Con al menos ',el('strong',null,plural(n,'tren','trenes')),' al día y ',el('strong',null,v+' km/h'),' en línea recta, cumplen ',el('strong',null,by[0].length+' de '+with_.length),' capitales con tren directo ('+p0.format(100*pob0/pobAll)+' % de su población).');
+      const n=+r1.inp.value,v=+r2.inp.value,g=x=>(x.trenes>=n?0:2)+(x.kmh_recta>=v?0:1);
+      const by=G.map(([cls,t],i)=>{const x=con.filter(q=>g(q)===i).sort((a,b)=>b.trenes-a.trenes||b.kmh_recta-a.kmh_recta);return {cls,t,x,pob:x.reduce((a,q)=>a+q.pob,0),_cls:'an-fila-'+cls};});
+      const crit=[`${n} trenes o más · ${v} km/h o más`,`${n} trenes o más · menos de ${v} km/h`,`menos de ${n} trenes · ${v} km/h o más`,`menos de ${n} trenes · menos de ${v} km/h`];
+      out.replaceChildren(cifras(by.map(b=>({v:fmt(b.x.length),t:b.t,cls:'k-'+b.cls}))),
+        tabla([{label:'Grupo',cls:'an-grupo',nodo:b=>{const d=el('div');d.append(el('strong',null,b.t),el('small',null,crit[by.indexOf(b)]));return d;}},
+          {label:'Capitales (trenes al día · km/h)',nodo:b=>{if(!b.x.length)return el('span','an-nada','Ninguna');const u=el('ul','an-chips');for(const q of b.x){const li=el('li');li.append(el('b',null,ciudad(q.n)),' '+q.trenes+' · '+q.kmh_recta);u.append(li);}return u;}},
+          {label:'Habitantes',n:true,opt:true,get:b=>mill(b.pob)}],by,{caption:'Capitales de cada grupo'}));
+      res.textContent=`${by[0].x.length} de ${con.length} capitales tienen trenes frecuentes y rápidos.`;
     };
     for(const r of [r1,r2])r.inp.addEventListener('input',draw);
-    reset.onclick=()=>{r1.inp.value=DEF.n;r2.inp.value=DEF.v;for(const r of [r1,r2])r.inp.dispatchEvent(new Event('input'));};
     draw();
-    const ok=C.filter(x=>x.trenes>=DEF.n&&x.kmh_recta>=DEF.v).length,tot=C.filter(x=>x.trenes&&x.kmh_recta!==null).length;
-    setH2('capitales-t',`Con 10 trenes directos al día y 120 km/h en línea recta como listón, ${ok} de las ${tot} capitales con tren directo tienen buen servicio con Madrid`);
-    groups.before(note('Entre paréntesis: trenes directos al día y velocidad en línea recta (km/h).'));
   }
 
-  /* ══ 2 · Simulador de velocidad objetivo ══ */
+  /* ══ 2 · Velocidad ══ */
   function s2(D){
-    const V=D.velocidad,R=V.rutas,DEF=120;
-    const panel=$('#s2-panel');panel.replaceChildren(el('h3',null,'Simula una velocidad objetivo'),
-      el('p',null,'Sube el listón y mira qué rutas lo alcanzan hoy y cuáles no, según el tipo de vía por el que circulan. La línea discontinua del gráfico marca el tiempo que tendría una ruta a esa velocidad.'));
-    const r=range('s2-v',{label:'Velocidad comercial objetivo',min:40,max:250,step:5,value:DEF,unit:'km/h',scale:['40 km/h','250 km/h']});
-    const res=el('p','an-result');res.setAttribute('aria-live','polite');
-    panel.append(r.box,res,el('p','an-how','Velocidad comercial = km del trazado IGN ÷ duración mediana del miércoles (paradas incluidas). Tipo de vía: alta velocidad si al menos el 80 % de los km lo son, mixta entre el 20 y el 80 % y convencional por debajo. Una fila por relación y marca, en un solo sentido; quedan fuera '+plural(V.sin_trazado,'relación','relaciones')+' sin trazado completo.'));
-    const c=card('s2-chart','Duración frente a distancia de cada ruta','Cada punto es una relación (origen → destino y marca). Por debajo de la línea, rutas que ya van más rápido que el objetivo; las que no llegan salen atenuadas.');
-    c.append(legend([['c-av','Alta velocidad'],['c-mx','Mixta'],['c-cv','Convencional'],['lg-goal','Tiempo a la velocidad objetivo']]));
-    const xmax=Math.ceil(Math.max(...R.map(x=>x.km))/250)*250,ymax=Math.ceil(Math.max(...R.map(x=>x.min))/120)*120;
-    let goal=DEF;
-    const chart=responsive(c,w=>{
-      const H=Math.min(360,Math.max(240,w*.5)),L=44,Rm=12,T=10,B=34,X=v=>L+(w-L-Rm)*v/xmax,Y=v=>H-B-(H-T-B)*v/ymax;
-      const s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});
-      for(let t=0;t<=ymax;t+=ymax>720?240:120){s.append(svg('line',{x1:L,x2:w-Rm,y1:Y(t),y2:Y(t),class:t?'grid':'axis'}),svg('text',{x:L-6,y:Y(t)+4,'text-anchor':'end'},t?(t/60)+' h':'0'));}
-      for(let t=0;t<=xmax;t+=w<480?500:250)s.append(svg('text',{x:X(t),y:H-B+16,'text-anchor':'middle'},fmt(t)));
-      s.append(svg('text',{x:w-Rm,y:H-4,'text-anchor':'end'},'km por la vía'));
-      // zona «más rápido que el objetivo» bajo la línea
-      const yEnd=Math.min(ymax,xmax/goal*60),xEnd=yEnd*goal/60;
-      s.append(svg('path',{d:`M${X(0)},${Y(0)} L${X(xEnd)},${Y(yEnd)} L${X(xmax)},${Y(Math.min(ymax,xmax/goal*60))} L${X(xmax)},${Y(0)} Z`,class:'goal-zone'}));
-      s.append(svg('line',{x1:X(0),y1:Y(0),x2:X(xEnd),y2:Y(yEnd),class:'goal'}));
-      for(const p of R){const ok=p.kmh>=goal,ci=svg('circle',{cx:X(p.km).toFixed(1),cy:Y(p.min).toFixed(1),r:w<480?3:4,class:'pt-'+TIPO[p.tipo]+(ok?'':' out')});ci.append(svg('title',{},`${p.n} (${p.marca}) · ${fmt(p.km)} km en ${dur(p.min)} · ${p.kmh} km/h · ${p.tipo}`));s.append(ci);}
+    const V=D.velocidad,TODAS=V.rutas,DEF=120,vmax=Math.ceil(Math.max(...TODAS.map(r=>r.kmh))/10)*10+5,vmin=Math.floor(Math.min(...TODAS.map(r=>r.kmh))/10)*10;
+    let goal=DEF,fam='',R=TODAS,sel=TODAS.find(r=>/^Madrid.*A Coruña$/.test(r.n))||TODAS.find(r=>/^Madrid.*Barcelona-Sants$/.test(r.n))||TODAS[0],puntos=[];
+    const r=range('s2-v',{label:'Tu tren va a',min:Math.max(40,vmin),max:210,step:5,value:DEF,unit:'km/h',scale:[Math.max(40,vmin)+' km/h','210 km/h']});
+    const fs=lista('s2-f','Servicio',[['','Todos'],...SERV.map(f=>[f,f])],''),ops=()=>SERV.filter(f=>!fam||f===fam).map(f=>({grupo:f,ops:TODAS.map((x,i)=>[i,x]).filter(([,x])=>x.fam===f).sort((a,b)=>a[1].n.localeCompare(b[1].n,'es')).map(([i,x])=>[i,rutaCorta(x.n)+' · '+x.marca])})).filter(g=>g.ops.length);
+    const rs=lista('s2-r','Ruta para la carrera',ops(),TODAS.indexOf(sel));
+    $('#s2-panel').replaceChildren(r.box,fs.box,rs.box);
+    const c=$('#s2-chart'),carrera=el('div','an-carrera'),caja=el('div','an-rel'),res=el('p','an-read');res.setAttribute('aria-live','polite');
+    c.replaceChildren(el('h3',null,'La carrera: tu tren contra uno de verdad'),carrera,el('h3','an-sep','Todas las rutas, de la más lenta a la más rápida'),el('p','sub','Cada punto es una ruta. A la derecha de la raya, las que ganan a tu tren. Pasa el ratón para ver cuál es y pulsa para ponerla en la carrera.'),caja,res);
+    const TT=[['Alta velocidad','Vía de alta velocidad'],['Mixta','Vía mixta: un trozo de cada una'],['Convencional','Vía convencional']];
+    const chart=responsive(caja,w=>{
+      const L=8,Rm=10,rad=w<520?3:4,X=v=>L+(w-L-Rm)*(v-vmin)/(vmax-vmin),paso=2*rad+1,filas=[];puntos=[];let y=22;
+      for(const [t,nom] of TT){const rows=R.filter(x=>x.tipo===t);if(!rows.length)continue;const col=new Map();
+        for(const p of [...rows].sort((a,b)=>a.kmh-b.kmh)){const k=Math.round(X(p.kmh)/paso);if(!col.has(k))col.set(k,[]);col.get(k).push(p);}
+        const alto=Math.max(3,...[...col.values()].map(a=>a.length))*paso+46;filas.push({t,nom,rows,y,alto});
+        for(const [k,ps] of col)ps.forEach((p,i)=>puntos.push({p,x:k*paso,y:y+alto-10-i*paso}));y+=alto+8;}
+      const H=y+20,s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart an-pts','aria-hidden':'true'});
+      s.append(svg('rect',{x:X(goal),y:14,width:Math.max(0,w-Rm-X(goal)),height:H-36,class:'gana'}));
+      for(let t=Math.ceil(vmin/20)*20;t<=vmax;t+=w<520?40:20)s.append(svg('text',{x:X(t),y:H-4,'text-anchor':'middle'},t+(t+20>vmax||w>=520&&t+20>vmax?' km/h':'')));
+      for(const f of filas){const g=f.rows.filter(x=>x.kmh>goal).length;s.append(svg('text',{x:L,y:f.y+12,class:'lab an-halo'},f.nom),svg('text',{x:L,y:f.y+28,class:'an-halo'},`Ganan ${g} de ${f.rows.length} · la típica va a ${fmt(AN_MODELO.med(f.rows.map(x=>x.kmh)))} km/h`),svg('line',{x1:L,x2:w-Rm,y1:f.y+f.alto-10+rad+2,y2:f.y+f.alto-10+rad+2,class:'axis'}));}
+      for(const q of puntos)s.append(svg('circle',{cx:q.x.toFixed(1),cy:q.y.toFixed(1),r:q.p===sel?rad+2.5:rad,class:'pt-'+TIPO[q.p.tipo]+(q.p.kmh>goal?'':' out')+(q.p===sel?' sel':'')}));
+      s.append(svg('line',{x1:X(goal),x2:X(goal),y1:14,y2:H-20,class:'goal'}),svg('text',{x:Math.min(w-58,Math.max(58,X(goal))),y:10,'text-anchor':'middle',class:'v'},'Tu tren: '+goal+' km/h'));
       return s;
-    },'Dispersión de la duración frente a los km de cada ruta, por tipo de vía');
-    const types=el('div','an-types');c.append(types);
-    c.append(dataTable([{label:'Relación',key:'n'},{label:'Marca',key:'marca',opt:true},{label:'Tipo de vía',key:'tipo'},{label:'km',key:'km',n:true},{label:'Duración',get:x=>dur(x.min),opt:true},{label:'km/h',key:'kmh',n:true},{label:'Trenes al día',key:'trenes',n:true,opt:true}],R,'Velocidad comercial de cada relación (un sentido)'));
+    },'Rutas repartidas por su velocidad, en tres filas según el tipo de vía');
+    const tip=aviso(caja),cerca=e=>{const b=caja.querySelector('svg').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let m=null,md=18*18;for(const q of puntos){const d=(q.x-x)**2+(q.y-y)**2;if(d<md){md=d;m=q;}}return m;};
+    caja.addEventListener('pointermove',e=>{const m=cerca(e);caja.classList.toggle('an-mano',!!m);if(!m)return tip.quita();tip.pon(m.x,m.y,[rutaCorta(m.p.n),`${m.p.marca} · ${m.p.kmh} km/h de media`,`${fmt(m.p.km)} km en ${dur(m.p.min)} · ${plural(m.p.trenes,'tren','trenes')} al día`]);});
+    caja.addEventListener('pointerleave',()=>tip.quita());
+    caja.addEventListener('click',e=>{const m=cerca(e);if(m){sel=m.p;rs.sel.value=String(TODAS.indexOf(sel));draw();}});
     const draw=()=>{
       goal=+r.inp.value;chart.repaint();
-      const parts=[];
-      types.replaceChildren(...V.tipos.map(t=>{
-        const rows=R.filter(x=>x.tipo===t.tipo),ok=rows.filter(x=>x.kmh>=goal),k=TIPO[t.tipo],share=rows.length?100*ok.length/rows.length:0;
-        const miss=rows.filter(x=>x.kmh<goal).map(x=>x.min-x.km/goal*60).sort((a,b)=>a-b),medMiss=miss.length?miss[Math.floor(miss.length/2)]:0;
-        const box=el('div','an-type'),nm=el('span','nm');const dot=el('i','c-'+k);nm.append(dot,t.tipo);
-        const tr=el('span','track'),fill=el('span','c-'+k);fill.style.width=share+'%';tr.append(fill);tr.setAttribute('aria-hidden','true');
-        const v=el('span','v',p0.format(share)+' % · '+ok.length+' de '+rows.length);
-        const noteTxt=t.max<goal?`Ninguna llega hoy: la más rápida de este tipo va a ${t.max} km/h (mediana ${t.mediana}).`:
-          miss.length?`Mediana actual ${t.mediana} km/h. A las ${miss.length} que no llegan les sobran de media ${dur(medMiss)} por viaje.`:`Todas llegan. Mediana actual ${t.mediana} km/h.`;
-        box.append(nm,tr,v,el('span','note',noteTxt));
-        parts.push(`${t.tipo.toLowerCase()} ${p0.format(share)} %`);
-        return box;}));
-      res.replaceChildren('A ',el('strong',null,goal+' km/h'),' llegan hoy: '+parts.join(' · ')+' de las rutas de cada tipo de vía.');
+      const tuyo=sel.km/goal*60,M=Math.max(tuyo,sel.min),dif=Math.round(sel.min)-Math.round(tuyo),fila=(t,min,v,cls)=>{const d=el('div','an-corre');d.append(el('span','nm',t),barra([[cls,min]],M),el('span','v',dur(min)+' · '+fmt(v)+' km/h'));return d;};
+      carrera.replaceChildren(el('p','an-ruta',rutaCorta(sel.n)+' · '+fmt(sel.km)+' km de vía'),fila('Hoy ('+sel.marca+')',sel.min,sel.kmh,'c-'+TIPO[sel.tipo]),fila('Tu tren',tuyo,goal,'c-ctx'),
+        el('p','an-result',Math.abs(dif)<1?'Empate: hoy ya va a esa velocidad.':dif>0?`Gana tu tren: llegaría ${dur(dif)} antes que el de hoy.`:`Gana el de hoy: llega ${dur(-dif)} antes que tu tren.`));
+      const ok=R.filter(x=>x.kmh>goal).length;res.replaceChildren('A ',el('strong',null,goal+' km/h'),', tu tren pierde contra ',el('strong',null,`${ok} de ${R.length}`),' rutas y gana al resto.');
     };
-    r.inp.addEventListener('input',draw);draw();
-    const T=Object.fromEntries(V.tipos.map(t=>[t.tipo,t]));
-    setH2('velocidad-t',`La vía decide la velocidad: una ruta típica va a ${T['Alta velocidad'].mediana} km/h en alta velocidad, a ${T['Mixta'].mediana} en vía mixta y a ${T['Convencional'].mediana} en convencional, que no pasa de ${T['Convencional'].max}`);
+    r.inp.addEventListener('input',draw);rs.sel.addEventListener('change',()=>{sel=TODAS[+rs.valor];draw();});
+    fs.sel.addEventListener('change',()=>{fam=fs.valor;R=TODAS.filter(x=>!fam||x.fam===fam);if(!R.includes(sel))sel=[...R].sort((a,b)=>b.trenes-a.trenes)[0];rs.pon(ops(),TODAS.indexOf(sel));draw();});
+    draw();
+    c.append(note('Es la velocidad media de una estación a otra, con las paradas incluidas: km de vía entre lo que tarda el tren. Es de alta velocidad la ruta que hace por esa vía el 80 % de sus km o más; convencional, menos del 20 %.'),
+      dataTable([{label:'Ruta',key:'n'},{label:'Marca',key:'marca',opt:true},{label:'Vía',key:'tipo'},{label:'Km',key:'km',n:true},{label:'Duración',get:x=>dur(x.min),opt:true},{label:'Km/h',key:'kmh',n:true},{label:'Trenes al día',key:'trenes',n:true,opt:true}],TODAS,'Velocidad media de cada ruta (un sentido)'));
   }
 
   /* ══ 3 · Rodeos ══ */
   function rodeo(D){
-    const Rd=D.rodeo,c=card('c-rodeo','Km por la vía frente a la línea recta entre origen y destino','Barra = km que recorre el tren: la parte oscura es la distancia en línea recta y la clara, el rodeo. Cifra = % de más sobre la recta. Rutas con al menos '+Rd.minimo_recta_km+' km en recta.');
-    const chk=el('label','an-check'),inp=el('input');inp.type='checkbox';chk.append(inp,'Incluir rutas con menos de '+Rd.minimo_trenes+' trenes al día');
-    c.append(chk,legend([['c-navy','Distancia en línea recta'],['c-soft','Rodeo (km de más por la vía)']]));
-    const two=el('div','an-two');c.append(two);
-    const T=Object.fromEntries(Rd.tipos.map(t=>[t.tipo,t]));
-    c.append(note(`Mediana de las ${Rd.rutas} rutas: un ${Rd.mediana} % más que la recta (alta velocidad ${T['Alta velocidad'].mediana} %, mixta ${T['Mixta'].mediana} %, convencional ${T['Convencional'].mediana} %). Hasta un 2 % es imprecisión de coordenadas y cuenta como 0 %. Un rodeo grande no es un error: suele ser un tren que pasa por otra ciudad (Albacete → Toledo va por Madrid).`));
-    const list=rows=>hbars(rows.map(x=>({label:x.n+' · '+x.marca,values:[x.recta,Math.max(0,x.km-x.recta)],shown:x.exceso,extra:fmt(x.km)+' / '+fmt(x.recta)+' km · '+plural(x.trenes,'tren','trenes')})),{format:v=>'+'+fmt(v)+' %',classes:['c-navy','c-soft']});
-    const draw=()=>{const all=inp.checked;
-      const a=el('div'),b=el('div');a.append(el('h4',null,'Más rodeo'),list(all?Rd.mas_todas:Rd.mas));b.append(el('h4',null,'Más directas'),list(all?Rd.menos_todas:Rd.menos));two.replaceChildren(a,b);};
-    inp.addEventListener('change',draw);draw();
-    c.append(dataTable([{label:'Relación',key:'n'},{label:'Marca',key:'marca',opt:true},{label:'km por la vía',key:'km',n:true},{label:'km en recta',key:'recta',n:true},{label:'Exceso %',key:'exceso',n:true},{label:'Trenes al día',key:'trenes',n:true,opt:true}],[...Rd.mas_todas,...Rd.menos_todas],'Rutas con más y menos rodeo'));
-    const top=Rd.mas[0];setH2('rodeo-t',`Una ruta típica recorre un ${Rd.mediana} % más que la línea recta; ${top.n.replace(' → ',' → ')} (${top.marca}), un ${top.exceso} % más`);
+    const L=D.rodeo.lista.map(x=>({...x,mas:x.kmh?(x.km-x.recta)/x.kmh*60:null})),F={fam:'',tipo:'',dist:'',min:3,orden:'mas',q:''};
+    let sel=null;
+    const sin=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+    const dib=$('#c-rodeo'),c=$('#c-rodeo-tabla'),fig=el('div'),txt=el('p','an-read'),tb=el('div'),cab=el('p','an-read');cab.setAttribute('aria-live','polite');txt.setAttribute('aria-live','polite');
+    dib.replaceChildren(el('h3',null,'El mismo viaje, por el aire y por la vía'),txt,fig);
+    /* Curva cuya longitud es la de la vía si la recta mide «ancho»: onda y = A·sen(2πnx/ancho), con A buscada por bisección. */
+    const onda=(ancho,razon,n)=>{const largo=A=>{let s=0,px=0,py=0;for(let i=1;i<=240;i++){const x=ancho*i/240,y=A*Math.sin(2*Math.PI*n*i/240);s+=Math.hypot(x-px,y-py);px=x;py=y;}return s;};let a=0,b=ancho;for(let i=0;i<40;i++){const m=(a+b)/2;largo(m)<ancho*razon?a=m:b=m;}return a;};
+    const ch=responsive(fig,w=>{
+      const x0=14,W=w-28,[n,A]=(()=>{if(!sel)return [1,0];for(let k=w<520?1.5:2.5;;k+=1){const a=onda(W,sel.km/sel.recta,k);if(a<=62||k>12)return [k,a];}})(),yc=A+38,H=2*A+76,s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart an-rodeo','aria-hidden':'true'});if(!sel)return s;
+      let d='';for(let i=0;i<=240;i++)d+=(i?'L':'M')+(x0+W*i/240).toFixed(1)+','+(yc-A*Math.sin(2*Math.PI*n*i/240)).toFixed(1);
+      const [o,f]=sel.n.split(' → ').map(estacion);
+      s.append(svg('path',{d,class:'via'}),svg('line',{x1:x0,x2:x0+W,y1:yc,y2:yc,class:'recta'}),svg('circle',{cx:x0,cy:yc,r:6,class:'dot'}),svg('circle',{cx:x0+W,cy:yc,r:6,class:'dot'}),
+        svg('text',{x:2,y:14,class:'lab'},o),svg('text',{x:w-2,y:14,'text-anchor':'end',class:'lab'},f));return s;
+    },'La línea recta y la vía entre las dos estaciones: la curva mide, a escala, lo que recorre el tren');
+    dib.append(legend([['lg-recta','En línea recta'],['lg-via','Por la vía (a escala: si estiras la curva, mide sus km)']]));
+    const f1s=lista('r-f','Servicio',[['','Todos'],...SERV.map(f=>[f,f])],''),f2=lista('r-t','Vía',[['','Todas'],['Alta velocidad','Alta velocidad'],['Mixta','Mixta'],['Convencional','Convencional']],''),
+      f3=lista('r-d','Distancia en recta',[['','Todas'],['50-150','50–150 km'],['150-300','150–300 km'],['300-9999','Más de 300 km']],''),f4=lista('r-m','Trenes al día',[[1,'Todas'],[3,'3 o más'],[5,'5 o más'],[10,'10 o más']],3),
+      f5=lista('r-o','Ordenar por',[['mas','Más rodeo'],['menos','Más directas'],['min','Más minutos de más'],['trenes','Más trenes']],'mas'),f6=buscador('r-q','Buscar','Estación o marca');
+    const tools=el('div','an-tools');tools.append(...[f1s,f2,f3,f4,f5,f6].map(x=>x.box));
+    c.replaceChildren(tools,cab,tb);
+    const elige=x=>{sel=x;ch.repaint();const extra=x.km-x.recta;
+      txt.replaceChildren('Entre ',el('strong',null,rutaCorta(x.n).replace(' → ',' y ')),' hay ',el('strong',null,fmt(x.recta)+' km'),' en línea recta. El tren hace ',el('strong',null,fmt(x.km)+' km'),`: por cada 100 km de pájaro, ${fmt(100*x.km/x.recta)} de tren.`,...(x.mas&&extra>0?[' Ese rodeo le cuesta unos ',el('strong',null,dur(x.mas)),'.']:[]));
+      tb.querySelectorAll('tr').forEach(t=>t.classList.toggle('an-sel',t.dataset&&t.dataset.i===String(L.indexOf(x))));};
+    const draw=()=>{
+      const [a,b]=F.dist?F.dist.split('-').map(Number):[0,1e9],q=sin(F.q.trim());
+      const rows=L.filter(x=>(!F.fam||x.fam===F.fam)&&(!F.tipo||x.tipo===F.tipo)&&x.recta>=a&&x.recta<b&&x.trenes>=F.min&&(!q||sin(x.n+' '+x.marca).includes(q)))
+        .sort({mas:(x,y)=>y.exceso-x.exceso,menos:(x,y)=>x.exceso-y.exceso,min:(x,y)=>(y.mas||0)-(x.mas||0),trenes:(x,y)=>y.trenes-x.trenes}[F.orden]);
+      const M=100+Math.max(20,...rows.map(x=>x.exceso)),med=AN_MODELO.med(rows.map(x=>x.exceso));
+      cab.replaceChildren(...(rows.length?[el('strong',null,plural(rows.length,'ruta','rutas')),'. La típica hace ',el('strong',null,fmt(100+med)+' km'),' por cada 100 en línea recta.']:['Ninguna ruta cumple los filtros.']));
+      const t=tabla([{label:'Ruta',nodo:x=>boton(rutaCorta(x.n),()=>elige(x),'an-link')},{label:'Servicio',get:x=>x.marca,opt:true},
+        {label:'Por cada 100 km en recta',cls:'an-c-barra',nodo:x=>{const d=el('div','an-celda');d.append(barra([['c-ctx',100],['c-extra',x.exceso]],M),el('strong',null,'+'+x.exceso+' %'));return d;}},
+        {label:'Km en recta',key:'recta',n:true,opt:true},{label:'Km de vía',key:'km',n:true,opt:true},{label:'Minutos de más',n:true,get:x=>x.mas===null?null:Math.round(x.mas)},{label:'Trenes al día',key:'trenes',n:true,opt:true}],rows,{caption:'Rodeo de cada ruta',alto:true});
+      t.querySelectorAll('tbody tr').forEach((tr,i)=>{if(rows[i])tr.dataset.i=L.indexOf(rows[i]);});
+      const y=tb.firstChild?.scrollTop||0;tb.replaceChildren(t);if(y&&F.q==='')t.scrollTop=0;
+      if(rows.length&&!rows.includes(sel))elige(rows[0]);else if(sel)elige(sel);
+    };
+    for(const [ctl,k,num] of [[f1s,'fam'],[f2,'tipo'],[f3,'dist'],[f4,'min',1],[f5,'orden']])ctl.sel.addEventListener('change',()=>{F[k]=num?+ctl.valor:ctl.valor;draw();});
+    f6.inp.addEventListener('input',()=>{F.q=f6.inp.value;draw();});
+    draw();
+    c.append(legend([['c-ctx','Los 100 km en línea recta'],['c-extra','Los km de más']]),note('Rutas de 50 km en recta o más. Los minutos de más son los km del rodeo a la velocidad media de esa ruta. Un rodeo grande suele ser un tren que pasa antes por otra ciudad.'));
   }
 
-  /* ══ 4 · Lo que cuesta cada parada ══ */
-  function paradas(D){
-    const P=D.paradas,fam=Object.fromEntries(P.familias.map(f=>[f.fam,f]));
-    const q=card('c-paradas-que','Cómo se calcula y por qué importa');
-    const ol=el('ol','an-explain');[
-      'Se toma una relación concreta (mismo origen, destino y marca) donde conviven trenes con distinto número de paradas: unos van directos y otros paran más.',
-      'Para cada tren del miércoles se anotan sus paradas intermedias y sus minutos de viaje.',
-      'La pendiente de la recta que mejor une esos puntos dice cuántos minutos añade, de media, cada parada más. Recoge la frenada, el tiempo en el andén y la arrancada.',
-      'Por servicio, la cifra es la mediana de todas sus relaciones (y la caja, el 50 % central).'
-    ].forEach((t,i)=>{const li=el('li',null,t);li.dataset.n=String(i+1);ol.append(li);});
-    q.append(ol,note('Por qué importa: cada parada acerca el tren a más gente pero alarga el viaje de todos los que ya van dentro. Es el equilibrio que decide si un servicio es directo o «para en todas». Límite: comparar trenes de la misma relación aísla casi todo, pero un tren con más paradas también puede ir por otra vía o a otra hora.'));
-    const fc=card('c-paradas-fam','Minutos que añade cada parada intermedia, por servicio','Mediana de las relaciones de cada servicio · caja: del percentil 25 al 75');
-    const rows=P.familias,min=Math.min(0,...rows.map(f=>f.p25)),max=niceMax(Math.max(...rows.map(f=>f.p75)));
-    fc.append(legend([['lg-range','50 % central de las relaciones'],['lg-dot','Mediana']]));
-    responsive(fc,w=>{
-      const rh=34,H=rows.length*rh+30,L=Math.min(150,w*.36),Rm=58,X=v=>L+(w-L-Rm)*(v-min)/(max-min);
-      const s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});
-      for(const t of ticks(max,w<520?2:4)){s.append(svg('line',{x1:X(t),x2:X(t),y1:4,y2:H-22,class:t?'grid':'axis'}),svg('text',{x:X(t),y:H-6,'text-anchor':'middle'},t+' min'));}
-      rows.forEach((f,i)=>{const y=8+i*rh+rh/2;
-        s.append(svg('text',{x:L-8,y:y+4,'text-anchor':'end',class:'lab'},f.fam+(f.relaciones<5?' *':'')));
-        s.append(svg('rect',{x:X(Math.min(f.p25,f.p75)),y:y-7,width:Math.max(2,X(f.p75)-X(f.p25)),height:14,rx:3,class:'box'}));
-        const ci=svg('circle',{cx:X(f.mediana),cy:y,r:6,class:'dot'});ci.append(svg('title',{},`${f.fam}: ${f1(f.mediana)} min por parada (${f.relaciones} relaciones)`));s.append(ci);
-        s.append(svg('text',{x:w-Rm+8,y:y+4,class:'v'},f1(f.mediana)+' min'));});
-      return s;
-    },'Minutos por parada intermedia según el servicio');
-    fc.append(note('* Pocos casos (menos de 5 relaciones con trenes de distinto número de paradas): tómalo como orientativo.'),
-      dataTable([{label:'Servicio',key:'fam'},{label:'Relaciones',key:'relaciones',n:true},{label:'Min/parada (mediana)',get:f=>f1(f.mediana)},{label:'P25',get:f=>f1(f.p25),opt:true},{label:'P75',get:f=>f1(f.p75),opt:true}],rows,'Minutos por parada intermedia'));
-    // Ideas que salen de los datos
-    const top=['Alta velocidad','Intercity','Regional'].map(f=>P.relaciones.find(r=>r.n===P.ejemplo[f]&&r.fam===f)).filter(Boolean);
-    const ins=el('div','an-insights'),ul=el('ul');ins.append(el('h4',null,'Qué dicen los datos'),ul);
-    if(fam['Alta velocidad']&&fam['Cercanías'])ul.append(el('li',null,`En alta velocidad, cada parada intermedia cuesta unos ${f1(fam['Alta velocidad'].mediana)} min; en Regional, ${f1(fam.Regional?.mediana)}, y en Cercanías, ${f1(fam['Cercanías'].mediana)}. Parar un tren rápido sale caro: frena y arranca desde mucha más velocidad.`));
-    for(const r of top)ul.append(el('li',null,`${r.n} (${r.marca}): el tren más directo (${r.min_paradas} paradas) tarda ${dur(r.min_directo)} y el que más para (${r.max_paradas}), ${dur(r.min_parador)}: ${dur(r.min_parador-r.min_directo)} más.`));
-    ul.append(el('li',null,'Para quien viaja de extremo a extremo, elegir el tren directo es la forma más barata de ganar tiempo: no hace falta vía nueva, solo otro horario.'));
-    fc.append(ins);
-    // Ejemplo con selector
-    const ec=card('c-paradas-ej','Ejemplo: cada tren de una relación','Un punto = un tren del miércoles. Eje horizontal: paradas intermedias; vertical: minutos de viaje. La recta es la tendencia (su pendiente, los minutos por parada).');
-    const tools=el('div','an-tools'),lab=el('label',null,'Relación'),sel=el('select');sel.id='p-sel';lab.htmlFor='p-sel';
-    for(const f of ['Alta velocidad','Avant','Intercity','Regional','Cercanías']){const g=el('optgroup');g.label=f;
-      P.relaciones.filter(r=>r.fam===f).sort((a,b)=>b.trenes-a.trenes).forEach(r=>{const o=el('option',null,`${r.n} · ${r.marca} (${r.trenes} trenes)`);o.value=P.relaciones.indexOf(r);g.append(o);});if(g.children.length)sel.append(g);}
-    const first=P.relaciones.findIndex(r=>r.n===P.ejemplo['Alta velocidad']);if(first>=0)sel.value=String(first);
-    tools.append(lab,sel);ec.append(tools,legend([['lg-dot','Un tren'],['lg-fit','Tendencia']]));
-    const read=el('p','an-read');read.setAttribute('aria-live','polite');
-    let cur=P.relaciones[+sel.value];
-    const ch=responsive(ec,w=>{
-      const r=cur,pts=r.puntos,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
-      const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.floor(Math.min(...ys)*0.95/10)*10,y1=Math.ceil(Math.max(...ys)*1.03/10)*10;
-      const H=260,L=56,Rm=16,T=10,B=34,X=v=>L+(w-L-Rm)*(x1===x0?.5:(v-x0+.5)/(x1-x0+1)),Y=v=>H-B-(H-T-B)*(v-y0)/(y1-y0||1);
-      const s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});
-      const yt=ticks(y1-y0,4).map(t=>y0+t);for(const t of yt)if(t<=y1)s.append(svg('line',{x1:L,x2:w-Rm,y1:Y(t),y2:Y(t),class:'grid'}),svg('text',{x:L-6,y:Y(t)+4,'text-anchor':'end'},dur(t)));
-      for(let k=x0;k<=x1;k++)s.append(svg('text',{x:X(k),y:H-B+16,'text-anchor':'middle'},String(k)));
-      s.append(svg('text',{x:w-Rm,y:H-4,'text-anchor':'end'},'paradas intermedias'));
-      // recta de tendencia (mínimos cuadrados, la misma pendiente que la tabla)
-      const n=pts.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;
-      s.append(svg('line',{x1:X(x0),y1:Y(my+r.por_parada*(x0-mx)),x2:X(x1),y2:Y(my+r.por_parada*(x1-mx)),class:'fit'}));
-      const seen=new Map();for(const [k,v] of pts){const key=k+'|'+v,i=seen.get(key)||0;seen.set(key,i+1);
-        const ci=svg('circle',{cx:(X(k)+(i%2?1:-1)*Math.ceil(i/2)*5).toFixed(1),cy:Y(v).toFixed(1),r:5,class:'dot'});ci.append(svg('title',{},`${k} paradas · ${dur(v)}`));s.append(ci);}
-      return s;
-    },'Minutos de viaje de cada tren según sus paradas');
-    const paint=()=>{cur=P.relaciones[+sel.value];ch.repaint();
-      read.replaceChildren('El tren más directo (',el('strong',null,cur.min_paradas+' paradas'),') tarda ',el('strong',null,dur(cur.min_directo)),'; el que más para (',el('strong',null,String(cur.max_paradas)),'), ',el('strong',null,dur(cur.min_parador)),'. Tendencia: ',el('strong',null,f1(cur.por_parada)+' min por parada'),' ('+cur.trenes+' trenes).');};
-    sel.addEventListener('change',paint);ec.append(read);paint();
-    ec.append(dataTable([{label:'Relación',key:'n'},{label:'Marca',key:'marca',opt:true},{label:'Servicio',key:'fam',opt:true},{label:'Trenes',key:'trenes',n:true,opt:true},{label:'Paradas (mín.–máx.)',get:r=>r.min_paradas+'–'+r.max_paradas},{label:'Directo',get:r=>dur(r.min_directo)},{label:'El que más para',get:r=>dur(r.min_parador)},{label:'Min/parada',get:r=>f1(r.por_parada)}],P.relaciones,'Relaciones con trenes de distinto número de paradas'));
-    setH2('paradas-t',`En alta velocidad cada parada intermedia añade unos ${p0.format(fam['Alta velocidad'].mediana)} minutos al viaje; en Cercanías, uno`);
-  }
-
-  /* ══ 5 · Espera media en Cercanías ══ */
-  function espera(D){
-    const E=D.espera,c=card('c-espera','Minutos de espera media en la estación principal de cada línea',`Hora punta ${hm(E.punta[0])}–${hm(E.punta[1])} · hora valle ${hm(E.valle[0])}–${hm(E.valle[1])} · miércoles · estación con más trenes de la línea, en el sentido con más salidas`);
-    const nucs=[...new Set(E.lineas.map(l=>l.nuc))].sort((a,b)=>a.localeCompare(b,'es'));
-    const tools=el('div','an-tools'),lab=el('label',null,'Núcleo'),sel=el('select');sel.id='e-nuc';lab.htmlFor='e-nuc';
-    sel.append(new Option('Todos (las 15 de menor espera en punta)',''),new Option('Todos (las '+E.lineas.length+' líneas)','*'));for(const n of nucs)sel.append(new Option(n,n));
-    tools.append(lab,sel);c.append(tools,legend([['lg-dot','Hora punta'],['lg-ring','Hora valle']]));
-    let rows=[];
-    const ch=responsive(c,w=>{
-      const rh=24,H=rows.length*rh+30,L=Math.min(260,w*.45),Rm=78,max=niceMax(Math.max(10,...rows.flatMap(l=>[l.punta.espera||0,l.valle.espera||0]))),X=v=>L+(w-L-Rm)*v/max;
-      const s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});
-      for(const t of ticks(max,w<520?2:4))s.append(svg('line',{x1:X(t),x2:X(t),y1:2,y2:H-22,class:t?'grid':'axis'}),svg('text',{x:X(t),y:H-6,'text-anchor':'middle'},t+' min'));
-      rows.forEach((l,i)=>{const y=6+i*rh+rh/2,p=l.punta.espera,v=l.valle.espera;
-        s.append(svg('text',{x:L-8,y:y+4,'text-anchor':'end',class:'lab'},(l.linea+' · '+l.nuc).slice(0,Math.floor(L/6.6))));
-        if(p!==null&&v!==null)s.append(svg('line',{x1:X(p),x2:X(v),y1:y,y2:y,class:'rng-whisk'}));
-        if(v!==null){const c2=svg('circle',{cx:X(v),cy:y,r:5,class:'d-valle'});c2.append(svg('title',{},`${l.linea} ${l.nuc} en ${l.desde} · valle: ${f1(v)} min (${l.valle.trenes} trenes)`));s.append(c2);}
-        if(p!==null){const c1=svg('circle',{cx:X(p),cy:y,r:5,class:'d-punta'});c1.append(svg('title',{},`${l.linea} ${l.nuc} en ${l.desde} · punta: ${f1(p)} min (${l.punta.trenes} trenes)`));s.append(c1);}
-        s.append(svg('text',{x:w-Rm+8,y:y+4,class:'v'},(p===null?'—':f1(p))+' / '+(v===null?'—':f1(v))));});
-      return s;
-    },'Espera media por línea de Cercanías en hora punta y valle');
-    c.append(note('Espera media de quien llega al andén sin mirar el horario = Σ intervalo² ÷ (2 × Σ intervalo). Con trenes regulares es la mitad del intervalo; con huecos irregulares sale más, porque es más probable llegar dentro de un hueco largo. «—»: menos de 2 trenes en esa franja. Se mide en la estación con más trenes de la línea y en el sentido con más salidas, porque en una cabecera secundaria (Reinosa en la C1 de Cantabria) saldrían muchos menos trenes que los que ve la mayoría. Solo vale para servicios en los que se va a la estación sin planificar (Cercanías); en larga distancia se compra con horario.'));
-    const draw=()=>{const v=sel.value;rows=v===''?E.lineas.filter(l=>l.punta.espera!==null).slice(0,15):v==='*'?E.lineas:E.lineas.filter(l=>l.nuc===v);ch.repaint();};
-    sel.addEventListener('change',draw);draw();
-    c.append(dataTable([{label:'Línea',key:'linea'},{label:'Núcleo',key:'nuc'},{label:'Estación',key:'desde',opt:true},{label:'Hacia',key:'hacia',opt:true},{label:'Punta (min)',get:l=>f1(l.punta.espera)},{label:'Intervalo punta',get:l=>f1(l.punta.intervalo),opt:true},{label:'Valle (min)',get:l=>f1(l.valle.espera)},{label:'Intervalo valle',get:l=>f1(l.valle.intervalo),opt:true}],E.lineas,'Espera media por línea'));
-    const best=E.lineas[0],both=E.lineas.filter(l=>l.punta.espera!==null&&l.valle.espera!==null),up=both.filter(l=>l.valle.espera>l.punta.espera).length;
-    const worst=Math.max(...E.lineas.map(l=>l.punta.espera??0));
-    setH2('espera-t',`En hora punta se espera de media ${f1(best.punta.espera)} min en la ${best.linea} de ${best.nuc} (${best.desde}) y hasta ${p0.format(worst)} en las líneas con menos trenes; en hora valle la espera sube en ${up} de ${both.length} líneas`);
-  }
-
-  /* ══ 6 · Fin de semana ══ */
-  function finde(D){
-    const F=D.finde,c=card('c-finde','Trenes del sábado y del domingo, en % de un laborable','Suma de trenes de cada servicio · laborable = miércoles = 100 %');
-    const seg=el('div','an-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','Ver por');
-    const b1=el('button',null,'Por servicio'),b2=el('button',null,'Cercanías por núcleo');for(const b of [b1,b2])b.type='button';seg.append(b1,b2);
-    c.append(seg,legend([['lg-dot','Sábado'],['lg-ring','Domingo'],['lg-goal','Laborable (100 %)']]));
-    let rows=[];
-    const ch=responsive(c,w=>{
-      const rh=30,H=rows.length*rh+30,L=Math.min(190,w*.4),Rm=88,X=v=>L+(w-L-Rm)*v/110;
-      const s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});
-      for(const t of (w<520?[0,50,100]:[0,25,50,75,100]))s.append(svg('line',{x1:X(t),x2:X(t),y1:2,y2:H-22,class:t===100?'hundred':t?'grid':'axis'}),svg('text',{x:X(t),y:H-6,'text-anchor':'middle'},t+' %'));
-      rows.forEach((r,i)=>{const y=6+i*rh+rh/2;
-        s.append(svg('text',{x:L-8,y:y+4,'text-anchor':'end',class:'lab'},r.label));
-        s.append(svg('line',{x1:X(r.sab),x2:X(r.dom),y1:y,y2:y,class:'rng-whisk'}));
-        const a=svg('circle',{cx:X(r.sab),cy:y,r:6,class:'d-sab'});a.append(svg('title',{},`${r.label} · sábado ${r.sab} %`));
-        const b=svg('circle',{cx:X(r.dom),cy:y,r:6,class:'d-dom'});b.append(svg('title',{},`${r.label} · domingo ${r.dom} %`));s.append(a,b);
-        s.append(svg('text',{x:w-Rm+8,y:y+4,class:'v'},r.sab+' / '+r.dom+' %'));});
-      return s;
-    },'Trenes de sábado y domingo en porcentaje del laborable');
-    const tbl=el('div');c.append(tbl);
-    const set=mode=>{b1.setAttribute('aria-pressed',String(mode===0));b2.setAttribute('aria-pressed',String(mode===1));
-      rows=mode===0?F.familias.map(f=>({label:f.fam,sab:f.sab,dom:f.dom,n:f.lab})):F.nucleos.map(n=>({label:n.nuc,sab:n.sab,dom:n.dom,n:n.lab}));ch.repaint();
-      tbl.replaceChildren(dataTable([{label:mode?'Núcleo':'Servicio',key:'label'},{label:'Trenes un laborable',key:'n',n:true},{label:'Sábado %',key:'sab',n:true},{label:'Domingo %',key:'dom',n:true}],rows,'Servicio de fin de semana'));};
-    b1.onclick=()=>set(0);b2.onclick=()=>set(1);set(0);
-    const t=F.total;c.append(note(`Todos los servicios: ${fmt(t.lab)} trenes un laborable, ${fmt(t.sab)} el sábado (${p0.format(100*t.sab/t.lab)} %) y ${fmt(t.dom)} el domingo (${p0.format(100*t.dom/t.lab)} %).`));
-    const k=card('c-finde-caidas','Rutas de media y larga distancia que más servicio pierden el domingo','Rutas con 10 trenes o más un laborable (un sentido) · trenes del domingo en % del laborable');
-    const cz=F.caidas.filter(r=>r.fam!=='Cercanías');
-    k.append(hbars(cz.slice(0,10).map(r=>({label:r.n+' · '+r.marca,values:[r.pct_dom||0],shown:r.pct_dom,extra:r.dom+' de '+r.lab})),{format:v=>fmt(v)+' %',max:100}),
-      note('Cercanías se compara por núcleo (gráfico de la izquierda) y no por línea: algunas líneas cambian de nombre el fin de semana (la R2 de Rodalies circula como R2N y R2S) o tienen variantes solo laborables (C5a de Asturias), y por línea parecería que pierden casi todo el servicio.'),
-      dataTable([{label:'Ruta',key:'n'},{label:'Marca',key:'marca',opt:true},{label:'Laborable',key:'lab',n:true},{label:'Sábado',key:'sab',n:true},{label:'Domingo',key:'dom',n:true},{label:'Domingo %',key:'pct_dom',n:true}],cz,'Rutas con mayor caída el domingo'));
-    const worst=[...F.familias].sort((a,b)=>Math.min(a.sab,a.dom)-Math.min(b.sab,b.dom))[0];
-    const ps=p0.format(100*t.sab/t.lab),pd=p0.format(100*t.dom/t.lab);
-    setH2('finde-t',(ps===pd?`El sábado y el domingo circula el ${ps} % de los trenes de un laborable`:`El sábado circula el ${ps} % de los trenes de un laborable y el domingo, el ${pd} %`)+`; ${worst.fam} es el servicio que más recorta (${Math.min(worst.sab,worst.dom)} %)`);
-  }
-
-  /* ══ 7 · Horas de servicio ══ */
-  function horas(D){
-    const H=D.horas,rows=H.familias.filter(f=>f.rutas),c=card('c-horas','De la primera a la última salida del día, por servicio','Miércoles · una ruta típica de cada servicio (mediana de sus rutas con 2 trenes o más) · línea fina: del 10 % de rutas que empiezan antes al 10 % que acaban después');
-    c.append(legend([['lg-range','Ventana de una ruta típica'],['lg-whisk','Rutas que empiezan antes y acaban después (10 % de cada extremo)']]));
-    responsive(c,w=>{
-      const rh=40,Hh=rows.length*rh+34,L=Math.min(130,w*.3),Rm=w<520?64:150,X=m=>L+(w-L-Rm)*Math.min(m,1500)/1500;
-      const s=svg('svg',{viewBox:`0 0 ${w} ${Hh}`,width:w,height:Hh,class:'svgchart','aria-hidden':'true'});
-      for(let h=0;h<=24;h+=w<520?6:3)s.append(svg('line',{x1:X(h*60),x2:X(h*60),y1:2,y2:Hh-22,class:h?'grid':'axis'}),svg('text',{x:X(h*60),y:Hh-6,'text-anchor':'middle'},pad(h%24)+':00'));
-      rows.forEach((f,i)=>{const y=6+i*rh+rh/2;
-        s.append(svg('text',{x:L-8,y:y+4,'text-anchor':'end',class:'lab'},f.fam));
-        s.append(svg('line',{x1:X(f.pri_p10),x2:X(f.ult_p90),y1:y,y2:y,class:'rng-whisk'}));
-        const r=svg('rect',{x:X(f.pri),y:y-8,width:Math.max(2,X(f.ult)-X(f.pri)),height:16,rx:3,class:'rng-bar'});r.append(svg('title',{},`${f.fam}: ${hm(f.pri)}–${hm(f.ult)} (${f1(f.horas)} h) · ${f.rutas} rutas`));s.append(r);
-        s.append(svg('text',{x:w-Rm+8,y:y+4,class:'v'},f1(f.horas)+' h'+(w<520?'':' · '+hm(f.pri)+'–'+hm(f.ult))));});
-      return s;
-    },'Ventana de servicio de cada tipo de tren');
-    c.append(note('Horas de servicio = de la primera a la última salida del miércoles en cada ruta (origen → destino y marca; en Cercanías, la línea en los dos sentidos). Mide cuánto dura el día de servicio, no cuántos trenes hay: un Avant con 6 trenes repartidos de 6:00 a 22:00 da 16 h. Una fila por relación y marca.'),
-      dataTable([{label:'Ruta',key:'n'},{label:'Marca',key:'marca',opt:true},{label:'Servicio',key:'fam',opt:true},{label:'Primera',get:r=>hm(r.pri)},{label:'Última',get:r=>hm(r.ult)},{label:'Horas',get:r=>f1(r.horas)},{label:'Trenes',key:'trenes',n:true,opt:true}],H.rutas,'Horas de servicio por ruta'));
-    const F=Object.fromEntries(rows.map(f=>[f.fam,f]));
-    setH2('horas-t',`Una línea de Cercanías típica tiene trenes durante ${p0.format(F['Cercanías'].horas)} horas al día; una ruta de alta velocidad, ${p0.format(F['Alta velocidad'].horas)}, y una regional, ${p0.format(F.Regional.horas)}`);
-  }
-
-  /* ══ 8 · Mapa de trenes por tramo (carga diferida) ══ */
-  const Q=[10,30,60,120,250],qOf=n=>n<=Q[0]?1:n<=Q[1]?2:n<=Q[2]?3:n<=Q[3]?4:n<=Q[4]?5:6,WIDTH=[0,1,1.6,2.4,3.4,4.6,6];
-  function mapaShell(D){
-    const M=D.mapa,c=card('c-mapa','Trenes programados al día en cada tramo de vía, en los dos sentidos','Miércoles · grosor y color = trenes al día · elige qué trenes sumar');
-    const seg=el('div','an-seg');seg.setAttribute('role','group');seg.setAttribute('aria-label','Qué trenes sumar');
-    const MODES=[['total','Todos los trenes'],['ld','Media y larga distancia'],['cer','Cercanías']];
-    const btns=MODES.map(([k,t])=>{const b=el('button',null,t);b.type='button';b.dataset.mode=k;seg.append(b);return b;});
-    c.append(seg,legend(['1–10','11–30','31–60','61–120','121–250','Más de 250'].map((t,i)=>['q'+(i+1)+' qw',t])));
-    c.querySelectorAll('.legend i.qw').forEach((i,k)=>i.style.setProperty('--w',Math.max(3,WIDTH[k+1]*2)+'px'));
-    const box=el('div','an-map');box.append(el('p','an-hint','Cargando el mapa…'));c.append(box);
-    setH2('mapa-t',`Los tramos más cargados ven pasar hasta ${fmt(M.max_total)} trenes al día; en media y larga distancia, hasta ${fmt(M.max_ld)}`);
-    c.append(note(`Media y larga distancia: cada fila de la tabla de rutas (origen → destino y marca) suma sus trenes en todos los tramos de su recorrido, porque todos lo hacen completo; ${plural(M.filas_parcial,'ruta','rutas')} con el trazado incompleto (${fmt(M.trenes_parcial)} trenes) suman en los tramos que sí se conocen y ${plural(M.filas_sin_trazado,'ruta','rutas')} sin trazado (${fmt(M.trenes_sin_trazado)} trenes) no se dibujan. Cercanías: los trenes que recorren cada intervalo entre estaciones (ida y vuelta, paren o no en ellas) se asignan al eje IGN por el que circulan (el más cercano, a menos de 35 m, en paralelo y sin ancho estándar); casa el ${f1(M.cobertura_cer)} % de su longitud y el resto (${fmt(M.km_cer_sin_casar)} km) se dibuja con su trazado propio. Las líneas que comparten vía se suman. En las estaciones grandes, un tramo puede recoger todas las líneas que entran en ella.`));
-    const side=card('c-mapa-top','Tramos con más trenes','El más cargado de cada zona · entorno: estación más cercana a los extremos del tramo');
-    let loaded=false;
-    const io=new IntersectionObserver(es=>{if(loaded||!es.some(e=>e.isIntersecting))return;loaded=true;io.disconnect();
-      fetch('capas/analisis-mapa.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(m=>mapa(m,box,side,btns))
-        .catch(()=>{box.replaceChildren(el('p','an-hint','No se ha podido cargar el mapa. Recarga la página para reintentar.'));});},{rootMargin:'300px'});
-    io.observe(c);
-  }
-  function mapa(m,box,side,btns){
-    const W=1000,kx=Math.cos(40*Math.PI/180),k=W/((3.45+9.45)*kx),X=lon=>(lon+9.45)*kx*k,Y=lat=>(43.95-lat)*k,H=Math.ceil(Y(35.9));
-    const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Mapa de la España peninsular con el número de trenes al día de cada tramo'});
-    const g=svg('g');s.append(g);
-    const path=pts=>pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('');
-    g.append(svg('path',{d:m.regiones.map(r=>r.map(ring=>path(ring)+'Z').join('')).join(''),class:'land','fill-rule':'evenodd'}));
-    const lay=svg('g');g.append(lay);
-    for(const [name,lon,lat] of [['Madrid',-3.69,40.42],['Barcelona',2.17,41.39],['València',-0.38,39.47],['Sevilla',-5.98,37.39],['Zaragoza',-0.88,41.65],['Bilbao',-2.93,43.26],['Málaga',-4.42,36.72],['A Coruña',-8.41,43.36],['Valladolid',-4.72,41.65]])
-      g.append(svg('circle',{cx:X(lon),cy:Y(lat),r:3.5,class:'city'}),svg('text',{x:X(lon)+6,y:Y(lat)-6,class:'place'},name));
-    let mode='total',z=1,cx=W/2,cy=H/2;
-    // Valor de cada elemento según la vista: [media y larga distancia, Cercanías, geometría] o [Cercanías sin casar, geometría]
-    const items=()=>{const out=[];for(const [l,c,pts] of m.ign){const n=mode==='total'?l+c:mode==='ld'?l:c;if(n>0)out.push([n,pts]);}
-      if(mode!=='ld')for(const [n,pts] of m.cer_extra)out.push([n,pts]);return out;};
-    const draw=()=>{const by=[[],[],[],[],[],[],[]];for(const [n,pts] of items())by[qOf(n)].push(path(pts));
-      lay.replaceChildren();for(let q=1;q<=6;q++)if(by[q].length)lay.append(svg('path',{d:by[q].join(''),class:'seg q'+q,'stroke-width':(WIDTH[q]/Math.sqrt(z)).toFixed(2)}));};
-    const tip=el('div','an-tip');tip.hidden=true;
-    const zoom=el('div','an-zoom'),zi=el('button',null,'+'),zo=el('button',null,'−'),zr=el('button',null,'⟲');
-    zi.setAttribute('aria-label','Acercar');zo.setAttribute('aria-label','Alejar');zr.setAttribute('aria-label','Ver toda la península');for(const b of [zi,zo,zr])b.type='button';zoom.append(zi,zo,zr);
-    box.replaceChildren(s,zoom,tip);
-    box.after(el('p','an-hint','Usa + y − para acercar, arrastra para moverte y pulsa sobre una vía para ver sus trenes.'));
-    const apply=()=>{const w=W/z,h=H/z;cx=Math.max(w/2,Math.min(W-w/2,cx));cy=Math.max(h/2,Math.min(H-h/2,cy));s.setAttribute('viewBox',`${(cx-w/2).toFixed(1)} ${(cy-h/2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
-      lay.querySelectorAll('path.seg').forEach(p=>p.setAttribute('stroke-width',(WIDTH[+p.getAttribute('class').slice(-1)]/Math.sqrt(z)).toFixed(2)));};   // el grosor no crece con el zoom
-    zi.onclick=()=>{z=Math.min(16,z*1.6);apply();};zo.onclick=()=>{z=Math.max(1,z/1.6);apply();};zr.onclick=()=>{z=1;cx=W/2;cy=H/2;apply();};
-    let drag=null;
-    s.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,cx,cy,moved:false};s.setPointerCapture(e.pointerId);});
-    s.addEventListener('pointermove',e=>{if(!drag)return;const kk=W/z/s.clientWidth,dx=(e.clientX-drag.x)*kk,dy=(e.clientY-drag.y)*kk;if(Math.abs(dx)+Math.abs(dy)>2)drag.moved=true;cx=drag.cx-dx;cy=drag.cy-dy;apply();});
-    s.addEventListener('pointerup',e=>{const d=drag;drag=null;if(d&&!d.moved)pick(e);});
-    const pick=e=>{const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());let best=null,bd=(8/z)**2;
-      // Distancia al segmento (no solo a los vértices: los tramos simplificados tienen vértices muy separados).
-      const seg2=(ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((pt.x-ax)*dx+(pt.y-ay)*dy)/L)):0;return (ax+t*dx-pt.x)**2+(ay+t*dy-pt.y)**2;};
-      const scan=(rows,val)=>{for(const r of rows){const pts=r.at(-1),n=val(r);if(!(n>0))continue;for(let i=1;i<pts.length;i++){const d=seg2(X(pts[i-1][0]),Y(pts[i-1][1]),X(pts[i][0]),Y(pts[i][1]));if(d<bd||(d===bd&&best&&n>best.n)){bd=d;best={n,r};}}}};
-      scan(m.ign,r=>mode==='total'?r[0]+r[1]:mode==='ld'?r[0]:r[1]);if(mode!=='ld')scan(m.cer_extra,r=>r[0]);
-      if(!best){tip.hidden=true;return;}const r=box.getBoundingClientRect(),row=best.r;
-      tip.textContent=fmt(best.n)+' trenes al día'+(row.length===3&&mode==='total'&&row[0]&&row[1]?' ('+fmt(row[0])+' de media y larga distancia y '+fmt(row[1])+' de Cercanías)':'');
-      tip.style.left=(e.clientX-r.left)+'px';tip.style.top=(e.clientY-r.top)+'px';tip.hidden=false;};
-    const list=(rows,withBrands)=>table([{label:'Trenes',key:'trenes',n:true},{label:'Entorno',key:'entre'},...(withBrands?[{label:'Marcas',get:r=>r.marcas.join(', ')||'—',opt:true}]:[{label:'De ellos, Cercanías',key:'cer',n:true,opt:true}])],rows);
-    const sideBody=el('div');side.append(sideBody);
-    const setMode=k=>{mode=k;btns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===k)));tip.hidden=true;draw();
-      sideBody.replaceChildren(list(m.top[k],k==='ld'));};
-    btns.forEach(b=>b.onclick=()=>setMode(b.dataset.mode));setMode('total');
-    const [t1,t2]=m.top.total,l1=m.top.ld[0];
-    const cer=t=>t.cer>t.ld;
-    if(t1&&t2&&l1)setH2('mapa-t',`Los tramos con más trenes son ${t1.entre} (${fmt(t1.trenes)} al día) y ${t2.entre} (${fmt(t2.trenes)})${cer(t1)&&cer(t2)?', los dos de Cercanías':''}; en media y larga distancia, el máximo está en el entorno de ${l1.entre} (${fmt(l1.trenes)})`);
-  }
-
-  /* ══ 9 · Electrificación ══ */
-  function elec(D){
-    const E=D.electrificacion,c=card('c-elec','Qué parte del servicio circula bajo catenaria','% de trenes·km del miércoles (trenes × km de cada ruta) por vía electrificada · sin Cercanías, que no tienen el dato en su trazado');
-    c.append(legend([['c-navy','Electrificada'],['c-ctx','Sin electrificar'],['c-soft','Sin dato']]),
-      hbars([...E.familias.map(f=>({label:f.fam,values:[f.si,f.no,f.sin_dato],shown:f.si,extra:fmt(f.trenkm)+' tren·km'})),{label:'Total',values:[E.total.si,E.total.no,E.total.sin_dato],shown:E.total.si,extra:fmt(E.total.trenkm)+' tren·km',hi:true}],{format:v=>f1(v)+' %',classes:['c-navy','c-ctx','c-soft'],max:100}),
-      note('Ponderar por trenes·km mide el servicio, no la red: una línea sin catenaria con un tren al día pesa poco. En la red (km de vía), sin electrificar queda un tercio; en el servicio, mucho menos, porque los trenes se concentran en las líneas electrificadas.'),
-      dataTable([{label:'Servicio',key:'fam'},{label:'Rutas',key:'rutas',n:true},{label:'Trenes·km',key:'trenkm',n:true},{label:'Electrificada %',get:f=>f1(f.si)},{label:'Sin electrificar %',get:f=>f1(f.no)},{label:'Sin dato %',get:f=>f1(f.sin_dato)}],E.familias,'Electrificación del servicio'));
-    const k=card('c-elec-diesel','Rutas con más servicio por vía sin electrificar','Rutas con menos de la mitad de sus km electrificados, ordenadas por trenes·km');
-    k.append(table([{label:'Ruta',get:r=>r.n+' · '+r.marca},{label:'Trenes·km',get:r=>fmt(r.trenes*r.km),n:true},{label:'% electr.',key:'el',n:true},{label:'Trenes',key:'trenes',n:true,opt:true}],E.diesel.slice(0,8)),
-      note('Trenes·km = trenes al día × km de la ruta. Son relaciones largas que pasan por tramos sin catenaria aunque parte de su recorrido esté electrificado.'));
-    const R=Object.fromEntries(E.familias.map(f=>[f.fam,f]));
-    setH2('electrificacion-t',`El ${p0.format(E.total.si)} % del servicio de media y larga distancia circula bajo catenaria; en Regional, el ${p0.format(R.Regional.si)} %`);
-  }
-
-  /* ══ 10 · Densidad de red ══ */
+  /* ══ 8 · Densidad ══ */
   function densidad(D){
-    const Dn=D.densidad,rows=Dn.comunidades,c=card('c-densidad','Densidad de red por comunidad autónoma','España peninsular · km de vía de los ejes IGN con atributos ('+fmt(Dn.total.km)+' km), asignados por su punto medio · población INE '+Dn.fecha_poblacion+(Dn.provisional?' (provisional)':''));
-    const two=el('div','an-two');c.append(two);
-    const maxA=Math.max(...rows.map(r=>r.m_km2)),maxB=Math.max(...rows.map(r=>r.km_100k));
-    const a=el('div'),b=el('div');
-    a.append(el('h4',null,'Metros de vía por km² (media peninsular: '+fmt(Dn.total.m_km2)+')'),hbars(rows.map(r=>({label:r.n,values:[r.m_km2],hi:r.m_km2===maxA})),{format:v=>fmt(v)+' m'}));
-    b.append(el('h4',null,'Km de vía por cada 100.000 habitantes (media: '+f1(Dn.total.km_100k)+')'),hbars(rows.map(r=>({label:r.n,values:[r.km_100k],hi:r.km_100k===maxB})),{format:v=>f1(v)+' km'}));
-    two.append(a,b);
-    c.append(note('Mismo orden en los dos gráficos (por superficie), para leer cada comunidad de lado a lado: las más densas por km² suelen ser las más pobladas, y las de mucha superficie y poca población salen arriba por habitante. Es red, no servicio: un km de vía cuenta igual con 2 trenes al día que con 200.'),
-      dataTable([{label:'Comunidad',key:'n'},{label:'km de vía',key:'km',n:true},{label:'Superficie (km²)',key:'area',n:true,opt:true},{label:'Población',key:'pob',n:true,opt:true},{label:'m/km²',key:'m_km2',n:true},{label:'km/100.000 hab.',get:r=>f1(r.km_100k)}],rows,'Densidad de red por comunidad'));
-    const A=rows[0],B=[...rows].sort((x,y)=>y.km_100k-x.km_100k)[0];
-    const art=n=>({'Comunidad de Madrid':'La Comunidad de Madrid','Principado de Asturias':'El Principado de Asturias','Región de Murcia':'La Región de Murcia','Comunitat Valenciana':'La Comunitat Valenciana','Comunidad Foral de Navarra':'La Comunidad Foral de Navarra','País Vasco/Euskadi':'El País Vasco'})[n]||n;
-    setH2('densidad-t',`${art(A.n)} tiene ${fmt(A.m_km2)} metros de vía por km², ${p0.format(A.m_km2/Dn.total.m_km2)} veces la media; por habitante, ${B.n} encabeza con ${f1(B.km_100k)} km por cada 100.000`);
+    const Dn=D.densidad,R=Dn.comunidades,c=$('#c-densidad');
+    const lim=(k,p)=>[Math.floor(Math.min(...R.map(r=>r[k]))/p)*p,Math.ceil(Math.max(...R.map(r=>r[k]))/p)*p],A=lim('area',1000),P=lim('pob',1e5);
+    const doble=(id,label,[a,b],paso,f)=>{ // dos deslizadores: mínimo y máximo
+      const box=el('fieldset','an-doble'),lg=el('legend',null,label),out=el('output'),i1=el('input'),i2=el('input');
+      for(const [i,v,t] of [[i1,a,'mínimo'],[i2,b,'máximo']]){Object.assign(i,{type:'range',min:a,max:b,step:paso,value:v});i.id=id+'-'+t;i.setAttribute('aria-label',label+': '+t);}
+      const show=()=>{out.textContent=f(+i1.value)+' – '+f(+i2.value);i1.setAttribute('aria-valuetext',f(+i1.value));i2.setAttribute('aria-valuetext',f(+i2.value));};show();
+      i1.addEventListener('input',()=>{if(+i1.value>+i2.value)i1.value=i2.value;show();draw();});i2.addEventListener('input',()=>{if(+i2.value<+i1.value)i2.value=i1.value;show();draw();});
+      const caja=el('div','an-doble-c');caja.append(i1,i2);box.append(lg,out,caja);return {box,get v(){return [+i1.value,+i2.value];},reset(){i1.value=a;i2.value=b;show();}};};
+    const fa=doble('d-a','Superficie',A,1000,v=>fmt(v)+' km²'),fp=doble('d-p','Habitantes',P,1e5,v=>pf.format(v/1e6)+' M');
+    const tools=el('div','an-panel an-fila');tools.append(fa.box,fp.box,boton('Quitar filtros',()=>{fa.reset();fp.reset();draw();}));
+    const read=el('p','an-read'),two=el('div','an-two');read.setAttribute('aria-live','polite');
+    c.replaceChildren(tools,read,two);
+    const barras=(titulo,k,media,f,rows)=>{const box=el('div','an-white an-dens'),M=Math.max(media,...rows.map(r=>r[k]))*1.02||1,u=el('ul','an-rank');
+      const cab=el('li','an-media'),tr0=el('span','an-barra'),m0=el('span','an-raya');m0.style.left=(100*media/M)+'%';const et=el('span','an-raya-t','Media: '+f(media));et.style.left=(100*media/M)+'%';if(media/M>.6)et.classList.add('izq');tr0.append(m0,et);cab.append(el('span'),tr0,el('span'));u.append(cab);
+      for(const r of [...rows].sort((a,b)=>b[k]-a[k])){const li=el('li'),t=barra([[r[k]>=media?'c-navy':'c-ctx',r[k]]],M),m=el('span','an-raya');m.style.left=(100*media/M)+'%';t.append(m);li.append(el('span','nm',r.n.replace('Comunidad de Madrid','Madrid').replace('Principado de ','').replace('/Euskadi','').replace('/Catalunya','').replace('Región de ','').replace('Comunidad Foral de ','').replace('Comunitat Valenciana','C. Valenciana')),t,el('span','v',f(r[k])));u.append(li);}
+      box.append(el('h3',null,titulo),u);return box;};
+    const draw=()=>{const [a1,a2]=fa.v,[p1,p2]=fp.v,rows=R.filter(r=>r.area>=a1&&r.area<=a2&&r.pob>=p1&&r.pob<=p2);
+      const km=rows.reduce((s,r)=>s+r.km,0),ar=rows.reduce((s,r)=>s+r.area,0),po=rows.reduce((s,r)=>s+r.pob,0);
+      if(!rows.length){read.textContent='Ninguna comunidad cumple los dos filtros. Amplía alguno de los rangos.';two.replaceChildren();return;}
+      const m1=1000*km/ar,m2=1e5*km/po,todas=rows.length===R.length;
+      read.replaceChildren(el('strong',null,plural(rows.length,'comunidad','comunidades')),`: ${fmt(km)} km de vía. La media ${todas?'peninsular':'de las que ves'} es de `,el('strong',null,fmt(m1)+' m por km²'),' y de ',el('strong',null,f1(m2)+' km por cada 100.000 habitantes'),'.');
+      two.replaceChildren(barras('Metros de vía por km²','m_km2',m1,v=>fmt(v)+' m',rows),barras('Km de vía por cada 100.000 habitantes','km_100k',m2,v=>f1(v)+' km',rows));};
+    draw();
+    c.append(dataTable([{label:'Comunidad',key:'n'},{label:'Km de vía',key:'km',n:true},{label:'Km²',key:'area',n:true,opt:true},{label:'Habitantes',key:'pob',n:true,opt:true},{label:'M por km²',key:'m_km2',n:true},{label:'Km por 100.000 hab.',get:r=>f1(r.km_100k)}],R,'Densidad de red por comunidad (península)'));
   }
 
-  /* ══ Método ══ */
-  function metodo(D){
-    const sinRed=D.capitales.filter(c=>c.trenes&&c.kmh==null).map(c=>c.n),def=$('#m-def .cb-more-body'),fix=$('#m-fix .cb-more-body'),src=$('#m-src .cb-more-body');
-    const dl=(pairs)=>{const d=el('dl','src');for(const [t,x] of pairs)d.append(el('dt',null,t),el('dd',null,x));return d;};
-    def.append(dl([
-      ['1 · Simulador de capitales','Trenes directos Madrid → capital el miércoles (cualquier tren que pare en las dos; estación de la capital a ≤ 12 km). Velocidad en línea recta = distancia en recta entre estaciones ÷ tiempo del tren directo más rápido.'],
-      ['2 · Simulador de velocidad','Velocidad comercial = km del trazado IGN ÷ duración mediana. Tipo de vía por el % de km de alta velocidad (≥ 80 %, 20–80 %, < 20 %).'],
-      ['3 · Rodeo','Exceso de recorrido = (km por la vía − km en recta) ÷ km en recta. Solo rutas con al menos 50 km en recta.'],
-      ['4 · Coste de una parada','Pendiente (mínimos cuadrados) de los minutos de viaje frente a las paradas intermedias, dentro de una misma relación y marca; mediana por servicio.'],
-      ['5 · Espera media','Σ intervalo² ÷ (2 × Σ intervalo) con las salidas de la estación con más trenes de cada línea de Cercanías, en el sentido con más salidas, en punta (7:00–9:30) y valle (10:00–13:00).'],
-      ['6 · Fin de semana','Trenes del sábado y del domingo ÷ trenes del miércoles, por servicio y por núcleo.'],
-      ['7 · Horas de servicio','Última salida − primera salida del miércoles en cada ruta; mediana por servicio.'],
-      ['8 · Trenes por tramo','Suma de los trenes del miércoles que pasan por cada eje IGN (dos sentidos): las rutas de media y larga distancia por su recorrido y Cercanías casada con el eje por el que circula.'],
-      ['9 · Electrificación','% de trenes·km (trenes × km de la ruta) por vía electrificada.'],
-      ['10 · Densidad','km de vía ÷ superficie (m/km²) y ÷ población (km por 100.000 habitantes).']]));
-    fix.append(el('p','cb-note','Antes de calcular se revisaron los datos. Esto se ha corregido en origen:'),dl([
-      ['Duración de las líneas de Cercanías (rutas.json)','La mediana y el tren más rápido mezclaban trenes que solo hacen un trozo de la línea: la C5 de Madrid salía con un «tren más rápido» de 3 minutos. Ahora se calculan solo con los trenes que van de un extremo al otro (C5: 60 y 59 min). Lo usan también la tabla de rutas y la Cabina.'],
-      ['Polígonos de comunidades y provincias (demografia.json)','En 13 territorios los anillos llegaban mal anidados: un contorno aparecía como «agujero» de un islote. En Cataluña era el contorno principal, así que un punto de Barcelona quedaba fuera de la comunidad: 195 estaciones y 2.155 km de vía no caían en ninguna comunidad. En el resto (Galicia, Girona, Tarragona…) eran islotes y no cambiaban ningún cálculo, pero se reparan igual. Con tools/repair-demografia.mjs ya no queda ninguna estación fuera, y las áreas cuadran con las del INE (Cataluña 32.739 frente a 32.118 km², con proyección aproximada).'],
-      ['Doble conteo por sentido','La tabla de rutas tiene una fila por sentido. Aquí cada relación y marca cuenta una vez (el sentido con más trenes).'],
-      ['Velocidad por la red','La de la Cabina (capas/cabina.json) es estimada: distancia inferida sobre la red IGN ÷ tiempo del tren más rápido. '+(sinRed.length?plural(sinRed.length,'capital','capitales')+' con tren directo no la '+(sinRed.length===1?'tiene':'tienen')+' ('+sinRed.join(', ')+'). ':'')+'El simulador usa la velocidad en línea recta, medible en todas.'],
-      ['Rodeo negativo','Una ruta no puede ser más corta que la recta: hasta un −2 % es imprecisión de coordenadas y cuenta como 0 %.'],
-      ['Cercanías en el mapa','El GTFS trae un dibujo por sentido y no comparte geometría con la red IGN. Se suman ida y vuelta y cada punto se asigna al eje IGN más cercano por el que puede circular; asignarlo a todos los ejes cercanos sumaba Cercanías a la vía de alta velocidad paralela. Ahora quedan '+f1(D.mapa.km_av_con_cer)+' km de alta velocidad con Cercanías: vías de ancho ibérico preparadas para alta velocidad y compartidas.'],
-      ['Trenes de Cercanías sin dibujo','El recuento usaba el dibujo GTFS de cada tren, y en algunas líneas muchos trenes no lo traen (en la R2 de Barcelona, la mayoría). Ahora sale de las paradas de cada tren, que están en todos, y es la misma cifra que da el mapa de la página Rutas.'],
-      ['Rutas con el trazado incompleto','Antes no se dibujaban; ahora suman sus trenes en los tramos conocidos de su recorrido.']]),
-      el('p','cb-note','Comprobado y no es un error: Vigo → Ourense da un rodeo real (ese regional va por Pontevedra y Santiago), y algunas líneas no tienen trenes el domingo porque solo circulan los laborables (C5a de Asturias, RG1 de Girona, C1a de Cádiz).'));
-    const ref=D.referencia;
-    src.append(dl([
-      ['Horarios','Renfe (GTFS de alta velocidad, larga y media distancia y Cercanías, CC BY 4.0), OUIGO (PDF oficial) e iryo (GTFS comunitario, no oficial). Semana del '+ref.semana+'; día de referencia, el miércoles '+ref.laborable+'.'],
-      ['Red','IGN (ejes ferroviarios) con las correcciones del visor (ancho y electrificación de Adif, y electrificación en la que coinciden RINF y © OpenStreetMap).'],
-      ['Población','INE: capitales a '+D.densidad.fecha_capitales+' y comunidades a '+D.densidad.fecha_poblacion+(D.densidad.provisional?' (provisional)':'')+'.'],
-      ['Qué no responde','Viajeros por ruta, estación o tren (no hay fuente pública), puntualidad (sin histórico) ni tiempo real de acceso a la estación. Mes y año serían estimaciones con semana tipo: aquí solo se usa el miércoles, salvo en el fin de semana.']]));
-  }
+  /* Lo que comparten los otros archivos de la página */
+  let trenesP=null;
+  window.AN={$,el,svg,fmt,f1,p0,pf,nf,dur,hm,mill,plural,pct,signo,ciudad,estacion,rutaCorta,note,legend,hbars,dataTable,responsive,niceMax,ticks,range,aviso,lista,buscador,segmentos,boton,cifras,info,tabla,barra,SERV,
+    trenes(){return trenesP||(trenesP=fetch('capas/analisis-trenes.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(T=>{const t=AN_MODELO.abrir(T);return {T,trenes:t,coste:AN_MODELO.aprende(t)};}));},
+    secciones:[[s1,'capitales'],[s2,'velocidad'],[rodeo,'rodeos'],[densidad,'densidad']],fail};
 
   /* Un enlace directo a una sección llega antes que los gráficos, que la empujan hacia abajo: se recoloca al pintarlos, salvo que ya se esté leyendo. */
   let tocado=false;for(const e of ['wheel','touchmove','keydown','pointerdown'])addEventListener(e,()=>{tocado=true;},{once:true,passive:true});
   function aSeccion(){const s=!visorHash&&!tocado&&location.hash.length>1&&document.getElementById(location.hash.slice(1));if(s)s.scrollIntoView({behavior:'instant'});}
   function fail(msg){const a=$('#alert');a.hidden=false;a.textContent=msg;}
-  fetch('capas/analisis.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(D=>{
-    $('#ref').textContent='Día de referencia: '+longDate(D.referencia.laborable)+'. Todos los trenes de viajeros con horario público (Renfe, también Cercanías, OUIGO e iryo).';
-    for(const [f,n] of [[s1,'simulador de capitales'],[s2,'simulador de velocidad'],[rodeo,'rodeos'],[paradas,'paradas'],[espera,'espera'],[finde,'fin de semana'],[horas,'horas de servicio'],[mapaShell,'mapa'],[elec,'electrificación'],[densidad,'densidad'],[metodo,'método']]){
-      try{f(D);}catch(e){console.error(n,e);fail('No se ha podido pintar «'+n+'». El resto de la página funciona.');}
-    }
-    aSeccion();
-  }).catch(()=>fail('No se han podido cargar los datos del análisis (capas/analisis.json). Recarga la página para reintentar.'));
+  document.addEventListener('DOMContentLoaded',()=>{   // los demás archivos (defer) ya han añadido sus secciones
+    fetch('capas/analisis.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(async D=>{
+      $('#ref').textContent='Un día laborable: '+longDate(D.referencia.laborable)+'. Trenes de viajeros con horario público.';
+      const tareas=[];
+      for(const [f,n] of AN.secciones){const mal=e=>{console.error(n,e);fail('No se ha podido pintar «'+n+'». El resto de la página funciona.');};
+        try{const p=f(D);if(p&&p.catch)tareas.push(p.catch(mal));}catch(e){mal(e);}}
+      aSeccion();await Promise.all(tareas);aSeccion();
+    }).catch(()=>fail('No se han podido cargar los datos del análisis. Recarga la página para reintentar.'));
+  });
 })();

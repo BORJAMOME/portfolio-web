@@ -17,14 +17,14 @@
       { id: 'temas', en: MANUAL, h: '/temas', n: 'Capítulos', q: 'El libro completo, tema a tema' },
       { id: 'indicadores', en: MANUAL, h: '/indicadores', n: 'Indicadores', q: 'Cómo se calcula y se lee cada uno' },
       { id: 'glosario', en: MANUAL, h: '/glosario', n: 'Glosario', q: 'Qué significa cada término', s: [['Siglas y abreviaturas', '/glosario/siglas']] },
-      { id: 'repaso', en: MANUAL, h: '/repaso', n: 'Repaso', q: 'Tarjetas para fijar lo estudiado', s: [['Mis fallos', '/repaso/fallos', 'fallos']] }] },
+      { id: 'repaso', en: MANUAL, h: '/repaso', n: 'Repaso', q: 'Tarjetas para fijar lo estudiado', s: [['Mis fallos', '/repaso/fallos', 'fallos'], ['Exámenes', '/repaso/examenes', 'examenes']] }] },
     { id: 'explorar', n: 'Explorar', p: [
       { id: 'visor', en: VISOR, h: 'index.html', n: 'Visor', q: 'La red y sus trenes sobre el mapa' },
       { id: 'estaciones', en: MANUAL, h: '/estaciones', n: 'Estaciones', q: 'Qué tiene y qué une cada estación', s: [['Hoja de Excel', '/estaciones/hoja', 'hoja']] },
       { id: 'rutas', en: VISOR, h: 'cabina-rutas.html', n: 'Rutas', q: 'Qué trenes unen dos ciudades y a qué hora', s: [['Viaje y vía', 'cabina-rutas.html#t=viaje'], ['Fiabilidad y precio', 'cabina-rutas.html#t=fiabilidad']] }] },
     { id: 'analizar', n: 'Analizar', p: [
       { id: 'cabina', en: VISOR, h: 'cabina.html', n: 'Cabina', q: 'El sistema en un cuadro de mando', s: [['Dónde hay tren', 'cabina.html#cobertura'], ['Alta velocidad', 'cabina.html#competencia'], ['La red', 'cabina.html#red']] },
-      { id: 'analisis', en: VISOR, h: 'cabina-analisis.html', n: 'Análisis', q: 'Velocidad, horarios y esperas al detalle', s: [['Velocidad', 'cabina-analisis.html#velocidad'], ['Espera', 'cabina-analisis.html#espera'], ['Fin de semana', 'cabina-analisis.html#finde']] },
+      { id: 'analisis', en: VISOR, h: 'cabina-analisis.html', n: 'Análisis', q: 'Simuladores de velocidad, paradas, horas y demanda', s: [['Velocidad', 'cabina-analisis.html#velocidad'], ['Hora punta', 'cabina-analisis.html#punta'], ['Precio y demanda', 'cabina-analisis.html#demanda']] },
       { id: 'incidencias', en: MANUAL, h: '/incidencias', n: 'Incidencias', q: 'Qué falla hoy y qué ha fallado' }] }
   ];
   var ANCHO = '(min-width: 900px)', ABRIR = 90, CERRAR = 240, TEMAS = 'bm_me_temas';

@@ -160,20 +160,25 @@ Cuadro de mando con una pregunta rectora: *¿qué servicio de tren recibe cada t
 
 ## Análisis de la oferta (22-11-2026; rehecho sobre `main` el 6-12-2026, sustituye a la PR #166)
 
-Página `cabina-analisis.html` (+ `.css`, `.js`), enlazada desde Cabina y desde la tabla de rutas. Diez lecturas, todas de **oferta** (trenes programados); la de competencia se quitó el 22-11-2026 porque repetía el capítulo de Cabina:
+Página `cabina-analisis.html`, enlazada desde Cabina y desde la tabla de rutas. **Rehecha el 25-12-2026** con once lecturas; se quitaron fin de semana, electrificación, espera en Cercanías y «Método y límites» (las fuentes están en el pie):
 
-1. **Simulador de capitales:** listón de trenes directos al día con Madrid y de velocidad en línea recta → cuatro grupos (barras con número de capitales y población).
-2. **Simulador de velocidad:** velocidad objetivo → qué rutas llegan por tipo de vía (dispersión km × duración y % por tipo).
-3. **Rodeos:** las 12 rutas con más y con menos exceso sobre la recta (≥ 50 km en recta; por defecto, ≥ 3 trenes al día).
-4. **Coste de una parada:** pendiente minutos ÷ paradas dentro de cada relación; mediana por servicio y ejemplo con selector.
-5. **Espera media en Cercanías:** Σh² ÷ (2Σh) en la estación con más trenes de cada línea y en el sentido con más salidas (punta y valle).
-6. **Fin de semana:** sábado y domingo en % del miércoles, por servicio y por núcleo.
-7. **Horas de servicio:** primera y última salida de una ruta típica de cada servicio.
-8. **Trenes por tramo:** mapa SVG propio (zoom, arrastre y clic; vistas «Todos», «Media y larga distancia» y «Cercanías»), carga diferida de `capas/analisis-mapa.json`. Una sola red (ejes IGN): Cercanías se casa con el eje por el que circula (punto cada 25 m → eje IGN más cercano a ≤ 35 m, en paralelo y sin ancho estándar; la línea cuenta si recorre ≥ 40 % del eje o 150 m). Los trenes de cada intervalo salen de las paradas de cada tren (`pasos` en `rutas-actividad.json`), igual que en la página Rutas. Casa el 99 % de su longitud; 11,6 km de vía «hs» reciben Cercanías (ancho ibérico compartido). Las rutas con trazado incompleto suman en sus tramos conocidos.
-9. **Electrificación:** % de trenes·km bajo catenaria por servicio.
-10. **Densidad de red:** m/km² y km por 100.000 habitantes por comunidad.
+1. **Capitales** (`#capitales`): trenes al día con Madrid y velocidad en línea recta → cuatro grupos en una tabla.
+2. **Velocidad** (`#velocidad`): un tren imaginario a velocidad constante contra los reales; cada punto es una ruta.
+3. **Rodeos** (`#rodeo`): km de vía por cada 100 km en recta, con filtros; la curva está dibujada a escala.
+4. **Paradas** (`#paradas`): minutos por parada y servicio, y simulador para poner y quitar paradas a un tren real. El coste de parar = andén + frenar y arrancar, medido en trenes de la misma clase que hacen el mismo tramo parando y sin parar; sin comparación, la mediana (se marca con ≈).
+5. **Hora punta** (`#punta`): larga y media distancia. Punta ≥ 1,25 veces la media por hora; valle ≤ 0,75. El segundo bloque cruza las plazas con una demanda **supuesta**.
+6. **Ida y vuelta en el día** (`#horas`): horas útiles en cada capital.
+7. **Trenes por tramo** (`#mapa`): mapa SVG propio con filtros por tipo de tren y franja horaria; nombres según el zoom.
+8. **Densidad** (`#densidad`): m/km² y km por 100.000 habitantes, con filtros de superficie y población y la línea de la media.
+9. **Precio, tiempo y frecuencia** (`#demanda`), 10. **Meses punta** (`#meses`) y 11. **Tren o coche** (`#coche`): simuladores con el modelo de coste generalizado de la CNMC ([INF/DTSP/269/25](https://www.cnmc.es/expedientes/infdtsp26925)), viajeros y precios de la CNMC y viajeros mensuales del INE. Las cuotas y los costes del coche se leyeron en los gráficos del informe (±0,5 puntos y ±1 €).
 
-**Cómo se genera:** `node tools/build-cabina-analisis.mjs` (sin red) → `capas/analisis.json` (≈ 150 KB) y `capas/analisis-mapa.json` (≈ 1,1 MB). `--check` en la CI y en la tarea semanal, que lo regenera después de `build-cabina`.
+**Archivos:** `cabina-analisis-modelo.js` (cálculos sin DOM), `cabina-analisis.js` (ayudas, secciones 1, 2, 3 y 8, y arranque), `-trenes.js` (4 a 6), `-mapa.js` (7) y `-demanda.js` (9 a 11). Pruebas: `node --test tools/analisis/test-modelo.mjs`.
+
+**Datos por tren:** `tools/analisis/trenes.mjs` → `capas/analisis-trenes.json`. La fuente publica 13 trenes dos veces el mismo día con el mismo número, paradas y horas (Madrid–Badajoz, Madrid–Cáceres y Barcelona–Irun): aquí cuentan una vez; en Rutas y Cabina siguen contando dos. Los Regionales que Renfe publica con Cercanías (R11, R13, R15 y R16) no están en los simuladores por tren.
+
+`analisis.json` conserva `electrificacion`, `finde`, `horas`, `espera` y `nucleos` porque los usa la Cabina.
+
+**Cómo se genera:** `node tools/build-cabina-analisis.mjs` (sin red) → `capas/analisis.json`, `capas/analisis-mapa.json` (≈ 1,2 MB) y `capas/analisis-trenes.json` (≈ 220 KB). `--check` en la CI y en la tarea semanal, que lo regenera después de `build-cabina`.
 
 **Correcciones de datos hechas para esta página:**
 - `build-rutas`: en Cercanías, `dur`/`durMin`/`par` solo con los trenes de extremo a extremo (la C5 salía con 3 min de tren más rápido; ahora 59). Nuevos datos aditivos: `oferta.capitales_trenes` y, en `rutas-actividad.json`, `tiempos`, `esperas` y `traces.carga`.
@@ -206,6 +211,6 @@ Bloque `#esencial` justo después de los KPIs (`cabina.js` · `renderHallazgos`)
 2. Concentración: peso de Cercanías en los trenes y % de estaciones con la mitad de las paradas → `#c-pareto`.
 3. Velocidad por tipo de vía: medianas de alta velocidad y convencional, con p90 y p10 para mostrar que apenas se cruzan → `cabina-analisis.html#velocidad`.
 4. Espera en punta: mediana de las líneas y extremos entre núcleos con tres líneas o más (con menos, la cifra es la de una sola línea) → `#c-q-espera`.
-5. Electrificación: % de la red sin catenaria frente a % de los trenes·km de media y larga distancia sin ella, y el de los regionales → `cabina-analisis.html#electrificacion`.
+5. Electrificación: % de la red sin catenaria frente a % de los trenes·km de media y larga distancia sin ella, y el de los regionales → `#c-electrica`.
 
 Las implicaciones son descriptivas (oferta programada); donde dependen de un dato (rangos de velocidad que no se cruzan, alta velocidad y Avant sin diésel), se comprueban en el código y, si dejan de cumplirse, el texto cambia. Sin `analisis.json` se muestran solo los hallazgos 1 y 2.

@@ -23,14 +23,16 @@ export function documentos(n) {
 /* Lo que hace PostgREST con las dos tablas, con sus reglas: tope de filas por consulta, sin duplicar por id y solo `motivo` editable.
    caida: no hay red. corta: la base lo guarda, pero la respuesta no llega. */
 export function baseFalsa(docs, { tope = 1000 } = {}) {
-  const b = { docs, intentos: [], caida: false, corta: false, peticiones: 0 }; let serie = Date.parse('2027-01-01T09:00:00Z');
+  const b = { docs, intentos: [], examenes: [], sinExamenes: false, caida: false, corta: false, peticiones: 0 }; let serie = Date.parse('2027-01-01T09:00:00Z');
   b.api = async (ruta, op = {}) => {
     const u = new URL(ruta, 'https://base.invalid'), q = u.searchParams, tabla = u.pathname.split('/').pop(); b.peticiones++;
     if (b.caida) throw Object.assign(new Error('Sin conexión'), { status: 0 });
-    if (op.method === 'POST') { for (const f of JSON.parse(op.body)) if (!b.intentos.some((x) => x.id === f.id)) b.intentos.push({ motivo: null, ...f, created_at: new Date(serie += 1000).toISOString() }); }
+    if (tabla === 'fc_examenes' && b.sinExamenes) throw Object.assign(new Error('no existe'), { status: 404 });
+    const suya = tabla === 'fc_examenes' ? b.examenes : b.intentos;
+    if (op.method === 'POST') { for (const f of JSON.parse(op.body)) if (!suya.some((x) => x.id === f.id)) suya.push({ ...(suya === b.intentos ? { motivo: null } : {}), ...f, created_at: new Date(serie += 1000).toISOString() }); }
     else if (op.method === 'PATCH') { const c = JSON.parse(op.body), f = b.intentos.find((x) => 'eq.' + x.id === q.get('id')); if (Object.keys(c).join() !== 'motivo') throw Object.assign(new Error('permiso'), { status: 403 }); if (f) f.motivo = c.motivo; }
     else {
-      const desde = q.get('created_at')?.replace('gte.', ''), filas = tabla === 'fc_tarjetas' ? b.docs : b.intentos.filter((x) => !desde || x.created_at >= desde), n = +q.get('offset') || 0;
+      const desde = q.get('created_at')?.replace('gte.', ''), filas = tabla === 'fc_tarjetas' ? b.docs : suya.filter((x) => !desde || x.created_at >= desde), n = +q.get('offset') || 0;
       if (n && n > filas.length) throw Object.assign(new Error('rango'), { status: 416 });
       return structuredClone(filas.slice(n, n + Math.min(tope, +q.get('limit') || tope)));
     }

@@ -5,6 +5,7 @@
 # Pasos: descarga validada y única de GTFS → servicios.json y horarios.json (tools/visor/servicios/, Python) →
 # tools/build-rutas.mjs (misma instantánea de .cache/rutas) →
 # tools/visor/anotar-taxonomia.mjs (bloque tx con el diccionario único) → tools/visor/build-cercanias.mjs →
+# tools/visor/renovar-urbanas.py (calendarios de metros, tranvías y Cercanías del mapa; una red que falle se queda como estaba) →
 # tools/build-cnmc.mjs → tools/build-cabina-mercado.mjs (INE, Eurostat y mercancías; si falla, se conserva el
 # mercado.json anterior y sigue) → tools/build-cabina.mjs → tools/build-cabina-analisis.mjs → control de cordura (tools/rutas/sanity.mjs: no publica si una
 # fuente se hunde de golpe) → comprobaciones → commit en main solo si los datos han cambiado.
@@ -92,12 +93,24 @@ jobs:
       - name: Trenes por tramo (grosor «por trenes al día» del visor; genera trafico-tramos.json)
         run: node tools/visor/trafico-tramos.mjs
 
+      # Varias redes publican calendarios de unos 30 días. Cada una se renueva por separado y, si algo falla, sigue la publicada:
+      # nunca impide publicar los horarios. El paso siguiente avisa de las que vencen en 7 días sin haberse renovado.
+      - name: Calendarios, recorridos y paradas de las redes urbanas (transit-catalog.json y urbano.json)
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          python -X utf8 tools/visor/renovar-urbanas.py || echo '::warning::Redes urbanas: alguna no se ha renovado; se conserva la publicada.'
+          if ! node --test --test-name-pattern='Calendarios urbanos' tools/visor/test-fiabilidad.mjs; then
+            git checkout -- visor-ferroviario/transit-catalog.json visor-ferroviario/capas/urbano.json
+            echo '::warning::Redes urbanas: los datos nuevos no encajan entre sí; se conservan los publicados.'
+          fi
+
       # Un trazado de Hermes deja de contar como «sin abrir» cuando algún tren lo usa (los de tools/visor/obras.json se quitan
       # a mano al abrirse la línea). Va antes de Cabina, que lo lee.
       - name: Trazados sin abrir (en-obras.json) y aviso de calendarios urbanos que vencen en 7 días
         run: |
           node tools/visor/build-en-obras.mjs
-          node -e "const s=require('./visor-ferroviario/transit-catalog.json').sources,l=new Date(Date.now()+7*864e5).toISOString().slice(0,10);for(const [k,v] of Object.entries(s))if(v.valid_to&&v.valid_to<=l)console.log('::warning::Redes urbanas: el calendario de '+(v.label||k)+' termina el '+v.valid_to+'. Para renovarlo: python tools/visor/renovar-urbanas.py')"
+          node -e "const s=require('./visor-ferroviario/transit-catalog.json').sources,l=new Date(Date.now()+7*864e5).toISOString().slice(0,10);for(const [k,v] of Object.entries(s))if(v.valid_to&&v.valid_to<=l)console.log('::warning::Redes urbanas: el calendario de '+(v.label||k)+' termina el '+v.valid_to+' y no hay archivo nuevo aplicado. Vea tools/visor/renovar-urbanas.py.')"
 
       # La CNMC renumera sus conjuntos al publicar un trimestre y ya dejó la tarea sin publicar durante ocho días (21-12-2026).
       # Los conjuntos se buscan por título (tools/cnmc-catalogo.mjs). Si aun así falla, cnmc.json no se toca (el script no escribe
@@ -153,7 +166,7 @@ jobs:
       - name: Oferta municipal para Cruzar datos (misma semana y estaciones)
         run: node tools/visor/build-cruces.mjs
 
-      - name: Análisis de la oferta (analisis.json, analisis-mapa.json y rutas-tramos.json)
+      - name: Análisis de la oferta (analisis.json, analisis-mapa.json, analisis-trenes.json y rutas-tramos.json)
         run: node --max-old-space-size=6144 tools/build-cabina-analisis.mjs
 
       # Tabla «Estaciones» del Manual de ferrocarriles: mismos horarios y mismo listado de Renfe. La segunda pasada
@@ -216,13 +229,14 @@ jobs:
 
       - name: Publicar en main si hay cambios
         run: |
+          git add visor-ferroviario/transit-catalog.json visor-ferroviario/capas/urbano.json
           git add estaciones/renfe.js estaciones/rutas-mapa.json estaciones/catalogo.js estaciones/catalogo.json tools/estaciones-renfe/cartociudad.json
           git add visor-ferroviario/capas/inicio-resumen.json visor-ferroviario/capas/inicio-resumen.js
           git add inicio-analisis/datos.js inicio-analisis/datos.json inicio-analisis/oferta-semanas.json tools/inicio-analisis/sources.json tools/inicio-analisis/aena-pasajeros.json tools/inicio-analisis/renfe-queries.json area-privada.html
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json visor-ferroviario/capas/cruces-oferta.json \
                   visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html visor-ferroviario/capas/cercanias.json                   visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json                   visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json \
-                  visor-ferroviario/capas/retrasos/mapa.json visor-ferroviario/capas/sin-tren.json visor-ferroviario/capas/en-obras.json visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
+                  visor-ferroviario/capas/retrasos/mapa.json visor-ferroviario/capas/sin-tren.json visor-ferroviario/capas/en-obras.json visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/analisis-trenes.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos: no se confirma nada." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0

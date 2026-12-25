@@ -110,7 +110,7 @@ test('Calendarios urbanos · el que no se puede renovar dice por qué, y líneas
   for(const l of c.lines)assert(formas.has(l.id)||!l.shape_ids.length,l.id+' cita trazados que no están');
   for(const f of c.geometry.features)assert(L.has(f.properties.line_id),f.properties.line_id);
   for(const p of E)for(const l of p.lines)assert(L.has(l),p.name+' → '+l);
-  assert(E.some(p=>p.name==='Fira València'),'Fira València solo abre con ferias: se conserva');
+  assert(E.some(p=>p.sid==='fgv-valencia:100'),'Fira València solo abre con ferias: se conserva');
   assert(!E.some(p=>p.sid==='ets:ES:Euskotren:StopPlace:2581:'),'la terminal de Easo Plaza cerró el 21-11-2026');
 });
 test('Q-04 · el GTFS del TRAM de Alacant se cita con su dominio actual',()=>{
