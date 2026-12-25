@@ -3,17 +3,21 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Análisis de la oferta · Atlas ferroviario de España</title>
-<meta name="description" content="Diez lecturas de la oferta ferroviaria de España con los horarios publicados: frecuencia y velocidad, rodeos, paradas, espera, fin de semana, horario, carga de la red, electrificación y densidad.">
+<meta name="description" content="Simuladores de la oferta y la demanda ferroviaria de España con los horarios publicados: capitales, velocidad, rodeos, paradas, hora punta, ida y vuelta en el día, carga de la red, precios y estacionalidad.">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script src="theme.js?v=ee86cc8fc5"></script>
 <link rel="stylesheet" href="../css/manual-estudio-fonts.css?v=01e18f486a">
 <link rel="preload" as="style" href="../css/manual-menu.css?v=813e291fd2" data-mm-css>
-<script defer src="../manual-estudio/menu.js?v=0905df408b"></script>
+<script defer src="../manual-estudio/menu.js?v=f0e986fa7e"></script>
 <link rel="stylesheet" href="../css/railway-design.css?v=c603b1f03c">
 <link rel="stylesheet" href="./cabina.css?v=31575bb827">
-<link rel="stylesheet" href="./cabina-analisis.css?v=216f21ec24">
-<script defer src="./cabina-analisis.js?v=909f0158fd"></script>
+<link rel="stylesheet" href="./cabina-analisis.css?v=480ee61b4c">
+<script defer src="./cabina-analisis-modelo.js?v=aa82fc114a"></script>
+<script defer src="./cabina-analisis.js?v=8e1a5852b6"></script>
+<script defer src="./cabina-analisis-trenes.js?v=5401a0e1e8"></script>
+<script defer src="./cabina-analisis-mapa.js?v=83d5927c98"></script>
+<script defer src="./cabina-analisis-demanda.js?v=feb5986c33"></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -23,14 +27,13 @@
 <div>
 <p class="cb-crumbs"><a id="back" class="cb-back" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5"/></svg>Volver al visor</a></p>
 <h1>Análisis de la oferta</h1>
-<p class="cb-lead">¿Cuánto tren hay, a qué velocidad, con qué rodeos y paradas, cuándo y sobre qué vía? Diez lecturas con los horarios publicados. Todo es <strong>oferta</strong> (trenes programados), no viajeros: los viajeros solo existen por corredor y están en la <a href="cabina.html#uso">Cabina</a>.</p>
 </div>
-<p id="ref" class="cb-ref">Día de referencia: miércoles de la semana de los horarios publicados.</p>
+<p id="ref" class="cb-ref">Un día laborable de los horarios publicados.</p>
 </div>
 </header>
 <div class="cb-tocbar">
 <nav class="cb-wrap cb-toc" aria-label="Capítulos del análisis">
-<a href="#capitales">Capitales</a><a href="#velocidad">Velocidad</a><a href="#rodeo">Rodeos</a><a href="#paradas">Paradas</a><a href="#espera">Espera</a><a href="#finde">Fin de semana</a><a href="#horas">Horario</a><a href="#mapa">Mapa</a><a href="#electrificacion">Electrificación</a><a href="#densidad">Densidad</a><a href="#metodo">Método</a>
+<a href="#capitales">Capitales</a><a href="#velocidad">Velocidad</a><a href="#rodeo">Rodeos</a><a href="#paradas">Paradas</a><a href="#punta">Hora punta</a><a href="#horas">Ida y vuelta</a><a href="#mapa">Mapa</a><a href="#densidad">Densidad</a><a href="#demanda">Precio y demanda</a><a href="#meses">Meses punta</a><a href="#coche">Tren o coche</a>
 </nav>
 </div>
 
@@ -38,17 +41,15 @@
 <div id="alert" class="cb-alert" role="status" hidden></div>
 
 <section class="cb-section" id="capitales" aria-labelledby="capitales-t">
-<p class="cb-q">1 · Simulador · ¿Qué capitales tienen buen tren con Madrid?</p>
-<h2 id="capitales-t">Frecuencia y velocidad de los trenes directos entre Madrid y cada capital</h2>
-<div class="an-sim">
-<div class="an-panel" id="s1-panel"></div>
+<h2 id="capitales-t"><span class="an-n">1</span>¿Qué capitales tienen buen tren con Madrid?</h2>
+<p class="an-intro">Decide qué es «buen tren»: cuántos al día y a qué velocidad. Cada capital cae en uno de cuatro grupos.</p>
+<div class="an-panel an-fila" id="s1-panel"></div>
 <article class="cb-card an-chart" id="s1-chart"></article>
-</div>
 </section>
 
 <section class="cb-section" id="velocidad" aria-labelledby="velocidad-t">
-<p class="cb-q">2 · Simulador · ¿Qué pasa si pedimos más velocidad?</p>
-<h2 id="velocidad-t">La velocidad de cada ruta depende sobre todo del tipo de vía</h2>
+<h2 id="velocidad-t"><span class="an-n">2</span>¿Qué trenes ganarían una carrera al tuyo?</h2>
+<p class="an-intro">Imagina un tren que nunca frena y va siempre igual de rápido. Tú eliges a cuánto. ¿Qué trenes de verdad llegarían antes que él?</p>
 <div class="an-sim">
 <div class="an-panel" id="s2-panel"></div>
 <article class="cb-card an-chart" id="s2-chart"></article>
@@ -56,86 +57,84 @@
 </section>
 
 <section class="cb-section" id="rodeo" aria-labelledby="rodeo-t">
-<p class="cb-q">3 · ¿Qué rutas dan más rodeo y cuáles van más directas?</p>
-<h2 id="rodeo-t">Exceso de recorrido frente a la línea recta</h2>
+<h2 id="rodeo-t"><span class="an-n">3</span>¿Qué rutas dan más rodeo?</h2>
+<p class="an-intro">Un pájaro vuela en línea recta. El tren sigue la vía, que esquiva montañas y pasa por otras ciudades. Esos kilómetros de más son el rodeo.</p>
 <div class="cb-grid">
 <article class="cb-card span-12" id="c-rodeo"></article>
+<article class="cb-card span-12" id="c-rodeo-tabla"></article>
 </div>
 </section>
 
 <section class="cb-section" id="paradas" aria-labelledby="paradas-t">
-<p class="cb-q">4 · ¿Cuánto cuesta cada parada?</p>
-<h2 id="paradas-t">Minutos que añade cada parada intermedia, dentro de una misma relación</h2>
+<h2 id="paradas-t"><span class="an-n">4</span>¿Cuánto cuesta cada parada?</h2>
+<p class="an-intro">Parar acerca el tren a más gente y alarga el viaje de quien ya va dentro. Pon y quita paradas para ver cuánto.</p>
 <div class="cb-grid">
-<article class="cb-card span-5" id="c-paradas-que"></article>
-<article class="cb-card span-7" id="c-paradas-fam"></article>
-<article class="cb-card span-12" id="c-paradas-ej"></article>
+<article class="cb-card span-12" id="c-paradas-fam"></article>
+<article class="cb-card span-12" id="c-paradas-sim"></article>
+<article class="cb-card span-12" id="c-paradas-vale"></article>
 </div>
 </section>
 
-<section class="cb-section" id="espera" aria-labelledby="espera-t">
-<p class="cb-q">5 · ¿Cuánto espera quien llega al andén sin mirar el horario?</p>
-<h2 id="espera-t">Espera media en Cercanías, en hora punta y en hora valle</h2>
+<section class="cb-section" id="punta" aria-labelledby="punta-t">
+<h2 id="punta-t"><span class="an-n">5</span>¿Cuándo es hora punta y cuándo hora valle?</h2>
+<p class="an-intro">En hora punta viaja más gente, y por eso salen más trenes; en hora valle, al revés. Elige un viaje de larga o media distancia y mira a qué horas se concentran.</p>
 <div class="cb-grid">
-<article class="cb-card span-12" id="c-espera"></article>
-</div>
-</section>
-
-<section class="cb-section" id="finde" aria-labelledby="finde-t">
-<p class="cb-q">6 · ¿Cuánto servicio se pierde el fin de semana?</p>
-<h2 id="finde-t">Trenes del sábado y del domingo frente a un laborable</h2>
-<div class="cb-grid">
-<article class="cb-card span-7" id="c-finde"></article>
-<article class="cb-card span-5" id="c-finde-caidas"></article>
+<article class="cb-card span-12" id="c-punta"></article>
+<article class="cb-card span-12" id="c-punta-dem"></article>
 </div>
 </section>
 
 <section class="cb-section" id="horas" aria-labelledby="horas-t">
-<p class="cb-q">7 · ¿Cuántas horas al día hay tren?</p>
-<h2 id="horas-t">Ventana de servicio de una ruta típica de cada servicio</h2>
+<h2 id="horas-t"><span class="an-n">6</span>¿A qué capitales se puede ir y volver en el día?</h2>
+<p class="an-intro">No basta con que haya muchos trenes: tienen que salir pronto y volver tarde. Elige desde dónde y cuántas horas necesitas allí.</p>
 <div class="cb-grid">
 <article class="cb-card span-12" id="c-horas"></article>
 </div>
 </section>
 
 <section class="cb-section" id="mapa" aria-labelledby="mapa-t">
-<p class="cb-q">8 · ¿Qué tramos soportan más trenes?</p>
-<h2 id="mapa-t">Trenes al día por tramo de vía</h2>
+<h2 id="mapa-t"><span class="an-n">7</span>¿Qué tramos soportan más trenes?</h2>
+<p class="an-intro">Cuanto más clara y gruesa es la línea, más trenes pasan por ella en un día laborable, sumando los dos sentidos.</p>
 <div class="cb-grid">
 <article class="cb-card span-12" id="c-mapa"></article>
 <article class="cb-card span-12" id="c-mapa-top"></article>
 </div>
 </section>
 
-<section class="cb-section" id="electrificacion" aria-labelledby="electrificacion-t">
-<p class="cb-q">9 · ¿Cuánto servicio circula sin catenaria?</p>
-<h2 id="electrificacion-t">Trenes·km bajo catenaria por servicio</h2>
-<div class="cb-grid">
-<article class="cb-card span-7" id="c-elec"></article>
-<article class="cb-card span-5" id="c-elec-diesel"></article>
-</div>
-</section>
-
 <section class="cb-section" id="densidad" aria-labelledby="densidad-t">
-<p class="cb-q">10 · ¿Qué comunidad tiene más red?</p>
-<h2 id="densidad-t">Kilómetros de vía por superficie y por habitante</h2>
+<h2 id="densidad-t"><span class="an-n">8</span>¿Qué comunidad tiene más red?</h2>
+<p class="an-intro">Por superficie dice cuánta vía hay en el territorio; por habitante, cuánta toca a cada uno.</p>
 <div class="cb-grid">
 <article class="cb-card span-12" id="c-densidad"></article>
 </div>
 </section>
 
-<section class="cb-section" id="metodo" aria-labelledby="metodo-t">
-<p class="cb-q">Método y límites</p>
-<h2 id="metodo-t">Cómo se calcula cada lectura y qué datos se han corregido</h2>
-<div class="cb-annex">
-<details class="cb-card" id="m-def"><summary>Definiciones de cada lectura</summary><div class="cb-more-body"></div></details>
-<details class="cb-card" id="m-fix"><summary>Errores de los datos corregidos</summary><div class="cb-more-body"></div></details>
-<details class="cb-card" id="m-src"><summary>Fuentes y límites</summary><div class="cb-more-body"></div></details>
+<section class="cb-section" id="demanda" aria-labelledby="demanda-t">
+<h2 id="demanda-t"><span class="an-n">9</span>¿Qué pasa si cambio el precio, el tiempo o la frecuencia?</h2>
+<p class="an-intro">Mueve las tres palancas de un corredor y mira qué hacen los viajeros, los ingresos y la ocupación.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-demanda"></article>
+</div>
+</section>
+
+<section class="cb-section" id="meses" aria-labelledby="meses-t">
+<h2 id="meses-t"><span class="an-n">10</span>¿Cuántos trenes hacen falta en el mes punta?</h2>
+<p class="an-intro">La demanda no es igual todo el año. Aquí la conviertes en trenes diarios, mes a mes.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-meses"></article>
+</div>
+</section>
+
+<section class="cb-section" id="coche" aria-labelledby="coche-t">
+<h2 id="coche-t"><span class="an-n">11</span>¿Tren o coche?</h2>
+<p class="an-intro">Depende de cuánto valga tu tiempo y de cuántos vayáis en el coche. Cambia el perfil del viajero y mira quién gana.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-coche"></article>
 </div>
 </section>
 </main>
 
-<footer class="cb-wrap cb-foot"><span>Atlas ferroviario de España · Análisis de la oferta</span><a id="back-foot" href="index.html">Volver al visor</a></footer>
+<footer class="cb-wrap cb-foot an-pie"><p>Horarios: <a href="https://data.renfe.com/">Renfe</a> (CC BY 4.0), OUIGO (PDF oficial) e iryo (GTFS comunitario, no oficial; CC BY). Vía: IGN (CC BY 4.0) y OpenStreetMap (ODbL). Población y viajeros: INE. Precios, ocupación y modelo de demanda: <a href="https://www.cnmc.es/expedientes/infdtsp26925">CNMC</a> (CC BY-SA 4.0).</p><a id="back-foot" href="index.html">Volver al visor</a></footer>
 <noscript><p class="cb-wrap">Activa JavaScript para ver los gráficos y los simuladores.</p></noscript>
 </body>
 </html>

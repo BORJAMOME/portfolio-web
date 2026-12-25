@@ -85,7 +85,7 @@ const metres=(a,b)=>{const k=Math.cos((a[1]+b[1])/2*Math.PI/180);return Math.hyp
 const title=s=>s.toLowerCase().replace(/(^|[\s,(/'-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()).replace(/\b(De|Del|La|Las|Los|El|Y|I|D'|L')\b/g,m=>m.toLowerCase()).replace(/^./,m=>m.toUpperCase());
 
 /* ── lectura de cada GTFS a una lista de trenes ── */
-function trainsFrom(src,g,opts){
+export function trainsFrom(src,g,opts){
   const days=serviceDays(g),route=new Map(g.routes.map(r=>[r.route_id,r])),byTrip=new Map();
   const st=g.stop_times;
   for(let i=0;i<st.trip_id.length;i++){let a=byTrip.get(st.trip_id[i]);if(!a)byTrip.set(st.trip_id[i],a=[]);
@@ -106,6 +106,11 @@ function trainsFrom(src,g,opts){
   }
   return {trains:out,bad};
 }
+/* Trenes de la semana de referencia con sus paradas: [días (bit 0 = lunes), número, códigos de estación, horas], con las
+   horas seguidas: llegada y salida de cada parada (en la primera, la llegada repite la salida; en la última, al revés). */
+export const trenesDeLaSemana=(trains,W)=>trains.map(t=>[W.reduce((a,d,i)=>a|(t.days.has(d)?1<<i:0),0),t.number||null,t.stops,
+  t.stops.flatMap((_,i)=>i===0?[t.dep,t.dep]:i===t.stops.length-1?[t.arr,t.arr]:[t.lleg[i],t.times[i]])])
+  .filter(t=>t[0]).sort((a,b)=>a[3][0]-b[3][0]||String(a[1]).localeCompare(String(b[1]))||a[0]-b[0]);
 /* Trenes publicados en los dos GTFS de Renfe: los regionales y media distancia que circulan dentro de un núcleo
    (Zaragoza C1, Rodalies R11-R17, RT2 y R2N, Valencia C6…) están en el GTFS nacional y en el de Cercanías, y sin esto
    se contaban dos veces. Es el mismo tren si (a) el número coincide (el de Cercanías va en el trip_id, «5142X34562R11»)
@@ -283,7 +288,9 @@ function build(today){
   }
   out.sort((a,b)=>b.sem-a.sem||String(a.id).localeCompare(String(b.id)));
   const traces=viaPorRuta(out,rows,stOut,RED,catalog,path.join(CACHE,SOURCES.cercanias.file),W);
-  const activity = {version:1, referencia:W, rutas:{}, traces, tiempos, esperas};
+  // iryo tren a tren, con sus paradas y horas: es la única fuente de media y larga distancia que no está en horarios.json
+  // (lo usan los simuladores de Análisis, tools/analisis/trenes.mjs).
+  const activity = {version:1, referencia:W, rutas:{}, traces, tiempos, esperas, iryo:trenesDeLaSemana(all.filter(t=>t.src==='iryo'),W)};
   for(const row of out) activity.rutas[row.id] = routeActivity(rows.get(row.id).trains, stIdx, W, row.fam === 'Cercanías');
 
   const oferta=stationOffer(all,stIdx,stOut.length,W,sources);

@@ -1,23 +1,27 @@
 #!/usr/bin/env node
-/* Análisis de la Cabina (cabina-analisis.html): precalcula las diez lecturas de la página en
-   visor-ferroviario/capas/analisis.json, el mapa de trenes por tramo en capas/analisis-mapa.json
+/* Análisis de la Cabina (cabina-analisis.html): precalcula las lecturas de la página en
+   visor-ferroviario/capas/analisis.json, el mapa de trenes por tramo en capas/analisis-mapa.json, los trenes con sus paradas
+   en capas/analisis-trenes.json
    y los recorridos que usa el mapa de la página Rutas en capas/rutas-tramos.json.
    Solo usa datos que ya están en el proyecto (sin red):
      - capas/rutas.json, capas/rutas-actividad.json y capas/oferta.json (tools/build-rutas.mjs): oferta del miércoles de
        la semana de referencia, trenes de cada ruta y trazados;
      - capas/cabina.json (tools/build-cabina.mjs): velocidad comercial entre capitales;
      - capas/poblacion.json, capas/demografia.json y la red IGN del visor (tools/rutas/red.mjs).
-   Todo es OFERTA (trenes programados), nunca viajeros. También lo leen la Cabina (capítulo de calidad e incidencias).
-     node tools/build-cabina-analisis.mjs          escribe los tres JSON
+     - capas/horarios.json y capas/servicios.json: paradas y horas de cada tren (tools/analisis/trenes.mjs);
+     - capas/cnmc.json y capas/mercado.json: viajeros, precio y ocupación, solo para los simuladores de demanda.
+   Salvo esa parte, todo es OFERTA (trenes programados). También lo lee la Cabina (capítulo de calidad e incidencias).
+     node tools/build-cabina-analisis.mjs          escribe los cuatro JSON
      node tools/build-cabina-analisis.mjs --check  falla si no están al día */
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadRed} from './rutas/red.mjs';
+import {trenesParadas, cargaPorFranja, demanda, FRANJAS, GRUPOS} from './analisis/trenes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const V = path.join(ROOT, 'visor-ferroviario');
-const OUT_TRAMOS = path.join(V, 'capas', 'rutas-tramos.json'), OUT = path.join(V, 'capas', 'analisis.json'), OUT_MAP = path.join(V, 'capas', 'analisis-mapa.json');
+const OUT_TRAMOS = path.join(V, 'capas', 'rutas-tramos.json'), OUT = path.join(V, 'capas', 'analisis.json'), OUT_MAP = path.join(V, 'capas', 'analisis-mapa.json'), OUT_TRENES = path.join(V, 'capas', 'analisis-trenes.json');
 const read = f => JSON.parse(fs.readFileSync(path.join(V, f), 'utf8'));
 const round = (x, d = 1) => x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 10 ** d) / 10 ** d;
 const median = a => { const s = a.filter(Number.isFinite).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -84,12 +88,10 @@ const rodeoRows = velRows.map(r => { const recta = metres(E[r.o].c, E[r.d].c) / 
   .filter(x => x.recta >= 50)
   // El trazado no puede ser más corto que la recta: hasta un −2 % es imprecisión de las coordenadas de estación (las rutas
   // con más diferencia ya salen como trazado incompleto en build-rutas), y cuenta como 0 %.
-  .map(({r, recta}) => ({n: name(r), marca: r.marca, fam: r.fam, km: r.via.km, recta: round(recta, 0), exceso: Math.max(0, round(100 * (r.via.km - recta) / recta, 0)), trenes: r.lab, tipo: r.via.tipo}));
-const rankRodeo = (rows, dir) => [...rows].sort((a, b) => dir * (a.exceso - b.exceso) || b.trenes - a.trenes).slice(0, 12);
+  .map(({r, recta}) => ({n: name(r), marca: r.marca, fam: r.fam, km: r.via.km, recta: round(recta, 0), exceso: Math.max(0, round(100 * (r.via.km - recta) / recta, 0)), kmh: r.via.vel, trenes: r.lab, tipo: r.via.tipo}));
 const rodeo = {
   minimo_recta_km: 50, minimo_trenes: 3, rutas: rodeoRows.length, mediana: round(median(rodeoRows.map(x => x.exceso)), 0),
-  mas: rankRodeo(rodeoRows.filter(x => x.trenes >= 3), -1), menos: rankRodeo(rodeoRows.filter(x => x.trenes >= 3), 1),
-  mas_todas: rankRodeo(rodeoRows, -1), menos_todas: rankRodeo(rodeoRows, 1),
+  lista: [...rodeoRows].sort((a, b) => b.exceso - a.exceso || b.trenes - a.trenes),
   tipos: TIPOS.map(t => ({tipo: t, rutas: rodeoRows.filter(x => x.tipo === t).length, mediana: round(median(rodeoRows.filter(x => x.tipo === t).map(x => x.exceso)), 0)}))
 };
 
@@ -209,10 +211,10 @@ const densidad = {
    - Cercanías: los dibujos de línea del GTFS, casados con el eje IGN por el que circulan (a ≤ 35 m y con la misma
      dirección), con los trenes que recorren cada intervalo entre estaciones, paren o no en ellas. Las líneas que comparten vía (C2, C7 y
      C8 en Madrid) se suman. Lo que no casa con ningún eje se dibuja aparte con su dibujo GTFS. */
-const simplify = (pts, tol) => {   // Douglas-Peucker en grados (tol ≈ 0,002° ≈ 200 m)
+const simplify = (pts, tol) => {   // Douglas-Peucker en grados (tol ≈ 0,002° ≈ 200 m); en un anillo cerrado, distancia al punto de cierre
   if (pts.length <= 2) return pts; const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; const st = [[0, pts.length - 1]];
   while (st.length) { const [a, b] = st.pop(); let mi = -1, md = tol; const [x1, y1] = pts[a], [x2, y2] = pts[b], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1e-12;
-    for (let i = a + 1; i < b; i++) { const d = Math.abs(dy * pts[i][0] - dx * pts[i][1] + x2 * y1 - y2 * x1) / L; if (d > md) { md = d; mi = i; } }
+    for (let i = a + 1; i < b; i++) { const d = L > 1e-9 ? Math.abs(dy * pts[i][0] - dx * pts[i][1] + x2 * y1 - y2 * x1) / L : Math.hypot(pts[i][0] - x1, pts[i][1] - y1); if (d > md) { md = d; mi = i; } }
     if (mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
   return pts.filter((_, i) => keep[i]);
 };
@@ -220,13 +222,16 @@ const q = p => [round(p[0], 3), round(p[1], 3)];
 const SV = read('capas/servicios.json'), VAR = new Map(SV.variants.map(v => [v.id, v])), FEAT = datos.rail.features;
 
 // 1 · Media y larga distancia por eje IGN.
-const ldLoad = new Map(), marcasOf = new Map();
+const ldLoad = new Map(), porFranja = cargaPorFranja();
+const medioDe = f => { const g = FEAT[f].geometry.coordinates; return g[g.length >> 1]; };
 let trenesSinTrazado = 0, filasSinTrazado = 0, trenesParcial = 0, filasParcial = 0;
 for (const r of ld) {
   let ids = A.traces.routes[r.id]?.filter(id => id.startsWith('ign:')).map(id => +id.slice(4));
   if (!ids?.length && r.via?.incompleto) { const v = VAR.get(r.via.variante); if (v?.edges?.length) { ids = [...new Set(v.edges)].filter(f => FEAT[f]); filasParcial++; trenesParcial += r.lab; } }
   if (!ids?.length) { filasSinTrazado++; trenesSinTrazado += r.lab; continue; }
-  for (const f of ids) { ldLoad.set(f, (ldLoad.get(f) || 0) + r.lab); if (!marcasOf.has(f)) marcasOf.set(f, new Set()); marcasOf.get(f).add(r.marca); }
+  for (const f of ids) ldLoad.set(f, (ldLoad.get(f) || 0) + r.lab);
+  if (A.tiempos[r.id]?.length !== r.lab) throw new Error('rutas-actividad.json: faltan horas de ' + r.id);
+  porFranja.suma(ids, r, A.tiempos[r.id], E, medioDe);
 }
 
 // 2 · Cercanías. Geometría local en metros y rejilla de trozos de Cercanías.
@@ -335,41 +340,47 @@ const cerExtra = sueltos.map(x => ({n: trenesEn(x), pts: x[2]})).filter(x => x.n
 // Salida: un elemento por eje IGN con trenes [media y larga distancia, Cercanías, geometría].
 const edges = [...new Set([...ldLoad.keys(), ...cerLoad.keys()])].map(k => ({k, ld: ldLoad.get(k) || 0, cer: cerLoad.get(k) || 0, g: simplify(FEAT[k].geometry.coordinates, .002).map(q)}))
   .filter(e => e.g.length >= 2);
-const nearestSt = (() => { const st = E.map((s, i) => ({s, i})).filter(x => x.s.c && CFG.peninsular(x.s.c)); return c => { let b = null, bd = Infinity; for (const x of st) { const d = metres(c, x.s.c); if (d < bd) { bd = d; b = x.s.n; } } return b; }; })();
-// El tramo más cargado de cada zona: se descartan los que están a menos de `radio` km de uno ya elegido (si no, la lista
-// entera sería el mismo corredor, tramo a tramo).
-const top = (list, val, k, radio) => { const picked = [], out = [];
-  for (const x of [...list].filter(x => val(x) > 0).sort((a, b) => val(b) - val(a))) { const mid = x.g[Math.floor(x.g.length / 2)];
-    if (picked.some(p => metres(p, mid) < radio * 1000)) continue; picked.push(mid);
-    const ends = [nearestSt(x.g[0]), nearestSt(x.g.at(-1))].filter((v, i, a) => a.indexOf(v) === i);
-    out.push({trenes: val(x), ld: x.ld || 0, cer: x.cer || 0, entre: ends.join(' – '), marcas: x.k !== undefined && marcasOf.has(x.k) ? [...marcasOf.get(x.k)].sort() : []}); if (out.length >= k) break; }
-  return out; };
+const perfiles = porFranja.perfiles();
+for (const e of edges) if (e.ld !== (perfiles.lista[perfiles.de.get(e.k)] || []).reduce((a, n, i) => a + (i % 2 ? n : 0), 0)) throw new Error('El reparto por franja no suma los trenes del eje ' + e.k);
+// Nombres del mapa, de más a menos importantes: [nombre, lon, lat, nivel]. 1 = siempre; 2 = capitales; 3 = estaciones con 40
+// trenes al día o más; 4 = el resto. La página los va enseñando al acercar y usa la estación más próxima para nombrar un tramo.
+const lugaresMapa = [...caps.map(u => [u.name, ...q(u.coordinates), ['Madrid', 'Barcelona', 'València', 'Valencia'].includes(u.name) ? 1 : 2, u.population]),
+  ...E.map((s, i) => [s.n, ...(s.c && CFG.peninsular(s.c) ? q(s.c) : [null, null]), OF.por_estacion[i][0] >= 40 ? 3 : 4, OF.por_estacion[i][0]]).filter(x => x[1] !== null && x[4] > 0)]
+  .sort((a, b) => a[3] - b[3] || b[4] - a[4] || a[0].localeCompare(b[0])).map(x => x.slice(0, 4));
 const mapa = {
-  version: 2, referencia: WD,
+  version: 3, referencia: WD, grupos: GRUPOS, franjas: FRANJAS.map(f => f[0]), perfiles: perfiles.lista, lugares: lugaresMapa,
   nota: 'Trenes programados el miércoles en los dos sentidos, por eje IGN: media y larga distancia y Cercanías (casada con el eje por el que circula).',
   regiones: datos.regions.features.filter(f => !['Canarias', 'Illes Balears', 'Ciudad de Ceuta', 'Ciudad de Melilla', 'Ceuta', 'Melilla'].includes(f.properties.NAME_LATN))
     .map(f => polysOf(f.geometry).map(p => simplify(p[0], .01).map(q)).filter(r => r.length > 3)),
-  ign: edges.sort((a, b) => (a.ld + a.cer) - (b.ld + b.cer)).map(e => [e.ld, e.cer, e.g]),
+  ign: edges.sort((a, b) => (a.ld + a.cer) - (b.ld + b.cer)).map(e => [e.ld ? perfiles.de.get(e.k) : -1, e.cer, e.g]),
   cer_extra: cerExtra.map(r => [r.n, simplify(r.pts, .002).map(q)]).filter(r => r[1].length >= 2),
   resumen: {tramos: edges.length, max_total: Math.max(...edges.map(e => e.ld + e.cer)), max_ld: Math.max(...edges.map(e => e.ld)), max_cer: Math.max(...edges.map(e => e.cer), ...cerExtra.map(r => r.n)),
     filas_sin_trazado: filasSinTrazado, trenes_sin_trazado: trenesSinTrazado, filas_parcial: filasParcial, trenes_parcial: trenesParcial,
-    cobertura_cer: round(100 * cerCovered / cerLen, 1), km_cer_sin_casar: round((cerLen - cerCovered) / 1000, 0), km_av_con_cer: round(kmAvConCer, 1)},
-  top: {total: top(edges, x => x.ld + x.cer, 10, 30), ld: top(edges, x => x.ld, 10, 40), cer: top(edges, x => x.cer, 10, 15)}
+    cobertura_cer: round(100 * cerCovered / cerLen, 1), km_cer_sin_casar: round((cerLen - cerCovered) / 1000, 0), km_av_con_cer: round(kmAvConCer, 1)}
 };
 
+// Trenes con sus paradas (capas/analisis-trenes.json) y punto de partida de los simuladores de demanda.
+const TR = trenesParadas({R, A, H: read('capas/horarios.json'), S: SV, capitales: POB.units.filter(u => u.kind === 'capital')});
+if (TR.sinEstacion.length) throw new Error('Trenes con estaciones que no están en rutas.json: ' + TR.sinEstacion.join(', '));
+{ // Control: los mismos trenes del miércoles que la tabla de rutas, fila a fila.
+  const cuenta = new Map(); for (const [m, o, d] of TR.delMiercoles) { const k = [TR.MARCAS[m], o, d].join('|'); cuenta.set(k, (cuenta.get(k) || 0) + 1); }
+  const mal = R.rutas.filter(r => r.fam !== 'Cercanías' && r.src !== 'cercanias' && r.lab !== (cuenta.get([r.marca, r.o, r.d].join('|')) || 0));
+  if (mal.length) throw new Error('analisis-trenes.json no cuadra con rutas.json en ' + mal.length + ' rutas: ' + mal.slice(0, 5).map(r => `${name(r)} (${r.marca}) ${r.lab} ≠ ${cuenta.get([r.marca, r.o, r.d].join('|')) || 0}`).join('; ')); }
+const lugarDe = new Map(TR.trenes.flatMap((t, k) => t[3].map((e, i) => [e, TR.salida.estaciones[TR.salida.trenes[k][3][i]][3]])));
 const analisis = {
   version: 1, generado_con: 'tools/build-cabina-analisis.mjs', referencia: R.referencia,
   fuentes: {rutas: 'Horarios publicados (Renfe, OUIGO, iryo): tools/build-rutas.mjs', poblacion: 'INE · ' + densidad.fecha_poblacion + (densidad.provisional ? ' (provisional)' : '')},
-  capitales, velocidad, rodeo, paradas, espera, finde, horas, mapa: mapa.resumen, electrificacion, densidad, nucleos
+  capitales, velocidad, rodeo, paradas, espera, finde, horas, mapa: mapa.resumen, electrificacion, densidad, nucleos,
+  demanda: demanda({cnmc: read('capas/cnmc.json'), mercado: read('capas/mercado.json'), trenes: TR.trenes, lugares: TR.salida.lugares, estaciones: e => lugarDe.get(e), MARCAS: TR.MARCAS})
 };
-const out = JSON.stringify(analisis) + '\n', outMap = JSON.stringify(mapa) + '\n', outTramos = JSON.stringify(rutasTramos) + '\n';
+const out = JSON.stringify(analisis) + '\n', outMap = JSON.stringify(mapa) + '\n', outTramos = JSON.stringify(rutasTramos) + '\n', outTrenes = JSON.stringify(TR.salida) + '\n';
 if (process.argv.includes('--check')) {
   const same = f => fs.existsSync(f) && fs.readFileSync(f, 'utf8');
-  if (same(OUT) !== out || same(OUT_MAP) !== outMap || same(OUT_TRAMOS) !== outTramos) { console.error('capas/analisis.json, analisis-mapa.json o rutas-tramos.json no están al día: node tools/build-cabina-analisis.mjs'); process.exit(1); }
-  console.log('capas/analisis.json, analisis-mapa.json y rutas-tramos.json al día');
+  if (same(OUT) !== out || same(OUT_MAP) !== outMap || same(OUT_TRAMOS) !== outTramos || same(OUT_TRENES) !== outTrenes) { console.error('capas/analisis.json, analisis-mapa.json, rutas-tramos.json o analisis-trenes.json no están al día: node tools/build-cabina-analisis.mjs'); process.exit(1); }
+  console.log('capas/analisis.json, analisis-mapa.json, rutas-tramos.json y analisis-trenes.json al día');
 } else {
-  fs.writeFileSync(OUT, out); fs.writeFileSync(OUT_MAP, outMap); fs.writeFileSync(OUT_TRAMOS, outTramos);
-  console.log('Escrito capas/analisis.json', (out.length / 1024).toFixed(0) + ' KB · analisis-mapa.json', (outMap.length / 1024).toFixed(0) + ' KB · rutas-tramos.json', (outTramos.length / 1024).toFixed(0) + ' KB');
+  fs.writeFileSync(OUT, out); fs.writeFileSync(OUT_MAP, outMap); fs.writeFileSync(OUT_TRAMOS, outTramos); fs.writeFileSync(OUT_TRENES, outTrenes);
+  console.log('Escrito capas/analisis.json', (out.length / 1024).toFixed(0) + ' KB · analisis-mapa.json', (outMap.length / 1024).toFixed(0) + ' KB · rutas-tramos.json', (outTramos.length / 1024).toFixed(0) + ' KB · analisis-trenes.json', (outTrenes.length / 1024).toFixed(0) + ' KB');
   console.log('  capitales', capitales.length, '· rutas con velocidad', velRows.length, '· rodeo', rodeoRows.length, '· relaciones con paradas distintas', paradaRows.length, '· líneas de Cercanías con espera', espera.lineas.length);
   console.log('  red asignada', densidad.total.km, 'de', densidad.total.km_red, 'km · sin comunidad', densidad.total.km_sin_comunidad, 'km');
   console.log('  mapa', JSON.stringify(mapa.resumen));
