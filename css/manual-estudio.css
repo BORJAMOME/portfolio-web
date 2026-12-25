@@ -693,3 +693,12 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 .ind .ik,.ind .iex-src,.gsl-n,.gnote-ai{font-size:var(--text-caption)}
 .gsl-open,.gm-back{min-height:44px;border-radius:var(--radius-control)}
 @media(max-width:767px){.libro h3.s1{margin-top:24px;padding-top:16px;margin-bottom:16px}}
+
+/* ═══ Repaso (#/estudio/repaso) ═══
+   La página trae su propio diseño en un Shadow DOM (css/manual-estudio-repaso.css): aquí solo se le deja todo el ancho.
+   Con una tarjeta delante se quita la cabecera, para que la pregunta y sus respuestas quepan sin desplazar. */
+:host([data-repaso]) .wrap{max-width:none;padding:0}
+:host([data-repaso]) .appbar{margin:0;padding:0 max(var(--gut),50vw - var(--maxw)/2)}
+:host([data-repaso]) .foot{display:none}
+:host([data-repaso]) #view>[role=status]{padding:32px var(--gut)}
+:host([data-repaso="carta"]) .appbar{display:none}
