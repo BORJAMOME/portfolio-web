@@ -153,7 +153,7 @@ jobs:
       - name: Oferta municipal para Cruzar datos (misma semana y estaciones)
         run: node tools/visor/build-cruces.mjs
 
-      - name: Análisis de la oferta (analisis.json, analisis-mapa.json y rutas-tramos.json)
+      - name: Análisis de la oferta (analisis.json, analisis-mapa.json, analisis-trenes.json y rutas-tramos.json)
         run: node --max-old-space-size=6144 tools/build-cabina-analisis.mjs
 
       # Tabla «Estaciones» del Manual de ferrocarriles: mismos horarios y mismo listado de Renfe. La segunda pasada
@@ -222,7 +222,7 @@ jobs:
           git add visor-ferroviario/capas/rutas.json visor-ferroviario/capas/rutas-actividad.json visor-ferroviario/capas/oferta.json visor-ferroviario/capas/cnmc.json \
                   visor-ferroviario/capas/mercado.json visor-ferroviario/capas/estaciones-oferta.json visor-ferroviario/capas/trafico-tramos.json visor-ferroviario/capas/cruces-oferta.json \
                   visor-ferroviario/capas/cabina.json visor-ferroviario/cabina.html visor-ferroviario/capas/cercanias.json                   visor-ferroviario/capas/horarios.json visor-ferroviario/capas/actualizacion-horarios.json                   visor-ferroviario/capas/servicios.json visor-ferroviario/capas/servicios.manifest.json tools/visor/servicios/fuentes/ouigo-patrones.json \
-                  visor-ferroviario/capas/retrasos/mapa.json visor-ferroviario/capas/sin-tren.json visor-ferroviario/capas/en-obras.json visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
+                  visor-ferroviario/capas/retrasos/mapa.json visor-ferroviario/capas/sin-tren.json visor-ferroviario/capas/en-obras.json visor-ferroviario/capas/analisis.json visor-ferroviario/capas/analisis-mapa.json visor-ferroviario/capas/analisis-trenes.json visor-ferroviario/capas/rutas-tramos.json visor-ferroviario/capas/avisos/referencia.json visor-ferroviario/capas/avisos/indice.json visor-ferroviario/capas/retrasos/indice.json
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos: no se confirma nada." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0

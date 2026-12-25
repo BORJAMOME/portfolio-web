@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "55807a1",
+ "huella": "852132c",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 53,
   "funciones": 8,
-  "herramientas": 62,
-  "relaciones": 241,
+  "herramientas": 63,
+  "relaciones": 242,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2651,6 +2651,13 @@ export default {
      "nota": "añádela a un grupo en mapa.config.json",
      "hijos": [
       {
+       "id": "h:analisis",
+       "tipo": "herramienta",
+       "etiqueta": "analisis/",
+       "archivo": "tools/analisis/",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:avisos",
        "tipo": "herramienta",
        "etiqueta": "avisos/",
@@ -4174,6 +4181,12 @@ export default {
     "sb_runs",
     "sb_snapshots"
    ]
+  },
+  {
+   "de": "w:checks",
+   "a": "h:analisis",
+   "tipo": "ejecuta",
+   "detalle": []
   },
   {
    "de": "w:checks",

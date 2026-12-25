@@ -707,14 +707,14 @@
     const E=median(A.espera.lineas.map(l=>l.punta.espera));
     let c=card('c-q-espera','Espera en hora punta: '+pf.format(Math.round(E*10)/10)+' min en una línea típica de Cercanías','Minutos de media en la estación principal de cada línea (7:00–9:30) · mediana de las líneas de cada núcleo');
     c.append(hbars(nucs.map((x,i)=>({label:x.n,values:[Math.round(x.v*10)/10],hi:i===0,extra:x.k+(x.k===1?' línea':' líneas')})),{format:v=>pf.format(v)+' min'}),
-      note('Espera media de quien llega sin mirar el horario: con un tren cada 10 minutos, 5. En los núcleos con pocas líneas, la cifra es la de una sola.'),more('#espera','Ver por línea, en punta y en valle'));
+      note('Espera media de quien llega sin mirar el horario: con un tren cada 10 minutos, 5. En los núcleos con pocas líneas, la cifra es la de una sola.'),more('#punta','Ver hora punta y valle en larga y media distancia'));
     c=card('c-q-horas','Horas al día con trenes','Primera a última salida del miércoles de una ruta típica de cada servicio (mediana)');
     c.append(hbars(H.filter(f=>f.rutas).map(f=>({label:f.fam,values:[f.horas],extra:hm(f.pri)+'–'+hm(f.ult),hi:f.fam==='Cercanías'})),{format:v=>pf.format(v)+' h',max:24}),
-      note('Mide cuánto dura el día de servicio, no cuántos trenes hay.'),more('#horas','Ver la ventana de cada servicio'));
+      note('Mide cuánto dura el día de servicio, no cuántos trenes hay.'),more('#horas','Ver a qué capitales se puede ir y volver en el día'));
     c.append(el('p','cb-sub2','Más lecturas en el análisis de la oferta'));
     const ul=el('ul','plain');
-    for(const [href,t,d] of [['#capitales','Simulador de capitales','qué capitales tienen trenes frecuentes y rápidos con Madrid'],['#velocidad','Velocidad por tipo de vía','qué rutas llegarían a una velocidad objetivo'],
-      ['#rodeo','Rodeos','las rutas más y menos directas frente a la línea recta'],['#paradas','Coste de cada parada','minutos que añade cada parada intermedia'],['#finde','Fin de semana','qué servicio se pierde el sábado y el domingo'],['#mapa','Trenes por tramo','el mapa de la carga de la red']]){
+    for(const [href,t,d] of [['#capitales','Simulador de capitales','qué capitales tienen trenes frecuentes y rápidos con Madrid'],['#velocidad','Carrera de velocidad','qué trenes ganarían a uno que nunca frena'],
+      ['#rodeo','Rodeos','las rutas más y menos directas frente a la línea recta'],['#paradas','Simulador de paradas','lo que tarda un tren si le pones o le quitas paradas'],['#mapa','Trenes por tramo','el mapa de la carga de la red, por tipo de tren y hora'],['#demanda','Precio y demanda','qué hacen los viajeros si cambian el precio, el tiempo o la frecuencia']]){
       const li=el('li');const a=el('a',null,t);a.href='cabina-analisis.html'+href;li.append(a,': '+d+'.');ul.append(li);}
     c.append(ul);
   }
@@ -739,7 +739,7 @@
         i:'La calidad del servicio depende mucho del núcleo: la frecuencia en punta no es homogénea entre ciudades.',href:'#c-q-espera',l:'Ver la espera por núcleo'});}
       const ET=A.electrificacion.total,reg=A.electrificacion.familias.find(f=>f.fam==='Regional');
       if(ET)items.push({t:`El ${fmt(100*km(R.electrificacion,'no')/R.km)} % de la red no tiene catenaria, pero por ella pasa solo el ${f1(ET.no)} % de los trenes·km de media y larga distancia${reg?`; en los regionales, el ${f1(reg.no)} %`:''}.`,
-        i:(()=>{const F=Object.fromEntries(A.electrificacion.familias.map(f=>[f.fam,f.no]));return F['Alta velocidad']<1&&F.Avant<1?'Lo que circula sin catenaria es sobre todo regional e Intercity: la alta velocidad y Avant ya van electrificados casi por completo.':'Ver por servicio qué parte circula sin catenaria.';})(),href:'cabina-analisis.html#electrificacion',l:'Ver qué rutas circulan sin catenaria'});
+        i:(()=>{const F=Object.fromEntries(A.electrificacion.familias.map(f=>[f.fam,f.no]));return F['Alta velocidad']<1&&F.Avant<1?'Lo que circula sin catenaria es sobre todo regional e Intercity: la alta velocidad y Avant ya van electrificados casi por completo.':'Ver por servicio qué parte circula sin catenaria.';})(),href:'#c-electrica',l:'Ver la red electrificada'});
     }
     const ol=$('#hallazgos');if(!ol)return;
     ol.replaceChildren(...items.map(x=>{const li=el('li');li.append(el('h3',null,x.t),el('p',null,x.i),link(x.href,x.l));return li;}));
