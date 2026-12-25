@@ -17,7 +17,7 @@ SOURCES = {
     'fgc': ('fgc.zip', 'https://www.fgc.cat/google/google_transit.zip'),
     'euskotren': ('euskotren.zip', 'https://opendata.euskadi.eus/transport/moveuskadi/euskotren/gtfs_euskotren.zip'),
     'mallorca': ('mallorca.zip', 'https://www.tib.org/documents/20124/478141/ctm-mallorca-es.zip/8481f8a8-7907-5118-4934-5b428b458ae7?t=1796304097428'),
-    'fgv': ('fgv.zip', 'https://www.tramalicante.es/google_transit_feed/google_transit.zip'),
+    'fgv': ('fgv.zip', 'https://www.tramalacant.es/google_transit_feed/google_transit.zip'),
     'renfe': ('renfe-estaciones.csv', 'https://ssl.renfe.com/ftransit/Fichero_estaciones/estaciones.csv'),
     'provinces': ('provinces.json', 'https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/NUTS_RG_03M_2024_4326_LEVL_3.geojson'),
     'wikidata': ('wikidata.json', 'stations.sparql'),

@@ -38,7 +38,7 @@
     {id: 'mixed', name: 'Mixto'},
     {id: 'narrow', name: 'Estrecho sin medida confirmada'},
     {id: 'other', name: 'Otros anchos documentados'},
-    {id: 'unknown', name: 'Sin determinar'}
+    {id: 'unknown', name: 'Sin dato'}
   ];
   // Entidades por ámbito. El ámbito agrupa la interfaz; no acredita propiedad pública o privada.
   const ENTIDAD = [
@@ -58,26 +58,26 @@
     {id: 'urban', name: 'Otras redes metropolitanas', ambito: 'local'},
     {id: 'part', name: 'Derivaciones particulares', ambito: 'privada'},
     {id: 'soller', name: 'Ferrocarril de Sóller (privado)', ambito: 'privada'},
-    {id: 'none', name: 'Sin identificar', ambito: 'none'}
+    {id: 'none', name: 'Sin dato', ambito: 'none'}
   ];
   const AMBITO = [
-    {id: 'estatal', name: 'Ámbito estatal o RFIG'},
+    {id: 'estatal', name: 'Ámbito estatal'},
     {id: 'autonomico', name: 'Ámbito autonómico'},
     {id: 'local', name: 'Ámbito local o metropolitano'},
     {id: 'privada', name: 'Privada'},
-    {id: 'none', name: 'Sin identificar'}
+    {id: 'none', name: 'Sin dato'}
   ];
   const TIPO = [
     {id: 'rail', name: 'Ferrocarril'},
     {id: 'metro', name: 'Metro'},
     {id: 'lightrail', name: 'Metro ligero'},
     {id: 'tram', name: 'Tranvía'},
-    {id: 'unknown', name: 'Sin determinar'}
+    {id: 'unknown', name: 'Sin dato'}
   ];
   const PRESTACIONES = [
     {id: 'hs', name: 'Alta velocidad'},
     {id: 'conv', name: 'Convencional'},
-    {id: 'unknown', name: 'Sin determinar'}
+    {id: 'unknown', name: 'Sin dato'}
   ];
   /* Velocidad máxima de la vía, en clases (capas/velocidades.json). La clase es para el color y el filtro; la ficha da
      los km/h exactos. */
@@ -99,12 +99,12 @@
     {id: 'litoral', name: 'Corredor litoral mediterráneo'}
   ];
   const ESTADO = [
-    {id: 'service', name: 'En servicio'},
+    {id: 'service', name: 'Vía existente'},
     {id: 'construction', name: 'En construcción'},
     {id: 'project', name: 'En proyecto'}
   ];
-  const ELECTRIFICACION = [{id: 'yes', name: 'Electrificada'}, {id: 'no', name: 'Sin electrificar'}, {id: 'unknown', name: 'Sin información'}];
-  const VIAS = [{id: '1', name: 'Vía única'}, {id: '2', name: 'Vía doble'}, {id: '4', name: 'Cuatro vías'}, {id: 'unknown', name: 'Sin información'}];
+  const ELECTRIFICACION = [{id: 'yes', name: 'Electrificada'}, {id: 'no', name: 'Sin electrificar'}, {id: 'unknown', name: 'Sin dato'}];
+  const VIAS = [{id: '1', name: 'Vía única'}, {id: '2', name: 'Vía doble'}, {id: '4', name: 'Cuatro vías'}, {id: 'unknown', name: 'Sin dato'}];
 
   // Eje de lectura de Adif (diccionario único, taxonomia.js; datos en capas/ejes.json). Fuera de la red de Adif: «unknown».
   const TXE = root.AtlasTaxonomia || (typeof require !== 'undefined' ? require('./taxonomia.js') : null);
@@ -112,11 +112,11 @@
   const GRUPOS_VIAS = {
     corredor: {name: 'Corredores', items: CORREDOR},
     eje: {name: 'Eje de Adif', items: EJE},
-    estado: {name: 'Estado', items: ESTADO},
+    estado: {name: 'Estado de la vía', items: ESTADO},
     ancho: {name: 'Ancho de vía', items: ANCHO},
     entidad: {name: 'Titularidad y gestión', items: ENTIDAD},
     tipo: {name: 'Tipo de red', items: TIPO},
-    prestaciones: {name: 'Prestaciones', items: PRESTACIONES},
+    prestaciones: {name: 'Tipo de línea', items: PRESTACIONES},
     velocidad: {name: 'Velocidad máxima', items: VELOCIDAD},
     electrificacion: {name: 'Electrificación', items: ELECTRIFICACION},
     vias: {name: 'Número de vías', items: VIAS}
@@ -339,7 +339,7 @@
     if (e.length) s.vias.groups.electrificacion = sel(e.filter(x => ['yes', 'no', 'unknown'].includes(x)));
     if (k.length) s.vias.groups.vias = sel(k);
     if (typeof raw.d === 'string' && V1_DIM[raw.d]) s.color = V1_DIM[raw.d];
-    else if (t === 'all' && raw.d !== undefined) notes.push('El color del enlace antiguo se perdió al guardarlo: se usa «Prestaciones».');
+    else if (t === 'all' && raw.d !== undefined) notes.push('El color del enlace antiguo se perdió al guardarlo: se usa «Tipo de línea».');
     if (raw.w === 't') s.grosor = 'traffic';
     if (t && !['corridors', 'all', 'gauge', 'tent'].includes(t) && !g.length && !e.length && !k.length) s.vias.on = true;
     return {state: s, notes, version: 1};

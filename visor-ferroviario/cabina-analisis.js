@@ -431,7 +431,7 @@
     src.append(dl([
       ['Horarios','Renfe (GTFS de alta velocidad, larga y media distancia y Cercanías, CC BY 4.0), OUIGO (PDF oficial) e iryo (GTFS comunitario, no oficial). Semana del '+ref.semana+'; día de referencia, el miércoles '+ref.laborable+'.'],
       ['Red','IGN (ejes ferroviarios) con las correcciones del visor (ancho y electrificación de Adif).'],
-      ['Población','INE: capitales a 1-1-2025 y comunidades a '+D.densidad.fecha_poblacion+(D.densidad.provisional?' (provisional)':'')+'.'],
+      ['Población','INE: capitales a '+D.densidad.fecha_capitales+' y comunidades a '+D.densidad.fecha_poblacion+(D.densidad.provisional?' (provisional)':'')+'.'],
       ['Qué no responde','Viajeros por ruta, estación o tren (no hay fuente pública), puntualidad (sin histórico) ni tiempo real de acceso a la estación. Mes y año serían estimaciones con semana tipo: aquí solo se usa el miércoles, salvo en el fin de semana.']]));
   }
 

@@ -9,7 +9,7 @@
     other:{name:'Otros anchos documentados',color:'#76542C'},
     notApplicable:{name:'No aplica',color:'#A0A7B2'},
     pending:{name:'Pendiente de verificación',color:'#8B6B16'},
-    unknown:{name:'Sin determinar',color:'#727C8B'}
+    unknown:{name:'Sin dato',color:'#727C8B'}
   };
   function style(value){return styles[value]||styles.other;}
   function metrics(features){

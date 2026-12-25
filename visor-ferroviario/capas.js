@@ -331,6 +331,7 @@
     const tr=p.filter_tracks;p.f_v=/^\d+$/.test(tr)?tr:'unknown';
     const el=p.filter_electric;p.f_el=el==='yes'||el==='no'?el:'unknown';
     p.f_ej=(i!==undefined&&ejes?.lectura[i])||p.f_ej||'unknown';   // eje de Adif: capas/ejes.json (setEjes), por índice del tramo
+    p.f_ejd=i!==undefined&&ejes?.metodo[i]===2?1:undefined;         // eje deducido de la línea de Adif más próxima por la red
     const vm=i!==undefined&&velocidades?.byFid.get(i);     // velocidad máxima: capas/velocidades.json (setVelocidades)
     if(vm){p.vmax=vm[0];p.vmax_src=vm[1];}
     p.f_vm=E.claseVelocidad(p.vmax);
@@ -418,7 +419,7 @@
       'Esta variante':siblings.length>1?'Una de '+siblings.length+' variantes con el mismo origen y destino; cada una tiene sus propias paradas.':'Única variante vigente de esta relación.',
       'Vigencia':val?(val.note?val.note+' ':'')+'Del '+fmtDate(val.from)+' al '+fmtDate(val.to)+(v.trips?' · '+number.format(v.trips)+' circulaciones en el calendario publicado':'')+(v.calendar_note?' · '+v.calendar_note:''):'Sin calendario',
       'Recorrido':v.trace==='gtfs'?'Forma publicada en el GTFS del operador.':
-        'Trazado inferido sobre la red IGN entre paradas consecutivas (no es dato del operador). Prestaciones documentadas de los tramos: '+number.format(Math.round(km.hs/1000))+' km de alta velocidad, '+number.format(Math.round(km.conv/1000))+' km convencionales y '+number.format(Math.round(km.unknown/1000))+' km sin determinar. La marca comercial no determina ancho ni prestaciones.'+
+        'Trazado inferido sobre la red IGN entre paradas consecutivas (no es dato del operador). Tipo de línea de los tramos: '+number.format(Math.round(km.hs/1000))+' km de alta velocidad, '+number.format(Math.round(km.conv/1000))+' km convencionales y '+number.format(Math.round(km.unknown/1000))+' km sin determinar. La marca comercial no determina ancho ni prestaciones.'+
         (v.legs_ext?.some(x=>x&&x.src==='sncf-rfn')?' Etapas en Francia sobre la red de SNCF Réseau (edición de 2022): '+v.legs_ext.filter(x=>x&&x.src==='sncf-rfn').reduce((a,x)=>a+x.km,0).toFixed(0)+' km'+(v.legs_ext.some(x=>x?.exceptions)?', con un empalme registrado en Sète':'')+'.':'')+
         (v.legs_ext?.some(x=>x?.comunitario)?' '+v.legs_ext.filter(x=>x?.comunitario).reduce((a,x)=>a+x.km,0).toFixed(0)+' km con geometría COMUNITARIA de OpenStreetMap, donde no hay geometría oficial abierta: sección francesa de LFP Perthus o Portugal.':'')+
         (v.pending_segments?' '+v.pending_segments+' de '+v.segments+' etapas sin trazado verificable en ninguna fuente integrada (IGN, SNCF Réseau u OpenStreetMap): no se dibujan y la ruta no se presenta como completa.':'')+(v.international?' Paradas fuera de España: '+v.international.join(', ')+'.':''),
@@ -655,13 +656,15 @@
       const def=E.GRUPOS_VIAS[key];
       const counts=E.facetCounts(segs,S,key);
       const palette=CFG.viasColor[{ancho:'ancho',entidad:'entidad',tipo:'tipo',prestaciones:'prestaciones',estado:'estado',velocidad:'velocidad'}[key]]?.items||[];
-      const items=def.items.map(i=>({...i,color:palette.find(p=>p.id===i.id)?.color||(key==='corredor'?CFG.corridors.find(c=>c.id===i.id)?.color:undefined),name:i.name+(key==='entidad'?' · '+E.AMBITO.find(a=>a.id===i.ambito)?.name.replace('Ámbito ',''):'')}));
+      const items=def.items.map(i=>({...i,color:palette.find(p=>p.id===i.id)?.color||(key==='corredor'?CFG.corridors.find(c=>c.id===i.id)?.color:undefined),name:i.name+(key==='entidad'&&i.id!=='none'?' · '+E.AMBITO.find(a=>a.id===i.ambito)?.name.replace('Ámbito ',''):'')}));
       const fs=groupControl({layer:'vias',group:key,title:def.name,items,counts});
-      if(key==='entidad')fs.append(note('Coincide con el titular o el gestor documentado. «Privada» depende del titular; «Sin identificar» no se cuenta como privada.'));
-      if(key==='ancho')fs.append(note('Solo una medida confirmada (Adif o IGN) da Métrico, Estándar o Ibérico. El ancho inferido por la topología queda «Sin determinar» y se indica en la ficha.'));
+      if(key==='entidad')fs.append(note('Coincide con el titular o el gestor documentado. «Privada» depende del titular; «Sin dato» no se cuenta como privada.'));
+      if(key==='ancho')fs.append(note('Solo una medida confirmada (Adif o IGN) da Métrico, Estándar o Ibérico. El ancho inferido por la topología queda «Sin dato» y se indica en la ficha.'));
+      if(key==='corredor')fs.append(note('Gran eje de alta velocidad al que pertenece el tramo, con sus obras y proyectos. Un tramo puede estar en varios. No es el eje de Adif, que agrupa las líneas por su código.'));
+      if(key==='prestaciones')fs.append(note('Alta velocidad o convencional según el catálogo de Adif. No es la velocidad del tramo, que va en «Velocidad máxima».'));
       if(key==='velocidad')fs.append(note(velocidadNote()));
-      if(key==='eje')fs.append(note(ejesState==='ok'?'Eje de lectura del catálogo de Adif (diccionario único). Las redes que no son de Adif quedan «Sin eje».':ejesState==='error'?'No se han podido cargar los ejes: todos los tramos cuentan como «Sin eje».':'Cargando los ejes de Adif…'));
-      if(key==='estado')fs.append(note('En servicio: tramo del catálogo de Adif o de una red con horario vigente. En obras y en proyecto: Hermes 2024 y, si no lo recoge, un anuncio oficial que cita la ficha. Los trazados que el IGN dibuja como vía sin estar abiertos no cuentan como red existente. Sin acreditar no entra al elegir un estado.'));
+      if(key==='eje')fs.append(note(ejesState==='ok'?'Agrupa las líneas de Adif por su código. Solo '+number.format(ejes.meta.cobertura.km_adif_directo)+' de '+number.format(ejes.meta.cobertura.km_adif_con_eje)+' km tienen línea conocida: en el resto, el eje se deduce de la línea más próxima siguiendo la vía, y la ficha lo dice. Las redes que no son de Adif quedan «Sin eje».':ejesState==='error'?'No se han podido cargar los ejes: todos los tramos cuentan como «Sin eje».':'Cargando los ejes de Adif…'));
+      if(key==='estado')fs.append(note('Describe la infraestructura, no si hoy pasan trenes: eso lo dicen la ficha del tramo y la capa Tren. Vía existente: tramo del catálogo de Adif o de una red con horario vigente. En construcción y en proyecto: Hermes 2024 y, si no lo recoge, un anuncio oficial que cita la ficha. Los trazados que el IGN dibuja como vía sin estar abiertos no cuentan como red existente. Los tramos sin dato no entran al elegir un estado.'));
       box.append(fs);
     }
   }
@@ -813,6 +816,7 @@
       (c.osm_km?'; '+number.format(c.osm_km)+' km, de OpenStreetMap (comunitario), donde Adif no publica el dato o la red no es suya. La ficha del tramo dice cuál es.'
         :'. En gris, «Sin dato»: Adif aún no lo publica (por ejemplo, en buena parte de Madrid–Barcelona y Madrid–València), la red no es suya o la sección no se ha podido situar en el mapa. No significa que sea lenta.');
   }
+  const velocidadFecha=()=>velocidades?.fuentes?.rinf?.consultado;
   function setEjes(e){ejes=e;ejesState=e?'ok':'error';}
   function init(options){
     ({map,dataset,showInfo,onChange,legacy}=options);
@@ -854,7 +858,7 @@
   async function loadServices(){return load('services');}
   const filteredFeatures=()=>{const ids=new Set(lastVias?.ids||[]);return [...dataset.rail.features,...extraFeatures()].filter(f=>ids.has(f.properties.id));};
   root.AtlasCapas={init,scene3d,hasStation,loadServices,legend,legendItems,transitLegend,getState,getCanonical,restore,result,selection,clearSelection,bandsReady:()=>!S.tren.on||!bandEdges.size||!bandsUpdating,
-    setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
+    setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,velocidadFecha,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
     filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,setVelocidades,setObras,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);
