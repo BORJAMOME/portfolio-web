@@ -1176,6 +1176,7 @@ window.APEstudio = (function () {
   function catalogo() { return loadScript('ferro-stations-data', './estaciones/catalogo.js', function () { return !!window.FerroStationsData; }).then(function () { return window.FerroStationsData; }); }
   function loadVista() {
     return Promise.all([
+      loadScript('me-cristal', './manual-estudio/cristal.js', function () { return !!window.MECristal; }),
       loadScript('me-est-mapa', './manual-estudio/estaciones-mapa.js', function () { return !!window.MEEstacionesMapa; }),
       loadScript('me-est-vista', './manual-estudio/estaciones-vista.js', function () { return !!window.MEEstacionesVista; }),
       loadScript('me-est-data', './estaciones/renfe.js', function () { return !!window.RenfeEstaciones; })
@@ -1189,6 +1190,9 @@ window.APEstudio = (function () {
     ]).catch(function (e) { estP = null; throw e; });
     return estP;
   }
+  function tresD() {   // el mismo paquete de Three.js que Second Brain y el teleindicador
+    return Promise.all([import(assetUrl('three', './vendor/three-0.186.1-sb3.min.js')), loadScript('me-est-3d', './manual-estudio/estaciones-3d.js', function () { return !!window.MEEstaciones3D; })]).then(function (x) { return x[0]; });
+  }
   /* #/estudio/estaciones = vista de consulta (con su estado en /ver/…); #/estudio/estaciones/hoja = tabla completa con cinta de Excel */
   function renderEstaciones(v, hoja) {
     var styles = new Promise(function (resolve) {
@@ -1198,7 +1202,7 @@ window.APEstudio = (function () {
     v.innerHTML = '<p role="status" class="lead">Cargando estaciones…</p>';
     Promise.all([styles, hoja ? loadEstaciones() : loadVista()]).then(function () {
       if (!v.isConnected) return;
-      estTable = hoja ? window.MEEstaciones.mount(v, { root: root }) : window.MEEstacionesVista.mount(v, { root: root, catalog: catalogo });
+      estTable = hoja ? window.MEEstaciones.mount(v, { root: root }) : window.MEEstacionesVista.mount(v, { root: root, catalog: catalogo, tres: tresD });
     }).catch(function () {
       if (!v.isConnected) return;
       v.innerHTML = '<p role="status">No se han podido cargar las estaciones.</p><button class="btn" type="button" data-est-retry>Reintentar</button>';
@@ -1208,13 +1212,13 @@ window.APEstudio = (function () {
 
   /* ══ INCIDENCIAS (solo Manual de ferrocarriles) ══ */
   /* Retrasos, cancelaciones y tramos en autobús de AV/LD/MD: manual-estudio/incidencias.js (página), incidencias-vivo.js (cuentas del
-     directo, que lee de Supabase con la sesión), incidencias-mapa.js (mapa MapLibre, el del visor) y retrasos-calc.js (histórico).
+     directo, que lee de Supabase con la sesión), incidencias-mapa.js (mapa MapLibre, el del visor), retrasos-calc.js (histórico) e incidencias-zonas.js (provincias y rutas con más casos).
      Datos públicos: visor-ferroviario/capas/retrasos/indice.json (días cerrados) y mapa.json (horario y trazados). Carga también
      estaciones.js, cuyo escritor de .xlsx reutiliza. Si falla uno de los dos, la página sale con el otro.
      Las rutas antiguas #/estudio/avisos y #/estudio/retrasos llevan aquí. */
   var INC_OLD = { avisos: 1, retrasos: 1 };
   function incDatos(name) {
-    if (!incD[name]) incD[name] = fetch('visor-ferroviario/capas/retrasos/' + name + '.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(function () { incD[name] = null; return null; });
+    if (!incD[name]) incD[name] = fetch('visor-ferroviario/capas/' + (name === 'avisos' ? 'avisos/indice' : 'retrasos/' + name) + '.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(function () { incD[name] = null; return null; });
     return incD[name];
   }
   function loadIncidencias() {
@@ -1222,8 +1226,10 @@ window.APEstudio = (function () {
       loadScript('me-av-calc', './manual-estudio/avisos-calc.js', function () { return !!window.MEAvisosCalc; })
         .then(function () { return loadScript('me-rt-calc', './manual-estudio/retrasos-calc.js', function () { return !!window.MERetrasosCalc; }); })
         .then(function () { return loadScript('me-inc-vivo', './manual-estudio/incidencias-vivo.js', function () { return !!window.MEIncidenciasVivo; }); })
+        .then(function () { return loadScript('me-inc-zonas', './manual-estudio/incidencias-zonas.js', function () { return !!window.MEIncidenciasZonas; }); })
         .then(function () { return loadScript('me-inc-js', './manual-estudio/incidencias.js', function () { return !!window.MEIncidencias; }); }),
-      loadScript('me-est-js', './manual-estudio/estaciones.js', function () { return !!window.MEEstaciones; })
+      loadScript('me-est-js', './manual-estudio/estaciones.js', function () { return !!window.MEEstaciones; }),
+      loadScript('me-cristal', './manual-estudio/cristal.js', function () { return !!window.MECristal; })
     ]).then(function (x) { if (!x[0] && !x[1]) throw new Error('sin datos'); return x; });
   }
   function incCss(name, url) { return new Promise(function (resolve) { var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = assetUrl(name, url); css.onload = resolve; css.onerror = resolve; root.appendChild(css); }); }
@@ -1239,7 +1245,7 @@ window.APEstudio = (function () {
       Promise.all([styles, loadIncidencias()]).then(function (x) {
         if (!v.isConnected) return;
         if (incPage) incPage.destroy();
-        incPage = window.MEIncidencias.mount(v, { root: root, trenes: x[1][0], mapa: x[1][1], api: function (path) { return ctx.api(path); }, maplibre: incMapa, retry: show });
+        incPage = window.MEIncidencias.mount(v, { root: root, trenes: x[1][0], mapa: x[1][1], api: function (path) { return ctx.api(path); }, avisos: function () { return incDatos('avisos'); }, maplibre: incMapa, retry: show });
       }).catch(function () {
         if (!v.isConnected) return;
         v.innerHTML = '<p role="status">No se han podido cargar las incidencias.</p><button class="btn" type="button" data-inc-retry>Reintentar</button>';
