@@ -17,7 +17,7 @@
       { id: 'temas', en: MANUAL, h: '/temas', n: 'Capítulos', q: 'El libro completo, tema a tema' },
       { id: 'indicadores', en: MANUAL, h: '/indicadores', n: 'Indicadores', q: 'Cómo se calcula y se lee cada uno' },
       { id: 'glosario', en: MANUAL, h: '/glosario', n: 'Glosario', q: 'Qué significa cada término', s: [['Siglas y abreviaturas', '/glosario/siglas']] },
-      { id: 'repaso', en: MANUAL, h: '/repaso', n: 'Repaso', q: 'Tarjetas para fijar lo estudiado', s: [['Mis fallos', '/repaso/fallos', 'fallos']] }] },
+      { id: 'repaso', en: MANUAL, h: '/repaso', n: 'Repaso', q: 'Tarjetas para fijar lo estudiado', s: [['Mis fallos', '/repaso/fallos', 'fallos'], ['Exámenes', '/repaso/examenes', 'examenes']] }] },
     { id: 'explorar', n: 'Explorar', p: [
       { id: 'visor', en: VISOR, h: 'index.html', n: 'Visor', q: 'La red y sus trenes sobre el mapa' },
       { id: 'estaciones', en: MANUAL, h: '/estaciones', n: 'Estaciones', q: 'Qué tiene y qué une cada estación', s: [['Hoja de Excel', '/estaciones/hoja', 'hoja']] },

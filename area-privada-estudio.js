@@ -959,7 +959,7 @@ window.APEstudio = (function () {
   function menuBase(m) { return { manual: R(''), visor: './visor-ferroviario/', solo: isRailManual(m) ? null : ['temas', 'indicadores', 'glosario'] }; }
   function menuOpc() {
     var base = menuBase(D.M), ps = (ctx.arg || '').split('/'), v = INC_OLD[ps[0]] ? 'incidencias' : ps[0] || 'home';
-    return { manual: base.manual, visor: base.visor, pagina: v === 'tema' ? 'temas' : v, sub: (v === 'estaciones' && ps[1] === 'hoja') || (v === 'repaso' && ps[1] === 'fallos') ? ps[1] : '', tema: v === 'tema' ? ps[1] : '', temas: menuTemas(), solo: base.solo };
+    return { manual: base.manual, visor: base.visor, pagina: v === 'tema' ? 'temas' : v, sub: (v === 'estaciones' && ps[1] === 'hoja') || (v === 'repaso' && (ps[1] === 'fallos' || ps[1] === 'examenes')) ? ps[1] : '', tema: v === 'tema' ? ps[1] : '', temas: menuTemas(), solo: base.solo };
   }
   function shell() {
     var title = esc(D.M.title || 'Manual de estudio');
@@ -1262,7 +1262,7 @@ window.APEstudio = (function () {
 
   /* ══ REPASO (solo Manual de ferrocarriles) ══ */
   /* Tarjetas con repaso espaciado: manual-estudio/repaso.js (página), repaso-calc.js (intervalos y errores), repaso-datos.js (tablas
-     fc_tarjetas y fc_intentos, con cola sin conexión), repaso-dibujos.js y repaso-figuras.js. Con una tarjeta delante, el Manual
+     fc_tarjetas y fc_intentos, con cola sin conexión), repaso-examen.js (exámenes), repaso-dibujos.js y repaso-figuras.js. Con una tarjeta delante, el Manual
      esconde su cabecera (data-repaso="carta"). */
   function renderRepaso(v, vista) {
     var h = host; h.setAttribute('data-repaso', '');
@@ -1271,7 +1271,8 @@ window.APEstudio = (function () {
       loadScript('me-rp-calc', './manual-estudio/repaso-calc.js', function () { return !!window.MERepasoCalc; }),
       loadScript('me-rp-datos', './manual-estudio/repaso-datos.js', function () { return !!window.MERepasoDatos; }),
       loadScript('me-rp-dib', './manual-estudio/repaso-dibujos.js', function () { return !!window.MERepasoDibujos; }),
-      loadScript('me-rp-fig', './manual-estudio/repaso-figuras.js', function () { return !!window.MERepasoFiguras; })
+      loadScript('me-rp-fig', './manual-estudio/repaso-figuras.js', function () { return !!window.MERepasoFiguras; }),
+      loadScript('me-rp-ex', './manual-estudio/repaso-examen.js', function () { return !!window.MERepasoExamen; })
     ]).then(function () { return loadScript('me-rp-js', './manual-estudio/repaso.js', function () { return !!window.MERepaso; }); }).then(function () {
       if (!v.isConnected) return;
       repPage = window.MERepaso.mount(v, { vista: vista || '', api: function (path, op) { return ctx.api(path, op); }, css: assetUrl('me-rp-css', './css/manual-estudio-repaso.css'),

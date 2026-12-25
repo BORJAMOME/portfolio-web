@@ -85,6 +85,32 @@ test('repetir una tarjeta recién fallada no cuenta para cerrar el error; los ab
   const E = errores(T, [...[1, 2, 3, 4].map((i) => it('2027-01-0' + i, false, true, 'z', ['causa'])), ...l]); assert.deepEqual(E.map((e) => [e.tipo, !!e.abierto]), [['unidad', true], ['causa', false]]);
 });
 
+/* ── Exámenes ── */
+const azar = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;   // azar repetible
+test('examen: reparto por niveles, sin repetir, por todas las partes y dejando para el final lo contestado hoy', () => {
+  const X = inventa(240), nivel = new Map(X.map((t) => [t.id, t.nivel])), parte = new Map(X.map((t) => [t.id, t.bloque]));
+  for (const [tipo, espera] of [['n1', { 1: 20 }], ['n2', { 1: 4, 2: 16 }], ['n4', { 1: 4, 4: 16 }], ['tribunal', { 1: 10, 2: 10, 3: 10, 4: 10 }]]) for (let s = 1; s < 20; s++) {
+    const l = C.creaExamen({ tarjetas: X, hoy: '2027-01-01', tipo, rnd: azar(s) }), n = {}; l.forEach((p) => { n[nivel.get(p.id)] = (n[nivel.get(p.id)] || 0) + 1; });
+    assert.deepEqual(n, espera); assert.equal(new Set(l.map((p) => p.id)).size, l.length); assert.ok(l.every((p) => [...p.orden].sort().join() === '0,1,2,3')); assert.equal(new Set(l.map((p) => parte.get(p.id))).size, 4);
+  }
+  const deHoy = X.filter((t) => t.nivel === 1).slice(0, 40).map((t) => it('2027-01-01', true, true, t.id)), l = C.creaExamen({ tarjetas: X, intentos: deHoy, hoy: '2027-01-01', tipo: 'n1', rnd: azar(3) }); assert.ok(l.every((p) => !deHoy.some((a) => a.id === p.id)));
+  assert.equal(C.creaExamen({ tarjetas: X, intentos: deHoy.concat(X.map((t) => it('2027-01-01', true, true, t.id))), hoy: '2027-01-01', tipo: 'n1' }).length, 20, 'si todas son de hoy, las usa');
+});
+test('nota: 17 de 20 y 34 de 40 aprueban, uno menos no, y una básica fallada con seguridad suspende', () => {
+  const X = inventa(240), de = (n) => X.filter((t) => t.nivel === n), hoja = (l, mal, seguro) => l.map((t, i) => ({ id: t.id, ok: i >= mal, seguro }));
+  assert.equal(C.minimo(20), 17); assert.equal(C.minimo(40), 34);
+  assert.equal(C.notaExamen(X, hoja(de(2).slice(0, 20), 3, true)).aprobado, true); assert.equal(C.notaExamen(X, hoja(de(2).slice(0, 20), 4, true)).aprobado, false);
+  assert.equal(C.notaExamen(X, hoja(de(1).slice(0, 20), 3, false)).aprobado, true, 'fallar básicas dudando solo resta'); const n = C.notaExamen(X, hoja(de(1).slice(0, 20), 1, true)); assert.equal(n.aprobado, false); assert.deepEqual(n.basicas, [de(1)[0].id]); assert.equal(n.bien, 19);
+  assert.equal(C.notaExamen(X, hoja(de(4).slice(0, 40), 6, true)).aprobado, true); assert.equal(C.notaExamen(X, hoja(de(4).slice(0, 40), 7, true)).aprobado, false);
+});
+test('los niveles se abren en orden, suspender obliga a esperar 3 días y el Tribunal pide los cuatro', () => {
+  const ex = (tipo, dia, aprobado) => ({ tipo, dia, aprobado }), S = (l, h) => C.situacionExamenes(l, h).map((s) => s.estado).join(' ');
+  assert.equal(S([], '2027-01-01'), 'abierto cerrado cerrado cerrado cerrado'); const l = [ex('n1', '2027-01-01', false)];
+  assert.equal(S(l, '2027-01-03'), 'espera cerrado cerrado cerrado cerrado'); assert.equal(S(l, '2027-01-04'), 'abierto cerrado cerrado cerrado cerrado');
+  l.push(ex('n1', '2027-01-04', true)); assert.equal(S(l, '2027-01-04'), 'aprobado abierto cerrado cerrado cerrado');
+  l.push(...['n2', 'n3', 'n4'].map((t) => ex(t, '2027-01-05', true))); assert.equal(S(l, '2027-01-05'), 'aprobado aprobado aprobado aprobado abierto'); l.push(ex('tribunal', '2027-01-06', false)); assert.equal(C.situacionExamenes(l, '2027-01-07')[4].desde, '2027-01-09');
+});
+
 /* ── Guardado ── */
 const almacen = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 let reloj = Date.parse('2027-01-01T10:00:00Z');
@@ -115,6 +141,19 @@ test('si la respuesta llegó pero el navegador no se enteró, reenviarla no la d
 test('lee más filas de las que da la base por consulta, y sin almacenamiento sigue funcionando', async () => {
   const b = baseFalsa(documentos(60), { tope: 25 }), d = aparato(b, { getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } }), c = await d.carga(); assert.equal(c.tarjetas.length, 60);
   for (let i = 0; i < 60; i++) responde(d, 't' + (i % 59 + 1)); await d.envia(); await d.envia(); assert.equal(b.intentos.length, 60); assert.equal((await aparato(b).carga()).intentos.length, 60);
+});
+
+test('un examen terminado sube la nota y sus respuestas una sola vez, también si se terminó sin conexión', async () => {
+  const b = baseFalsa(documentos(60)), a = almacen(), d = aparato(b, a); await d.carga(); assert.deepEqual(d.examenes(), []); b.caida = true;
+  d.curso({ tipo: 'n1' }); assert.equal(aparato(b, a).curso().tipo, 'n1'); d.curso(null); assert.equal(d.curso(), null);
+  const r = (id, ok, hecho) => ({ id, variante: 0, marcadas: [ok ? 0 : 1], ok, seguro: true, err: ok ? [] : ['vecino'], dia: '2027-01-01', hecho });
+  d.guardaExamen({ tipo: 'n1', dia: '2027-01-01', aprobado: false, bien: 1, total: 2, respuestas: [r('t1', true, reloj), r('t5', false, reloj + 5)] }); await d.envia(); assert.equal(d.estado().pendientes, 3); assert.equal(d.examenes().length, 1);
+  b.caida = false; b.corta = true; await d.envia(); b.corta = false; await d.envia(); await d.envia(); assert.equal(b.examenes.length, 1); assert.equal(b.intentos.length, 2); assert.equal(d.estado().pendientes, 0);
+  const pc = aparato(b), c = await pc.carga(); assert.deepEqual(c.intentos.map((x) => [x.id, x.ok]), [['t1', true], ['t5', false]]); assert.deepEqual(pc.examenes().map((e) => [e.tipo, e.bien, e.total, e.respuestas.length]), [['n1', 1, 2, 2]]);
+  await d.refresca(); assert.equal(d.examenes().length, 1); assert.equal(await d.refresca(), false);
+});
+test('sin la tabla de exámenes, el resto del repaso funciona igual', async () => {
+  const b = baseFalsa(documentos(60)); b.sinExamenes = true; const d = aparato(b), c = await d.carga(); assert.equal(c.tarjetas.length, 60); assert.equal(d.examenes(), null); responde(d, 't1'); await d.envia(); assert.equal(b.intentos.length, 1);
 });
 
 test('la revisión antes de publicar acepta lo correcto y dice qué está mal', () => {

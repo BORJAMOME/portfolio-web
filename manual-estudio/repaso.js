@@ -1,11 +1,12 @@
 /* ═══════════════════════════════════════════════
-   manual-estudio/repaso.js: Repaso del Manual con tarjetas (#/estudio/repaso y #/estudio/repaso/fallos)
+   manual-estudio/repaso.js: Repaso del Manual con tarjetas (#/estudio/repaso, /fallos y /examenes)
    ─────────────────────────────────────────────────
    Solo el motor es público: las preguntas y los títulos vienen de Supabase (fc_tarjetas) y todo su texto se escapa.
-   · window.MERepaso.mount(view, { api, vista, modo, css }) → { destroy }. vista = '' | 'fallos'; modo(true) mientras hay una
+   · window.MERepaso.mount(view, { api, vista, modo, css }) → { destroy }. vista = '' | 'fallos' | 'examenes'; modo(true) mientras hay una
      tarjeta en pantalla (el Manual esconde su cabecera); css = dirección de la hoja de estilos.
    · Se pinta en un Shadow DOM propio con css/manual-estudio-repaso.css. CSP estricta: sin estilos en línea.
    · La sesión vive en el módulo: si se abre un apartado del Manual y se vuelve, sigue la misma tarjeta.
+   · Los exámenes están en repaso-examen.js; aquí se montan, se les presta lo común y se les pasa el teclado.
    · Lógica: repaso-calc.js. Lectura, guardado y cola sin conexión: repaso-datos.js. Dibujos y figuras: repaso-dibujos.js y repaso-figuras.js.
    ═══════════════════════════════════════════════ */
 window.MERepaso = (function () {
@@ -26,13 +27,14 @@ window.MERepaso = (function () {
     margen: 'Has mirado solo un lado de la cuenta. Apunta lo que se gana y lo que se pierde.',
     incompleta: 'Te has parado en la primera correcta. Comprueba cada opción por separado.',
   };
-  const TAMANO = 12, MANUAL = '#/estudio/', INICIO = '#/estudio/repaso', FALLOS = INICIO + '/fallos';
+  const TAMANO = 12, MANUAL = '#/estudio/', INICIO = '#/estudio/repaso', FALLOS = INICIO + '/fallos', EXAMENES = INICIO + '/examenes';
   const SEGURAS = 10; // y para juzgar si te puedes fiar de tu seguridad
   const MINIMO = 4;   // respuestas necesarias para enseñar el acierto de una parte
 
   /* Sobreviven a salir y volver */
   let datos = null, TARJETAS = [], BLOQUES = {}, APARTADOS = {}, intentos = [];
   let sesion = null, carta = null, paradas = [], desde = 0;
+  let EX = null;   // exámenes (repaso-examen.js)
   /* De la página montada */
   let sh = null, app = null, vista = '', modo = () => {}, montada = false;
 
@@ -49,7 +51,18 @@ window.MERepaso = (function () {
   const regla = (t) => t.regla || (t.caras && t.caras[0].regla) || '';   // las que tienen variantes la llevan en cada una
   const segura = (u) => (/^https:\/\//.test(u || '') ? u : '');
   const arriba = () => { window.scrollTo({ top: 0, behavior: 'instant' }); $('h1').focus({ preventScroll: true }); };
-  const pantalla = (clase, html) => { modo(/^v-tarjeta/.test(clase)); app.className = clase; app.innerHTML = html; };
+  const pantalla = (clase, html) => { modo(/^v-tarjeta/.test(clase)); app.className = clase; app.innerHTML = html + (/^v-(tarjeta|aviso)/.test(clase) ? '' : pestanas()); };
+  /* Barra inferior del móvil (en pantallas anchas se oculta: está el menú del Manual). */
+  function pestanas() {
+    const ic = (d) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, n = CALC.errores(TARJETAS, intentos).filter((e) => e.abierto).length;
+    return `<nav class="pest" aria-label="Repaso">${[
+      ['', INICIO, 'Hoy', '<path d="M4 8.5C4 5 6 3.5 12 3.5S20 5 20 8.5V16c0 1.5-1 2.5-2.5 2.500h-11C5 18.5 4 17.5 4 16ZM4 12h16M8.5 15.300h.01M15.5 15.300h.01M8 18.5 6.5 21M16 18.500l1.5 2.5"/>'],
+      ['fallos', FALLOS, `Mis fallos${n ? `<b class="cuenta">${n}<span class="sr"> ${n === 1 ? 'abierto' : 'abiertos'}</span></b>` : ''}`, '<path d="M5 21V4M5 4.500c4-2 7 2 14 0v9c-7 2-10-2-14 0"/>'],
+      ['examenes', EXAMENES, 'Exámenes', '<path d="M6 3.500h12v17H6ZM9.5 8.500h5M9.5 12h5M9.5 15.500H12"/>'],
+    ].map(([v, h, t, d]) => `<a href="${h}" ${v === vista ? 'aria-current="page"' : ''}>${ic(d)}<span>${t}</span></a>`).join('')}</nav>`;
+  }
+  /* En la sección en la que ya se está, el enlace no cambia la dirección: se vuelve a su principio. */
+  function pulsa(e) { const a = e.target.closest('.pest a'); if (!a || a.getAttribute('href') !== location.hash) return; e.preventDefault(); sesion = carta = null; EX.olvida(); pintaVista(); arriba(); }
   /* Como mucho 18 asientos por vagón: con más tarjetas, cada uno representa varias. */
   const butacas = (total, si, max = 18) => { const n = Math.min(max, total), k = si ? Math.max(1, Math.floor(si / total * n)) : 0; return Array.from({ length: n }, (_, i) => `<i class="${i < k ? 'si' : ''}"></i>`).join(''); };
 
@@ -75,13 +88,14 @@ window.MERepaso = (function () {
     const prox = TARJETAS.map((t) => sit[t.id].vence).filter(Boolean).sort()[0], abiertos = CALC.errores(TARJETAS, intentos).filter((e) => e.abierto).length;
     const niv = Object.entries(NIVELES).map(([nv, d]) => { const l = TARJETAS.filter((t) => t.nivel === +nv); return { nv, d, l, si: l.filter(sabida).length }; }), aqui = niv.findIndex((x) => x.si < x.l.length);
     const filas = vuelven.length ? vuelven.slice(0, 3).map((t) => [regla(t), bloque(t.bloque).n, ultimo[t.id].dia === h ? 'Hoy' : `Hace ${CALC.dias(ultimo[t.id].dia, h)} d`]) : niv.map(({ d, l }) => [`${d[0]}: ${d[1][0].toLowerCase()}${d[1].slice(1)}`, '', `${l.length} tarjetas`]);
+    const S = EX.situacion(), aprobado = (nv) => !!S && S[nv - 1].estado === 'aprobado', medias = EX.enCurso();
     const partes = Object.entries(BLOQUES).map(([id, b]) => [id, b, TARJETAS.filter((t) => t.bloque === id)]).filter((x) => x[2].length);
     pantalla('v-inicio', `<section class="hero"><div class="lema"><h1 tabindex="-1">${n ? `Hoy tienes ${n}&nbsp;tarjeta${n === 1 ? '' : 's'}.<br>Y nada de excusas.` : 'Por hoy has terminado.'}</h1>
         <p>${n ? (malas ? `${malas === 1 ? 'Una ya la fallaste' : `${malas} ya las fallaste`}. El Pato se acuerda.` : 'Responde, di si estás seguro y mira por qué.') : `La próxima vuelve ${cuando(prox)}.`}</p>
         <div class="fila">${n ? '<button class="b" id="empezar" type="button">Empezar</button>' : ''}<button class="b s" id="elegir" type="button">Elegir un tema</button>${intentos.length ? `<a class="b s" id="fallos" href="${FALLOS}">Mis fallos${abiertos ? `<span class="cuenta">${abiertos}<span class="sr"> ${abiertos === 1 ? 'abierto' : 'abiertos'}</span></span>` : ''}</a>` : ''}</div>${sync()}</div>
       <div class="cuadro">${DIBUJOS.portada()}${DIBUJOS.pato('serio', 'grande')}</div>
       <div class="vuelven"><h2>${vuelven.length ? 'Vuelven hoy' : 'Lo que te espera'}</h2><ul>${filas.map(([q, t, c]) => `<li><span class="q">${esc(q)}</span>${t ? `<span class="te">${esc(t)}</span>` : ''}<span class="cu">${esc(c)}</span></li>`).join('')}</ul></div></section>
-    <section class="niveles" aria-labelledby="hn"><h2 id="hn">Del andén a la dirección</h2><ol>${niv.map(({ nv, d, l, si }, i) => `<li class="${si === l.length ? 'hecho' : i === aqui ? 'aqui' : ''}">${i === aqui ? `<svg class="trenecito" viewBox="0 0 310 98" aria-hidden="true">${DIBUJOS.coche(0, 0)}${DIBUJOS.coche(70, 2)}${DIBUJOS.cabeza(140, 0)}</svg>` : ''}<button type="button" data-n="${nv}" ${l.some(toca) ? '' : 'disabled'}><strong>${d[0]}</strong><span>${d[1]}</span><span class="cu">${si} de ${l.length}<span class="sr"> acertadas</span></span></button></li>`).join('')}</ol></section>
+    <section class="niveles" aria-labelledby="hn"><h2 id="hn">Del andén a la dirección</h2><ol>${niv.map(({ nv, d, l, si }, i) => `<li class="${si === l.length || aprobado(nv) ? 'hecho' : i === aqui ? 'aqui' : ''}">${i === aqui ? `<svg class="trenecito" viewBox="0 0 310 98" aria-hidden="true">${DIBUJOS.coche(0, 0)}${DIBUJOS.coche(70, 2)}${DIBUJOS.cabeza(140, 0)}</svg>` : ''}<button type="button" data-n="${nv}" ${l.some(toca) ? '' : 'disabled'}><strong>${d[0]}</strong><span>${d[1]}</span><span class="cu">${si} de ${l.length}<span class="sr"> acertadas</span></span>${aprobado(nv) ? '<span class="cu">Examen aprobado</span>' : ''}</button></li>`).join('')}</ol><div class="fila"><a class="b s" id="examenes" href="${EXAMENES}">${medias ? 'Seguir el examen' : 'Exámenes'}</a></div></section>
     <section class="partes" id="partes" aria-labelledby="hp"><h2 id="hp" tabindex="-1">Todo el Manual, en ${CUANTOS[partes.length] || partes.length} ${partes.length === 1 ? 'vagón' : 'vagones'}</h2><ul>${partes.map(([id, b, l]) => { const si = l.filter(sabida).length; return `<li><button type="button" class="tarj f-${b.color}" data-b="${esc(id)}" ${l.some(toca) ? '' : 'disabled'}><span class="dib">${dib(id)}</span><span class="nom">${esc(b.n)}</span><span class="asientos" aria-hidden="true">${butacas(l.length, si)}</span><span class="cu">${si} de ${l.length}<span class="sr"> acertadas</span></span></button></li>`; }).join('')}</ul></section>`);
     $('#empezar')?.addEventListener('click', () => empieza());
     $('#elegir').addEventListener('click', () => { const t = $('#hp'); $('#partes').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); t.focus({ preventScroll: true }); });
@@ -100,6 +114,7 @@ window.MERepaso = (function () {
   }
   /* Se vuelve a dibujar si la ventana cruza el ancho de móvil. */
   function dibuja() {
+    if (montada && EX.activa()) return EX.dibuja();
     if (!carta || !montada) return;
     if ($('#lam')) $('#lam').innerHTML = figura(carta.fig);
     if ($('#lam2')) $('#lam2').innerHTML = figura(carta.fig2, true);
@@ -123,13 +138,14 @@ window.MERepaso = (function () {
   function pinta() {
     const c = carta, fin = c.fase === 'fin', L = c.leccion || {}, b = bloque(c.bloque), sol = !c.caras && c.tipo === 'u' ? c.ops.find((o) => o.ok).t : '';
     const p = sesion.progreso(), total = Math.max(p.tamano, paradas.length), i = paradas.findIndex((x) => x.id === c.id);
+    const humor = c.fase === 'pregunta' ? 'serio' : c.fase === 'fallo' || (!c.r.ok && !c.sola) ? 'mal' : 'bien';
     const botones = fin ? '<button class="b" id="sig" type="button">Siguiente</button><button class="b s" id="mas" type="button">Saber más</button>'
       : c.fase === 'fallo' ? '<button class="b" data-s="1" type="button">Responder</button><button class="b s" id="rinde" type="button">Ver la solución</button>'
         : '<button class="b" data-s="1" type="button">Estoy seguro</button><button class="b s" data-s="0" type="button">Tengo dudas</button>';
-    pantalla(`v-tarjeta ${c.fase}`, `<div class="barra"><button class="t" id="salir" type="button">Salir</button><ol aria-hidden="true">${Array.from({ length: total }, (_, k) => `<li class="${[paradas[k]?.e, k === i && 'aqui'].filter(Boolean).join(' ')}"></li>`).join('')}</ol><span>${i + 1} de ${total}${p.porRepetir ? `, ${p.porRepetir} por repetir` : ''}</span></div>
-    <section class="banda f-${b.color}"><span class="dib">${dib(c.bloque)}</span><p class="lugar"><strong>${esc(b.n)}</strong>${NIVELES[c.nivel][0]}</p><div class="profe"><p class="dice" role="status">${esc(voz())}</p>${DIBUJOS.pato(c.fase === 'pregunta' ? 'serio' : c.fase === 'fallo' || (!c.r.ok && !c.sola) ? 'mal' : 'bien')}</div></section>
+    pantalla(`v-tarjeta ${c.fase}`, `<div class="barra"><button class="t" id="salir" type="button">Salir</button><ol aria-hidden="true">${Array.from({ length: total }, (_, k) => `<li class="${[paradas[k]?.e, k === i && 'aqui'].filter(Boolean).join(' ')}"></li>`).join('')}</ol><span>${i + 1} de ${total}${p.porRepetir ? `<span class="rep">, ${p.porRepetir} por repetir</span>` : ''}</span></div>
+    <section class="banda f-${b.color}"><span class="dib">${dib(c.bloque)}</span><p class="lugar"><strong>${esc(b.n)}</strong>${NIVELES[c.nivel][0]}</p><div class="profe ${c.repite ? '' : 'calla'}"><p class="dice" role="status">${esc(voz())}</p>${DIBUJOS.pato(humor)}</div></section>
     <section id="hoja"><div class="dos"><div class="enun">${fin ? `<h1 tabindex="-1">${esc(c.regla)}</h1><p>${esc(c.exp)}</p>` : `<h1 tabindex="-1">${esc(c.q)}</h1>${c.ctx ? `<p class="ctx">${esc(c.ctx)}</p>` : ''}${c.fig ? '<div class="lam" id="lam"></div>' : ''}`}</div>${opciones()}
-      <div class="acc"><div class="fila">${botones}</div><p class="aviso" role="alert"></p>${!fin && c.nota ? `<p class="nota">${esc(c.nota)}</p>` : ''}
+      <div class="acc"><div class="pie ${humor}">${c.fase === 'pregunta' ? '' : `<div class="vere">${DIBUJOS.pato(humor)}<p role="status">${esc(voz())}</p></div>`}<div class="fila">${botones}</div><p class="aviso" role="alert"></p></div>${!fin && c.nota ? `<p class="nota">${esc(c.nota)}</p>` : ''}
         ${fin && L.dilo ? `<section class="sala f-lila"><h2>Dilo así en la reunión</h2><blockquote>«${esc(L.dilo)}»</blockquote></section>` : ''}${sync()}</div></div>
     ${fin ? `<div class="salas">${c.fig2 || c.pasos?.length ? `<section class="sala f-trigo"><h2>${c.fig2 ? 'Míralo' : esCuenta(c.pasos, sol) ? 'La cuenta' : 'En corto'}</h2>${c.fig2 ? '<div id="lam2"></div>' : pasos(c.pasos, sol)}</section>` : ''}
       <div>${c.r.err.length ? `<section class="sala f-rosa"><h2>Para no repetirlo</h2>${c.r.err.map((k) => `<p><strong>${err(k)}.</strong> ${REMEDIO[k] || ''}</p>`).join('')}<fieldset class="chips" id="motivo"><legend>¿Por qué has fallado?</legend><div>${MOTIVOS.map((t) => `<button type="button" aria-pressed="${c.a.motivo === t}">${t}</button>`).join('')}</div></fieldset></section>` : ''}
@@ -199,7 +215,7 @@ window.MERepaso = (function () {
     };
     pantalla('v-final v-fallos', `<section class="cierre"><div><h1 tabindex="-1">Mis fallos</h1>
         <p class="gran">${intentos.length ? `<b>${r.bien} de ${r.respondidas}</b> bien a la primera, desde que empezaste` : 'Todavía no has contestado ninguna tarjeta.'}</p>
-        <div class="fila"><a class="b" href="${INICIO}" id="volver">Volver al repaso</a></div>${sync()}</div>${DIBUJOS.pato(abiertos.length ? 'mal' : 'serio')}</section>
+        <div class="fila"><a class="b volver" href="${INICIO}" id="volver">Volver al repaso</a></div>${sync()}</div>${DIBUJOS.pato(abiertos.length ? 'mal' : 'serio')}</section>
       <section class="partes"><h2>${abiertos.length ? (abiertos.length === 1 ? 'Un error abierto' : `${mayus(CUANTOS[abiertos.length] || String(abiertos.length))} errores abiertos`) : 'Ningún error abierto'}</h2>
         ${abiertos.length ? `<ul class="errores">${abiertos.map(tarjeta).join('')}</ul>` : '<p class="nada">Un error se abre cuando fallas tres tarjetas distintas por lo mismo en dos semanas. Aquí saldrá qué repasar para cerrarlo.</p>'}
         ${vigilados.length ? `<h3 class="vig">En observación</h3><ul class="fallos">${vigilados.map((e) => `<li><strong>${err(e.tipo)}: ${e.veces} ${e.veces === 1 ? 'fallo' : 'fallos'}</strong><span>${REMEDIO[e.tipo] || ''}</span></li>`).join('')}</ul>` : ''}</section>
@@ -217,6 +233,7 @@ window.MERepaso = (function () {
   }
   const aviso = (titulo, texto, boton) => { pantalla('v-aviso', `<section class="partes"><h1 tabindex="-1">${titulo}</h1><p>${texto}</p>${boton ? '<div class="fila"><button class="b" id="reintenta" type="button">Reintentar</button></div>' : ''}</section>`); $('#reintenta')?.addEventListener('click', muestra); };
   function pintaVista() {
+    if (vista !== 'examenes') EX.olvida(); else { sesion = carta = null; return EX.muestra(); }
     if (carta && sesion.dia === hoy() && sesion.vista === vista) return pinta();   // la sesión de ayer, o la de la otra página, ya no vale
     sesion = carta = null; if (vista === 'fallos') fallos(); else inicio();
   }
@@ -236,35 +253,38 @@ window.MERepaso = (function () {
   /* Teclado: 1 a 4 elige, Intro responde o sigue, D si dudas. */
   function tecla(e) {
     const o = e.composedPath()[0];
-    if (!carta || !montada || $('#leccion')?.open || e.ctrlKey || e.metaKey || e.altKey || (o !== document.body && !app.contains(o)) || (o.closest && o.closest('button, a, textarea'))) return;
+    const c = carta || (montada && EX && EX.carta());
+    if (!c || !montada || $('#leccion')?.open || e.ctrlKey || e.metaKey || e.altKey || (o !== document.body && !app.contains(o)) || (o.closest && o.closest('button, a, textarea'))) return;
     const k = e.key.toLowerCase();
-    if (carta.fase === 'fin') { if (k === 'enter' && !e.repeat) { e.preventDefault(); siguiente(); } return; }
+    if (c.fase === 'fin') { if (k === 'enter' && !e.repeat) { e.preventDefault(); siguiente(); } return; }
     const x = /^[1-9]$/.test(k) && $$('[name=o]')[k - 1];
-    if (x && !x.disabled) { e.preventDefault(); x.checked = carta.tipo === 'm' ? !x.checked : true; x.focus({ preventScroll: true }); $('.aviso').textContent = ''; }
-    else if (k === 'enter' && !e.repeat) { e.preventDefault(); responde(1); }
-    else if (k === 'd' && carta.fase === 'pregunta') { e.preventDefault(); responde(0); }
+    if (x && !x.disabled) { e.preventDefault(); x.checked = c.tipo === 'm' ? !x.checked : true; x.focus({ preventScroll: true }); $('.aviso').textContent = ''; }
+    else if (k === 'enter' && !e.repeat) { e.preventDefault(); contesta(1); }
+    else if (k === 'd' && c.fase === 'pregunta') { e.preventDefault(); contesta(0); }
   }
   function mira(e) { const p = montada && $('.pupila'); if (!p) return; const r = p.getBoundingClientRect(), a = Math.atan2(e.clientY - r.top, e.clientX - r.left); p.style.transform = `translate(${(4 * Math.cos(a)).toFixed(1)}px,${(3 * Math.sin(a) + 1).toFixed(1)}px)`; }
   /* Al volver a la página: sube lo pendiente y trae lo contestado en otro dispositivo. Con una tarjeta delante no se repinta. */
   function vuelve() {
     if (document.hidden || !montada || !TARJETAS.length) return;
-    datos.envia(); datos.refresca().then((nuevo) => { if (nuevo && montada && !carta && /v-inicio|v-fallos/.test(app.className)) pintaVista(); }, () => {});
+    datos.envia(); datos.refresca().then((nuevo) => { if (nuevo && montada && !carta && !EX.activa() && /v-inicio|v-fallos|v-examenes/.test(app.className)) pintaVista(); }, () => {});
   }
+  const contesta = (seguro) => (carta ? responde(seguro) : EX.responde(seguro));
   const enLinea = () => datos.envia();
 
   function mount(view, o) {
     if (!datos) datos = window.MERepasoDatos.crear({ api: (...x) => o.api(...x), almacen: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, alEstado: pintaSync });
-    vista = o.vista === 'fallos' ? 'fallos' : ''; modo = o.modo;
+    if (!EX) EX = window.MERepasoExamen.crear({ $, $$, C: CALC, esc, pantalla, datos: () => datos, tarjetas: () => TARJETAS, intentos: () => intentos, hoy, cuando, arriba, sync, NIVELES, TONOS, DIBUJOS, INICIO, figura, tabla, dib, bloque, enlace, porPartes, apartado: (r) => APARTADOS[r] || 'el apartado' });
+    vista = ['fallos', 'examenes'].includes(o.vista) ? o.vista : ''; modo = o.modo;
     const host = document.createElement('div'), css = document.createElement('link'), estrecha = matchMedia('(max-width: 640px)'); host.className = 'rp-host'; host.hidden = true;
     sh = host.attachShadow({ mode: 'open' }); app = document.createElement('div'); app.id = 'app';
     css.rel = 'stylesheet'; css.href = o.css; css.onload = css.onerror = () => { host.hidden = false; };
-    sh.append(css, app); app.insertAdjacentHTML('afterend', DIBUJOS.DEFS);
+    sh.append(css, app); app.addEventListener('click', pulsa); app.insertAdjacentHTML('afterend', DIBUJOS.DEFS);
     view.textContent = ''; view.append(host); montada = true;
     const reloj = setInterval(() => { if (datos.estado().pendientes) datos.envia(); }, 30e3);
     document.addEventListener('keydown', tecla); document.addEventListener('pointermove', mira); document.addEventListener('visibilitychange', vuelve); window.addEventListener('online', enLinea); estrecha.addEventListener('change', dibuja);
     muestra();
     return { destroy() {
-      montada = false; modo(false); clearInterval(reloj);
+      montada = false; EX.para(); modo(false); clearInterval(reloj);
       document.removeEventListener('keydown', tecla); document.removeEventListener('pointermove', mira); document.removeEventListener('visibilitychange', vuelve); window.removeEventListener('online', enLinea); estrecha.removeEventListener('change', dibuja);
     } };
   }

@@ -99,5 +99,7 @@
   .mm-q{margin-top:0;font-size:15px;line-height:1.4}
   .mm-s{display:none}
 }
-@media (max-width:420px){.mm-brand{font-size:17px;line-height:1.2;white-space:normal}}
+@media (max-width:420px){.mm-brand{font-size:17px;line-height:1.2;white-space:normal}
+  .mm-btn{width:44px;padding:0;gap:0;justify-content:center;overflow:hidden;font-size:0}}   /* solo el icono; el nombre «Menú» sigue siendo su texto */
+@media (max-width:340px){.mm-brand{font-size:15px}}
 @media print{.mm,.mm-head{display:none!important}}
