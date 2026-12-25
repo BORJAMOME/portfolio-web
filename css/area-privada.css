@@ -1495,3 +1495,5 @@ body.ap-in-study .ap-shell,body.ap-in-study .me-host{min-height:100dvh}
 body.ap-in-study #ap-status:empty{display:none}
 body.ap-in-study:has(.me-host[data-theme="dark"]){background:#1b1a17}
 @media(prefers-color-scheme:dark){body.ap-in-study:not(:has(.me-host[data-theme="light"])){background:#1b1a17}}
+/* Con una tarjeta del Repaso delante, tirar hacia abajo no recarga la página */
+html:has(.me-host[data-repaso="carta"]){overscroll-behavior-y:contain}

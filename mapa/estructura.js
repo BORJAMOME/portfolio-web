@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "852132c",
+ "huella": "90b737a",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -9,7 +9,7 @@ export default {
   "capitulos": 10,
   "plataformas": 11,
   "pestanas": 10,
-  "tablas": 53,
+  "tablas": 54,
   "funciones": 8,
   "herramientas": 63,
   "relaciones": 242,
@@ -2071,6 +2071,21 @@ export default {
        "id": "q:kb_ajustes",
        "tipo": "tabla",
        "etiqueta": "kb_ajustes",
+       "familia": "dato"
+      }
+     ],
+     "familia": "dato"
+    },
+    {
+     "id": "d:manual-estudio-examenes",
+     "tipo": "esquema",
+     "etiqueta": "manual-estudio-examenes.sql",
+     "archivo": "supabase/manual-estudio-examenes.sql",
+     "hijos": [
+      {
+       "id": "q:fc_examenes",
+       "tipo": "tabla",
+       "etiqueta": "fc_examenes",
        "familia": "dato"
       }
      ],
