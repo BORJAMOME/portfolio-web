@@ -110,9 +110,13 @@ try {
             await prof.locator('[data-prof-open]').click();
             const dlg = prof.locator('dialog');
             assert.equal(await dlg.evaluate(d => d.open), true);
+            // El diálogo queda centrado en la ventana (no pegado arriba a la izquierda).
+            const off = await dlg.evaluate(d => { const r = d.getBoundingClientRect(); return [Math.abs(r.left - (innerWidth - r.right)), Math.abs(r.top - (innerHeight - r.bottom))]; });
+            assert.ok(off[0] <= 2 && off[1] <= 2, 'Diálogo descentrado: ' + off);
+            assert.ok(await dlg.locator('[data-prof-detail] .ferro-home__cplan').count() > 0, 'Sin plano en planta en el panel');
             await dlg.locator('[data-prof-unit="5"]').hover();
             assert.match(await dlg.locator('[data-prof-detail]:visible').innerText(), /Coche 5 · Estándar · accesible\s+28 \+ 2 PMR/);
-            assert.equal(await dlg.locator('[data-prof-detail]:visible .is-pmr').count(), 1);
+            assert.equal(await dlg.locator('[data-prof-detail]:visible .is-pmr').count(), 2, 'Una plaza PMR dibujada por cada PMR publicada');
             await dlg.locator('.ferro-home__prof-head').hover();
             await dlg.locator('[data-prof-unit="1"]').focus();
             await page.keyboard.press('ArrowRight');

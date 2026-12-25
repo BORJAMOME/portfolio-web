@@ -889,6 +889,67 @@
     }
     return '<svg class="ferro-home__coach is-' + g.k + '" viewBox="0 0 ' + width + ' ' + height + '" aria-hidden="true" focusable="false"><rect class="is-shell" x="1" y="1" width="' + (width - 2) + '" height="' + (height - 2) + '" rx="6"/>' + inner + '</svg>';
   }
+  // Plano en planta de un coche para el panel del perfil: vestíbulos con puertas, ventanas por fila, asientos con respaldo y pasillo.
+  // Las plazas y su reparto por fila son los publicados; puertas, ventanas y orientación de los asientos son ilustrativas.
+  function coachPlan(car, u) {
+    var cab = u && u.cab, caf = car.k === 'caf', f = car.f || [2, 2], cross = f[0] + f[1];
+    var total = caf ? 0 : car.s + (car.pmr || 0), cols = caf ? 12 : Math.max(6, Math.ceil(total / cross));
+    var P = 22, S = 20, A = 22, wall = 5, vest = 40, nose = 58, pad = 8;
+    var inner = f[0] * S + A + f[1] * S, y0 = 14, yi = y0 + wall, yb = yi + inner, y1 = yb + wall, H = y1 + 14;
+    var left = vest + (cab === 1 ? nose : 0), right = vest + (cab === 2 ? nose : 0);
+    var xs = 16 + left, xe = xs + pad * 2 + cols * P, x0 = 16, x1 = xe + right, W = x1 + 16;
+    var n = function (v) { return Math.round(v * 10) / 10; }, out = [], r = 10;
+    // Caja: extremos redondeados; el lado de la cabina, en punta.
+    var d = 'M' + (cab === 1 ? n(x0 + nose * .7) : x0 + r) + ',' + y0 + 'H' + (cab === 2 ? n(x1 - nose * .7) : x1 - r) +
+      (cab === 2 ? 'C' + n(x1 - nose * .2) + ',' + y0 + ' ' + x1 + ',' + n(y0 + (y1 - y0) * .3) + ' ' + x1 + ',' + n((y0 + y1) / 2) + 'C' + x1 + ',' + n(y1 - (y1 - y0) * .3) + ' ' + n(x1 - nose * .2) + ',' + y1 + ' ' + n(x1 - nose * .7) + ',' + y1
+        : 'Q' + x1 + ',' + y0 + ' ' + x1 + ',' + (y0 + r) + 'V' + (y1 - r) + 'Q' + x1 + ',' + y1 + ' ' + (x1 - r) + ',' + y1) +
+      'H' + (cab === 1 ? n(x0 + nose * .7) : x0 + r) +
+      (cab === 1 ? 'C' + n(x0 + nose * .2) + ',' + y1 + ' ' + x0 + ',' + n(y1 - (y1 - y0) * .3) + ' ' + x0 + ',' + n((y0 + y1) / 2) + 'C' + x0 + ',' + n(y0 + (y1 - y0) * .3) + ' ' + n(x0 + nose * .2) + ',' + y0 + ' ' + n(x0 + nose * .7) + ',' + y0
+        : 'Q' + x0 + ',' + y1 + ' ' + x0 + ',' + (y1 - r) + 'V' + (y0 + r) + 'Q' + x0 + ',' + y0 + ' ' + (x0 + r) + ',' + y0) + 'Z';
+    // Fuelles de intercirculación en los extremos sin cabina.
+    if (cab !== 1) out.push('<rect class="is-gang" x="2" y="' + n((y0 + y1) / 2 - 18) + '" width="16" height="36" rx="3"/>');
+    if (cab !== 2) out.push('<rect class="is-gang" x="' + (x1 - 2) + '" y="' + n((y0 + y1) / 2 - 18) + '" width="16" height="36" rx="3"/>');
+    out.push('<path class="is-shell" d="' + d + '"/>');
+    out.push('<rect class="is-floor" x="' + xs + '" y="' + yi + '" width="' + (xe - xs) + '" height="' + inner + '"/>');
+    out.push('<rect class="is-aisle" x="' + xs + '" y="' + (yi + f[0] * S) + '" width="' + (xe - xs) + '" height="' + A + '"/>');
+    // Vestíbulos: tabique con paso central y una puerta de acceso en cada costado.
+    var my = (yi + yb) / 2;
+    [[xs - vest, xs, xs], [xe, xe + vest, xe]].forEach(function (v) {
+      var mid = (v[0] + v[1]) / 2;
+      out.push('<rect class="is-vest" x="' + v[0] + '" y="' + yi + '" width="' + vest + '" height="' + inner + '"/>');
+      out.push('<path class="is-part" d="M' + v[2] + ',' + yi + 'V' + n(my - 12) + 'M' + v[2] + ',' + n(my + 12) + 'V' + yb + '"/>');
+      out.push('<rect class="is-door" x="' + n(mid - 12) + '" y="' + (y0 - 1) + '" width="24" height="' + (wall + 2) + '" rx="1"/><rect class="is-door" x="' + n(mid - 12) + '" y="' + (yb - 1) + '" width="24" height="' + (wall + 2) + '" rx="1"/>');
+    });
+    // Cabina de conducción: tabique y pupitre en el morro.
+    if (cab) {
+      var cp = cab === 1 ? xs - vest : xe + vest, desk = cab === 1 ? cp - 34 : cp + 12;
+      out.push('<path class="is-part is-cab" d="M' + cp + ',' + yi + 'V' + yb + '"/><rect class="is-desk" x="' + desk + '" y="' + n(my - 20) + '" width="22" height="40" rx="6"/>');
+    }
+    // Ventanas: una por fila de asientos, en los dos costados.
+    for (var c = 0; c < cols; c++) {
+      var wx = xs + pad + c * P + 3;
+      out.push('<rect class="is-glass" x="' + wx + '" y="' + (y0 + 1.5) + '" width="16" height="2.4" rx="1"/><rect class="is-glass" x="' + wx + '" y="' + (yb + 1.1) + '" width="16" height="2.4" rx="1"/>');
+    }
+    if (caf) {
+      out.push('<rect class="is-bar" x="' + n(xs + pad) + '" y="' + (yi + 2) + '" width="' + n((xe - xs) * .45) + '" height="16" rx="3"/>');
+      for (var t = 0; t < 4; t++) {
+        var tx = xs + pad + (xe - xs - pad * 2) * (t + .5) / 4;
+        out.push('<circle class="is-table" cx="' + n(tx) + '" cy="' + n(yb - 16) + '" r="7"/>');
+      }
+    } else {
+      // Asientos: la mitad mira hacia el centro del coche desde cada lado (como en la mayoría de trenes de Renfe).
+      var seats = '', backs = '', pmr = '';
+      for (var k = 0; k < total; k++) {
+        var col = Math.floor(k / cross), row = k % cross, cx = xs + pad + col * P;
+        var cy = yi + 1 + row * S + (row >= f[0] ? A : 0), fwd = col < cols / 2;
+        if (k >= car.s) { pmr += '<g class="is-pmr"><rect x="' + (cx + 1) + '" y="' + cy + '" width="' + (P - 2) + '" height="' + (S - 2) + '" rx="3"/><circle cx="' + (cx + 11) + '" cy="' + (cy + 9) + '" r="4.2"/></g>'; continue; }
+        seats += 'M' + (fwd ? cx + 7 : cx + 2) + ',' + (cy + 1) + 'h13v16h-13z';
+        backs += 'M' + (fwd ? cx + 2 : cx + 15) + ',' + cy + 'h5v18h-5z';
+      }
+      out.push('<path class="is-seat" d="' + seats + '"/><path class="is-back" d="' + backs + '"/>' + pmr);
+    }
+    return '<svg class="ferro-home__cplan is-' + car.k + '" viewBox="0 0 ' + n(W) + ' ' + H + '" aria-hidden="true" focusable="false">' + out.join('') + '</svg>';
+  }
   function planName(g) {
     var last = g.n[g.n.length - 1];
     if (/^A/.test(g.n[0])) return 'Coche ' + g.n[0] + ' · ' + g.l;
@@ -1018,9 +1079,9 @@
       mini.push('<g class="ferro-home__prof-unit is-' + cls + '">' + shape + '</g>');
       labels.push('<g class="ferro-home__prof-label" data-prof-label="' + i + '"><path d="M' + num(mid) + ',' + num(up ? ly + 16 : lt) + 'V' + num(up ? lt : ly - 26) + '"/><circle cx="' + num(mid) + '" cy="' + num(lt) + '" r="2.5"/>' +
         '<text x="' + num(mid) + '" y="' + num(up ? ly : ly - 12) + '">' + esc(u.h ? 'Cabeza motriz' : u.l ? 'Locomotora' : u.f ? 'Furgón' : 'Coche ' + car.n) + '</text><text class="is-sub" x="' + num(mid) + '" y="' + num(up ? ly + 11 : ly) + '">' + esc(u.h || u.l ? 'Sin plazas' : u.f ? 'Generador diésel' : car.k === 'caf' ? 'Cafetería' : !car.s ? car.l : car.l.replace(' · accesible', ' · PMR').replace(/ \(antes [^)]*\)/, '') + ' · ' + car.s) + '</text></g>');
-      var g = car && car.s && car.f ? coachSVG({n: [car.n], k: car.k, s: car.s, pmr: car.pmr, f: car.f}, 0, Math.max(14, Math.ceil((car.s + (car.pmr || 0)) / (car.f[0] + car.f[1]))) * 9 + 14) : car && car.k === 'caf' ? coachSVG({n: [car.n], k: car.k}, 0, 140) : '';
-      details.push('<div class="ferro-home__prof-detail" data-prof-detail="' + i + '" hidden><p><strong>' + esc(name) + '</strong> <span>' + esc(info) + '</span></p>' + (g ? '<div class="ferro-home__plan-coaches">' + g + '</div>' : '') +
-        '<p class="ferro-home__routes-src">' + (pr.schematic ? 'Longitud no publicada: dibujo esquemático, sin escala' : 'Longitud: ' + esc(m(u.len)) + ' m (certeza en la nota)') + '</p></div>');
+      var g = car && (car.s && car.f || car.k === 'caf') ? coachPlan(car, u) : '';
+      details.push('<div class="ferro-home__prof-detail" data-prof-detail="' + i + '" hidden><p><strong>' + esc(name) + '</strong> <span>' + esc(info) + '</span></p>' + (g ? '<div class="ferro-home__cplan-wrap">' + g + '</div>' : '') +
+        '<p class="ferro-home__routes-src">' + (pr.schematic ? 'Longitud no publicada: dibujo esquemático, sin escala' : 'Longitud: ' + esc(m(u.len)) + ' m (certeza en la nota)') + (g ? '. Plano en planta: plazas y filas publicadas; puertas, ventanas y hacia dónde miran los asientos son ilustrativos' : '') + '</p></div>');
       x = b; up = !up;
     });
     var dim = 272, xe = x;
