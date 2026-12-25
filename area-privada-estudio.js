@@ -188,7 +188,6 @@ window.APEstudio = (function () {
   function updateCount(){
     var n = recs.filter(function(r){ return r.hl || r.b || r.i || r.u || plainNote(r.note); }).length;
     if(countEl) countEl.textContent = n ? String(n) : "";
-    if(notesBtn) notesBtn.setAttribute("aria-label", "Mis marcas y notas" + (n ? " (" + n + ")" : ""));
   }
 
   /* ── notas: HTML saneado (solo N, K, S, saltos y bloques) ── */
@@ -990,7 +989,7 @@ window.APEstudio = (function () {
       link.addEventListener('load', show); link.addEventListener('error', show); root.appendChild(link);
     });
     var wrap = document.createElement('div'); wrap.className = 'wrap'; wrap.innerHTML = shell(); root.appendChild(wrap);
-    var th = lsGet('theme', null); if (th) host.setAttribute('data-theme', th);
+    tema();
     ctx.view.appendChild(host);
     syncThemeBtn();
     $('#themeBtn').addEventListener('click', function () { var n = isDark() ? 'light' : 'dark'; host.setAttribute('data-theme', n); lsSet('theme', n); try { localStorage.setItem('ferro_theme', n); } catch (e) { /* sin almacenamiento */ } syncThemeBtn(); });
@@ -1067,7 +1066,11 @@ window.APEstudio = (function () {
       luego();
     });
   }
-  function isDark() { var t = host.getAttribute('data-theme'); return t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches; }
+  /* El tema va siempre puesto en el host, también si lo decide el sistema: hay estilos que solo miran data-theme. */
+  var mqOscuro = window.matchMedia('(prefers-color-scheme: dark)');
+  function tema() { host.setAttribute('data-theme', lsGet('theme', null) || (mqOscuro.matches ? 'dark' : 'light')); }
+  mqOscuro.addEventListener('change', function () { if (host && host.isConnected) { tema(); syncThemeBtn(); } });
+  function isDark() { return host.getAttribute('data-theme') === 'dark'; }
   function syncThemeBtn() {
   var dark = isDark(), button = $('#themeBtn');
   var label = dark ? 'Activar tema claro' : 'Activar tema oscuro';
@@ -1614,7 +1617,7 @@ window.APEstudio = (function () {
       '<div class="dhero"><div><h1>' + esc(t.t) + '</h1><div class="dmeta"><span class="chip acc">Capítulo ' + esc(NUM(t)) + '</span><span class="chip">' + esc(t.nsec) + ' apartados</span></div><p class="dhero-q">' + esc(t.q) + '</p></div>' +
       '</div>' +
       '<div class="sbar" id="sbar"><button type="button" class="sb-btn" id="tocBtn" aria-expanded="false" aria-controls="stoc"><span aria-hidden="true">☰</span> Índice<span class="sb-now" id="tocNow"></span></button>' +
-      '<button type="button" class="sb-btn" id="notesBtn" aria-expanded="false" aria-label="Mis marcas y notas">✎ Mis notas<span class="sb-n" id="notesN"></span></button>' +
+      '<button type="button" class="sb-btn" id="notesBtn" aria-expanded="false"><span aria-hidden="true">✎ </span>Mis notas <span class="sb-n" id="notesN"></span></button>' +
       '<nav class="stoc" id="stoc" aria-label="Índice del capítulo" hidden>' + tocHTML + '</nav></div>' +
       '<div class="study"><div class="smain"><div class="sbody" id="sbody">' + body + '</div>' +
       '<nav class="dnav" aria-label="Capítulo anterior y siguiente">' + (prev ? '<a href="' + R('tema/' + prev.id) + '"><span class="nk">← Anterior</span><span class="nt">' + esc(prev.t) + '</span></a>' : '<span></span>') + (next ? '<a class="nx" href="' + R('tema/' + next.id) + '"><span class="nk">Siguiente →</span><span class="nt">' + esc(next.t) + '</span></a>' : '') + '</nav></div></div>';
