@@ -65,7 +65,7 @@ jobs:
           cd tools/visor/servicios
           node ouigo-patrones.mjs
           python -X utf8 preparar_servicios.py --national ../../../.cache/rutas/renfe.zip --commuter ../../../.cache/rutas/cercanias.zip --out "../../../$d/services-catalog.json" --cutoff "$corte"
-          python -X utf8 preparar_capa_servicios.py --catalog "../../../$d/services-catalog.json" --cutoff "$corte" --iryo ../../../.cache/rutas/iryo.zip --rfn fuentes/sncf-rfn-lineas.geojson --osm fuentes/osm-lfp.json fuentes/osm-minho.json fuentes/osm-espana-huecos.json
+          python -X utf8 preparar_capa_servicios.py --catalog "../../../$d/services-catalog.json" --cutoff "$corte" --iryo ../../../.cache/rutas/iryo.zip --rfn fuentes/sncf-rfn-lineas.geojson --osm fuentes/osm-lfp.json fuentes/osm-minho.json
           python -X utf8 preparar_horarios.py --national ../../../.cache/rutas/renfe.zip --commuter ../../../.cache/rutas/cercanias.zip --catalog "../../../$d/services-catalog.json"
           cd ../../..
           # Cordura: no se publica si las variantes caen más de un 20 % frente a la semana anterior.
@@ -210,6 +210,8 @@ jobs:
           node tools/visor/build-cercanias.mjs --check
           node tools/check-taxonomia.mjs --strict
           node --test tools/visor/test-gtfs-reglas.mjs tools/visor/test-estado.mjs
+          # Un corte nuevo en el trazado no impide publicar los horarios; se avisa para revisarlo (fuentes/conexiones-red.json).
+          node --test tools/visor/test-red-conectada.mjs || echo '::warning::Trazado: algún tren salta de una vía a otra. Vea tools/visor/test-red-conectada.mjs.'
           node tools/visor/versionar.mjs --check
 
       - name: Publicar en main si hay cambios

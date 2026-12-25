@@ -127,6 +127,11 @@ def ingest(path, kind, payload, cutoff=CUTOFF):
                     "calls": call_data, "via": [kind + ":" + row["stop_id"] for row in via], "geometry": geom_id, "trips": [], "source": kind,
                     "verification": "published-schedule",
                 }
+            # Minutos entre paradas del tren más rápido: distinguen a los Media Distancia que van por alta velocidad.
+            clock = lambda text: sum(int(x) * f for x, f in zip(text.split(":"), (60, 1)))
+            minutes = [clock(b["arrival_time"]) - clock(a["departure_time"]) for a, b in zip(calls, calls[1:])]
+            best = patterns[identifier].setdefault("minutes", minutes)
+            patterns[identifier]["minutes"] = [min(x, y) for x, y in zip(best, minutes)]
             patterns[identifier]["trips"].append({
                 "id": kind + ":" + trip_id, "service": kind + ":" + trip["service_id"],
                 # Número comercial solo si el GTFS lo publica; el trip_id es otra cosa y va aparte (A17).

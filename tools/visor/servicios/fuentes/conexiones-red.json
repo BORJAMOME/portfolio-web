@@ -1,0 +1,21 @@
+{
+ "nota": "Uniones que faltan en la red del IGN y que los trenes usan cada día. Cada una une dos extremos de tramos que ya existen; no añade vía ni cambia la geometría del IGN. Se comprueban en OpenStreetMap, que aquí solo sirve de contraste: no se copia su geometría. Los tramos son posiciones en red-ign.geojson.",
+ "consulta_osm": "2026-12-24",
+ "conexiones": [
+  {"id": "avila-via-general", "lugar": "Ávila, lado sur", "tramos": [52375, 51549], "nodos": [[-4.6830176, 40.6568122], [-4.6831402, 40.6567046]],
+   "motivo": "La vía general por la que entran los trenes de Salamanca se interrumpe 16 m a la salida hacia Madrid.",
+   "osm": [759421254, 1284454929]},
+  {"id": "granada-escape-oeste", "lugar": "Granada, garganta oeste", "tramos": [7838, 7725], "nodos": [[-3.6137092, 37.1847357], [-3.6135069, 37.1847385]],
+   "motivo": "Faltan los escapes entre las vías de la línea de Antequera y las de la línea de Moreda. Los trenes de Almería entran por una e invierten la marcha hacia la otra.",
+   "osm": [591257648, 591257649]},
+  {"id": "pravia-escape", "lugar": "Pravia", "tramos": [29884, 28202], "nodos": [[-6.1103654, 43.4908407], [-6.110286, 43.4909081]],
+   "motivo": "Falta el escape entre la línea de Trubia (Oviedo) y la línea Ferrol–Gijón. Está unos 100 m al norte del punto en que se unen aquí los dos tramos.",
+   "osm": [360407490]},
+  {"id": "monforte-lugo-sur", "lugar": "Línea Monforte–Lugo, entre Monforte de Lemos y Sarria", "tramos": [16810, 16716], "nodos": [[-7.485688, 42.6431423], [-7.4856789, 42.6431423]],
+   "motivo": "El tramo 16716, de 11 m, está dibujado 74 cm al este de la línea y no toca a ninguno de sus dos vecinos.",
+   "osm": [163103992]},
+  {"id": "monforte-lugo-norte", "lugar": "Línea Monforte–Lugo, entre Monforte de Lemos y Sarria", "tramos": [16716, 16555], "nodos": [[-7.4856789, 42.6432424], [-7.485688, 42.6432424]],
+   "motivo": "El otro extremo del mismo tramo.",
+   "osm": [163103992, 163103993]}
+ ]
+}

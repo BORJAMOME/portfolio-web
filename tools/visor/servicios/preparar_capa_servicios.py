@@ -90,8 +90,7 @@ def main():
     by_name = {v["name"]: k for k, v in catalog["stations"].items() if v["source"] == "renfe-national"}
     red = Red()
     rfn = RedFrancia(args.rfn) if args.rfn and args.rfn.exists() else None
-    # OSM (comunitario, ODbL): solo para etapas sin geometría oficial abierta (sección francesa de LFP Perthus, Portugal)
-    # y para los cortes de la red IGN dentro de España (IDEAdif no admite descargas automáticas: 403).
+    # OSM (comunitario, ODbL): solo para etapas sin geometría oficial abierta (sección francesa de LFP Perthus, Portugal).
     osm_files = [p for p in args.osm if p.exists()]
     from red_francia import osm_features
     osm_data = [osm_features(p) for p in osm_files]
@@ -99,8 +98,9 @@ def main():
     # Nodos IGN sin continuidad (extremos de la red española), candidatos a punto de frontera.
     dead_ends = [n for n, adj in enumerate(red.adj) if len(adj) == 1]
 
-    def hybrid(pa, pb, ina, kind):
-        """Etapa que cruza la frontera: IGN (oficial) hasta un extremo español y OSM (comunitario) desde ahí."""
+    def hybrid(pa, pb, ina):
+        """Etapa que cruza la frontera: IGN (oficial) hasta un extremo español y OSM (comunitario) desde ahí. Devuelve ese
+        extremo, que es una parada más del recorrido por el IGN, y la parte exterior."""
         es, fx = (pa, pb) if ina else (pb, pa)
         best = None
         for n in dead_ends:
@@ -113,18 +113,12 @@ def main():
         if not best:
             return None
         c = list(best[1])
-        ign = red.route(es, c, weight_for(kind if kind in ("highspeed", "metric") else "any"))
         foreign = osm.route(c, fx, detour=2.0)
-        if not ign or not foreign:
+        if not foreign:
             return None
-        total = ign[1] + foreign["metres"]
-        if total > 1.6 * haversine(es, fx) + 5000:
-            return None
-        fids = [red.edges[e]["fid"] for e in ign[2]]
         coords = foreign["coordinates"] if ina else list(reversed(foreign["coordinates"]))
-        return fids, {"coordinates": coords, "metres": foreign["metres"], "snap_m": foreign["snap_m"], "exceptions": foreign["exceptions"]}
+        return c, {"coordinates": coords, "metres": foreign["metres"], "snap_m": foreign["snap_m"], "exceptions": foreign["exceptions"]}
     NET_IDS = [f["properties"]["id"] for f in json.loads((FUENTES / "red-ign.geojson").read_text(encoding="utf-8"))["features"]]
-    cache = {}
     stations = {}
     variants = []
     geometries = {}
@@ -137,66 +131,22 @@ def main():
                                   "spain": spain(s["coordinates"])})
         return sid
 
-    def segment(a, b, kind):
-        k = (a, b, kind)
-        if k not in cache:
-            pa, pb = catalog["stations"][a]["coordinates"], catalog["stations"][b]["coordinates"]
-            if kind == "regional":
-                # Regionales: vía ibérica/estándar o red métrica (antigua Feve), la de recorrido más corto.
-                options = [r for r in (red.route(pa, pb, weight_for("any")), red.route(pa, pb, weight_for("metric"))) if r]
-                result = min(options, key=lambda r: r[1]) if options else None
-            else:
-                result = red.route(pa, pb, weight_for(kind))
-            cache[k] = None if result is None else [red.edges[e]["fid"] for e in result[2]]
-        return cache[k]
-
-    by_fid = {e["fid"]: i for i, e in enumerate(red.edges)}
-
-    def ends_of(fids, pa):
-        """Nodos de salida y de llegada del camino de una etapa (el IGN solo tiene nodos en los extremos de cada tramo)."""
-        first, last = red.edges[by_fid[fids[0]]], red.edges[by_fid[fids[-1]]]
-        if len(fids) == 1:
-            s0 = min((first["a"], first["b"]), key=lambda n: haversine(red.coords[n], pa))
-            return s0, first["b"] if s0 == first["a"] else first["a"]
-        nxt, prv = red.edges[by_fid[fids[1]]], red.edges[by_fid[fids[-2]]]
-        s0 = first["a"] if first["a"] not in (nxt["a"], nxt["b"]) else first["b"]
-        e0 = last["a"] if last["a"] not in (prv["a"], prv["b"]) else last["b"]
-        return s0, e0
-
-    def bridge(n1, n2):
-        """Une el final de una etapa con el inicio de la siguiente: si la estación cae en medio de un tramo IGN, la etapa
-        que llega termina en el nodo anterior y la que sale empieza en el posterior, y ese tramo no lo dibujaba nadie."""
-        k = ("bridge", n1, n2)
-        if k not in cache:
-            chain = red.between(n1, n2, 5000)
-            cache[k] = [red.edges[e]["fid"] for e in chain] if chain else []
-        return cache[k]
-
-    metres_of = lambda fids: sum(red.edges[by_fid[f]]["len"] for f in fids)
-
-    def chained(n0, a, b, kind):
-        """Etapa que sale del nodo exacto donde terminó la anterior: evita saltar a una vía paralela (alta velocidad y
-        convencional en Vila-seca, Catoira o Ateca). Mismo límite de rodeo; si no hay camino razonable, None."""
-        k = ("chain", n0, b, kind)
-        if k not in cache:
-            pa, pb = catalog["stations"][a]["coordinates"], catalog["stations"][b]["coordinates"]
-            weights = [weight_for("any"), weight_for("metric")] if kind == "regional" else [weight_for(kind)]
-            options = [x for x in (red.route(pa, pb, w, start=n0) for w in weights) if x]
-            best = min(options, key=lambda x: x[1]) if options else None
-            cache[k] = [red.edges[e]["fid"] for e in best[2]] if best and best[2] else None
-        return cache[k]
-
-    def winding(a, b, kind):
-        """Etapa española corta y sinuosa (rampa de Pajares, salida de Alicante): el IGN tiene la vía, pero el camino
-        supera 2,2 veces la recta. Se acepta hasta 4 veces si el exceso no pasa de 10 km; los cortes reales del IGN
-        dan rodeos de decenas de km y siguen fuera."""
-        pa, pb = catalog["stations"][a]["coordinates"], catalog["stations"][b]["coordinates"]
-        weights = [weight_for("any"), weight_for("metric")] if kind == "regional" else [weight_for(kind)]
-        options = [x for x in (red.route(pa, pb, w, limit_factor=4.0) for w in weights) if x]
-        best = min(options, key=lambda x: x[1]) if options else None
-        if best is None or best[1] - haversine(pa, pb) > 10000:
-            return None
-        return [red.edges[e]["fid"] for e in best[2]]
+    def trace(points, kind):
+        """Etapas de un tren por el IGN, en tramos. Se calcula el viaje entero: cada etapa empieza donde acabó la anterior."""
+        # Media Distancia: todo por la red ibérica o todo por la métrica (antigua Feve), la que encaje con sus paradas.
+        kinds = ("iberian", "metric") if kind == "regional" else (kind,)
+        found = [red.journey(points, k) for k in kinds]
+        routes = [f for f in found if isinstance(f, tuple)]
+        if not routes:
+            # Sin camino en una etapa: queda pendiente, y se traza lo que hay antes y después.
+            i = max(found)
+            return (trace(points[:i + 1], kind) if i else []) + [None] + (trace(points[i + 1:], kind) if i + 2 < len(points) else [])
+        out = []
+        for a, b, leg in zip(points, points[1:], min(routes)[1]):
+            metres, direct = sum(red.edges[e]["len"] for e in leg), haversine(a, b)
+            # Un rodeo así no es un recorrido: es un corte de la red. Pajares, el mayor real, son 14 km en 3 de recta.
+            out.append(None if metres > 2.2 * direct + 15000 else [red.edges[e]["fid"] for e in leg if red.edges[e]["fid"] is not None])
+        return out
 
     def add(base, calls, kind, geometry=None):
         ids = [c["station"] for c in calls]
@@ -210,62 +160,63 @@ def main():
         names = [catalog["stations"][c]["name"] for c in ids]
         # Camino ordenado por etapa y sentido (A19): se guarda antes de deduplicar; null = etapa pendiente.
         edges, pending, legs, ext = [], 0, [], []
-        prev_end = None   # nodo IGN donde terminó la etapa anterior (None si no fue por el IGN)
         if geometry is None:
-            for (a, b), ina, inb in zip(zip(ids, ids[1:]), inside_spain, inside_spain[1:]):
-                seg = segment(a, b, kind)
-                ch = chained(prev_end, a, b, kind) if prev_end is not None and ina and inb else None
-                # El encadenado solo se acepta si no alarga la etapa: como mucho un 15 % o 1,5 km más que la normal.
-                if ch and (seg is None or metres_of(ch) <= max(1.15 * metres_of(seg), metres_of(seg) + 1500)):
-                    seg = ch
-                if seg is None and ina and inb:
-                    seg = winding(a, b, kind)
-                if seg is None:
-                    prev_end = None
-                    legs.append(None)
-                    # Etapa con algún extremo fuera de España: red de SNCF Réseau (Francia), nunca una recta.
-                    pa_, pb_ = catalog["stations"][a]["coordinates"], catalog["stations"][b]["coordinates"]
-                    fr = rfn.route(pa_, pb_) if rfn and not (ina and inb) else None
-                    src = "sncf-rfn"
-                    if not fr and osm and ina and inb:
-                        # Corte de la red IGN dentro de España (p. ej. Sarria–Monforte, Valls–Roda de Mar, la costa
-                        # métrica asturiana): vías de OSM, comunitarias, con el mismo límite de rodeo que en Portugal.
-                        fr = osm.route(pa_, pb_, detour=1.6)
-                        src = "osm" if fr else src
-                    if not fr and osm and not (ina and inb):
-                        if ina or inb:
-                            h = hybrid(pa_, pb_, ina, kind)
-                            if h:
-                                legs[-1] = h[0]
-                                edges.extend(h[0])
-                                fr, src = h[1], "osm"
-                        else:
-                            fr = osm.route(pa_, pb_, detour=1.6)
-                            src = "osm" if fr else src
-                    if fr:
-                        gid = "fr:" + hashlib.sha1(json.dumps(fr["coordinates"]).encode()).hexdigest()[:12]
-                        geometries[gid] = fr["coordinates"]
-                        ext.append({"g": gid, "src": src, "km": round(fr["metres"] / 1000, 1), "snap_m": fr["snap_m"], **({"exceptions": fr["exceptions"]} if fr["exceptions"] else {}),
-                                    **({"comunitario": True} if src == "osm" else {})})
+            pairs = list(zip(points, points[1:], inside_spain, inside_spain[1:]))
+            legs, ext = [None] * len(pairs), [None] * len(pairs)
+            border = {}   # etapa -> punto donde el tren deja el IGN
+            for i, (pa, pb, ina, inb) in enumerate(pairs):
+                if ina and inb:
+                    continue
+                if (ina or inb) and trace([pa, pb], kind)[0]:
+                    border[i] = pb if ina else pa   # el IGN llega hasta la estación del otro lado (Cerbère, Valença)
+                    continue
+                # Etapa con algún extremo fuera de España: red de SNCF Réseau (Francia) u OSM, nunca una recta.
+                src = "sncf-rfn"
+                fr = rfn.route(pa, pb) if rfn else None
+                if not fr and osm:
+                    src = "osm"
+                    if ina or inb:
+                        h = hybrid(pa, pb, ina)
+                        if h:
+                            border[i], fr = h
                     else:
-                        ext.append(None)
-                        pending += 1
-                else:
-                    if seg:
-                        start, end = ends_of(seg, catalog["stations"][a]["coordinates"])
-                        if prev_end is not None and prev_end != start:
-                            link = bridge(prev_end, start)
-                            if link:
-                                seg = link + seg   # camino ordenado: el enlace termina donde empieza la etapa
-                        prev_end = end
-                    edges.extend(seg)
-                    legs.append(seg)
-                    ext.append(None)
+                        fr = osm.route(pa, pb, detour=1.6)
+                if fr:
+                    gid = "fr:" + hashlib.sha1(json.dumps(fr["coordinates"]).encode()).hexdigest()[:12]
+                    geometries[gid] = fr["coordinates"]
+                    ext[i] = {"g": gid, "src": src, "km": round(fr["metres"] / 1000, 1), "snap_m": fr["snap_m"], **({"exceptions": fr["exceptions"]} if fr["exceptions"] else {}),
+                              **({"comunitario": True} if src == "osm" else {})}
+            # Cada tramo seguido en España, con su extremo en la frontera si lo tiene.
+            i = 0
+            while i < len(points):
+                if not inside_spain[i]:
+                    i += 1
+                    continue
+                j = i
+                while j + 1 < len(points) and inside_spain[j + 1]:
+                    j += 1
+                first, run = i, points[i:j + 1]
+                if i - 1 in border:
+                    first, run = i - 1, [border[i - 1]] + run
+                if j in border:
+                    run = run + [border[j]]
+                if len(run) > 1:
+                    legs[first:first + len(run) - 1] = trace(run, kind)
+                i = j + 1
+            edges = [e for leg in legs if leg for e in leg]
+            pending = sum(leg is None and x is None for leg, x in zip(legs, ext))
         variants.append({**base, "origin": names[0], "destination": names[-1],
             "calls": [{"s": station_id(c["station"]), **({"p": 1} if c.get("pickup") == "1" else {}), **({"d": 1} if c.get("dropoff") == "1" else {})} for c in calls],
             "edges": sorted(set(edges)), **({"legs": legs} if geometry is None else {}), **({"legs_ext": ext} if any(ext) else {}), **({"geometry": geometry} if geometry else {}),
             "trace": "gtfs" if geometry else "inferred", "pending_segments": pending, "segments": len(ids) - 1,
             **({"international": [n for n, ok in zip(names, inside_spain) if not ok]} if not all(inside_spain) else {})})
+
+    def por_alta_velocidad(route):
+        """Media Distancia de ancho variable: en una etapa larga, su horario no cabe en la vía convencional (130 km/h en línea
+        recta son más de 145 por la vía). Son los León–Valladolid y Burgos–Valladolid; el siguiente más rápido no pasa de 110."""
+        points = [catalog["stations"][c["station"]]["coordinates"] for c in route["calls"]]
+        return any(haversine(a, b) > 60000 and minutes > 0 and haversine(a, b) / 1000 / minutes * 60 > 130
+                   for a, b, minutes in zip(points, points[1:], route["minutes"]))
 
     for route in catalog["routes"]:
         if route["source"] == "renfe-commuter":
@@ -278,7 +229,7 @@ def main():
         else:
             brand, categories, kind = RENFE[route["brand"]]
             if route["brand"] == "Regional":
-                kind = "regional"
+                kind = "any" if por_alta_velocidad(route) else "regional"
         # Números comerciales completos (sin recorte); los trenes sin número público se cuentan aparte.
         numbers, unnumbered = calendario.public_numbers(route["trips"])
         aliases = list(route.get("aliases") or [])
@@ -409,7 +360,7 @@ def main():
                      "limits": "Edición de 2022. No incluye la concesión LFP Perthus (frontera–Perpignan)."},
                      **({"osm": {"title": "OpenStreetMap · vías (Overpass)", "licence": "ODbL · © colaboradores de OpenStreetMap", "official": False,
                                  "files": [{"file": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "osm_base": d["osm_base"]} for p, d in zip(osm_files, osm_data)],
-                                 "use": "Solo etapas sin geometría oficial abierta: sección francesa de LFP Perthus y línea del Minho en Portugal (unidas al IGN en el último nodo español) y cortes de la red IGN dentro de España (Sarria–Monforte, Valls–Roda de Mar–Salomó, Herrera de Pisuerga–Osorno, costa métrica asturiana). Fuente comunitaria: no acredita titularidad, ancho ni prestaciones."}} if osm else {})}} if rfn else {}),
+                                 "use": "Solo etapas sin geometría oficial abierta: sección francesa de LFP Perthus y línea del Minho en Portugal (unidas al IGN en el último nodo español). Fuente comunitaria: no acredita titularidad, ancho ni prestaciones."}} if osm else {})}} if rfn else {}),
                  **({"iryo_source": iryo_meta} if iryo_meta else {}),
                  "ouigo_note": curated["ouigo_note"], "iryo": curated["iryo"], "iryo_note": curated["iryo_note"],
                  "alvia": curated["alvia"], "renames": curated["renames"], "rejected": rejected},
