@@ -157,7 +157,7 @@ if (src && process.argv.includes('--examenes')) {
     const base = baseFalsa(DOCS), p = await abre(base, MOVIL); await p.click('#empezar'); base.caida = true;
     await contesta(p, T, { falla: true }); await p.locator('.sync', { hasText: /navegador/ }).waitFor(); assert.match(await p.locator('.sync').textContent(), /^Una respuesta está solo en este navegador\. Se subirán? solas? cuando/); await revisa(p, 'sin conexión'); await foto(p, 'm-sin-conexion'); await sigue(p);
     await contesta(p, T); await p.click('#salir'); await p.locator('.sync', { hasText: '2 respuestas' }).waitFor(); assert.equal(base.intentos.length, 0);
-    base.caida = false; await p.reload(); await p.waitForSelector('#fallos'); await p.waitForFunction(() => !JSON.parse(localStorage.bm_me_repaso_cola).filas.length); assert.equal(base.intentos.length, 2);
+    base.caida = false; await p.reload(); await p.locator('#fallos').waitFor({ state: 'attached' }); await p.waitForFunction(() => !JSON.parse(localStorage.bm_me_repaso_cola).filas.length); assert.equal(base.intentos.length, 2);
     base.caida = true; await p.reload(); await p.locator('#reintenta').waitFor(); assert.match(await h1(p), /No se han podido cargar/); base.caida = false; await p.click('#reintenta'); await p.locator('#empezar').waitFor(); await p.cierra();
   });
 
@@ -166,7 +166,7 @@ if (src && process.argv.includes('--examenes')) {
     for (const id of con.slice(0, 3)) base.intentos.push(fila(id, '2027-01-02', false, i === 0, ['unidad'], i++));
     base.intentos.push(fila('t1', '2027-01-02', false, false, ['causa'], i++)); T.filter((t) => t.nivel < 4 && !con.slice(0, 3).includes(t.id) && t.id !== 't1').forEach((t) => base.intentos.push(fila(t.id, '2027-01-02', true, false, [], i++)));
     for (const [n, ap] of [['e', ESCRITORIO], ['m', MOVIL]]) {
-      const p = await abre(base, ap); await p.locator('#fallos .cuenta').waitFor(); await p.click('#fallos'); await p.locator('.errores').waitFor(); assert.equal(await h1(p), 'Mis fallos');
+      const p = await abre(base, ap); const va = ap === MOVIL ? '.pest [href$=fallos]' : '#fallos'; await p.locator(va + ' .cuenta').waitFor(); await p.click(va); await p.locator('.errores').waitFor(); assert.equal(await h1(p), 'Mis fallos');
       assert.equal(await p.locator('.mm-sl[aria-current="page"]').textContent(), 'Mis fallos'); assert.equal(await p.locator('.errores>li').count(), 1); assert.match(limpia(await p.locator('.errores>li').textContent()), /Unidad o escala3 fallos, uno estando seguro/); assert.match(await p.locator('.v-fallos').textContent(), /En observaciónCausa sin prueba: 1 fallo/); assert.ok((await p.locator('.reglas li').allTextContents()).every((x) => /^Regla \d+/.test(x)), 'regla vacía'); await revisa(p, 'mis fallos'); await foto(p, `${n}-mis-fallos`);
       if (n === 'm') { await p.cierra(); continue; }
       await p.click('[data-ref]'); let k = 0; while (await enCarta(p)) { const id = await contesta(p, T); assert.ok(con.includes(id)); k++; await sigue(p); } assert.equal(k, 5);
@@ -213,7 +213,7 @@ if (src && process.argv.includes('--examenes')) {
         const m = document.querySelector('.me-host').shadowRoot, r = m.querySelector('.rp-host').shadowRoot, caja = (e) => e.getBoundingClientRect(), ve = (e) => e.getClientRects().length > 0, x = [];
         for (const b of r.querySelectorAll('.pie .b, .pest a')) if (ve(b) && (caja(b).bottom > innerHeight + 1 || caja(b).top < 0)) x.push('fuera de la pantalla: ' + b.textContent);
         if (!r.querySelector('.pie') && !ve(r.querySelector('.pest'))) x.push('sin barra');
-        for (const b of r.querySelectorAll('button, a.b, a.t, .pest a, .op:not(.ab) label')) if (ve(b) && (caja(b).height < 43.5 || caja(b).width < 34)) x.push(`pequeño: ${b.textContent} ${Math.round(caja(b).width)}×${Math.round(caja(b).height)}`);
+        for (const b of r.querySelectorAll('button, a.b, a.t, .pest a, .op:not(.ab) label')) if (ve(b) && (caja(b).height < 43.5 || caja(b).width < 43.5)) x.push(`pequeño: ${b.textContent} ${Math.round(caja(b).width)}×${Math.round(caja(b).height)}`);
         const marca = m.querySelector('.mm-brand'), boton = m.querySelector('.mm-btn'); if (marca && ve(marca)) { const q = document.createRange(); q.selectNodeContents(marca); if (q.getBoundingClientRect().right > caja(boton).left) x.push('la cabecera se pisa'); }
         if (document.documentElement.scrollWidth > innerWidth) x.push('desborda');
         return x;
