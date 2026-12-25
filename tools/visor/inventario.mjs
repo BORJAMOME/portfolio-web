@@ -25,7 +25,7 @@ const CONTROL = [
   ['FGC', 'Cataluña', 'FGC', () => nets.fgc, 'GTFS FGC'],
   ['FGV · Metrovalencia', 'C. Valenciana', 'FGV', () => nets['fgv-valencia'], 'GTFS Metrovalencia'],
   ['FGV · TRAM d\'Alacant', 'C. Valenciana', 'FGV', () => nets['fgv-alicante'], 'GTFS TRAM d\'Alacant'],
-  ['ETS / Euskotren', 'Euskadi', 'Euskotren', () => nets.ets, 'GTFS Euskotren (Open Data Euskadi, 18-11-2026; la ficha NAP pide inicio de sesión)'],
+  ['ETS / Euskotren', 'Euskadi', 'Euskotren', () => nets.ets, 'GTFS Euskotren (Open Data Euskadi, 25-12-2026; la ficha NAP pide inicio de sesión)'],
   ['Metro Bilbao', 'Euskadi', 'Metro Bilbao', () => nets['metro-bilbao'], 'GTFS Metro Bilbao'],
   ['Metro de Madrid y metros ligeros', 'Madrid', 'CRTM', () => cat.lines.some(l => l.source_id === 'metro'), 'CRTM'],
   ['SFM · Mallorca (M1, T1–T3)', 'Illes Balears', 'SFM', () => nets.sfm, 'GTFS CTM Mallorca'],
