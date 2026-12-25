@@ -189,7 +189,7 @@ if (src && process.argv.includes('--examenes')) {
     p = await abre(base, ap, { ruta: '/repaso/examenes', dia: '2027-01-07T10:00:00' }); await p.click('[data-examen="n1"]'); await examina(p, G, { falla: (_, k) => k <= 3, seguro: (_, k) => k > 3 });
     assert.equal(await h1(p), 'Reconocer: aprobado'); assert.match(await p.locator('.cierre').textContent(), /Se ha abierto Distinguir/); await revisa(p, 'aprobado'); await foto(p, `${n}-aprobado`); await subido(p);
     await p.click('#lista'); await p.click('[data-examen="n2"]'); assert.deepEqual(await examina(p, G, { falla: (nv, k) => nv === 1 && k === 1 }), { 1: 4, 2: 16 }); assert.equal(await h1(p), 'Distinguir: suspenso'); assert.match(limpia(await p.locator('.cierre').textContent()), /19 de 20.*La nota te daba\. Pero has fallado estando seguro una pregunta básica/);
-    await p.click('#lista'); await p.locator('.fila .b.s').first().click(); await p.locator('#examenes').waitFor(); assert.match(await p.locator('.niveles .hecho').textContent(), /Examen aprobado/); await p.cierra();
+    await p.click('#lista'); await p.locator(n === 'e' ? '.volver' : '.pest a >> nth=0').click(); await p.locator('#examenes').waitFor(); assert.match(await p.locator('.niveles .hecho').textContent(), /Examen aprobado/); await p.cierra();
   });
 
   paso('Tribunal: 40 preguntas, reloj de 90 segundos, salir no lo para, y se aprueba', async () => {
@@ -201,6 +201,31 @@ if (src && process.argv.includes('--examenes')) {
     const m = await abre(base, MOVIL, { ruta: '/repaso/examenes' }); assert.match(await m.locator('.tribunal').textContent(), /Aprobado hoy, 34 de 40/); await m.locator('.tribunal [data-ver]').click(); await revisa(m, 'corrección en otro dispositivo'); await m.cierra();
     const b2 = baseFalsa(GRANDE); b2.examenes.push(...['n1', 'n2', 'n3', 'n4'].map(aprobada)); const t = await abre(b2, MOVIL, { ruta: '/repaso/examenes' }); await revisa(t, 'tribunal abierto en móvil'); await foto(t, 'm-tribunal-abierto'); await t.click('[data-examen="tribunal"]'); await revisa(t, 'tribunal en móvil'); await foto(t, 'm-tribunal');
     await examina(t, G, { falla: (nv, k) => nv > 1 && k <= 3 }); assert.equal(await h1(t), 'Tribunal: suspenso'); assert.match(limpia(await t.locator('.cierre').textContent()), /31 de 40.*han faltado 3/); await t.cierra();
+  });
+
+  /* Lo que lo hace usable con el pulgar: los botones siempre a la vista, sin desplazar, en cualquier tamaño y giro. */
+  const TAMANOS = [[320, 568], [360, 640], [390, 664], [430, 740], [768, 1024], [844, 390]];
+  paso('Móvil como app: botones siempre a la vista, barra de secciones y nada pisado, de 320 px a tableta y en horizontal', async () => {
+    const base = baseFalsa(DOCS), p = await abre(base, MOVIL), T = DOCS.slice(1).map((d) => d.data);
+    const mide = async (donde) => { for (const [w, h] of TAMANOS) {
+      await p.setViewportSize({ width: w, height: h });
+      const mal = await p.evaluate(() => {
+        const m = document.querySelector('.me-host').shadowRoot, r = m.querySelector('.rp-host').shadowRoot, caja = (e) => e.getBoundingClientRect(), ve = (e) => e.getClientRects().length > 0, x = [];
+        for (const b of r.querySelectorAll('.pie .b, .pest a')) if (ve(b) && (caja(b).bottom > innerHeight + 1 || caja(b).top < 0)) x.push('fuera de la pantalla: ' + b.textContent);
+        if (!r.querySelector('.pie') && !ve(r.querySelector('.pest'))) x.push('sin barra');
+        for (const b of r.querySelectorAll('button, a.b, a.t, .pest a, .op:not(.ab) label')) if (ve(b) && (caja(b).height < 43.5 || caja(b).width < 34)) x.push(`pequeño: ${b.textContent} ${Math.round(caja(b).width)}×${Math.round(caja(b).height)}`);
+        const marca = m.querySelector('.mm-brand'), boton = m.querySelector('.mm-btn'); if (marca && ve(marca)) { const q = document.createRange(); q.selectNodeContents(marca); if (q.getBoundingClientRect().right > caja(boton).left) x.push('la cabecera se pisa'); }
+        if (document.documentElement.scrollWidth > innerWidth) x.push('desborda');
+        return x;
+      });
+      assert.deepEqual(mal, [], `${donde} a ${w}×${h}`); if ([320, 844].includes(w)) await revisa(p, `${donde} a ${w}×${h}`);
+    } await p.setViewportSize(MOVIL.viewport); };
+    await mide('portada'); await p.click('#empezar'); await contesta(p, T, { falla: true, repite: false, mira: async (fase) => mide(fase) });
+    await p.click('#mas'); assert.ok(await p.evaluate(() => { const d = document.querySelector('.me-host').shadowRoot.querySelector('.rp-host').shadowRoot.querySelector('dialog').getBoundingClientRect(); return Math.abs(d.bottom - innerHeight) < 2; }), 'Saber más no sale desde abajo'); await p.click('#cierra');
+    await p.click('#salir'); const pest = p.locator('.pest a');
+    await pest.nth(1).click(); await p.locator('.v-fallos').waitFor(); await mide('fallos'); await pest.nth(2).click(); await p.locator('.v-examenes').waitFor(); assert.equal(await p.locator('.pest [aria-current]').textContent(), 'Exámenes'); await mide('exámenes');
+    await p.click('[data-examen="n1"]'); await mide('examen'); await p.click('#salir'); await pest.nth(0).click(); await p.locator('.v-inicio').waitFor(); await p.evaluate(() => scrollTo(0, 900)); await pest.nth(0).click(); assert.equal(await p.evaluate(() => scrollY), 0, 'tocar la sección actual sube al principio'); await p.cierra();
+    const e = await abre(baseFalsa(DOCS), ESCRITORIO); assert.equal(await e.locator('.pest').isVisible(), false); await e.cierra();
   });
 
   paso('Examen sin su tabla: lo dice y el repaso sigue funcionando', async () => {
