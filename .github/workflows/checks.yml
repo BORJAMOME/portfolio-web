@@ -58,6 +58,9 @@ jobs:
           python3 tools/inicio-analisis/ciudades_tren.py --check
           python3 tools/inicio-analisis/aena.py --check
           node --test tools/inicio-analisis/data.test.mjs
+      - name: Visor ferroviario · renovación de los calendarios urbanos (qué se aplica y qué no se toca)
+        if: ${{ !cancelled() }}
+        run: python3 tools/visor/test-renovar-urbanas.py
       - name: Visor ferroviario · clasificación con el diccionario único (bloque tx y comprobaciones de taxonomia.js)
         if: ${{ !cancelled() }}
         run: |
