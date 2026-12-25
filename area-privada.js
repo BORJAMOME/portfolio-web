@@ -690,21 +690,24 @@
     return loading[name];
   }
 
+  function decode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }   // un enlace cortado a mitad («…q=M%C3») no deja la página en blanco
   function parseRoute() {
     var hash = location.hash;
     if (!hash || hash === '#' || hash === '#/') return { kind: 'module', name: 'hoy', arg: '' };
     var mod = MODULE_ROUTE.exec(hash);
-    if (mod) return { kind: 'module', name: mod[1], arg: mod[2] ? decodeURIComponent(mod[2]) : '' };
+    if (mod) return { kind: 'module', name: mod[1], arg: mod[2] ? decode(mod[2]) : '' };
     var m = /^#\/(carpeta|nota|archivo|buscar)\/(.+)$/.exec(hash);
     if (!m) return { kind: 'root' };
-    var arg = decodeURIComponent(m[2]);
+    var arg = decode(m[2]);
     if (m[1] === 'buscar') return { kind: 'search', q: arg };
     if (!UUID.test(arg)) return { kind: 'root' };
     return { kind: m[1], id: arg };
   }
 
+  var TITLE = document.title;
   function render() {
     if (!session) return;
+    document.title = TITLE;               // un módulo puede poner el suyo al pintarse
     var seq = ++renderSeq, r = parseRoute();
     releaseBlobs();
     dirty = false;

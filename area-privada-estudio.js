@@ -907,6 +907,7 @@ window.APEstudio = (function () {
 
   function paint() {
     if (suelta) suelta();
+    guardaFiltros(); vuelta = recupera();
     if (ferroHome) { ferroHome.destroy(); ferroHome = null; }
     if (estTable) { estTable.destroy(); estTable = null; }
     if (incPage) { incPage.destroy(); incPage = null; }
@@ -927,7 +928,7 @@ window.APEstudio = (function () {
     $('#qkBtn').addEventListener('click', openQk);
     var menu = window.MEMenu.bind($('.mm'), MENU);
     if (D.light) load().then(function () { menu.temas(menuTemas()); }, function () {}); else menu.temas(MENU.temas);
-    gm = null; fija(false); root.addEventListener('click', onLink);
+    gm = qk = null; fija(false); root.addEventListener('click', onLink);
     $('[data-skip]').addEventListener('click', function (e) { e.preventDefault(); $('#main').focus(); });
     if (!listening) { listening = true; document.addEventListener('keydown', onKey); }
 
@@ -935,6 +936,7 @@ window.APEstudio = (function () {
     if (INC_OLD[parts[0]] && isRailManual(D.M)) { parts = ['incidencias']; try { history.replaceState(history.state, '', R('incidencias')); } catch (e) { /* sin historial: la página funciona igual */ } }
     var view = parts[0] || 'home', isTopic = view === 'tema';
     gmBase = entryOf(location.hash) ? R('glosario') : location.hash;
+    document.title = titulo(isTopic && D.byId[parts[1]]);
     host.classList.toggle('detail-open', isTopic);
     $('#detail').classList.toggle('hidden', !isTopic);
     var v = $('#view'), anchor = null;
@@ -959,13 +961,25 @@ window.APEstudio = (function () {
     });
   }
 
+  /* «Capítulos · Manual de ferrocarriles»: distingue las pestañas y las entradas del historial. */
+  function titulo(tema) {
+    var p = window.MEMenu.paginas(menuBase(D.M)).filter(function (x) { return (location.hash + '/').indexOf(x.h + '/') === 0; }).pop();
+    return (tema ? plain(tema.t) + ' · ' : p ? p.n + ' · ' : '') + plain(D.M.title || 'Manual de estudio');
+  }
+
   /* ── punto de lectura ── */
   var POS = {}, pintada = null, suelta = null;   // POS: clave de la entrada del historial (area-privada.js) → desplazamiento; sobrevive a salir al visor y volver
-  try { POS = JSON.parse(sessionStorage.getItem('bm_me_pos')) || {}; } catch (e) { /* sin almacenamiento: dura lo que la página */ }
+  var FILTROS = {}, vuelta = false;               // lo mismo con la búsqueda, los filtros y la vista de cada lista; vuelta: se ha recuperado lo guardado
+  try { POS = JSON.parse(sessionStorage.getItem('bm_me_pos')) || {}; FILTROS = JSON.parse(sessionStorage.getItem('bm_me_filtros')) || {}; } catch (e) { /* sin almacenamiento: dura lo que la página */ }
+  function guardaFiltros() { if (pintada) FILTROS[pintada] = [Object.assign({}, temasState), Object.assign({}, indState), Object.assign({}, glosState)]; }
+  function recupera() {
+    var k = clave(), f = k && k !== pintada && FILTROS[k]; if (!f) return false;
+    temasState = Object.assign({}, f[0]); indState = Object.assign({}, f[1]); glosState = Object.assign({}, f[2]); return true;
+  }
   function clave() { return (history.state && history.state.k) || null; }
   function apunta() { if (host && host.isConnected && !suelta && pintada && clave() === pintada) POS[pintada] = Math.round(window.scrollY); }
   window.addEventListener('scroll', apunta, { passive: true });
-  window.addEventListener('pagehide', function () { try { sessionStorage.setItem('bm_me_pos', JSON.stringify(POS)); } catch (e) { /* nada */ } });
+  window.addEventListener('pagehide', function () { guardaFiltros(); try { sessionStorage.setItem('bm_me_pos', JSON.stringify(POS)); sessionStorage.setItem('bm_me_filtros', JSON.stringify(FILTROS)); } catch (e) { /* nada */ } });
   /* Coloca la página cuando ya hay estilos (antes, las alturas no valen) y la mantiene mientras lo que carga después
      (letra, imágenes, datos) la mueve: hasta que se toca algo o pasan 2,5 s. */
   function coloca(estilos, ir, luego) {
@@ -1201,7 +1215,7 @@ window.APEstudio = (function () {
       (x.g && D.GBY && D.GBY[x.g] ? '<a class="ilink" href="' + R('glosario/' + x.g) + '">Ver en el glosario →</a>' : '') + '</article>';
   }
   function renderIndicadores(v, anchor) {
-    if (anchor) { indState = { q: '', f: '', m: 'fichas' }; }
+    if (anchor && !vuelta) { indState = { q: '', f: '', m: 'fichas' }; }
     v.innerHTML = '<div class="modehead"><div class="eyebrow">Indicadores</div><h1 class="th-title">' + D.INDIC.length + ' indicadores del manual</h1>' +
       '<p class="th-sub">Cada uno con la pregunta que responde, una explicación en llano, la fórmula, un ejemplo con números y la trampa habitual. La etiqueta del ejemplo te dice si el dato es <b>del libro</b>, una <b>cuenta propia con datos del libro</b> o un <b>ejemplo inventado</b>.</p></div>' +
       '<div class="toolbar"><label class="search"><span class="sr">Buscar indicador</span><input id="iq" type="search" placeholder="Buscar un indicador…" value="' + esc(indState.q) + '"></label><span class="count" id="icount"></span>' +
@@ -1338,6 +1352,12 @@ window.APEstudio = (function () {
     e.style.scrollbarGutter = on && barra ? 'stable' : ''; e.style.overflow = on ? 'hidden' : '';
   }
   window.addEventListener('hashchange', function () { if (!entryOf(location.hash)) fija(false); });
+  function encierra(e, caja) {                                    // con Tab, el foco no sale de la ventana
+    if (e.key !== 'Tab') return;
+    var f = $$('a[href],button,input,summary', caja).filter(function (x) { return x.getClientRects().length; }); if (!f.length) return;
+    var first = f[0], last = f[f.length - 1], act = root.activeElement;
+    if (e.shiftKey && act === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && act === last) { e.preventDefault(); first.focus(); }
+  }
   function openEntry(id, push) {
     if (!root || !(id === 'siglas' || (D.GBY && D.GBY[id]))) return;
     var fresh = !gm, from = gm && gm.dataset.id;                   // de una vista a otra: una sola entrada de historial
@@ -1353,10 +1373,7 @@ window.APEstudio = (function () {
       gm.addEventListener('input', function (e) { if (e.target.id === 'gsl-in') { sigQ = e.target.value; drawSiglas(); } });
       gm.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') { e.stopPropagation(); if (e.target.id === 'gsl-in' && sigQ) { sigQ = e.target.value = ''; drawSiglas(); return; } closeEntry(); return; }
-        if (e.key !== 'Tab') return;                               // el foco no sale de la ventana
-        var f = $$('a[href],button,input,summary', gm).filter(function (x) { return x.getClientRects().length; }); if (!f.length) return;
-        var first = f[0], last = f[f.length - 1], act = root.activeElement;
-        if (e.shiftKey && act === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && act === last) { e.preventDefault(); first.focus(); }
+        encierra(e, gm);
       });
     }
     var body = $('.gmodal-body', gm), box = $('.gmodal-box', gm);
@@ -1394,7 +1411,7 @@ window.APEstudio = (function () {
   function onRoute() {
     if (!host || !host.isConnected || !gmBase) return false;
     var id = entryOf(location.hash), st = history.state;
-    if (gm && location.hash === gmBase) closeEntry(true);
+    if (gm && location.hash === gmBase && clave() === pintada) closeEntry(true);   // si debajo se pintó otra entrada, se repinta con su lectura y sus filtros
     else if (id && st && st.gmBase === gmBase) openEntry(id, false);
     else return false;
     return true;
@@ -1412,7 +1429,7 @@ window.APEstudio = (function () {
   }
   function renderFullGlosario(v, anchor) {
     var fam = /^gf-/.test(anchor || '') ? anchor.slice(3) : '';                 // enlace a una familia: la deja elegida
-    if (anchor) { glosState.q = ''; glosState.f = fam; }
+    if (anchor && !vuelta) { glosState.q = ''; glosState.f = fam; }
     if (!D.GFAM.some(function (f) { return f.id === glosState.f; })) glosState.f = '';
     var perdido = anchor && anchor !== 'siglas' && !glosState.f && !D.GBY[anchor];
     var byFam = {}; D.GFAM.forEach(function (f) { byFam[f.id] = []; });
@@ -1491,7 +1508,7 @@ window.APEstudio = (function () {
   var tocClose = null;
   function renderTopic(id, anchor) {
     var t = D.byId[id];
-    if (!t) { location.hash = R('temas'); return null; }
+    if (!t) { history.replaceState(history.state, '', R('temas')); window.dispatchEvent(new HashChangeEvent('hashchange')); return null; }   // sin dejar en el historial una entrada que «Atrás» no puede cruzar
     if (!PROG[t.id]) setProg(t.id, 1);
     var bk = D.BOOK[t.id], b = D.blockById[t.b] || { t: '' };
     var prev = D.TOPICS[t._i - 1], next = D.TOPICS[t._i + 1];
@@ -1596,8 +1613,8 @@ window.APEstudio = (function () {
       if (e.key === 'ArrowDown') { e.preventDefault(); qkSel = Math.min(qkSel + 1, qkRes.length - 1); drawQk(inp.value); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); qkSel = Math.max(qkSel - 1, 0); drawQk(inp.value); }
       else if (e.key === 'Enter' && qkRes[qkSel]) { var h = qkRes[qkSel].h; closeQk(); goTo(h); }
-      else if (e.key === 'Escape') { closeQk(); }
     });
+    qk.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closeQk(); } else encierra(e, qk); });
     inp.value = typeof q === 'string' ? q : ''; drawQk(inp.value); inp.focus(); setTimeout(todoIndex, 0);
   }
   function goTo(h) {
