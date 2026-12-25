@@ -353,6 +353,9 @@ table.compact td{padding:4px 6px}
 table.compact tr.sub td:first-child{padding-left:16px;color:var(--muted)}
 table.compact tr.tot td{font-weight:700;border-top:1px solid var(--line-strong)}
 .cb-main .tbl-wrap table td:first-child,.cb-main td.n,.cb-dialog td.n{white-space:nowrap}
+/* Tabla de licencias: en móvil caben las tres columnas de texto. */
+.cb-main .tbl-wrap table.wrap td:first-child{white-space:normal}
+@media(max-width:560px){.cb-main .tbl-wrap table.wrap :is(th,td){padding-inline:4px;hyphens:auto}}
 .cb-dialog table{font-size:var(--fs-xs)}.cb-dialog th{white-space:nowrap}
 .chart-host{min-width:0}
 .ci-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0}
