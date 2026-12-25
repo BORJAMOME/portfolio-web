@@ -136,6 +136,10 @@ test('G05 Identidad y orden: la huella de la red detecta una reordenación; etap
   assert.notEqual(h(swapped), s.meta.network.order_sha256, 'una reordenación se detecta');
   const end = f => { const c = d.rail.features[f].geometry.coordinates; return [c[0], c.at(-1)]; };
   const m = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos(a[1] * Math.PI / 180), a[1] - b[1]) * 111320;
+  // Uniones que faltan en el IGN, comprobadas una a una (tools/visor/test-red-conectada.mjs revisa la lista).
+  const conexiones = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/visor/servicios/fuentes/conexiones-red.json'), 'utf8')).conexiones.map(c => c.nodos);
+  const toca = (f, n) => end(f).some(p => m(p, n) < 2);
+  const conocida = (a, b) => conexiones.some(([x, y]) => (toca(a, x) && toca(b, y)) || (toca(a, y) && toca(b, x)));
   let joints = 0, gaps = 0;
   for (const v of s.variants) {
     if (!v.legs) continue;
@@ -146,7 +150,7 @@ test('G05 Identidad y orden: la huella de la red detecta una reordenación; etap
       v.id + ': etapa ' + s.stations[v.calls[i].s].name + ' – ' + s.stations[v.calls[i + 1].s].name + ' sin trazado dentro de España'));
     for (const leg of v.legs) if (leg) for (let i = 0; i + 1 < leg.length; i++) {
       joints++; const [a0, a1] = end(leg[i]), [b0, b1] = end(leg[i + 1]);
-      if (Math.min(m(a0, b0), m(a0, b1), m(a1, b0), m(a1, b1)) > 10) gaps++;
+      if (Math.min(m(a0, b0), m(a0, b1), m(a1, b0), m(a1, b1)) > 10 && !conocida(leg[i], leg[i + 1])) gaps++;
     }
     assert.deepEqual([...new Set(v.legs.flat().filter(x => x !== null))].sort((a, b) => a - b), v.edges, v.id + ': el dibujo deduplicado sale de las etapas');
   }

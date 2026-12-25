@@ -103,7 +103,7 @@ jobs:
         run: node --test tools/visor/test-sin-tren.mjs && node tools/visor/build-sin-tren.mjs --check
       - name: Visor ferroviario · vías sin abrir, estaciones corregidas, semana de referencia, calendarios vencidos y enlaces
         if: ${{ !cancelled() }}
-        run: node --test tools/visor/test-fiabilidad.mjs && node tools/visor/build-en-obras.mjs --check
+        run: node --test tools/visor/test-fiabilidad.mjs tools/visor/test-red-conectada.mjs && node tools/visor/build-en-obras.mjs --check
       - name: Motor de Color Studio (color, proporciones, calcetines, importación)
         if: ${{ !cancelled() }}
         run: node --test tools/test-color.mjs

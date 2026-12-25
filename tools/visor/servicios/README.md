@@ -76,25 +76,30 @@ van por OSM con desvío ≤ 1,6 veces la recta. Cada etapa lleva `src: "osm"` y 
 titularidad, ancho ni prestaciones. Entre el nodo IGN y el vértice OSM puede quedar un hueco ≤ 300 m que no se rellena.
 Consultas: `M/mapa/gtfs/2026-11-28/osm/q-lfp.txt` y `q-minho.txt` (servidores Overpass: overpass-api.de y maps.mail.ru).
 
-### Cortes de la red IGN dentro de España (decisión del usuario, 29-11-2026: «quiero ver las rutas completas»)
-La red IGN (RailwayLink) tiene la vía cortada en algunos tramos con servicio comercial; la descarga completa del IGN tiene los
-mismos 60.018 tramos, así que no es un filtro nuestro, y el WFS de IDEAdif rechaza las descargas automáticas (403). Por eso:
-1. **IGN sinuoso** (`winding()`): si el camino IGN supera 2,2 veces la recta pero no 4 y el exceso es ≤ 10 km, se acepta. Cubre
-   la rampa de Pajares (Puente de los Fierros–Linares-Congostinas) y la salida de Alicante (Terminal–Sant Gabriel, 5,0 km en
-   el IGN frente a 5,4 en OSM).
-2. **OSM dentro de España**: si no hay camino IGN, vías de `fuentes/osm-espana-huecos.json` (`q-espana-huecos.txt`, `rail` y
-   `narrow_gauge`, base OSM del 29-11-2026) con desvío ≤ 1,6 veces la recta: Sarria–Monforte (35,1 km), Valls–Roda de Mar–Salomó,
-   Herrera de Pisuerga–Espinosa de Villagonzalo–Osorno y Novellana–Valdredo–Soto de Luiña. Etapas `src: "osm"`, `comunitario: true`.
-Resultado (corte 28-11-2026): 0 etapas sin trazado de 10.529 (antes 46 en 42 variantes). Un tramo en obras no se quita: si el
-horario tiene trenes, la etapa se dibuja.
+### Trazado de los trenes por la red del IGN (25-12-2026)
+`red_grafo.py` calcula el **viaje completo** (`journey`), no cada etapa por separado: una etapa empieza en el nodo donde terminó la
+anterior. Una parada puede caer a mitad de un tramo; el tren usa el extremo que le conviene y, si da la vuelta allí (Avant
+Sevilla–Málaga en Córdoba), recorre el tramo a la ida y a la vuelta.
+- **Ancho de vía.** El IGN no lo da en 30.938 de sus 60.018 tramos; esos se completan con `capas/ancho.json`, como en el visor. Los Media
+  Distancia (`iberian`) no pueden ir por vía de 1.435 mm, y no mezclan red ibérica y métrica en un mismo viaje.
+  Excepción: los de ancho variable (León–Valladolid, Burgos–Valladolid), que se reconocen por el horario (`por_alta_velocidad`):
+  más de 130 km/h en línea recta en una etapa de más de 60 km no cabe en la vía convencional.
+- **Uniones a 1 cm.** El IGN escribe 13 extremos con la última cifra distinta en cada tramo: `_node` los trata como un solo nodo.
+- **Uniones que faltan.** `fuentes/conexiones-red.json` enumera las que se han comprobado en OpenStreetMap (Ávila, Granada, Pravia y
+  Monforte–Lugo), con motivo y vías de OSM. No añaden vía: enlazan dos tramos que ya existen. Para añadir una hacen falta los dos
+  extremos, el motivo y la vía de OSM que lo prueba; `node tools/visor/test-red-conectada.mjs` falla si aparece un salto que no está ahí.
+- Una etapa que supere 2,2 veces la recta más 15 km se trata como un corte y queda sin trazado, con aviso; la prueba G05 no lo admite dentro de España.
+Hasta el 24-12-2026 los cortes de Sarria–Monforte, Valls–Roda de Mar–Salomó y Novellana–Soto de Luiña se tapaban con vías de OSM
+(`osm-espana-huecos.json`). Ya no hace falta: el IGN tiene esa vía y solo fallaba la unión.
+Un tramo en obras no se quita: si el horario tiene trenes, la etapa se dibuja.
 Excepción (24-12-2026): las líneas nuevas en obras de `tools/visor/obras.json`, que el IGN dibuja como vía y no se han abierto
 nunca. `red_grafo.py` las salta (índices en `capas/en-obras.json`); al abrirse una, se quita de `obras.json`.
 Las paradas de los GTFS con coordenadas erróneas se corrigen con `capas/correcciones-estaciones.json` antes de trazar;
 `node tools/visor/comprobar-estaciones-ign.mjs` repite el contraste con el IGN (necesita red).
 
 ## Cadena reproducible y tarea semanal (A20)
-Entradas fijas versionadas en `fuentes/`: `sncf-rfn-lineas.geojson` (SNCF Réseau, ODbL, 2022), `osm-lfp.json`, `osm-minho.json` y `osm-espana-huecos.json`
-(OpenStreetMap, ODbL, con sus consultas `q-*.txt`), `ouigo-patrones.json` y `red-ign.geojson`. La tarea semanal
+Entradas fijas versionadas en `fuentes/`: `sncf-rfn-lineas.geojson` (SNCF Réseau, ODbL, 2022), `osm-lfp.json` y `osm-minho.json`
+(OpenStreetMap, ODbL, con sus consultas `q-*.txt`), `conexiones-red.json`, `ouigo-patrones.json` y `red-ign.geojson`. La tarea semanal
 (`.github/workflows/rutas-semanal.yml`) descarga y valida una sola vez con `build-rutas.mjs --download-only`, regenera
 `servicios.json` y `horarios.json` y después Rutas, siempre con los mismos GTFS de `.cache/rutas` (incluido iryo).
 `check-taxonomia --strict` concilia las relaciones y compara las huellas SHA-256 de las fuentes antes de publicar.
@@ -103,6 +108,6 @@ Comando local equivalente (desde esta carpeta, tras descargar las fuentes):
 
     node ouigo-patrones.mjs
     python -X utf8 preparar_servicios.py --national ../../../.cache/rutas/renfe.zip --commuter ../../../.cache/rutas/cercanias.zip --out <tmp>/services-catalog.json --cutoff AAAA-MM-DD
-    python -X utf8 preparar_capa_servicios.py --catalog <tmp>/services-catalog.json --out <tmp>/servicios.json --rfn fuentes/sncf-rfn-lineas.geojson --iryo ../../../.cache/rutas/iryo.zip --osm fuentes/osm-lfp.json fuentes/osm-minho.json fuentes/osm-espana-huecos.json
+    python -X utf8 preparar_capa_servicios.py --catalog <tmp>/services-catalog.json --out <tmp>/servicios.json --rfn fuentes/sncf-rfn-lineas.geojson --iryo ../../../.cache/rutas/iryo.zip --osm fuentes/osm-lfp.json fuentes/osm-minho.json
 
 Comprobado el 28-11-2026: reproduce las mismas 1.302 variantes (IDs idénticos) que la capa instalada.
