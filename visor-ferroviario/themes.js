@@ -10,6 +10,8 @@
   transit:{file:'transit-catalog.json',name:'Redes urbanas'}
  };
  const tent={'ten-t-atlantico':{name:'Atlántico',color:'#0072B2'},'ten-t-mediterraneo':{name:'Mediterráneo',color:'#AA4499'}};
+ // Crédito de las redes urbanas en la atribución del mapa: todas las fuentes de transit-catalog.json (lo comprueba test-fiabilidad.mjs).
+ const URBAN_CREDIT='Redes urbanas: <a href="https://www.crtm.es/">Powered by CRTM</a> · <a href="https://www.transportes.gob.es/">Powered by MITRAMS</a> · <a href="https://www.tram.cat/">Powered by TRAM Barcelona</a> · FGC, Euskotren, Metro Bilbao (Open Data Euskadi) y Consorcio de Transportes de Mallorca, CC BY 4.0 · Metropolitano de Tenerife, CC BY · FGV · Metro de Málaga · TMB';
  const modeName={metro:'Metro','metro-ligero':'Metro Ligero',cercanias:'Cercanías','tram-train':'Tren-tranvía',tram:'Tranvía',regional:'Regional'};
  // Sin recorte peninsular: las líneas y paradas insulares o fronterizas se conservan (v3, MAP 09).
  const pen=()=>true;
@@ -72,6 +74,14 @@
   },{subtitle:[...new Set(lines.map(l=>l.operator))].join(' · '),chips:lines.map(l=>({label:lineLabel(l),color:l.color||'#536071'})),
      facts:[{value:String(lines.length),label:lines.length===1?'línea':'líneas'},{value:String(links.length),label:links.length===1?'conexión con otros modos':'conexiones con otros modos'}]});
  }
+ // Titular y licencia de cada fuente (transit-catalog.json), con enlace: lo piden el CRTM, el MITRAMS, TRAM y las licencias CC BY.
+ function credit(s){
+  if(!s?.attribution)return undefined;
+  const box=document.createElement('span'),a=(text,href)=>{const l=document.createElement('a');l.textContent=text;l.href=href;l.target='_blank';l.rel='noopener';return l;};
+  box.append(a(s.attribution,s.attribution_url),' · ',s.license?a(s.license,s.license_url):s.license_note);
+  if(s.license&&s.license_note)box.append(' ('+s.license_note+')');
+  return box;
+ }
  function lineCard(p){
   const l=lineById(p.line_id)||p,info=lineInfo(p.line_id);
   const stations=info?urbanData.stations.features.filter(f=>f.properties.lines.includes(p.line_id)):[];
@@ -85,7 +95,8 @@
    'Red':urbanLine?undefined:(modeName[l.mode]||'Cercanías')+' · '+l.network,
    'Trazado':l.trace==='inferred-osm'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre las vías de OpenStreetMap (comunitario, ODbL; no es dato del operador).':l.trace==='inferred-ign'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre la red IGN (no es dato del operador).':undefined,
    'Horario':expired?'El calendario del GTFS oficial que usa esta capa'+(src?.valid_to?' terminó el '+longDay(src.valid_to):' está caducado')+': la línea se muestra como ruta habitual, sin programación vigente acreditada.':undefined,
-   'Fuente':src?(src.label||l.source_id)+(src.valid_to?' · calendario '+(expired?'vencido el ':'hasta el ')+longDay(src.valid_to):'')+(src.retrieved?' · descargado el '+longDay(src.retrieved):''):undefined
+   'Fuente':src?(src.label||l.source_id)+(src.valid_to?' · calendario '+(expired?'vencido el ':'hasta el ')+longDay(src.valid_to):'')+(src.retrieved?' · descargado el '+longDay(src.retrieved):''):undefined,
+   'Atribución y licencia':credit(src)
   },{subtitle:l.operator,
      chips:[{label:lineLabel(l),color:l.color||'#536071'},{label:modeName[l.mode]||l.mode},...(expired?[{label:'Calendario vencido'}]:[])],
      facts:info?[{value:String(info.stations),label:'estaciones'},...(info.municipalities?[{value:String(info.municipalities.length),label:info.municipalities.length===1?'municipio':'municipios'}]:[]),{value:String(transfers.length),label:'correspondencias'}]:undefined});
@@ -126,7 +137,7 @@
   map.addLayer({id:'theme-project',type:'line',source:'theme',filter:statusFilter.project,layout:{'line-cap':'round'},paint:{'line-width':['interpolate',['linear'],['zoom'],5,1.5,10,3,15,5],'line-color':'#0072B2','line-dasharray':[0.6,2.2]}},before);
   map.addLayer({id:'theme-hit',type:'line',source:'theme',paint:{'line-width':12,'line-opacity':0}},before);
   // Estaciones urbanas encima de todas las líneas: aparecen al acercarse a la ciudad.
-  map.addSource('urban-stations',{type:'geojson',data:{type:'FeatureCollection',features:[]},attribution:'Estaciones: <a href="https://www.crtm.es/">Powered by CRTM</a>'});
+  map.addSource('urban-stations',{type:'geojson',data:{type:'FeatureCollection',features:[]},attribution:URBAN_CREDIT});
   map.addLayer({id:'urban-stations',type:'circle',source:'urban-stations',minzoom:10,paint:{
    'circle-radius':['interpolate',['linear'],['zoom'],10,['case',['==',['get','multi'],1],3.2,2.4],14,['case',['==',['get','multi'],1],7,5.5]],
    'circle-color':'#fbfbfb','circle-stroke-color':['get','color'],'circle-stroke-width':['interpolate',['linear'],['zoom'],10,1.4,14,2.4],
@@ -155,7 +166,7 @@
  function show(){
   const {map,onMetrics,onLegend}=context;const data=catalog[current]?.geometry||catalog[current];if(!data?.features)return;
   const features=data.features.filter(f=>pen(f)&&matches(f));const collection={type:'FeatureCollection',features};
-  if(map.getSource('theme'))map.getSource('theme').setData(collection);else map.addSource('theme',{type:'geojson',data:collection,attribution:'Hermes · Ministerio de Transportes | Renfe | <a href="https://www.crtm.es/">Powered by CRTM</a>'});
+  if(map.getSource('theme'))map.getSource('theme').setData(collection);else map.addSource('theme',{type:'geojson',data:collection,attribution:'Hermes · Ministerio de Transportes | Renfe | '+URBAN_CREDIT});
   ensureLayers(map);
   const color=current==='corridors'?(selected.length===1?tent[selected[0]].color:['case',['in','ten-t-atlantico',['get','corridor_ids']],'#0072B2','#AA4499']):['coalesce',['get','color'],'#727C8B'];
   for(const id of ['theme','theme-construction','theme-project']){map.setLayoutProperty(id,'visibility',managedBands&&current==='transit'?'none':'visible');map.setPaintProperty(id,'line-color',color);}
@@ -223,5 +234,5 @@
   return [...seen.values()];
  }
  function init(config){context=config;}
- root.AtlasThemes={init,calendarExpired,change,setTransit,loadTransit,nearLines,urbanStations:()=>urbanData?.stations.features||[],state:()=>selected.slice(),restore,legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,prepareConnections,stationInfo,lineCard,tentCard};
+ root.AtlasThemes={URBAN_CREDIT,init,calendarExpired,change,setTransit,loadTransit,nearLines,urbanStations:()=>urbanData?.stations.features||[],state:()=>selected.slice(),restore,legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,prepareConnections,stationInfo,lineCard,tentCard};
 })(window);

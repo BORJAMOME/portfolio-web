@@ -99,6 +99,9 @@ jobs:
       - name: Notas y progreso del manual de estudio (sincronización con la cuenta)
         if: ${{ !cancelled() }}
         run: node --test tools/manual-estudio/notas.test.mjs
+      - name: Repaso del manual de estudio (intervalos, errores, guardado sin conexión y revisión de lo que se publica)
+        if: ${{ !cancelled() }}
+        run: node --test tools/manual-estudio/repaso.test.mjs
       - name: Buscador ferroviario, horarios y actualización segura
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs
@@ -242,6 +245,9 @@ jobs:
       - name: Manual de ferrocarriles · Incidencias (directo simulado, mapa y leyenda, histórico contra un recálculo propio, Excel, CSP real y axe)
         if: ${{ !cancelled() }}
         run: node tools/check-manual-incidencias.mjs
+      - name: Manual de ferrocarriles · Repaso (sesión, Mis fallos, dos dispositivos, sin conexión, CSP real y axe; tarjetas inventadas)
+        if: ${{ !cancelled() }}
+        run: node tools/manual-estudio/repaso.ui.mjs
       - name: Portada de Inicio (cifras, enlaces, temas, anchos, ampliación y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/ui.mjs --out "$RUNNER_TEMP/evidencia-inicio"

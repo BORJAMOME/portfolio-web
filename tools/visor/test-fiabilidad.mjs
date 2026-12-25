@@ -92,6 +92,17 @@ test('F-03 · la electrificación solo cambia donde RINF y OpenStreetMap coincid
   const soria=ids(E.discrepan.yes).filter(i=>A[i].properties.line==='202');assert(soria.length&&soria.every(i=>de(B,i)!=='yes'));
   for(const s of Object.values(E.fuentes))assert.match(s.consultado,/^\d{4}-\d\d-\d\d$/);
 });
+test('D-09 · cada fuente de las redes urbanas cita titular y licencia, o dice que no la hay, y sale en la atribución del mapa y en Cabina',()=>{
+  const c=J('transit-catalog.json'),credito=fs.readFileSync(path.join(V,'themes.js'),'utf8').match(/const URBAN_CREDIT='([^\n]+)';/)[1],https=/^https:\/\//;
+  for(const [id,s] of Object.entries({...c.sources,...J('capas/urbano.json').sources})){
+    assert(s.attribution,id);assert.match(s.attribution_url,https,id);assert.match(s.license_checked,/^\d{4}-\d\d-\d\d$/,id);
+    if(s.license)assert.match(s.license_url,https,id);else assert(s.license_note,id+': sin licencia y sin decirlo');
+    if(id!=='renfe')assert(credito.includes(s.attribution.split(' · ')[0]),id+' falta en la atribución del mapa');
+    // Condición expresa del CRTM, el MITRAMS y TRAM: la frase «Powered by …» enlazada a su web.
+    if(s.attribution.startsWith('Powered by'))assert(credito.includes('<a href="'+s.attribution_url+'">'+s.attribution+'</a>'),id);
+  }
+  const usadas=new Set(c.lines.map(l=>l.source_id)),F=J('capas/cabina.json').urbano.fuentes;for(const id of usadas)assert(c.sources[id],id);assert.equal(F.length,usadas.size);
+});
 test('Q-04 · el GTFS del TRAM de Alacant se cita con su dominio actual',()=>{
   for(const f of ['transit-catalog.json','../tools/estaciones/sources.json','../tools/estaciones/download.py'])assert(!fs.readFileSync(path.join(V,f),'utf8').includes('tramalicante.es'),f);
 });

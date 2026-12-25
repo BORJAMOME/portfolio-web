@@ -658,7 +658,10 @@
     for(const [k,v] of [['Red',J.fuentes.red],['Población',J.fuentes.poblacion],['Corredores y TEN-T','Hermes (Ministerio de Transportes), '+date(J.corredores.fecha)]])fl.append(el('dt',null,k),el('dd',null,v));
     if(J.mercado){const F=J.mercado.fuentes;
       fl.append(el('dt',null,'Viajeros'),el('dd',null,F.ine.label+', hasta '+month(F.ine.hasta)+'. Se descarga cada semana; el INE publica un mes nuevo cada mes.'));}
-    c.append(fl,note('Todo se regenera cada lunes con «node tools/build-rutas.mjs --download», «node tools/build-cabina-mercado.mjs» y «node tools/build-cabina.mjs» (.github/workflows/rutas-semanal.yml). Origen de los datos de horarios: Renfe Operadora (CC BY 4.0); iryo: Clément Desouche (CC BY 4.0).'));
+    const lic=u=>{const d=el('span');d.append(u.licencia?anchor(u.licencia,u.licencia_url):u.nota);if(u.licencia&&u.nota)d.append('. '+u.nota);return d;};
+    c.append(fl,el('p','cb-sub2','Redes urbanas y autonómicas del mapa ('+fmt(J.urbano.fuentes.length)+' fuentes)'),table([{label:'Red',key:'nombre'},{label:'Atribución',get:u=>anchor(u.atribucion,u.atribucion_url)},{label:'Licencia',get:lic},{label:'Descargado',get:u=>date(u.descargado),muted:1,opt:1},{label:'Horario hasta',get:u=>date(u.hasta),muted:1,opt:1}],J.urbano.fuentes,{cls:'wrap'}),
+      note('Recorridos, paradas y calendarios tratados para el mapa, no los archivos originales. Licencias consultadas el '+date(J.urbano.licencias_consultadas)+'.'));
+    c.append(note('Todo se regenera cada lunes con «node tools/build-rutas.mjs --download», «node tools/build-cabina-mercado.mjs» y «node tools/build-cabina.mjs» (.github/workflows/rutas-semanal.yml). Origen de los datos de horarios: Renfe Operadora (CC BY 4.0); iryo: Clément Desouche (CC BY 4.0).'));
   }
 
   /* ════════ Anexo ════════ */

@@ -64,6 +64,10 @@ try{
   // ── calendarios vencidos
   const linea=async src=>{await page.evaluate(async s=>{const c=await (await fetch('transit-catalog.json')).json();await AtlasThemes.loadTransit?.();await AtlasThemes.prepareConnections();const l=c.lines.find(l=>l.source_id===s);AtlasThemes.lineCard({line_id:l.id,...l});},src);await page.waitForTimeout(300);return page.locator('#info').innerText();};
   const metro=await linea('metro');assert.match(metro,/Calendario vencido/i);assert.match(metro,/terminó el 27 de mayo de 2026/);await foto('metro-vencido');
+  const credito=()=>page.$$eval('#info dt',l=>l.filter(d=>d.textContent==='Atribución y licencia').flatMap(d=>[...d.nextElementSibling.querySelectorAll('a')].map(a=>a.textContent+' → '+a.href)));
+  assert.deepEqual(await credito(),['Powered by CRTM → https://www.crtm.es/','Licencia de datos abiertos del CRTM → https://www.crtm.es/licencia-de-uso/']);
+  await linea('zaragoza-tranvia');assert.equal((await credito())[0],'Powered by MITRAMS → https://www.transportes.gob.es/');await foto('zaragoza-licencia');
+  assert.match(await linea('fgv-valencia'),/no indica licencia/);ok('Cada línea urbana enlaza a su titular y su licencia, y la de FGV dice que no consta');
   assert.doesNotMatch(await linea('sfm'),/vencido|terminó/i);ok('Metro de Madrid sale con el calendario vencido; el de Mallorca (hasta 2036), no');
 
   // ── trenes de lujo
