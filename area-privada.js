@@ -643,13 +643,15 @@
   /* Volver de una app al catálogo sin apilar entradas en el historial. Cada entrada guarda su
      índice en history.state; si se entró en la app desde #/apps, «Volver» retrocede hasta esa
      entrada (saltando las vistas internas de la app) y Adelante sigue funcionando. Si se llegó por
-     URL directa, marcador o recarga, el enlace navega a #/apps como uno normal. */
+     URL directa, marcador o recarga, el enlace navega a #/apps como uno normal.
+     `k` identifica la entrada (el índice se repite al recargar desde otra página): con ella el
+     manual de estudio recuerda por dónde iba la lectura. */
   var navIdx = 0, appReturn = null, lastApp = null, lastWasApps = false, lastIdx = 0;
   function stampHistory() {
     var st = history.state;
     if (st && typeof st.apIdx === 'number') { navIdx = st.apIdx; return; }
     navIdx += 1;
-    try { history.replaceState({ apIdx: navIdx }, ''); } catch (e) { /* sin historial: el enlace sigue valiendo */ }
+    try { history.replaceState({ apIdx: navIdx, k: (st && st.k) || Date.now().toString(36) + navIdx }, ''); } catch (e) { /* sin historial: el enlace sigue valiendo */ }
   }
   function setAppMode(app) {
     if (app && app !== lastApp) appReturn = lastWasApps && lastIdx < navIdx ? lastIdx : null;

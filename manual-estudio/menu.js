@@ -53,6 +53,17 @@
     }).join('') + '</div></div></nav>';
   }
 
+  /* Las mismas páginas, para el buscador del Manual (Ctrl K): [{ n, q, h }]. De las secciones, solo las que son una página del Manual. */
+  function paginas(o) {
+    var xs = [];
+    GRUPOS.forEach(function (g) { g.p.forEach(function (p) {
+      if (o.solo && o.solo.indexOf(p.id) < 0) return;
+      xs.push({ n: p.n, q: p.q, h: (p.en === MANUAL ? o.manual : o.visor) + p.h });
+      if (p.en === MANUAL) (p.s || []).forEach(function (s) { xs.push({ n: s[0], q: 'En ' + p.n, h: o.manual + s[1] }); });
+    }); });
+    return xs;
+  }
+
   /* Comportamiento. `nav` es el elemento .mm ya insertado; devuelve { cerrar, temas }. */
   function bind(nav, o) {
     var panel = nav.querySelector('.mm-panel'), boton = nav.querySelector('.mm-btn'), abierto = null, fijo = false, reloj = 0;
@@ -136,6 +147,6 @@
     });
   }
 
-  window.MEMenu = { html: html, bind: bind };
+  window.MEMenu = { html: html, paginas: paginas, bind: bind };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', monta); else monta();
 }());

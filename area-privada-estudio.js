@@ -836,7 +836,7 @@ window.APEstudio = (function () {
   var RANK = { 'Sección': 0, 'Indicador': 1, 'Capítulo': 2, 'Sigla': 3, 'Glosario': 3, 'Apartado': 4 };
   function buildIndex(d) {   // k: nombre; t: tipo; d: descripción; h: destino; frag: texto del que se saca el fragmento
     var idx = [];
-    function add(t, k, desc, h, txt, o) { idx.push(Object.assign({ t: t, k: k, d: desc, h: h.charAt(0) === '#' ? h : R(h), txt: txt, r: RANK[t] }, o)); }
+    function add(t, k, desc, h, txt, o) { idx.push(Object.assign({ t: t, k: k, d: desc, h: /^[#.]/.test(h) ? h : R(h), txt: txt, r: RANK[t] }, o)); }
     d.TOPICS.forEach(function (t) {
       add('Capítulo', t.t, t.q, 'tema/' + t.id, topicText(t));
       d.BOOK[t.id].secs.forEach(function (s) { add('Apartado', s.t, 'Cap. ' + NUM(t) + ' · ' + t.t, 'tema/' + t.id + '/' + s.id, s.txt || '', { frag: s.txt || '' }); });
@@ -845,7 +845,8 @@ window.APEstudio = (function () {
     var docs = window.MEBuscador.glosario(d.ALLG, d.GBY ? d.SIGLAS : []);
     d.ALLG.forEach(function (g, i) { add('Glosario', g.k, plain(g.d), gHref(g), docs[i].txt, { sig: docs[i].sig, al: docs[i].al, q: docs[i].q }); });
     if (d.GBY) d.SIGLAS.forEach(function (r) { add('Sigla', r.s, r.d, 'glosario/' + (r.g && d.GBY[r.g] ? r.g : 'siglas'), '', { sig: [r.s], al: [r.d] }); });
-    [['Inicio', ''], ['Todos los capítulos', 'temas'], ['Indicadores', 'indicadores'], ['Glosario', 'glosario']].concat(d.M && isRailManual(d.M) ? [['Estaciones', 'estaciones'], ['Incidencias (en directo e histórico)', 'incidencias']] : []).forEach(function (v) { add('Sección', v[0], 'Ir a la sección', v[1], ''); });
+    add('Sección', 'Inicio', 'Ir a la sección', '', '');
+    window.MEMenu.paginas(menuBase(d.M)).forEach(function (p) { add('Sección', p.n, p.q, p.h, ''); });
     return idx;
   }
 
@@ -887,9 +888,10 @@ window.APEstudio = (function () {
   /* Menú principal común con el visor: manual-estudio/menu.js. */
   var MENU = null;
   function menuTemas() { return D.TOPICS.map(function (t) { return { id: t.id, num: String(NUM(t)), t: plain(t.t) }; }); }
+  function menuBase(m) { return { manual: R(''), visor: './visor-ferroviario/', solo: isRailManual(m) ? null : ['temas', 'indicadores', 'glosario'] }; }
   function menuOpc() {
-    var ps = (ctx.arg || '').split('/'), v = INC_OLD[ps[0]] ? 'incidencias' : ps[0] || 'home';
-    return { manual: R(''), visor: './visor-ferroviario/', pagina: v === 'tema' ? 'temas' : v, sub: v === 'estaciones' && ps[1] === 'hoja' ? 'hoja' : '', tema: v === 'tema' ? ps[1] : '', temas: menuTemas(), solo: isRailManual(D.M) ? null : ['temas', 'indicadores', 'glosario'] };
+    var base = menuBase(D.M), ps = (ctx.arg || '').split('/'), v = INC_OLD[ps[0]] ? 'incidencias' : ps[0] || 'home';
+    return { manual: base.manual, visor: base.visor, pagina: v === 'tema' ? 'temas' : v, sub: v === 'estaciones' && ps[1] === 'hoja' ? 'hoja' : '', tema: v === 'tema' ? ps[1] : '', temas: menuTemas(), solo: base.solo };
   }
   function shell() {
     var title = esc(D.M.title || 'Manual de estudio');
@@ -904,6 +906,7 @@ window.APEstudio = (function () {
   }
 
   function paint() {
+    if (suelta) suelta();
     if (ferroHome) { ferroHome.destroy(); ferroHome = null; }
     if (estTable) { estTable.destroy(); estTable = null; }
     if (incPage) { incPage.destroy(); incPage = null; }
@@ -911,7 +914,7 @@ window.APEstudio = (function () {
     ctx.view.textContent = '';
     host = document.createElement('div'); host.className = 'cm-host me-host'; host.hidden = true;
     root = host.attachShadow({ mode: 'open' });
-    var pending = 4, show = function () { if (--pending <= 0) host.hidden = false; };
+    var pending = 4, listo, estilos = new Promise(function (ok) { listo = ok; }), show = function () { if (--pending <= 0) { host.hidden = false; listo(); } };
     [['me-base-css', './css/manual-estudio-base.css'], ['me-css', './css/manual-estudio.css'], ['me-sim-css', './css/manual-estudio-sim.css'], ['me-menu-css', './css/manual-menu.css']].forEach(function (a) {
       var link = document.createElement('link'); link.rel = 'stylesheet'; link.href = assetUrl(a[0], a[1]);
       link.addEventListener('load', show); link.addEventListener('error', show); root.appendChild(link);
@@ -943,18 +946,43 @@ window.APEstudio = (function () {
     else if (view === 'incidencias' && isRailManual(D.M)) renderIncidencias(v);
     else renderHome(v);
     setWidths(root);
-    if (anchor) {
-      var el = root.getElementById(anchor);
-      if (el) {
-        var det = el.closest('details'); if (det) det.open = true;
-        setTimeout(function () {
-          el.scrollIntoView({ block: 'start', behavior: 'instant' });
-          if (el.classList.contains('gl-entry') || el.classList.contains('ind') || el.classList.contains('gent')) { el.classList.add('hit'); setTimeout(function () { el.classList.remove('hit'); }, 2200); }
-          if (el.classList.contains('gent') && view === 'glosario') openEntry(parts[1], false);
-        }, 60);
-      }
-      lastArg = ctx.arg;
-    } else if (ctx.arg !== lastArg) { window.scrollTo({ top: 0, behavior: 'instant' }); lastArg = ctx.arg; }
+    /* Una entrada del historial ya visitada («Atrás», «Adelante», recargar) vuelve a donde estaba; una visita nueva va a su apartado o arriba. */
+    var k = clave(), y = k !== pintada && k ? POS[k] : null, el = anchor && root.getElementById(anchor), det = el && el.closest('details');
+    pintada = k;
+    if (det) det.open = true;
+    if (y == null && !anchor && ctx.arg !== lastArg) window.scrollTo({ top: 0, behavior: 'instant' });
+    lastArg = ctx.arg;
+    if (y != null || el) coloca(estilos, function () { if (y != null) window.scrollTo({ top: y, behavior: 'instant' }); else el.scrollIntoView({ block: 'start', behavior: 'instant' }); }, function () {
+      if (!el) return;
+      if (y == null && (el.classList.contains('gl-entry') || el.classList.contains('ind') || el.classList.contains('gent'))) { el.classList.add('hit'); setTimeout(function () { el.classList.remove('hit'); }, 2200); }
+      if (el.classList.contains('gent') && view === 'glosario') openEntry(parts[1], false);
+    });
+  }
+
+  /* ── punto de lectura ── */
+  var POS = {}, pintada = null, suelta = null;   // POS: clave de la entrada del historial (area-privada.js) → desplazamiento; sobrevive a salir al visor y volver
+  try { POS = JSON.parse(sessionStorage.getItem('bm_me_pos')) || {}; } catch (e) { /* sin almacenamiento: dura lo que la página */ }
+  function clave() { return (history.state && history.state.k) || null; }
+  function apunta() { if (host && host.isConnected && !suelta && pintada && clave() === pintada) POS[pintada] = Math.round(window.scrollY); }
+  window.addEventListener('scroll', apunta, { passive: true });
+  window.addEventListener('pagehide', function () { try { sessionStorage.setItem('bm_me_pos', JSON.stringify(POS)); } catch (e) { /* nada */ } });
+  /* Coloca la página cuando ya hay estilos (antes, las alturas no valen) y la mantiene mientras lo que carga después
+     (letra, imágenes, datos) la mueve: hasta que se toca algo o pasan 2,5 s. */
+  function coloca(estilos, ir, luego) {
+    var h = host, ro = null, reloj = 0, EV = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
+    function fin() {
+      if (suelta !== fin) return;
+      suelta = null; clearTimeout(reloj); if (ro) ro.disconnect();
+      EV.forEach(function (e) { window.removeEventListener(e, fin, true); });
+      apunta();
+    }
+    suelta = fin;
+    EV.forEach(function (e) { window.addEventListener(e, fin, { capture: true, passive: true }); });
+    estilos.then(function () {
+      if (host !== h || !h.isConnected) { fin(); return; }
+      if (suelta === fin) { ir(); if (window.ResizeObserver) { ro = new ResizeObserver(ir); ro.observe(h); } reloj = setTimeout(fin, 2500); }
+      luego();
+    });
   }
   function isDark() { var t = host.getAttribute('data-theme'); return t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches; }
   function syncThemeBtn() {
@@ -1350,7 +1378,7 @@ window.APEstudio = (function () {
   function closeEntry(back) {                                      // back: se cierra con «Atrás»; la dirección ya ha cambiado y la página no se mueve
     if (!gm) return;
     var id = gm.dataset.id; gm.remove(); gm = null; fija(false);
-    if (entryOf(location.hash)) { try { history.replaceState(null, '', gmBase || R('glosario')); } catch (e) { /* nada */ } }
+    if (entryOf(location.hash)) { try { history.replaceState({ k: pintada = Date.now().toString(36) + 'g' }, '', gmBase || R('glosario')); apunta(); } catch (e) { /* nada */ } }
     var card = !back && id !== 'siglas' && root && root.getElementById('g-' + id);
     if (card && card.getClientRects().length && !(gmOpener && gmOpener.closest && gmOpener.closest('.gsl-open'))) {   // vuelve a la fila del listado
       var r = card.getBoundingClientRect(), bar = $('.gbar', root);
@@ -1575,6 +1603,7 @@ window.APEstudio = (function () {
   function goTo(h) {
     var id = entryOf(h);
     if (id) openEntry(id, true);
+    else if (h.charAt(0) !== '#') location.assign(h);              // páginas del visor
     else if (h === location.hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
     else { if (gm) gmBase = null; location.hash = h; }
   }
