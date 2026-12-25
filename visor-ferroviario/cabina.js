@@ -250,7 +250,7 @@
         info:[[fmt(O.pareto.n50)+' de '+fmt(O.estaciones_con_tren)+' estaciones suman el 50 % de las paradas de un laborable. Gini '+pf.format(O.pareto.gini)+'.'],['Horarios '+ref,'src']],
         extra:sub(fmt(O.pareto.n50)+' de '+fmt(O.estaciones_con_tren)+' estaciones')}),
       kpi({label:'Red electrificada',value:pf.format(100*elec/R.km),unit:'%',href:'#red',
-        info:[['Km electrificados sobre '+fmt(R.km)+' km de vía (ejes IGN con atributos).'],['IGN + Adif · nov 2026','src']],
+        info:[['Km electrificados sobre '+fmt(R.km)+' km de vía (ejes IGN con atributos).'],['IGN + Adif · nov 2026; RINF y © OpenStreetMap · dic 2026','src']],
         extra:kpiBars([['de la red',100*elec/R.km,1]])})
     ];
     const T=J.mercado?.viajeros?.total12;
@@ -599,7 +599,7 @@
       note('El IGN solo publica el ancho de una parte de la red; el resto se completa con Adif y, donde falta, se infiere por la red métrica o por los tramos vecinos (capas/ancho.json).'),
       note('Conciliación con Vías: '+fmt(R.km)+' km de base IGN + '+fmt(R.visor.km_adicionales)+' km de '+fmt(R.visor.tramos_adicionales)+' geometrías de obras y proyectos (Hermes y anuncios oficiales) = '+fmt(R.visor.km)+' km con todos los filtros abiertos. Los porcentajes de esta sección usan la base IGN. La suma de inventarios no equivale a longitud de red operativa y puede contener solapes físicos.'));
     c.append(link(visor({v:2,vi:{on:1},col:'ancho'}),'Ver los anchos en el mapa'));
-    c=card('c-electrica','Electrificación y tipo de línea','Km de la red; electrificación completada con la línea de Adif donde el IGN no la da');
+    c=card('c-electrica','Electrificación y tipo de línea','Km de la red; electrificación del IGN, completada con la línea de Adif y corregida donde coinciden RINF y OpenStreetMap');
     const EL={yes:'Electrificada',no:'Sin electrificar',unknown:'Sin dato'},TR={'1':'Vía única','2':'Vía doble','3':'Tres vías','4':'Cuatro vías',unknown:'Sin dato'};
     const G=J.glosario.km_av,PN={hs:'Alta velocidad',conv:'Convencional',none:'Sin dato'};
     c.append(hbars(R.electrificacion.filter(v=>v.km).map(v=>({label:EL[v.id]||v.id,values:[v.km],hi:v.id==='no',extra:pct(v.km,R.km)}))),el('p','cb-sub2','Tipo de línea'),
