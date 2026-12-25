@@ -124,7 +124,7 @@ await paso('Manual · «Atrás» y recargar vuelven al punto de lectura; una vis
   await t(p, 'estudiar').click(); await a(p, 'temas').click(); await p.waitForURL(/temas$/); await p.locator('#tcards a.card').first().click(); await p.waitForURL(/tema\//); await y(0);
 });
 await paso('Manual · Ctrl K encuentra todas las páginas del menú y las abre', MANUAL + '/temas', {}, async (p) => {
-  for (const q of ['Capítulos', 'Indicadores', 'Glosario', 'Siglas y abreviaturas', 'Repaso', 'Mis fallos', 'Visor', 'Estaciones', 'Hoja de Excel', 'Rutas', 'Cabina', 'Análisis', 'Incidencias']) {
+  for (const q of ['Capítulos', 'Indicadores', 'Glosario', 'Siglas y abreviaturas', 'Repaso', 'Mis fallos', 'Exámenes', 'Visor', 'Estaciones', 'Hoja de Excel', 'Rutas', 'Cabina', 'Análisis', 'Incidencias']) {
     await p.keyboard.press('Control+k'); await p.locator('.qk input').fill(q); assert.match(await p.locator('.qk-it').first().innerText(), new RegExp('^Sección\\s+' + q, 'i')); await p.keyboard.press('Escape');
   }
   await p.keyboard.press('Control+k'); await p.locator('.qk input').fill('cabina'); await p.keyboard.press('Enter'); await p.waitForURL(/cabina\.html$/);
