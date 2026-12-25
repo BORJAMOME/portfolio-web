@@ -620,7 +620,7 @@ main{--chips-bottom:36px;--chips-height:52px}
 #legend .legend-note{display:block;margin-top:8px;padding-top:7px;border-top:1px solid var(--line);color:var(--muted);font-size:var(--fs-xs);line-height:1.35}
 /* Botón de estilos del mapa, bajo el zoom (basemap.js). */
 .basemap-ctrl{position:relative}
-.basemap-ctrl .basemap-ctrl-toggle{display:grid;place-items:center;width:29px;height:29px;min-height:0;padding:0;border:0;border-radius:4px;background:var(--surface-card);color:var(--navy)}
+.basemap-ctrl .basemap-ctrl-toggle{display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:4px;background:var(--surface-card);color:var(--navy)}
 .basemap-ctrl .basemap-ctrl-toggle:hover{background:var(--wash)}
 .basemap-ctrl .basemap-ctrl-toggle[aria-expanded="true"],.basemap-ctrl .basemap-ctrl-toggle[aria-expanded="true"]:hover{background:var(--navy);color:var(--surface-page)}
 .basemap-ctrl-panel{position:absolute;top:0;right:calc(100% + 8px);width:300px;max-height:calc(100vh - 220px);overflow:auto;box-sizing:border-box;padding:10px;background:var(--surface-card);border:1px solid var(--line);border-radius:8px;box-shadow:none;z-index:6}
@@ -635,7 +635,6 @@ main{--chips-bottom:36px;--chips-height:52px}
 .basemap-ctrl button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){.basemap-ctrl-panel:not([hidden]){animation:basemap-in .14s ease-out}@keyframes basemap-in{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}}
 @media(max-width:760px){
-  .basemap-ctrl .basemap-ctrl-toggle{width:var(--hit);height:var(--hit)}
   .basemap-ctrl-panel{width:min(300px,calc(100vw - 76px));max-height:min(60vh,calc(100vh - 260px))}
   .basemap-ctrl .basemap-ctrl-grid button{min-height:var(--hit)}
 }
