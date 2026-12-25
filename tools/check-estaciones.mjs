@@ -207,7 +207,9 @@ await step('vista: comparación de dos estaciones, en el enlace y con las cifras
 const RM = JSON.parse(readFileSync(join(ROOT, 'estaciones', 'rutas-mapa.json'), 'utf8'));
 const zonas = (page) => page.$eval('#evmapbox', (e) => e.map3._val()), listo3 = (page) => page.waitForSelector('.e3-stage[data-listo]', { timeout: 40000 });
 await step('vista: el mapa en relieve suma los trenes de las rutas de cada zona, sigue a los filtros y se descarga', async () => {
-  await p.click('#evmap'); await listo3(p); ok(/m=3/.test(p.url()), p.url()); await shot(p, 'vista-3d');
+  // El ratón ya está encima antes del primer fotograma: el bocadillo tiene que seguir saliendo después (se comprueba más abajo).
+  await p.$eval('#evmapbox', (box) => new MutationObserver((_, o) => { const cv = box.querySelector('#evcanvas3'); if (!cv) return; o.disconnect(); const b = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointermove', { clientX: b.left + 300, clientY: b.top + 200, pointerId: 1, pointerType: 'mouse', bubbles: true })); box.dataset.pasado = '1'; }).observe(box, { childList: true }));
+  await p.click('#evmap'); await listo3(p); eq(await p.getAttribute('#evmapbox', 'data-pasado'), '1', 'ratón antes del primer fotograma'); ok(/m=3/.test(p.url()), p.url()); await shot(p, 'vista-3d');
   const z = await zonas(p), suma = (x, on) => x.rutas.filter((i) => !on || on.has(i)).reduce((a, i) => a + (RM.rutas[i].l || 0), 0); ok(z.length > 1000, z.length + ' zonas'); ok(z.every((x) => x.v === suma(x)), 'suma de una zona'); eq(await p.$eval('.e3-stage', (e) => +e.dataset.max), Math.max(...z.map((x) => x.v)));
   // cada vértice del trazado cae en una zona que cuenta sus rutas (proyección y rejilla recalculadas aquí)
   const mx = (l) => l * Math.PI / 180, my = (l) => -Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360)), cx = (mx(-9.5) + mx(4.5)) / 2, cy = (my(43.95) + my(35.85)) / 2; let n = 0;
