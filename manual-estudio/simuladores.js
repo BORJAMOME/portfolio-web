@@ -905,7 +905,7 @@ function estacional(root){
   var head3 = el("div", "estacional-dh"), mb = el("div", "sim-seg estacional-ms"), c3c = el("div");
   mb.setAttribute("role", "group"); mb.setAttribute("aria-label", "Mes que ves por días de la semana");
   MES.forEach(function(m, i){
-    var b = el("button", i === mesSel ? "on" : "", m); b.type = "button"; b.setAttribute("aria-pressed", i === mesSel ? "true" : "false"); b.setAttribute("aria-label", MESL[i]);
+    var b = el("button", i === mesSel ? "on" : "", m); b.type = "button"; b.setAttribute("aria-pressed", i === mesSel ? "true" : "false"); b.setAttribute("aria-label", m + " (" + MESL[i] + ")");
     b.addEventListener("click", function(){ mesSel = i; Array.prototype.forEach.call(mb.children, function(x, j){ x.classList.toggle("on", j === i); x.setAttribute("aria-pressed", j === i ? "true" : "false"); }); draw(); });
     mb.appendChild(b);
   });

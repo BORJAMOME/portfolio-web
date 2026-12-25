@@ -297,6 +297,9 @@ mark.dudoso{background:var(--support-soft);color:var(--support-ink);border-radiu
 .fig-s{max-width:860px}
 .fig-s .fig-img{max-width:760px}
 
+/* simuladores: la nota de los KPI con fondo de color necesita más contraste que --muted */
+.sim-k:is(.sim-k-acc,.sim-k-pos,.sim-k-neg) .sim-ks{color:var(--text)}
+
 /* vocabulario con imagen */
 .gl dd.vfig{margin-top:8px}
 .gl dd.vfig .fig{margin:0}
@@ -306,7 +309,7 @@ mark.dudoso{background:var(--support-soft);color:var(--support-ink);border-radiu
 .rc-naranja{--rc:var(--link-color)}.rc-verde{--rc:var(--text-secondary-color)}.rc-azul{--rc:var(--lab3)}.rc-ambar{--rc:var(--text-muted-color)}
 .rcard{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--rc,var(--accent));border-radius:var(--r-lg);padding:var(--spacing-24);display:flex;flex-direction:column;gap:12px;min-width:0}
 .rcard header{display:flex;gap:12px;align-items:center}
-.rsig{font-family:var(--sans);font-size:25px;font-weight:var(--weight-bold);line-height:1;color:#fff;background:var(--rc,var(--accent));padding:8px 12px;border-radius:8px;letter-spacing:.02em;flex:none}
+.rsig{font-family:var(--sans);font-size:25px;font-weight:var(--weight-bold);line-height:1;color:var(--card);background:var(--rc,var(--accent));padding:8px 12px;border-radius:8px;letter-spacing:.02em;flex:none}
 .libro .rcard h5{font-family:var(--sans);font-size:18px;font-weight:var(--weight-medium);line-height:1.25;color:var(--ink);margin:0}
 .rter{font-size:var(--text-caption);letter-spacing:.9px;text-transform:uppercase;font-weight:600;color:var(--label);margin:2px 0 0!important}
 .rcard dl{display:grid;grid-template-columns:minmax(84px,auto) minmax(0,1fr);gap:8px 16px;font-size:14.5px;line-height:1.5}
@@ -621,7 +624,6 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 .rcards-t11 .rcard header{align-items:flex-start}
 .rcards-t11 .rter{font-size:var(--text-caption);line-height:1.5}
 .rcards-t11 .rc-blue{--rc:var(--lab1)}.rcards-t11 .rc-green{--rc:var(--lab3)}.rcards-t11 .rc-orange{--rc:var(--lab2)}
-.rcards-t11 .rsig{color:var(--card)}
 @media(max-width:600px){
   .formula-block{padding:16px 16px}
   .formula-eq{font-size:16px}
