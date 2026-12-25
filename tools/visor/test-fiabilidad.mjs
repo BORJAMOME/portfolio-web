@@ -103,6 +103,16 @@ test('D-09 · cada fuente de las redes urbanas cita titular y licencia, o dice q
   }
   const usadas=new Set(c.lines.map(l=>l.source_id)),F=J('capas/cabina.json').urbano.fuentes;for(const id of usadas)assert(c.sources[id],id);assert.equal(F.length,usadas.size);
 });
+test('Calendarios urbanos · el que no se puede renovar dice por qué, y líneas, trazados y paradas siguen encajando',()=>{
+  const c=J('transit-catalog.json'),E=J('capas/urbano.json').stations.features.map(f=>f.properties),L=new Map(c.lines.map(l=>[l.id,l]));
+  for(const [id,s] of Object.entries(c.sources))if(s.valid_to&&s.valid_to<s.retrieved)assert(s.calendar_note,id+': vencido al descargarlo y sin explicación');
+  const formas=new Set(c.geometry.features.map(f=>f.properties.line_id));
+  for(const l of c.lines)assert(formas.has(l.id)||!l.shape_ids.length,l.id+' cita trazados que no están');
+  for(const f of c.geometry.features)assert(L.has(f.properties.line_id),f.properties.line_id);
+  for(const p of E)for(const l of p.lines)assert(L.has(l),p.name+' → '+l);
+  assert(E.some(p=>p.sid==='fgv-valencia:100'),'Fira València solo abre con ferias: se conserva');
+  assert(!E.some(p=>p.sid==='ets:ES:Euskotren:StopPlace:2581:'),'la terminal de Easo Plaza cerró el 21-11-2026');
+});
 test('Q-04 · el GTFS del TRAM de Alacant se cita con su dominio actual',()=>{
   for(const f of ['transit-catalog.json','../tools/estaciones/sources.json','../tools/estaciones/download.py'])assert(!fs.readFileSync(path.join(V,f),'utf8').includes('tramalicante.es'),f);
 });
