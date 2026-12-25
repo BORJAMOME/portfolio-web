@@ -27,6 +27,7 @@ export async function createPreview({manual, port = 0, axePath, title} = {}) {
       var json=function(v){return Promise.resolve(new Response(JSON.stringify(v),{status:200,headers:{'content-type':'application/json'}}));};
       if(u.pathname.indexOf('/auth/v1/')===0)return json({id:'00000000-0000-0000-0000-000000000001',email:'prueba@example.invalid',access_token:'prueba-local',refresh_token:'prueba-local',expires_in:3600});
       if(u.pathname==='/rest/v1/me_docs')return original('/__inicio_docs').then(function(r){return r.json();}).then(json);
+      if(u.pathname==='/rest/v1/me_notas')return original('/__inicio_notas'+u.search,init);
       if(u.pathname==='/functions/v1/teleindicador'){
         if(u.searchParams.has('delays')){
           window.__analysisLiveCalls=(window.__analysisLiveCalls||0)+1;
@@ -44,10 +45,22 @@ export async function createPreview({manual, port = 0, axePath, title} = {}) {
       return json([]);
     };
   })();`;
+  const pv = {notas:new Map(), notasFallo:0};   // tabla me_notas en memoria, común a todos los navegadores que abran este banco
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     requests.push(url.pathname);
     if(url.pathname === '/__inicio_axe.js' && axePath) { res.setHeader('content-type','text/javascript');return res.end(readFileSync(axePath)); }
+    if(url.pathname === '/__inicio_notas') {
+      let body = ''; req.on('data', x => { body += x; });
+      req.on('end', () => {
+        res.setHeader('content-type','application/json');
+        if (pv.notasFallo) { res.writeHead(pv.notasFallo); return res.end('{}'); }
+        if (req.method === 'POST') { for (const r of JSON.parse(body)) if (!(pv.notas.get(r.id)?.mod > r.mod)) pv.notas.set(r.id, r); return res.end(); }
+        const desde = +url.searchParams.get('offset');
+        res.end(JSON.stringify([...pv.notas.values()].sort((a,b) => a.id < b.id ? -1 : 1).slice(desde, desde + +url.searchParams.get('limit'))));
+      });
+      return;
+    }
     if(url.pathname === '/__inicio_docs') { res.setHeader('content-type','application/json');return res.end(JSON.stringify(rows)); }
     if(url.pathname === '/__inicio_fixture.js') { res.setHeader('content-type','text/javascript');return res.end(fixture); }
     const isWeb = url.pathname.startsWith('/portfolio/');
@@ -66,7 +79,7 @@ export async function createPreview({manual, port = 0, axePath, title} = {}) {
     res.end(body);
   });
   await new Promise((resolveListen,reject) => { server.once('error',reject);server.listen(port,'127.0.0.1',resolveListen); });
-  return {server,requests,base:'http://127.0.0.1:' + server.address().port};
+  return Object.assign(pv, {server,requests,base:'http://127.0.0.1:' + server.address().port});
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const manual = process.argv.find(arg => arg.startsWith('--manual='));

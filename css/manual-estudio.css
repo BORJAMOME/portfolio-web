@@ -384,6 +384,7 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 .est-ac{display:flex;gap:8px;margin-top:8px}
 .est-ac .est-btn{min-height:44px;font-size:var(--text-caption)}
 .est-ac .est-del{margin-left:0}
+.est-copia{margin-top:auto;padding-top:16px}.est-copia .est-ac{flex-wrap:wrap;margin-bottom:8px}
 
 /* botones de la barra del capítulo */
 .sb-n:not(:empty){display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 8px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-size:var(--text-caption);font-weight:600;margin-left:8px}

@@ -37,9 +37,30 @@ window.APEstudio = (function () {
     var l = document.querySelector('link[data-ap-asset="' + name + '"]');
     return new URL(l ? l.getAttribute('href') : fallback, document.baseURI).href;
   }
-  function setProg(id, v) { if ((PROG[id] || 0) >= v && v !== 0) return; PROG[id] = v; lsSet('prog', PROG); }
+  /* Se relee antes de escribir: otra pestaña o la cuenta pueden haber cambiado los demás capítulos */
+  function setProg(id, v) { PROG = Object.assign({}, PROG, lsGet('prog', {})); PROG[id] = v; lsSet('prog', PROG); notas().cambio(); }
   function setWidths(el) { $$('[data-w]', el).forEach(function (n) { n.style.width = n.getAttribute('data-w') + '%'; }); }   // CSSOM: la CSP no admite atributos de estilo
-  function dot(id) { var p = PROG[id] || 0; return '<span class="td ' + (p ? 's' + p : '') + '" title="' + (p === 2 ? 'Entendido' : p === 1 ? 'En estudio' : 'Pendiente') + '"></span>'; }
+  function dot(id) { var p = PROG[id] || 0; return '<span class="td ' + (p ? 's' + p : '') + '" data-td="' + esc(id) + '" title="' + (p === 2 ? 'Entendido' : p === 1 ? 'En estudio' : 'Pendiente') + '"></span>'; }
+
+  /* ── notas y progreso en la cuenta (manual-estudio/notas.js) ── */
+  var NOTAS = null;
+  function notas() {
+    if (NOTAS) return NOTAS;
+    var almacen = { getItem: function (k) { return localStorage.getItem(k); }, setItem: function (k, v) { localStorage.setItem(k, v); } };   // con el almacenamiento bloqueado, falla al usarlo y no aquí
+    NOTAS = window.MENotas.crear({ almacen: almacen, api: function (u, op) { return ctx.api(u, op); }, alCambiar: relee, alEstado: function () { Marcas.estado(); } });
+    window.addEventListener('storage', function (e) { if (e.key === P + 'marcas' || e.key === P + 'prog') relee(); });   // otra pestaña
+    window.addEventListener('online', function () { NOTAS.repasa(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden ? NOTAS.estado() === 'pendiente' : host && host.isConnected) NOTAS.repasa(); });
+    return NOTAS;
+  }
+  /* Ha llegado algo de otra pestaña o de otro dispositivo: se actualiza lo que está a la vista */
+  function relee() {
+    PROG = lsGet('prog', {});
+    if (!host || !host.isConnected) return;
+    Marcas.relee();
+    $$('[data-td]').forEach(function (n) { n.outerHTML = dot(n.getAttribute('data-td')); });
+    var p = (ctx.arg || '').split('/'); if (p[0] === 'tema' && D.byId && D.byId[p[1]]) syncProgBtn(D.byId[p[1]]);
+  }
 
   /* ── Marcas y notas, barra fija, botón de subir, visor de explicaciones y visor de redes con mapa base
      (mismo código que estudio.js del manual local; se pinta dentro del Shadow DOM) ── */
@@ -75,13 +96,26 @@ window.APEstudio = (function () {
 
   /* ── persistencia ── */
   function readAll(){ try{ return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; }catch(e){ return {}; } }
-  function persist(){
+  /* Guarda solo esa marca (o la quita si ya no está o se ha quedado vacía): las demás pueden haber cambiado en otra pestaña o en la cuenta */
+  function persist(id){
+    if(!id) return;
+    var r = find(id);
     try{
-      var all = readAll();
-      var keep = recs.filter(function(r){ return r.hl || r.b || r.i || r.u || plainNote(r.note); }).map(function(r){ return {id:r.id, s:r.s, q:r.q, p:r.p, n:r.n, hl:r.hl, b:r.b, i:r.i, u:r.u, note:r.note, t:r.t}; });
+      var all = readAll(), keep = (all[chap] || []).filter(function(x){ return x.id !== id; });
+      if(r && (r.hl || r.b || r.i || r.u || plainNote(r.note))) keep.push({id:r.id, s:r.s, q:r.q, p:r.p, n:r.n, hl:r.hl, b:r.b, i:r.i, u:r.u, note:r.note, t:r.t});
       if(keep.length) all[chap] = keep; else delete all[chap];
       localStorage.setItem(KEY, JSON.stringify(all)); saved = true;
-    }catch(e){ saved = false; }
+    }catch(e){ saved = false; return; }
+    notas().cambio();
+  }
+  /* La nota se pinta como HTML: pasa por clean() también al leerla, venga de este navegador, de la cuenta o de una copia */
+  function carga(){ return (readAll()[chap] || []).map(function(r){ return Object.assign({hl:0, b:0, i:0, u:0}, r, {note:clean(r.note || "")}); }); }
+  function relee(){
+    if(!mounted) return;
+    var abierta = cur && find(cur);   // la que se está editando no se toca
+    recs = carga().filter(function(r){ return r.id !== cur; });
+    if(abierta) recs.push(abierta);
+    if(pend) updateCount(); else render();   // con texto seleccionado no se repinta: se perdería la selección
   }
   function plainNote(h){ return String(h || "").replace(/<br\s*\/?>/g, " ").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim(); }
 
@@ -199,17 +233,17 @@ window.APEstudio = (function () {
   }
   function removeRec(id){
     recs = recs.filter(function(r){ return r.id !== id; });
-    persist(); render(); closeCard(true);
+    persist(id); render(); closeCard(true);
   }
   function toggle(k){
     var rec = ensureRec(); if(!rec) return;
     rec[k] = rec[k] ? 0 : 1;
-    persist(); render(); drawCard();
+    persist(rec.id); render(); drawCard();
   }
   function setNote(html){
     var rec = cur && find(cur); if(!rec) return;
     rec.note = clean(html);
-    clearTimeout(timer); timer = setTimeout(function(){ persist(); }, 250);
+    clearTimeout(timer); timer = setTimeout(function(){ persist(rec.id); }, 250);
   }
 
   /* ── tarjeta flotante ── */
@@ -250,7 +284,7 @@ window.APEstudio = (function () {
     var ed = card.querySelector(".est-note");
     if(ed){
       ed.addEventListener("input", function(){ setNote(ed.innerHTML); });
-      ed.addEventListener("blur", function(){ persist(); updateCount(); var r = cur && find(cur); if(r) refreshNoteMark(r); if(panelOpen) drawPanel(); });
+      ed.addEventListener("blur", function(){ if(!mounted) return; persist(rec.id); updateCount(); var r = cur && find(cur); if(r) refreshNoteMark(r); if(panelOpen) drawPanel(); });
       ed.addEventListener("paste", function(e){ e.preventDefault(); var t = (e.clipboardData || window.clipboardData).getData("text"); document.execCommand("insertText", false, t); });
     }
     place();
@@ -287,7 +321,7 @@ window.APEstudio = (function () {
     var rec = cur && find(cur);
     if(rec && !skipClean){
       if(!(rec.hl || rec.b || rec.i || rec.u || plainNote(rec.note))) recs = recs.filter(function(r){ return r !== rec; });
-      persist(); render();
+      persist(rec.id); render();
     }
     cur = null; pend = null; noteOpen = false;
     if(card) card.hidden = true;
@@ -303,7 +337,7 @@ window.APEstudio = (function () {
       noteOpen = !noteOpen; drawCard();
       if(noteOpen){ var ed2 = card.querySelector(".est-note"); if(ed2) ed2.focus(); }
     }
-    else if(a === "delnote"){ var r = cur && find(cur); if(r){ r.note = ""; persist(); render(); noteOpen = false; drawCard(); } }
+    else if(a === "delnote"){ var r = cur && find(cur); if(r){ r.note = ""; persist(r.id); render(); noteOpen = false; drawCard(); } }
     else if(a === "del"){ if(cur) removeRec(cur); }
   }
 
@@ -353,7 +387,10 @@ window.APEstudio = (function () {
       else if(a === "go") goTo(id);
       else if(a === "edit"){ goTo(id, true); }
       else if(a === "del"){ if(confirm("¿Quitar esta marca y su nota?")) removeRec(id); }
+      else if(a === "baja") descarga();
+      else if(a === "sube") panel.querySelector("[data-copia]").click();
     });
+    panel.addEventListener("change", function(e){ if(e.target.matches("[data-copia]")) recupera(e.target); });
     return panel;
   }
   function drawPanel(){
@@ -369,7 +406,35 @@ window.APEstudio = (function () {
         '<div class="est-ac"><button type="button" class="est-btn" data-pa="edit">Editar</button><button type="button" class="est-btn est-del" data-pa="del">Quitar</button></div></li>';
     }).join("") + "</ol>";
     if(!saved) h += '<p class="est-warn">Este navegador no permite guardar: las marcas se perderán al cerrar.</p>';
+    h += '<div class="est-copia"><p class="est-fl" role="status" data-estado>' + esc(textoEstado()) + '</p><div class="est-ac"><button type="button" class="est-btn" data-pa="baja">Descargar copia</button><button type="button" class="est-btn" data-pa="sube">Recuperar copia</button></div>' +
+      '<input type="file" accept="application/json,.json" data-copia hidden aria-label="Archivo de la copia"><p class="est-fl" role="status" data-aviso>La copia lleva las notas y el progreso de todos los capítulos. Recuperarla añade lo que falte y no cambia lo que ya tienes.</p></div>';
     panel.innerHTML = h;
+  }
+
+  /* ── copia y estado de la cuenta ── */
+  var ESTADO = {
+    guardado: "Guardado en tu cuenta.", pendiente: "Guardando en tu cuenta…",
+    error: "Guardado en este navegador. Aún no se ha podido subir a tu cuenta; se volverá a intentar.",
+    grande: "Guardado en tu cuenta, salvo una nota demasiado larga, que solo está en este navegador.",
+    local: "Guardado solo en este navegador. Para guardarlo en tu cuenta, ejecuta supabase/manual-estudio-notas.sql en Supabase."
+  };
+  function textoEstado(){ return ESTADO[notas().estado()]; }
+  function estado(){ var n = panel && panel.querySelector("[data-estado]"); if(n) n.textContent = textoEstado(); }
+  function aviso(texto){ var n = panel && panel.querySelector("[data-aviso]"); if(n) n.textContent = texto; }
+  function descarga(){
+    var c = notas().copia(), a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(c, null, 1)], {type:"application/json"}));
+    a.download = "notas-manual-" + c.fecha.slice(0, 10) + ".json"; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 10000);
+  }
+  function recupera(campo){
+    var f = campo.files[0]; if(!f) return;
+    f.text().then(function(t){
+      var c; try{ c = JSON.parse(t); }catch(e){ c = null; }
+      var n = notas().recupera(c);
+      aviso(!n ? "Ese archivo no es una copia de las notas del manual. No se ha cambiado nada." : n.marcas || n.prog ? "Recuperado: " + n.marcas + (n.marcas === 1 ? " nota o marca" : " notas y marcas") + " y el progreso de " + n.prog + (n.prog === 1 ? " capítulo." : " capítulos.") : "No faltaba nada: ya tienes todo lo de esa copia.");
+    }).catch(function(){ aviso("No se ha podido recuperar la copia: el navegador no tiene sitio o no puede leer el archivo."); });
+    campo.value = "";
   }
   function togglePanel(on){
     panelOpen = on === undefined ? !panelOpen : on;
@@ -398,7 +463,7 @@ window.APEstudio = (function () {
   function mount(o){
     unmount();
     KEY = o.key; chap = o.chapter; root = o.root; HOST = o.host || null; notesBtn = o.notesBtn || null; countEl = o.countEl || null;
-    var all = readAll(); recs = (all[chap] || []).map(function(r){ return Object.assign({hl:0, b:0, i:0, u:0, note:""}, r); });
+    recs = carga();
     cur = pend = null; noteOpen = false; panelOpen = false; saved = true;
     mounted = true;
     render();
@@ -412,6 +477,7 @@ window.APEstudio = (function () {
   }
   function unmount(){
     if(!mounted) return;
+    if(cur) persist(cur);   // lo último escrito, si se sale antes de que venza la espera
     mounted = false;
     clearTimeout(timer); clearTimeout(selTimer);
     if(root) root.removeEventListener("click", onClick);
@@ -675,7 +741,7 @@ window.APEstudio = (function () {
     requestAnimationFrame(refresh);
     if("ResizeObserver" in window) new ResizeObserver(function(){ refresh(); }).observe(svg);
   }
-  return {mount:mount, unmount:unmount, visor:visor, pinBar:pinBar, unpinBar:unpinBar, backTop:backTop, removeTop:removeTop, viewer:viewer};
+  return {mount:mount, unmount:unmount, relee:relee, estado:estado, visor:visor, pinBar:pinBar, unpinBar:unpinBar, backTop:backTop, removeTop:removeTop, viewer:viewer};
   })();
 
   /* ── saneado del HTML del contenido: lista blanca de etiquetas, atributos y enlaces ── */
@@ -852,7 +918,10 @@ window.APEstudio = (function () {
 
   /* ═══════════ Entrada del módulo ═══════════ */
   function render(c) {
-    return loadScript('me-menu-js', './manual-estudio/menu.js', function () { return !!window.MEMenu; }).then(function () { return prepara(c); });
+    return Promise.all([
+      loadScript('me-menu-js', './manual-estudio/menu.js', function () { return !!window.MEMenu; }),
+      loadScript('me-notas', './manual-estudio/notas.js', function () { return !!window.MENotas; })
+    ]).then(function () { return prepara(c); });
   }
   function prepara(c) {
     ctx = c;
@@ -1182,6 +1251,7 @@ window.APEstudio = (function () {
 
   /* ══ CAPÍTULOS ═══════════════════════════ */
   function renderTemas(v) {
+    notas().repasa();
     v.innerHTML = '<div class="modehead"><div class="eyebrow">Catálogo</div><h1 class="th-title">Los ' + D.TOPICS.length + ' capítulos, de un vistazo</h1><p class="th-sub">Busca por concepto o por apartado. Cada capítulo empieza con <b>«La pregunta que responde»</b>.</p></div>' +
       '<div class="toolbar"><label class="search"><span class="sr">Buscar capítulo</span><input id="tq" type="search" placeholder="Buscar un concepto…" value="' + esc(temasState.q) + '"></label><span class="count" id="tcount"></span></div><div class="cards" id="tcards"></div>';
     $('#tq', v).addEventListener('input', function (e) { temasState.q = e.target.value; drawCards(v); });
@@ -1510,6 +1580,7 @@ window.APEstudio = (function () {
     var t = D.byId[id];
     if (!t) { history.replaceState(history.state, '', R('temas')); window.dispatchEvent(new HashChangeEvent('hashchange')); return null; }   // sin dejar en el historial una entrada que «Atrás» no puede cruzar
     if (!PROG[t.id]) setProg(t.id, 1);
+    notas().repasa();
     var bk = D.BOOK[t.id], b = D.blockById[t.b] || { t: '' };
     var prev = D.TOPICS[t._i - 1], next = D.TOPICS[t._i + 1];
     var toc = [], body = '';
@@ -1551,7 +1622,7 @@ window.APEstudio = (function () {
     tocClose = function (e) { if (!sbar.isConnected) return; if (!stoc.hidden && (e.composedPath ? e.composedPath().indexOf(sbar) < 0 : true)) setToc(false); };
     document.addEventListener('pointerdown', tocClose, true);
     $$('.stoc a[data-sec]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); var el = root.getElementById(a.dataset.sec); setToc(false); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
-    $('#progBtn').addEventListener('click', function () { PROG[t.id] = PROG[t.id] === 2 ? 1 : 2; lsSet('prog', PROG); syncProgBtn(t); });
+    $('#progBtn').addEventListener('click', function () { setProg(t.id, PROG[t.id] === 2 ? 1 : 2); syncProgBtn(t); });
     syncProgBtn(t);
     if (tocObs) tocObs.disconnect();
     if ('IntersectionObserver' in window) {
