@@ -104,7 +104,7 @@ jobs:
         run: node --test tools/manual-estudio/repaso.test.mjs
       - name: Buscador ferroviario, horarios y actualización segura
         if: ${{ !cancelled() }}
-        run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs
+        run: node --test tools/visor/test-ruta.mjs tools/rutas/test-fuentes.mjs tools/rutas/test-horarios.mjs tools/rutas/test-duplicados.mjs tools/rutas/test-cabina.mjs tools/analisis/test-modelo.mjs
       - name: Visor ferroviario · tramos sin trenes y ubicaciones corregidas
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-sin-tren.mjs && node tools/visor/build-sin-tren.mjs --check
