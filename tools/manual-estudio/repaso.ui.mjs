@@ -68,6 +68,8 @@ async function contesta(p, tarjetas, { falla = false, seguro = true, tecla = fal
   }
   assert.equal(await p.locator('.por').count(), t.ops.length, `${t.id}: no explica todas`); assert.equal(await p.locator('.op.ok').count(), buenas.length); assert.equal(await h1(p), limpia(t.regla));
   assert.ok(await p.evaluate(() => { let n = document.activeElement; while (n?.shadowRoot) n = n.shadowRoot.activeElement; return scrollY === 0 && n?.tagName === 'H1'; }), `${t.id}: el foco no va al título`);
+  const tonos = await p.locator('.op').evaluateAll((l) => l.map((o) => [o.classList.contains('ok') ? 'ok' : o.classList.contains('ko') ? 'ko' : '', getComputedStyle(o.querySelector('label')).backgroundColor, getComputedStyle(o.querySelector('.por')).backgroundColor]));
+  for (const [cl, a, b] of tonos) assert.deepEqual([a, b], Array(2).fill({ ok: 'rgb(191, 227, 195)', ko: 'rgb(255, 179, 199)', '': 'rgb(255, 255, 255)' }[cl]), `${t.id}: color de la corrección`);
   if (mira) await mira('corrección', t);
   return t.id;
 }
