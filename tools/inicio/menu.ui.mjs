@@ -129,5 +129,45 @@ await paso('Manual · Ctrl K encuentra todas las páginas del menú y las abre',
   }
   await p.keyboard.press('Control+k'); await p.locator('.qk input').fill('cabina'); await p.keyboard.press('Enter'); await p.waitForURL(/cabina\.html$/);
 });
+/* Volver, enlaces raros y buscador, con dos indicadores y un glosario de prueba. */
+const LISTAS = (ctx) => ctx.route('**/__inicio_docs*', async (r) => {
+  const rows = await (await r.fetch()).json(), g = (id, k) => ({ kind: 'gterm', pos: 0, data: { id, k, fam: 'f1', d: 'Definición de ' + k, m: [[capitulo, 's1']] } });
+  await r.fulfill({ json: rows.concat({ kind: 'fam', pos: 0, data: { id: 'f1', n: 'Familia', s: 'De prueba' } }, { kind: 'gfam', pos: 0, data: { id: 'f1', n: 'Familia', s: 'De prueba' } }, g('retraso', 'Retraso'), g('via', 'Vía'),
+    ...['uno', 'dos'].map((id) => ({ kind: 'indic', pos: 0, data: { id, fam: 'f1', n: 'Indicador ' + id, q: 'Pregunta', d: 'Texto', fx: 'a / b', u: '%', ej: 'Ejemplo', trap: 'Trampa', t: capitulo, a: 's1' } }))) });
+});
+await paso('Manual · «Atrás» recupera la Chuleta de Indicadores, también desde el visor', MANUAL + '/indicadores', { prepara: LISTAS }, async (p) => {
+  const modo = (m) => p.locator('#imode [data-m="' + m + '"][aria-pressed="true"]').waitFor();
+  await p.locator('#imode [data-m="chuleta"]').click(); await p.locator('.ichu a').first().click(); await p.waitForURL(/indicadores\/uno$/); await modo('fichas');
+  await p.goBack(); await modo('chuleta');
+  await t(p, 'analizar').click(); await a(p, 'cabina').click(); await p.waitForURL(/cabina\.html/); await p.goBack(); await modo('chuleta');
+});
+await paso('Manual · búsqueda del glosario → ficha → capítulo, y «Atrás» hasta la búsqueda', MANUAL + '/glosario', { prepara: LISTAS }, async (p) => {
+  await p.locator('#gq').fill('retraso'); await p.locator('#gres .gent-a').click(); await p.locator('.gmodal .gm a').click(); await p.waitForURL(/tema\//); await p.locator('#detail h1').waitFor();
+  await p.goBack(); await p.waitForURL(/glosario\/retraso$/); await p.locator('.gmodal').waitFor(); await p.goBack(); await p.waitForURL(/glosario$/);
+  await p.waitForFunction(() => { const r = document.querySelector('.me-host').shadowRoot; return !r.querySelector('.gmodal') && r.querySelector('#gq').value === 'retraso'; });
+});
+await paso('Manual · un capítulo que no existe no atrapa «Atrás»', MANUAL + '/indicadores', {}, async (p) => {
+  await p.evaluate(() => { location.hash = '#/estudio/tema/no-existe'; }); await p.waitForURL(/temas$/); await p.locator('#tcards').waitFor(); await p.goBack(); await p.waitForURL(/indicadores$/); await p.locator('#ibody').waitFor();
+});
+await paso('Manual · un enlace cortado a mitad abre la página igualmente', MANUAL + '/estaciones/ver/q=M%C3', {}, async (p) => { await p.locator('#evq').waitFor(); });
+await paso('Manual · cada página pone su título y al salir vuelve el del área privada', MANUAL + '/estaciones/hoja', {}, async (p) => {
+  const titulo = (x) => p.waitForFunction((x) => document.title === x, x), ir = (h) => p.evaluate((h) => { location.hash = h; }, h);
+  await titulo('Hoja de Excel · Manual de ferrocarriles'); await ir('#/estudio/tema/' + capitulo); await titulo('Capítulo de prueba · Manual de ferrocarriles');
+  await ir('#/estudio'); await titulo('Manual de ferrocarriles'); await ir('#/apps'); await titulo('Área privada · Borja Mora Méndez');
+});
+await paso('Manual · Ctrl K: el foco no sale, Escape cierra desde un resultado y «Atrás» no deja el botón muerto', MANUAL + '/temas', {}, async (p) => {
+  const dentro = () => p.evaluate(() => !!document.querySelector('.me-host').shadowRoot.activeElement?.closest('.qk'));
+  await p.keyboard.press('Control+k'); await p.keyboard.press('Shift+Tab'); assert.ok(await dentro()); await p.keyboard.press('Tab'); assert.ok(await dentro());
+  await p.keyboard.press('Tab'); await p.keyboard.press('Escape'); assert.equal(await p.locator('.qk').count(), 0);
+  await p.evaluate(() => { location.hash = '#/estudio/glosario'; }); await p.locator('#gq').waitFor(); await p.locator('#qkBtn').click(); await p.locator('.qk input').waitFor();
+  await p.goBack(); await p.locator('#tcards').waitFor(); await p.locator('#qkBtn').click(); await p.locator('.qk input').waitFor();
+});
+await paso('cabina-rutas.html · otro enlace compartido en la misma pestaña aplica sus filtros', VISOR + 'cabina-rutas.html', {}, async (p) => {
+  const lista = (op) => p.waitForFunction((op) => { const s = window.RutasHeatmapSelection; return s?.rows.length > 0 && s.filters.op === op; }, op);
+  await lista(''); await p.evaluate(() => { location.hash = '#op=iryo&t=viaje'; }); await lista('iryo'); await p.goBack(); await lista('');
+});
+await paso('index.html · otro enlace compartido en la misma pestaña se abre', VISOR + 'index.html', {}, async (p) => {
+  await p.evaluate(() => { window.__antes = 1; location.hash = '#' + encodeURIComponent('{"v":2}'); }); await p.waitForFunction(() => !window.__antes && document.readyState === 'complete');
+});
 await browser.close(); for (const s of [pv, otro]) await new Promise((r) => { s.server.close(r); s.server.closeAllConnections(); });
 console.log(bien + '/' + (bien + mal) + ' comprobaciones correctas.'); if (mal) process.exitCode = 1;
