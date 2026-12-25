@@ -5,6 +5,9 @@
    proporcional a sus paradas y, en línea fina, las rutas que paran en ellas (estaciones/rutas-mapa.json, que se regenera
    cada semana con tools/estaciones-renfe/rutas-mapa.mjs).
    · window.MEEstacionesMapa.create(box, { rows, by, date, open }) → { update, hot, focus, resize, point, state, destroy }
+   · Base en grises con relieve del IGN (img/mapa/relieve-espana.webp; solo hay relieve de España). El grosor de cada tramo son los
+     trenes al día que suman las rutas activas que pasan por él, en cuatro escalones (GROSOR).
+   · MEEstacionesMapa.load() da los mismos datos ya proyectados al mapa 3D (manual-estudio/estaciones-3d.js).
    · Zoom: rueda, pellizco, doble clic, botones y teclado (+, −, 0, flechas). Con el mapa entero a la vista, la rueda hacia
      fuera y el dedo en vertical siguen moviendo la página.
    · Bocadillo: estación o tramo bajo el puntero; al pulsar una línea (o cualquier punto en táctil) se queda fijo.
@@ -14,6 +17,7 @@ window.MEEstacionesMapa = (function () {
   'use strict';
 
   var Q = 1e4, RAD = Math.PI / 180, nf = new Intl.NumberFormat('es-ES'), data = null;
+  var GROSOR = [[80, 5], [30, 3.2], [10, 1.9], [0, 1]], RELIEVE = [-9.84375, 44.087585, 5.625, 35.46067];   // [trenes al día, ancho en px]; [oeste, norte, este, sur]
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function px(lon) { return lon * RAD; }
   function py(lat) { return -Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)); }
@@ -24,7 +28,7 @@ window.MEEstacionesMapa = (function () {
   function trace(p, c) { p.moveTo(c[0], c[1]); for (var i = 2; i < c.length; i += 2) p.lineTo(c[i], c[i + 1]); }
   function load() {
     if (!data) data = fetch('./estaciones/rutas-mapa.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (J) {
-      J.land = new Path2D(); J.tierra.forEach(function (c) { trace(J.land, decode(c)); J.land.closePath(); });
+      J.land = new Path2D(); J.anillos = J.tierra.map(decode); J.anillos.forEach(function (c) { trace(J.land, c); J.land.closePath(); });
       J.groups = J.tramos.map(function (t) { var g = { on: t[0], lines: t[1].map(decode), path: new Path2D() }; g.aprox = g.on.every(function (i) { return J.rutas[i].e; }); g.lines.forEach(function (c) { trace(g.path, c); }); return g; });
       J.at = {}; J.rutas.forEach(function (r, i) { r.st.forEach(function (k) { (J.at[k] || (J.at[k] = [])).push(i); }); });
       return J;
@@ -35,11 +39,11 @@ window.MEEstacionesMapa = (function () {
   function create(box, o) {
     var J = null, alive = true, still = window.matchMedia('(prefers-reduced-motion: reduce)');
     box.innerHTML = '<div class="em-stage"><canvas class="em-c" id="evcanvas" tabindex="0" role="application" aria-roledescription="mapa"></canvas>' +
-      '<p class="em-n" id="evmapn" role="status"></p>' +
-      '<div class="em-tools" role="group" aria-label="Controles del mapa">' +
+      '<p class="em-n cr" id="evmapn" role="status"></p>' +
+      '<div class="em-tools cr" role="group" aria-label="Controles del mapa">' +
       btn('in', 'Acercar', '<path d="M12 5v14M5 12h14"/>') + btn('out', 'Alejar', '<path d="M5 12h14"/>') + btn('fit', 'Volver al encuadre inicial', '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>') + '</div>' +
-      '<button type="button" class="em-dl" data-z="png"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Descargar mapa</span></button>' +
-      '<div class="em-tip" id="evtip" hidden></div></div>';
+      '<button type="button" class="em-dl cr" data-z="png"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Descargar mapa</span></button>' +
+      '<div class="em-tip cr" id="evtip" hidden></div></div>';
     function btn(k, l, d) { return '<button type="button" data-z="' + k + '" aria-label="' + l + '" title="' + l + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg></button>'; }
     var cv = box.querySelector('canvas'), ctx = cv.getContext('2d'), tip = box.querySelector('.em-tip'), W = 0, H = 0, dpr = 1;
     var view = null, home = null, sel = [], inSel = {}, filtered = false, key = null, info = {}, active = [], isOn = {}, hist = [], hotNow = null, pinned = false, raf = 0, anim = 0, base = document.createElement('canvas'), baseKey = '', version = 0;
@@ -47,6 +51,8 @@ window.MEEstacionesMapa = (function () {
     var PTS = o.rows.filter(function (r) { return typeof r.lat === 'number' && typeof r.lon === 'number'; }), top = 1;
     PTS.forEach(function (r) { r._x = px(r.lon); r._y = py(r.lat); top = Math.max(top, r.paradas || 0); });
     var SPAIN = [px(-9.4), py(43.9), px(4.4), py(35.9)];
+
+    var relieve = new Image(); relieve.onload = function () { version++; paint(); }; relieve.src = './img/mapa/relieve-espana.webp';
 
     /* ── encuadre ── */
     function fitTo(b) {   // [x0, y0, x1, y1] en coordenadas del mundo → vista
@@ -75,7 +81,7 @@ window.MEEstacionesMapa = (function () {
 
     /* ── dibujo ── */
     function paint() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (alive && view && W) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(ctx, view, W, H, dpr); } }); }
-    function colors() { var c = getComputedStyle(box), g = function (k) { return c.getPropertyValue(k).trim(); }; return { sea: g('--surface-page'), land: g('--surface-card'), line: g('--border-decorative'), ctl: g('--border-control'), accent: g('--link-color'), ink: g('--text-heading-color'), muted: g('--text-muted-color'), font: g('--font-brand') || 'sans-serif' }; }
+    function colors() { var c = getComputedStyle(box), g = function (k) { return c.getPropertyValue(k).trim(); }; return { sea: g('--g-mar'), land: g('--g-tierra'), line: g('--g-lim'), ctl: g('--g-red'), rel: +g('--g-rel') || .6, accent: g('--link-color'), ink: g('--text-heading-color'), muted: g('--g-txt'), font: g('--font-brand') || 'sans-serif' }; }
     function stops(h) { return h.st.map(function (k) { return o.by[k]; }).filter(function (r) { return r && r._x !== undefined; }); }
     function draw(c, v, w, h, k, still) {
       var C = colors(), world = function () { c.setTransform(k * v.s, 0, 0, k * v.s, k * (w / 2 - v.x * v.s), k * (h / 2 - v.y * v.s)); }, screen = function () { c.setTransform(k, 0, 0, k, 0, 0); };
@@ -84,8 +90,10 @@ window.MEEstacionesMapa = (function () {
       var dim = hot && (hot.routes.length || hot.hist.length) ? .3 : .7, bk = [v.x, v.y, v.s, w, h, k, dim, version, C.sea, C.accent].join(), main = c;
       var ground = function () {
         c.lineJoin = c.lineCap = 'round'; screen(); c.fillStyle = C.sea; c.fillRect(0, 0, w, h); if (!J) return;
-        world(); c.fillStyle = C.land; c.fill(J.land); stroke(J.land, C.line, 1, 1);
-        stroke(J.off, C.ctl, .8, .5); stroke(J.on, C.accent, 1.1, dim); stroke(J.onDash, C.accent, 1.1, dim, [4, 3]);
+        world(); c.fillStyle = C.land; c.fill(J.land);
+        if (relieve.naturalWidth) { c.globalAlpha = C.rel; c.imageSmoothingQuality = 'high'; c.drawImage(relieve, px(RELIEVE[0]), py(RELIEVE[1]), px(RELIEVE[2]) - px(RELIEVE[0]), py(RELIEVE[3]) - py(RELIEVE[1])); c.globalAlpha = 1; }
+        stroke(J.land, C.line, 1, 1);
+        stroke(J.off, C.ctl, .8, .7); for (var q = GROSOR.length; q--;) stroke(J.on[q], C.accent, GROSOR[q][1] * clamp(Math.sqrt(w / 1000), .6, 1.2) * clamp(Math.pow(v.s / fitTo(SPAIN).s, .25), .8, 1.8), dim); stroke(J.onDash, C.accent, 1.1, dim, [4, 3]);
       };
       if (still) ground();
       else {   // el fondo (tierra y red) es lo caro: se guarda y al pasar el puntero solo se redibuja lo de encima
@@ -99,18 +107,18 @@ window.MEEstacionesMapa = (function () {
         over.forEach(function (x) { var p = new Path2D(), on = hot && hot.hist && hot.hist.indexOf(x) > -1; stops(x).forEach(function (r, i) { p[i ? 'lineTo' : 'moveTo'](r._x, r._y); }); stroke(p, C.accent, on ? 2.6 : 1.3, on ? 1 : .8, [5, 4]); });
         if (hot && hot.routes.length) {
           if (!hot.path) { hot.path = new Path2D(); hot.dash = new Path2D(); J.groups.forEach(function (g) { if (g.on.some(function (i) { return hot.set[i]; })) (g.aprox ? hot.dash : hot.path).addPath(g.path); }); }
-          stroke(hot.path, C.sea, 5.5, .9); stroke(hot.dash, C.sea, 5.5, .9); stroke(hot.path, C.accent, 2.6, 1); stroke(hot.dash, C.accent, 2.6, 1, [5, 4]);
+          stroke(hot.path, C.land, 7, .95); stroke(hot.dash, C.land, 5.5, .95); stroke(hot.path, C.accent, 3.4, 1); stroke(hot.dash, C.accent, 2.6, 1, [5, 4]);
         }
       }
       screen();
       var seen = function (r) { var x = sx(r._x, v, w), y = sy(r._y, v, h); return x > -30 && y > -30 && x < w + 30 && y < h + 30; };
       if (filtered) { c.fillStyle = C.ctl; c.globalAlpha = .5; c.beginPath(); PTS.forEach(function (r) { if (inSel[r.codigo] || !seen(r)) return; var x = sx(r._x, v, w), y = sy(r._y, v, h); c.moveTo(x + 1.4, y); c.arc(x, y, 1.4, 0, 7); }); c.fill(); c.globalAlpha = 1; }
-      var vis = sel.filter(seen);
+      var vis = sel.filter(seen), few = vis.length < 300;   // con toda la red a la vista, las estaciones no tapan las líneas
       vis.forEach(function (r) {
         var x = sx(r._x, v, w), y = sy(r._y, v, h), R = radius(r, v, w); c.beginPath(); c.arc(x, y, R, 0, 7);
-        if (r.paradas && R < 2.6) { c.fillStyle = C.accent; c.globalAlpha = .8; c.fill(); }
-        else if (r.paradas) { c.fillStyle = C.accent; c.globalAlpha = .26; c.fill(); c.globalAlpha = .9; c.strokeStyle = C.accent; c.lineWidth = 1; c.stroke(); }
-        else { c.fillStyle = C.sea; c.fill(); c.strokeStyle = C.accent; c.lineWidth = R < 2.6 ? 1 : 1.5; c.stroke(); }   // hueco = sin trenes
+        if (r.paradas && R < 2.6) { c.fillStyle = C.accent; c.globalAlpha = few ? .85 : .45; c.fill(); }
+        else if (r.paradas) { c.fillStyle = C.accent; c.globalAlpha = few ? .26 : .16; c.fill(); c.globalAlpha = few ? .9 : .5; c.strokeStyle = C.accent; c.lineWidth = 1; c.stroke(); }
+        else { c.fillStyle = C.land; c.fill(); c.strokeStyle = C.accent; c.lineWidth = R < 2.6 ? 1 : 1.5; c.stroke(); }   // hueco = sin trenes
         c.globalAlpha = 1;
       });
       /* nombres: de más a menos paradas, solo si caben sin pisarse */
@@ -118,7 +126,7 @@ window.MEEstacionesMapa = (function () {
         var x = sx(r._x, v, w), y = sy(r._y, v, h), R = radius(r, v, w), t = short(r._name); c.font = '600 ' + (force ? 13 : 12) + 'px ' + C.font;
         var tw = c.measureText(t).width, left = x + R + 6 + tw > w - 8, bx = left ? x - R - 6 - tw : x + R + 6, b = [bx - 3, y - 9, bx + tw + 3, y + 9];
         if (!force && (bx < 6 || y < 14 || y > h - 10 || used.some(function (u) { return b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]; }))) return false;
-        used.push(b); c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = C.sea; c.globalAlpha = .9; c.strokeText(t, bx, y); c.globalAlpha = 1; c.fillStyle = C.ink; c.fillText(t, bx, y); return true;
+        used.push(b); c.textAlign = 'left'; c.textBaseline = 'middle'; c.lineWidth = 4; c.strokeStyle = C.land; c.globalAlpha = .9; c.strokeText(t, bx, y); c.globalAlpha = 1; c.fillStyle = C.ink; c.fillText(t, bx, y); return true;
       }, ring = function (r) { c.beginPath(); c.arc(sx(r._x, v, w), sy(r._y, v, h), radius(r, v, w) + 3.5, 0, 7); c.strokeStyle = C.ink; c.lineWidth = 2; c.stroke(); };
       var chosen = !still && info.e && o.by[info.e]; if (chosen && chosen._x !== undefined) { ring(chosen); label(chosen, true); }
       if (hot && hot.st) { ring(hot.st); if (hot.st !== chosen) label(hot.st, true); }
@@ -234,7 +242,7 @@ window.MEEstacionesMapa = (function () {
     function wrap(c, t, w) { var out = [], l = ''; t.split(' ').forEach(function (x) { if (c.measureText(l + ' ' + x).width > w && l) { out.push(l); l = x; } else l = l ? l + ' ' + x : x; }); return out.concat(l); }
     function save(b) {
       var k = 2, w = Math.max(W, 1100), h = Math.round(w * .62), head = 92, c = document.createElement('canvas'), x = c.getContext('2d'), C = colors(), m = 32, foot, y;
-      x.font = '12px ' + C.font; foot = wrap(x, 'Horarios de la semana del ' + o.date(J ? J.semana : info.week) + ': Renfe, OUIGO e iryo. ' + (J ? J.fuentes : ''), w - 2 * m);
+      x.font = '12px ' + C.font; foot = wrap(x, 'Horarios de la semana del ' + o.date(J ? J.semana : info.week) + ': Renfe, OUIGO e iryo. Grosor de línea: trenes al día. ' + (J ? J.fuentes : '') + ' Relieve derivado de MDT IGN, CC BY 4.0 scne.es.', w - 2 * m);
       c.width = w * k; c.height = (head + h + foot.length * 17 + 40) * k;
       x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = C.sea; x.fillRect(0, 0, w, c.height / k);
       var m0 = document.createElement('canvas'); m0.width = w * k; m0.height = h * k; draw(m0.getContext('2d'), { x: view.x, y: view.y, s: view.s * Math.min(w / W, h / H) }, w, h, k, true);
@@ -250,10 +258,10 @@ window.MEEstacionesMapa = (function () {
       if (J) {
         J.rutas.forEach(function (r, i) { if (info.servicio && r.f !== info.servicio) return; if (filtered && !r.st.some(function (k) { return inSel[k]; })) return; active.push(i); isOn[i] = 1; });
         if (filtered) { sel.forEach(function (r) { if (J.mismo[r.codigo]) routesOf(r.codigo).forEach(function (i) { if (!isOn[i] && !info.servicio) { active.push(i); isOn[i] = 1; } }); histOf(r).forEach(function (h) { if (hist.indexOf(h) < 0) hist.push(h); }); }); }
-        J.on = new Path2D(); J.onDash = new Path2D(); J.off = new Path2D();   // un solo trazo por capa: las vías paralelas no se oscurecen
-        J.groups.forEach(function (g) { g.live = g.on.some(function (i) { return isOn[i]; }); (g.live ? g.aprox ? J.onDash : J.on : J.off).addPath(g.path); });
+        J.on = GROSOR.map(function () { return new Path2D(); }); J.onDash = new Path2D(); J.off = new Path2D();   // un solo trazo por capa: las vías paralelas no se oscurecen
+        J.groups.forEach(function (g) { var n = 0; g.live = false; g.on.forEach(function (i) { if (isOn[i]) { g.live = true; n += J.rutas[i].l || 0; } }); (!g.live ? J.off : g.aprox ? J.onDash : J.on[GROSOR.findIndex(function (x) { return n >= x[0]; })]).addPath(g.path); });
       }
-      box.querySelector('.em-n').innerHTML = '<b>' + nf.format(sel.length) + '</b> ' + (sel.length === 1 ? 'estación' : 'estaciones') + (J ? ' · <b>' + nf.format(active.length) + '</b> ' + (active.length === 1 ? 'ruta' : 'rutas') + (hist.length ? ' · <b>' + hist.length + '</b> ' + (hist.length === 1 ? 'relación' : 'relaciones') + ' sin servicio' : '') : '');
+      box.querySelector('.em-n').innerHTML = '<b>' + nf.format(sel.length) + '</b> ' + (sel.length === 1 ? 'estación' : 'estaciones') + (J ? ' · <b>' + nf.format(active.length) + '</b> ' + (active.length === 1 ? 'ruta' : 'rutas') + (hist.length ? ' · <b>' + hist.length + '</b> ' + (hist.length === 1 ? 'relación' : 'relaciones') + ' sin servicio' : '') + '<span class="em-g"> · más gruesa, más trenes</span>' : '');
       cv.setAttribute('aria-label', 'Mapa con ' + nf.format(sel.length) + ' estaciones y ' + nf.format(active.length) + ' rutas. Más y menos cambian el zoom, las flechas lo mueven y el cero lo encuadra. La tabla contiene las mismas estaciones.');
       box.setAttribute('data-on', sel.length); box.setAttribute('data-rutas', active.length); box.setAttribute('data-hist', hist.length); box.setAttribute('data-ready', J ? '1' : '');
     }
@@ -271,12 +279,12 @@ window.MEEstacionesMapa = (function () {
     }
     still.addEventListener('change', paint);
     return {
-      update: update, resize: resize,
+      update: update, resize: resize, activas: function () { return isOn; },
       hot: function (r) { if (pinned) return; var t = r && r._x !== undefined ? target(r, routesOf(r.codigo), histOf(r)) : null; if (!t && !hotNow) return; hotNow = t; tip.hidden = true; paint(); },
       focus: function () { cv.focus({ preventScroll: true }); },
       point: function (code) { var r = o.by[code], b = cv.getBoundingClientRect(); return [b.left + sx(r._x, view, W), b.top + sy(r._y, view, H)]; },
       destroy: function () { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(anim); ro.disconnect(); still.removeEventListener('change', paint); }
     };
   }
-  return { create: create };
+  return { create: create, load: load, px: px, py: py, dur: dur };
 })();

@@ -20,7 +20,7 @@ import { chromium } from 'playwright';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webp': 'image/webp' };
 const server = createServer((req, res) => {
   const p = normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^(\.\.[/\\])+/, '');
   const f = join(ROOT, p);
@@ -30,6 +30,7 @@ const server = createServer((req, res) => {
 }).listen(0);
 const BASE = `http://localhost:${server.address().port}/area-privada.html`;
 import { construir } from './rutas/retrasos-indice.mjs';
+const { valor } = require('../manual-estudio/incidencias-zonas.js');
 const L = require('../manual-estudio/incidencias-vivo.js');
 
 const leer = (...p) => JSON.parse(readFileSync(join(ROOT, 'visor-ferroviario', 'capas', ...p), 'utf8'));
@@ -107,12 +108,16 @@ const kp = (page) => page.$$eval('.in-kp', (ks) => Object.fromEntries(ks.map((k)
 const bars = (page) => page.$$eval('.in-bar', (bs) => bs.map((b) => ({ k: b.dataset.per, v: b.querySelector('.in-bv').textContent, on: b.getAttribute('aria-checked') === 'true', part: b.classList.contains('part') })));
 const filas = (page) => page.$$eval('.it-r', (t) => t.map((r) => ({ id: r.querySelector('[data-ver]').dataset.ver, afect: (r.querySelector('.it-p') || {}).textContent || '', ahora: r.querySelector('.c-ahora').textContent, vs: r.querySelector('.c-vs').textContent })));
 const cuenta = (page) => page.$eval('.xs-count b', (b) => +b.textContent.replace(/\./g, ''));
-// La ficha acaba entera dentro del mapa. Se espera a que lo esté (el mapa se mueve para hacerle sitio y sin GPU tarda), no un tiempo fijo.
+// El panel cabe entero en su sitio (a la derecha, sin pisar la leyenda; en móvil, bajo el mapa) y la ruta elegida queda en la parte libre.
+// Se espera a que el mapa acabe de moverse (sin GPU tarda), no un tiempo fijo.
 async function cabe(page, msg) {
   await page.waitForSelector('.im-globo');
-  const fuera = () => page.$eval('.maplibregl-popup-content', (e) => { const a = e.getBoundingClientRect(), b = e.getRootNode().querySelector('.im-map').getBoundingClientRect(); return Math.round(Math.max(b.top - a.top, a.bottom - b.bottom, b.left - a.left, a.right - b.right)); });
+  const fuera = () => page.$eval('.im-panel', (e) => {
+    const R = e.getRootNode(), q = (s) => R.querySelector(s).getBoundingClientRect(), a = e.getBoundingClientRect(), b = q('.im-stage'), m = q('.im-map'), l = q('.im-ley'), corta = (x, y) => Math.min(Math.min(x.right, y.right) - Math.max(x.left, y.left), Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top));
+    return Math.round(Math.max(b.top - a.top, a.bottom - b.bottom, b.left - a.left, a.right - b.right, corta(a, l), innerWidth < 640 ? corta(a, m) : 0));
+  });
   let n = await fuera(); for (let i = 0; n > 1 && i < 50; i++) { await page.waitForTimeout(100); n = await fuera(); }
-  ok(n <= 1, `la ficha se sale ${n} px del mapa` + (msg ? ' en ' + msg : ''));
+  ok(n <= 1, `el panel se sale o pisa ${n} px` + (msg ? ' en ' + msg : ''));
 }
 async function axe(page, msg, solo) {
   await page.evaluate(AXE);
@@ -207,6 +212,25 @@ await step('histórico real: las cifras y la primera fila = recálculo propio', 
   const f = await filas(p), top = Math.max(...tot.map(afect)); eq(f.length, 25, 'filas'); ok(f[0].afect.startsWith(fmt(top) + ' de '), 'la primera es la que más falla: ' + f[0].afect);
   const mitad = (() => { let a = 0, n = 0; for (const x of tot.map(afect).sort((x, y) => y - x)) { a += x; n++; if (a >= afect(v) / 2) return n; } })(); ok((await p.textContent('#inidea')).startsWith(fmt(mitad) + ' de las'), 'la idea');
 });
+await step('barras: solo los días con captura completa; donde falta alguno, un salto y se dice cuántos', async () => {
+  const dias = Object.keys(REAL.series).sort(), b = await bars(p); eq(b.map((x) => x.k), dias.slice(-31)); ok(b.every((x) => /%/.test(x.v)), 'una barra sin dato');
+  const s = await p.$$eval('.in-bar.salto', (x) => x.map((y) => y.dataset.per)), un = (d) => Date.parse(d) / 864e5; eq(s, dias.filter((d, i) => i && un(d) - un(dias[i - 1]) > 1));
+  for (const m of ['ret15', 'canc', 'vistos']) { await p.click(`[data-metric="${m}"]`); ok((await bars(p)).every((x) => x.v && x.v !== 's. d.'), 'hueco en ' + m); } await p.click('[data-metric="afect"]');
+  await p.selectOption('#inpersel', dias.at(-1)); eq((await bars(p)).at(-1).on, true); await p.selectOption('#inpersel', '');
+});
+await step('dónde se concentran: provincias y rutas = recálculo propio, en cada medida, y el periodo las filtra', async () => {
+  const rank = (s) => p.$$eval(s + ' li', (l) => l.map((x) => [x.querySelector('.iz-n').firstChild.textContent, x.querySelector('.iz-v').firstChild.textContent]));
+  const cortes = REAL.rutas.map((r) => { const m = MAPA.rutas.findIndex((x) => x.id === r.id); return m < 0 ? [] : MAPA.autobus.filter((b) => b.rutas.includes(m)); });
+  const cuenta1 = (dias) => { const o = REAL.rutas.map(() => ({ prog: 0, vistos: 0, canc: 0, ret: 0, bus: 0 })); for (const d of dias) for (const [i, g, v, c1, , , r15] of REAL.series[d]) { const x = o[i]; x.prog += g; x.vistos += v; x.canc += c1; x.ret += r15; if (cortes[i].some((b) => d >= b.desde && (!b.hasta || d <= b.hasta))) x.bus += Math.max(0, g - v - c1); } return o; };
+  const espera = (o, k) => { const P = {}; REAL.rutas.forEach((r, i) => r.provincias.forEach((n) => { P[n] = (P[n] || 0) + valor(o[i], k)[0]; })); delete P['Fuera de España']; return Object.entries(P).filter((x) => x[1]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).slice(0, 10).map(([n, v]) => [n, fmt(v)]); };
+  const todo = Object.keys(REAL.series), ult = todo.sort().at(-1);
+  for (const k of ['ret', 'canc', 'bus', 'total']) { await p.click(`[data-zona="${k}"]`); eq(await rank('.iz-pro'), espera(cuenta1(todo), k), k); eq((await rank('.iz-rut')).map((x) => x[1]), cuenta1(todo).map((x) => valor(x, k)[0]).filter(Boolean).sort((a, b) => b - a).slice(0, 10).map(fmt), 'rutas ' + k); }
+  await p.selectOption('#inpersel', ult); eq(await rank('.iz-pro'), espera(cuenta1([ult]), 'total'), 'un día'); await p.selectOption('#inpersel', '');
+  await p.click('.iz-pro [data-zp="Zaragoza"]'); eq(await p.inputValue('#interr'), 'provincias|Zaragoza'); ok((await p.textContent('.iz-rut h4')).includes('en Zaragoza'), 'rutas del territorio'); await p.click('.iz-pro [data-zp="Zaragoza"]'); eq(await p.inputValue('#interr'), '');
+  await p.click('[data-modo="p"]'); ok((await rank('.iz-pro')).every((x) => /%/.test(x[1])), 'porcentajes'); await p.click('[data-modo="n"]');
+  await p.click('[data-zona="acc"]'); await p.waitForSelector('.iz-av li'); const av = leer('avisos', 'indice.json'), causa = av.cols.indexOf('causa'); eq(await p.locator('.iz-av li').count(), Math.min(10, av.filas.filter((f) => ['persona', 'descarrilamiento'].includes(f[causa])).length)); ok((await p.textContent('.iz-nota')).includes('no entran en el total'), 'nota'); await p.click('[data-zona="total"]');
+  await p.hover('.iz-map [data-zp="Madrid"]'); ok((await p.textContent('.pd')).startsWith('Madrid'), 'bocadillo'); eq(await p.evaluate(() => window.__csp || []), [], 'CSP');
+});
 await step('búsqueda, orden, «Ver más» y territorio', async () => {
   await p.click('[data-mas]'); eq((await filas(p)).length, 50); await p.fill('.in-q', 'sevilla cadiz'); const n = await cuenta(p); ok(n > 0 && n < 30, 'búsqueda sin tildes: ' + n); await p.fill('.in-q', 'zzz'); ok(await p.isVisible('.it-none'), 'sin resultados'); await p.fill('.in-q', '');
   await p.click('[data-sort="nombre"]'); eq(await p.getAttribute('th[data-k="nombre"]', 'aria-sort'), 'ascending'); await p.click('[data-sort="afect"]');
@@ -224,7 +248,7 @@ await step('semana con un día no válido: 6 de 7, trama, y ese día no suma', a
 });
 await step('teclado en el gráfico: Fin y flecha', async () => { await p.focus('.in-bar[aria-checked="true"]'); await p.keyboard.press('End'); eq((await bars(p)).at(-1).on, true); await p.keyboard.press('ArrowLeft'); eq((await bars(p)).at(-2).on, true); });
 await step('Excel: todas las rutas de la vista y los programados de todas las fechas', async () => {
-  await p.click('[data-todo]'); const n = await cuenta(p), [dl] = await Promise.all([p.waitForEvent('download'), p.click('.in-xl')]), x = readXlsx(readFileSync(await dl.path())), i = x.s1[0].indexOf('Programados');
+  await p.selectOption('#inpersel', ''); const n = await cuenta(p), [dl] = await Promise.all([p.waitForEvent('download'), p.click('.in-xl')]), x = readXlsx(readFileSync(await dl.path())), i = x.s1[0].indexOf('Programados');
   eq(x.s1.length, n + 1); eq(x.s1.slice(1).reduce((t, r) => t + (r[i] || 0), 0), TODO[0]); eq(x.s2[0][0], 'Fuente'); eq(c.errors, []);
 });
 await c.ctx.close();
@@ -249,7 +273,7 @@ c = await open({ dark: true }); p = c.page;
 await step('tema oscuro: axe', async () => { await p.waitForSelector('.im-pt', { state: 'attached' }); await shot(p, 'incidencias-oscuro'); await axe(p, 'oscuro'); });
 await c.ctx.close();
 c = await open({ viewport: { width: 390, height: 844 } }); p = c.page;
-await step('móvil: sin desbordar la página, ficha dentro del mapa y axe', async () => {
+await step('móvil: sin desbordar la página, ficha bajo el mapa y axe', async () => {
   await p.waitForSelector('.im-pt', { state: 'attached' }); eq(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true, 'desborde'); await shot(p, 'incidencias-movil', true);
   await p.click('.in-now [data-mapa]'); await cabe(p); eq(c.errors, []); await axe(p, 'móvil');
 });
@@ -258,7 +282,7 @@ await step('móvil: la ficha cabe entera en todas las rutas con incidencia', asy
   for (const id of ids) { const b = p.locator(`.it-r [data-ver="${id}"]`); if (await b.getAttribute('aria-expanded') !== 'true') await b.click(); await p.click('.it-f [data-mapa]'); await cabe(p, id); }
   // Al cerrarla y al volver a toda España los puntos siguen sobre su sitio: si el mapa se recoloca sin avisar, se quedan atrás.
   const sitio = () => p.$$eval('.im-pt', (e) => e.map((x) => { const r = x.getBoundingClientRect(), m = x.getRootNode().querySelector('.im-map').getBoundingClientRect(); return [Math.round(r.left - m.left), Math.round(r.top - m.top)]; }));
-  await p.click('.maplibregl-popup-close-button'); await p.waitForTimeout(300); const a = await sitio(); await p.click('.maplibregl-ctrl-zoom-in'); await p.click('.maplibregl-ctrl-zoom-out'); await p.waitForTimeout(300); const b = await sitio();
+  await p.click('.im-cerrar'); await p.waitForTimeout(300); const a = await sitio(); await p.click('.maplibregl-ctrl-zoom-in'); await p.click('.maplibregl-ctrl-zoom-out'); await p.waitForTimeout(300); const b = await sitio();
   ok(a.length === b.length && a.every((q, i) => Math.abs(q[0] - b[i][0]) <= 2 && Math.abs(q[1] - b[i][1]) <= 2), 'puntos descolocados al cerrar la ficha');
 });
 await c.ctx.close();

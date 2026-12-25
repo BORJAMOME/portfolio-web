@@ -3,7 +3,7 @@
    ─────────────────────────────────────────────────
    Three.js ≥ r160 ya no publica un build minificado de un solo archivo, y los módulos sin
    recortar pesan ~2 MB. Este script empaqueta SOLO las clases que usan second-brain/viewer.js y el
-   teleindicador del Manual de ferrocarriles (teleindicador/) en vendor/three-<versión>-sb.min.js
+   Manual de ferrocarriles (teleindicador/ y el mapa 3D de manual-estudio/estaciones-3d.js) en vendor/three-<versión>-sb.min.js
    (un único módulo ES, compartido: se descarga una sola vez).
 
    Se ejecuta pocas veces (al actualizar Three.js), no en cada despliegue:
@@ -21,7 +21,7 @@ const require = createRequire(join(ROOT, 'package.json'));
 const { build } = require('esbuild');
 const version = JSON.parse(readFileSync(join(ROOT, 'node_modules', 'three', 'package.json'), 'utf8')).version;
 
-/* Mantén esta lista alineada con lo que usan second-brain/viewer.js y teleindicador/ */
+/* Mantén esta lista alineada con lo que usan second-brain/viewer.js, teleindicador/ y manual-estudio/estaciones-3d.js */
 const USED = [
   'WebGLRenderer', 'Scene', 'PerspectiveCamera', 'Color', 'Fog', 'HemisphereLight', 'DirectionalLight',
   'SphereGeometry', 'IcosahedronGeometry', 'OctahedronGeometry', 'DodecahedronGeometry', 'BoxGeometry',

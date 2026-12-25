@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import {cifrar} from './incidencias-mapa.mjs';
+import './incidencias-zonas.test.mjs';   // así el CI también pasa las cuentas de «Dónde se concentran»
 const L=createRequire(import.meta.url)('../../manual-estudio/incidencias-vivo.js');
 const M=JSON.parse(fs.readFileSync(new URL('../../visor-ferroviario/capas/retrasos/mapa.json',import.meta.url),'utf8'));
 
@@ -52,7 +53,7 @@ test('trazado: cifrar y descifrar dan lo mismo (4 decimales)', ()=>{
   L.descifrar(cifrar(l,1e4),1e4).forEach((p,i)=>p.forEach((x,j)=>assert.ok(Math.abs(x-l[i][j])<1e-6)));
 });
 test('mapa.json: índices válidos, trazados en su sitio y tramos en autobús completos', ()=>{
-  const n=M.rutas.length;assert.ok(n>400&&M.tramos.length>100&&M.provincias.length>=50);
+  const n=M.rutas.length;assert.ok(n>400&&M.tramos.length>100&&M.provincias.length>=50&&M.provincias_n.length===M.provincias.length);
   for(const r of M.rutas){assert.ok(M.estaciones[r.o]&&M.estaciones[r.d],r.id);for(const i of r.t)assert.ok(M.tramos[i],r.id);assert.ok(r.id.startsWith('renfe|'));}
   assert.ok(M.rutas.filter((r)=>!r.t.length).length<=n*.02,'demasiadas rutas sin trazado');
   for(const [num,vs] of Object.entries(M.trenes)){assert.match(num,/^\d{5}$/);for(const [r,dias,dep,p,q] of vs){assert.ok(r<n&&dias>0&&dias<2**M.dias&&dep>=0);assert.equal(M.horas[q].length,2*(M.paradas[p].length-1)-1,num);}}
