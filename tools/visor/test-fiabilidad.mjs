@@ -79,6 +79,19 @@ test('F-05 · los ejes declaran cuántos km tienen línea conocida y cuántos so
   const E=J('capas/ejes.json'),k=m=>km(R.filter((f,i)=>E.metodo[i]===m&&/^adif/.test(f.properties.net))),c=E.meta.cobertura;
   assert(Math.abs(k(1)-c.km_adif_directo)<1);assert(Math.abs(k(1)+k(2)-c.km_adif_con_eje)<1);assert(k(2)>k(1),'la mayoría es deducida: la nota del filtro debe decirlo');
 });
+test('F-03 · la electrificación solo cambia donde RINF y OpenStreetMap coinciden, y la discrepancia queda anotada',()=>{
+  const E=J('capas/electrificacion.json'),red=e=>loadRed(V,{electrificacion:e}).datos.rail.features,A=red(false),B=red(true);
+  const ids=l=>{let i=0;return l.map(d=>i+=d);},de=(F,i)=>F[i].properties.filter_electric,toca=new Set([...ids(E.tramos.yes),...ids(E.tramos.no)]);
+  for(const v of ['yes','no']){for(const i of ids(E.tramos[v])){assert.notEqual(de(A,i),v);assert.equal(de(B,i),v);}
+    for(const i of ids(E.discrepan[v])){assert(!toca.has(i));assert.equal(de(B,i),de(A,i),'una discrepancia no cambia el dato');}}
+  A.forEach((f,i)=>{if(!toca.has(i))assert.equal(de(B,i),de(A,i));});
+  // Alta velocidad de Extremadura (línea 026): con catenaria salvo unos km junto a Peñas Blancas que el RINF no permite situar.
+  const av=(F,e)=>F.reduce((t,f)=>{const p=f.properties;return t+(p.line==='026'&&p.perf==='hs'&&p.filter_electric===e?p.length_m/1000:0);},0);
+  assert(av(A,'no')>50&&av(B,'no')<6,av(A,'no')+' → '+av(B,'no'));
+  // Torralba–Soria: el RINF declara catenaria, OpenStreetMap no. Sigue sin electrificar y anotada.
+  const soria=ids(E.discrepan.yes).filter(i=>A[i].properties.line==='202');assert(soria.length&&soria.every(i=>de(B,i)!=='yes'));
+  for(const s of Object.values(E.fuentes))assert.match(s.consultado,/^\d{4}-\d\d-\d\d$/);
+});
 test('Q-04 · el GTFS del TRAM de Alacant se cita con su dominio actual',()=>{
   for(const f of ['transit-catalog.json','../tools/estaciones/sources.json','../tools/estaciones/download.py'])assert(!fs.readFileSync(path.join(V,f),'utf8').includes('tramalicante.es'),f);
 });

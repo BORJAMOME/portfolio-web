@@ -119,7 +119,7 @@ jobs:
         run: node --test tools/second-brain/second-brain.test.mjs
       - name: Visor ferroviario · estado canónico, URL y filtros (L01–L13)
         if: ${{ !cancelled() }}
-        run: node --test tools/visor/test-estado.mjs && node tools/visor/build-velocidades.mjs --check
+        run: node --test tools/visor/test-estado.mjs && node tools/visor/build-velocidades.mjs --check && node tools/visor/build-electrificacion.mjs --check
       - name: Visor ferroviario · calendarios, permisos, procedencia y actualización segura (G01–G08)
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-gtfs-reglas.mjs
