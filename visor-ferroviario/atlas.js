@@ -590,6 +590,8 @@ $("#saved-query").onchange=async function(){
 };
 $("#web-view").addEventListener("click",persistHash);
 $("#web-view").addEventListener("auxclick",persistHash);
+// Otro enlace compartido abierto en esta misma pestaña: la vista propia se escribe con replaceState, que no lanza hashchange.
+addEventListener("hashchange",()=>{if(/^#(%7B|\{)/i.test(location.hash))location.reload();});
 addEventListener("mm:sale",persistHash);   // el menú principal lleva a la Cabina y al Análisis con esta vista
 $("#share").onclick=async()=>{
   persistHash();
