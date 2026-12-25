@@ -111,13 +111,13 @@ export function construir({rutas,actividad,horarios,provincias,autobus}){
   const usa=new Set(paradas.flat());for(const r of R){usa.add(r.o);usa.add(r.d);}
   const orden=[...usa].sort((a,b)=>a-b),nueva=new Map(orden.map((x,i)=>[x,i]));
   const peso=new Map();for(const v of Object.values(trenes))for(const t of v)for(const s of paradas[t[3]])peso.set(s,(peso.get(s)||0)+1);
-  const prov=[];for(const f of provincias.features){if(FUERA.has(f.properties.name))continue;
-    for(const poly of f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates){const s=simplificar(poly[0],TOL_PROV);if(s.length>5)prov.push(cifrar(s,1e3));}}
+  const prov=[],provN=[];for(const f of provincias.features){if(FUERA.has(f.properties.name))continue;
+    for(const poly of f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates){const s=simplificar(poly[0],TOL_PROV);if(s.length>5){prov.push(cifrar(s,1e3));provN.push(f.properties.name.split('/').pop());}}}
   return {version:1,generado_con:'tools/rutas/incidencias-mapa.mjs',referencia:rutas.referencia.semana,desde:base,dias:DIAS,
     fuente:'Renfe Operadora (GTFS, CC BY 4.0), IGN (red ferroviaria) e INE (provincias)',
     estaciones:orden.map(i=>[E[i].n,Math.round(E[i].c[0]*1e4)/1e4,Math.round(E[i].c[1]*1e4)/1e4,peso.get(i)||0]),
     rutas:ids.map((id,i)=>{const r=porId.get(id);return {id,o:nueva.get(r.o),d:nueva.get(r.d),sem:r.sem,dur:r.dur,km:r.via?.km??null,t:deRuta[i],...(aprox.includes(i)?{aprox:1}:{})};}),
-    tramos,paradas:paradas.map(p=>p.map(i=>nueva.get(i))),horas,trenes,autobus:bus,provincias:prov,sin_ruta:[...sinRuta].sort()};
+    tramos,paradas:paradas.map(p=>p.map(i=>nueva.get(i))),horas,trenes,autobus:bus,provincias:prov,provincias_n:provN,sin_ruta:[...sinRuta].sort()};
 }
 
 function leer(){

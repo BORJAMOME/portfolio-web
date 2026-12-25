@@ -6,7 +6,8 @@
      incidencias-mapa.js). Se refresca sola mientras la página está a la vista;
    · histórico: días cerrados de visor-ferroviario/capas/retrasos/indice.json (retrasos-calc.js), por día, semana, mes o año;
    · detalle: una fila por ruta con lo que pasa ahora, cuánto falla y si falla más que su servicio. El mismo periodo y
-     territorio que el histórico. Cada fila se abre con su ficha, que es también el globo del mapa.
+     territorio que el histórico. Cada fila se abre con su ficha, que es también el panel del mapa;
+     entre los dos, «Dónde se concentran» (incidencias-zonas.js): provincias y rutas con más casos.
    «Afectado» = tren cancelado o visto con 15 minutos de retraso o más, sobre los trenes con dato (vistos + cancelados).
    · window.MEIncidencias.mount(view, {root, trenes, mapa, api, maplibre, retry}) → {destroy}. root = ShadowRoot del manual; trenes y
      mapa = los índices (null si no cargan); api(ruta) = lectura de Supabase; maplibre() = promesa que carga la biblioteca.
@@ -14,7 +15,7 @@
    ═══════════════════════════════════════════════ */
 window.MEIncidencias = (function () {
   'use strict';
-  var CA = window.MEAvisosCalc, CR = window.MERetrasosCalc, L = window.MEIncidenciasVivo, F = CR.F;
+  var CA = window.MEAvisosCalc, CR = window.MERetrasosCalc, L = window.MEIncidenciasVivo, F = CR.F, IZ = window.MEIncidenciasZonas;
   var MAXP = { dia: 31, semana: 26, mes: 24, anio: 50 }, POR = { dia: 'por día', semana: 'por semana', mes: 'por mes', anio: 'por año' };
   var MIN_N = 10, PAG = 25, CADA = 60e3, VIEJO = 20 * 60e3;   // trenes mínimos para comparar una ruta; filas por página; consulta; captura atrasada
   var nf = new Intl.NumberFormat('es-ES'), pf = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 1 }), pf0 = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 0 });
@@ -22,7 +23,7 @@ window.MEIncidencias = (function () {
   var CAPAS = [['grave', 'Retraso de 1 h o más'], ['medio', 'Retraso de 30 a 59 min'], ['leve', 'Retraso de 15 a 29 min'], ['canc', 'Cancelado hoy'], ['bus', 'Sin trenes: servicio en autobús']];
   var GRAVEDAD = { grave: 5, canc: 4, medio: 3, leve: 2, bus: 1 };
   // Se conserva mientras dure la sesión de la página.
-  var state = { gran: 'dia', sel: null, terr: '', vista: 'todas', q: '', sort: { k: 'afect', dir: -1 }, metric: 'afect', n: PAG, abierta: null, fija: null, capas: { grave: true, medio: true, leve: true, canc: true, bus: true }, quieto: false };
+  var state = { gran: 'dia', sel: null, terr: '', vista: 'todas', q: '', sort: { k: 'afect', dir: -1 }, metric: 'afect', n: PAG, abierta: null, fija: null, capas: { grave: true, medio: true, leve: true, canc: true, bus: true }, quieto: false, zona: 'total', modo: 'n' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
@@ -66,7 +67,8 @@ window.MEIncidencias = (function () {
     var serie = rutas.map(function () { return {}; });
     dias.forEach(function (d) { IR.series[d].forEach(function (f) { serie[f[0]][d] = [f[1 + F.ret15] + f[1 + F.canc], f[1 + F.vistos] + f[1 + F.canc]]; }); });
 
-    function periods() { return CA.periodos(state.gran, seg.desde, seg.hasta).slice(-MAXP[state.gran]); }
+    // Solo los periodos con algún día de captura completa: un hueco no es un cero y no se puede elegir.
+    function periods() { return CR.resumen(IR, state.gran).filter(function (p) { return p.validos; }); }
     function enTerr(r) { var i = state.terr.indexOf('|'); return i < 0 || r[state.terr.slice(0, i)].indexOf(state.terr.slice(i + 1)) > -1; }
     function afect(v) { return v[F.ret15] + v[F.canc]; }
     function base(v) { return v[F.vistos] + v[F.canc]; }
@@ -91,17 +93,17 @@ window.MEIncidencias = (function () {
       '<p class="in-vivo" id="invivo" role="status"></p></div>' +
       '<section aria-label="Ahora mismo"><dl class="in-now" id="innow"></dl></section>' +
       '<section class="in-sec" aria-labelledby="inmapa-t"><h2 id="inmapa-t">Dónde está pasando</h2>' +
-      '<div class="im-stage" id="inmapa"><fieldset class="im-ley"><legend>Incidencias en el mapa</legend>' +
-      CAPAS.map(function (c) { return '<label><input type="checkbox" data-capa="' + c[0] + '"' + (state.capas[c[0]] ? ' checked' : '') + '>' + marca(c[0]) + '<span class="im-l">' + c[1] + '</span><b data-n="' + c[0] + '">—</b></label>'; }).join('') +
-      '<div class="im-acc"><button type="button" data-latido aria-pressed="false">Parar parpadeo</button><button type="button" data-casa>Ver toda España</button></div></fieldset>' +
+      '<div class="im-stage" id="inmapa"><fieldset class="im-ley cr"><legend class="sr">Qué incidencias ver en el mapa</legend><div class="im-tipos">' +
+      CAPAS.map(function (c) { return '<label><input type="checkbox" data-capa="' + c[0] + '"' + (state.capas[c[0]] ? ' checked' : '') + '><span class="im-c">' + marca(c[0]) + '<b data-n="' + c[0] + '">—</b><span class="im-l">' + c[1] + '</span></span></label>'; }).join('') +
+      '</div><div class="im-acc"><button type="button" data-latido aria-pressed="false">Parar parpadeo</button><button type="button" data-casa>Ver toda España</button></div></fieldset>' +
       '<p class="im-msg" id="inmsg" role="status">Cargando el mapa…</p></div>' +
-      '<p class="in-note">Pulsa una ruta o un punto para ver su historial. La posición del tren es una estimación a partir del horario y del retraso.</p></section>' +
+      '<p class="in-note">Pulsa una ruta o un punto para ver su historial. La posición del tren es una estimación a partir del horario y del retraso. Mapa: Renfe Operadora, INE y relieve de España derivado de MDT IGN · CC BY 4.0 scne.es.</p></section>' +
       '<section class="in-sec" id="in-rt" aria-labelledby="inhis-t"><h2 id="inhis-t">Histórico</h2>' + (hayR ?
         '<div class="in-ctl" role="group" aria-label="Periodo y territorio del histórico y del detalle"><div class="in-per"><p class="in-per-l" id="inper" role="status" aria-live="polite"></p><p class="in-note in-cob"></p></div>' +
-        '<button type="button" class="btn in-todo" data-todo>Ver todo el periodo</button>' +
         '<div class="in-seg" role="group" aria-label="Agrupar por">' + Object.keys(CA.GRAN).map(function (g) { return '<button type="button" data-gran="' + g + '">' + CA.GRAN[g] + '</button>'; }).join('') + '</div>' +
+        '<label class="in-sel"><span>Periodo</span><select id="inpersel"></select></label>' +
         '<label class="in-sel"><span>Territorio</span><select id="interr"><option value="">Toda España</option>' + options('comunidades', 'Comunidades') + options('provincias', 'Provincias') + '</select></label></div>' +
-        '<div class="in-blk-g"><div class="in-kpis" role="group" aria-label="Medida del gráfico"></div><div class="in-chart"><h3 id="in-rt-c"></h3><div class="in-bars" role="radiogroup" aria-labelledby="in-rt-c"></div></div></div>' :
+        '<div class="in-blk-g"><div class="in-kpis" role="group" aria-label="Medida del gráfico"></div><div class="in-chart"><h3 id="in-rt-c"></h3><div class="in-bars" role="radiogroup" aria-labelledby="in-rt-c"></div><p class="in-note in-salto"></p></div></div><div class="iz" id="inzonas" role="group" aria-labelledby="iniz-t"></div>' :
         IR ? '<div class="in-empty" role="status"><p><b>Todavía no hay ningún día válido.</b> El histórico se llenará solo con el primer día de captura completa.</p></div>' :
           '<div class="in-empty" role="status"><p>No se ha podido cargar el histórico.</p><button class="btn" type="button" data-retry>Reintentar</button></div>') + '</section>' +
       '<section class="in-sec in-det" id="indet" aria-labelledby="indet-t"><h2 id="indet-t">Detalle por ruta</h2><p class="in-idea" id="inidea"></p>' +
@@ -158,12 +160,12 @@ window.MEIncidencias = (function () {
     function latir() { if (!alive) return; reloj = setTimeout(function () { (document.hidden ? Promise.resolve() : leer()).then(latir); }, CADA); }
     function alVolver() { if (!document.hidden && Date.now() - ultimaPedida > CADA) { ultimaPedida = Date.now(); leer(); } }
 
-    /* ══ ficha de una ruta: globo del mapa y fila abierta ══ */
+    /* ══ ficha de una ruta: panel del mapa y fila abierta ══ */
     function barras(s, ancho, alto, txt) {   // % de trenes afectados por día; un punto en la base si ese día no hubo datos
       var ds = dias.slice(-14), n = ds.length, w = Math.min(24, ancho / Math.max(n, 1)), h = alto - (txt ? 30 : 2), out = '', tope = txt ? 14 : 1;
       ds.forEach(function (d, i) {
         var x = s[d], cx = i * w, p = x && x[1] ? x[0] / x[1] : null, bh = p ? Math.max(2, p * h) : 0;
-        out += '<g>' + (txt ? '<title>' + dcorto(d) + ': ' + (p == null ? 'sin datos' : x[0] + ' de ' + x[1] + ' trenes afectados') + '</title><rect class="hit" x="' + cx.toFixed(1) + '" y="0" width="' + w.toFixed(1) + '" height="' + alto + '"/>' : '') +
+        out += '<g' + (txt ? ' data-pd="' + dcorto(d) + '|' + (p == null ? 'Sin datos' : x[0] + ' de ' + x[1] + ' trenes afectados|' + pct(p)) + '"' : '') + '>' + (txt ? '<rect class="hit" x="' + cx.toFixed(1) + '" y="0" width="' + w.toFixed(1) + '" height="' + alto + '"/>' : '') +
           (p ? '<rect class="b" x="' + (cx + 1).toFixed(1) + '" y="' + (tope + h - bh).toFixed(1) + '" width="' + (w - 2).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="1.5"/>' : p === 0 ? '<rect class="z" x="' + (cx + 1).toFixed(1) + '" y="' + (tope + h - 1) + '" width="' + (w - 2).toFixed(1) + '" height="1.5"/>' : '<circle class="z" cx="' + (cx + w / 2).toFixed(1) + '" cy="' + (tope + h - 1) + '" r="1"/>') +
           (txt ? (p != null && w >= 20 ? '<text x="' + (cx + w / 2).toFixed(1) + '" y="' + (tope + h - bh - 3).toFixed(1) + '">' + x[0] + '</text>' : '') + (w >= 20 ? '<text x="' + (cx + w / 2).toFixed(1) + '" y="' + (alto - 3) + '">' + (+d.slice(8)) + '</text>' : '') : '') + '</g>';
       });
@@ -237,34 +239,41 @@ window.MEIncidencias = (function () {
       if (!hayR) return;
       var ps = periods(), p = sel(ps), keep = {}, porK = {};
       if (!p) state.sel = null;
+      $('#inpersel').innerHTML = '<option value="">Todo</option>' + ps.slice().reverse().map(function (x) { return '<option value="' + x.k + '"' + (x === p ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('');
       rutas.forEach(function (r) { if (r.i >= 0 && enTerr(r)) keep[r.i] = true; });
       var K = state.terr ? function (i) { return keep[i]; } : null;
       CR.resumen(IR, state.gran, K).forEach(function (x) { porK[x.k] = x; });
-      var xs = ps.map(function (x) { var y = porK[x.k]; return y && y.validos ? y : null; }), cur = p ? xs[ps.indexOf(p)] : null, v = [0, 0, 0, 0, 0, 0, 0, 0], validos = 0, tot = 0;
-      if (p) { if (cur) { v = cur.v; validos = cur.validos; } tot = porK[p.k] ? porK[p.k].dias : 0; }
+      var v = [0, 0, 0, 0, 0, 0, 0, 0], validos = 0, tot = 0;
+      if (p) { v = porK[p.k].v; validos = p.validos; tot = p.dias; }
       else { Object.keys(porK).forEach(function (k) { validos += porK[k].validos; tot += porK[k].dias; porK[k].v.forEach(function (n, i) { v[i] += n; }); }); }
       var T = function (n, d) { return d ? n / d : null; }, de = function (n, d, t) { return d ? nf.format(n) + ' de ' + nf.format(d) + ' ' + t : 'sin datos'; };
       var MS = [
         { k: 'afect', l: 'Trenes afectados', n: pct(T(afect(v), base(v))), s: de(afect(v), base(v), 'con dato'), val: function (x) { return T(afect(x.v), base(x.v)); } },
         { k: 'ret15', l: 'Retraso de 15 min o más', n: pct(T(v[F.ret15], v[F.vistos])), s: de(v[F.ret15], v[F.vistos], 'vistos'), val: function (x) { return x.t.ret15; } },
         { k: 'canc', l: 'Cancelados', n: pct(T(v[F.canc], base(v))), s: de(v[F.canc], base(v), 'con dato'), val: function (x) { return x.t.canc; } },
-        { k: 'vistos', l: 'Trenes vistos', n: v[F.prog] ? nf.format(v[F.vistos]) : '—', s: de(v[F.vistos], v[F.prog], 'programados'), val: function (x) { return x.v[F.vistos]; }, fmt: function (n) { return nf.format(n); } }
+        { k: 'vistos', l: 'Trenes vistos', n: v[F.prog] ? nf.format(v[F.vistos]) : '—', s: de(v[F.vistos], v[F.prog], 'programados'), val: function (x) { return x.v[F.prog] ? x.v[F.vistos] : null; }, fmt: function (n) { return nf.format(n); } }
       ], m = MS.filter(function (x) { return x.k === state.metric; })[0], fmt = m.fmt || (function (n) { return pct(n); });
       $('#inper').textContent = rango();
       $('.in-cob').textContent = !validos ? 'Sin datos: ningún día con captura completa.' : validos < tot ? 'Con datos de ' + validos + ' de ' + tot + ' días: los demás no tienen captura completa.' : 'Todos los días tienen captura completa.';
-      $('[data-todo]').hidden = !p;
       each(view.querySelectorAll('[data-gran]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-gran') === state.gran)); });
       $('.in-kpis').innerHTML = MS.map(function (x) { return '<button type="button" class="in-kp" data-metric="' + x.k + '" aria-pressed="' + (x.k === m.k) + '"><span class="in-kp-l">' + x.l + '</span><span class="in-kp-n">' + x.n + '</span><span class="in-kp-s">' + x.s + '</span></button>'; }).join('');
       $('#in-rt-c').textContent = m.l + ', ' + POR[state.gran];
-      var vals = xs.map(function (x) { return x ? m.val(x) : null; }), max = Math.max.apply(null, vals.map(function (x) { return x || 0; })) || 1, bars = $('.in-bars');
-      bars.classList.toggle('denso', ps.length > 16); bars.classList.toggle('dias', state.gran === 'dia');
-      bars.innerHTML = ps.map(function (x, i) {
-        var y = xs[i], on = p === x, part = y && y.validos < y.dias, t = x.label + ': ' + (vals[i] == null ? 'sin datos' : fmt(vals[i]) + (part ? ' (' + y.validos + ' de ' + y.dias + ' días con datos)' : ''));
-        return '<button type="button" role="radio" aria-checked="' + on + '" tabindex="' + (on || !p && i === ps.length - 1 ? 0 : -1) + '" class="in-bar' + (on ? ' on' : '') + (part ? ' part' : '') + '" data-per="' + x.k + '" aria-label="' + esc(t) + '" title="' + esc(t) + '"><span class="in-bv">' + (vals[i] == null ? '<i>s. d.</i>' : m.fmt ? fmt(vals[i]) : pf0.format(vals[i])) + '</span><span class="in-bp"><span class="in-bb"></span></span><span class="in-bl">' + (state.gran === 'dia' ? x.short.replace(' ', '<br>') : esc(x.short)) + '</span></button>';
+      // Una barra por periodo con dato de esta medida y este territorio. Donde falta alguno por medio, una marca lo dice.
+      var orden = CA.periodos(state.gran, seg.desde, seg.hasta).map(function (x) { return x.k; }), xs = ps.map(function (x) { return porK[x.k]; }).filter(function (x) { return m.val(x) != null; }).slice(-MAXP[state.gran]);
+      var vals = xs.map(function (x) { return m.val(x); }), max = Math.max.apply(null, vals.concat(0)) || 1, bars = $('.in-bars'), falta = 0, hay = p && xs.some(function (x) { return x.k === p.k; });
+      bars.classList.toggle('denso', xs.length > 16); bars.classList.toggle('dias', state.gran === 'dia');
+      bars.innerHTML = !xs.length ? '<p class="in-nada">Sin datos de esta medida' + (state.terr ? ' en ' + esc(state.terr.split('|')[1]) : '') + '.</p>' : xs.map(function (x, i) {
+        var on = !!p && p.k === x.k, part = x.validos < x.dias, t = x.label + ': ' + fmt(vals[i]) + (part ? ' (' + x.validos + ' de ' + x.dias + ' días con datos)' : ''), n = i ? orden.indexOf(x.k) - orden.indexOf(xs[i - 1].k) - 1 : 0;
+        falta += n;
+        return '<button type="button" role="radio" aria-checked="' + on + '" tabindex="' + (on || !hay && i === xs.length - 1 ? 0 : -1) + '" class="in-bar' + (on ? ' on' : '') + (part ? ' part' : '') + (n ? ' salto' : '') + '" data-per="' + x.k + '" aria-label="' + esc(t) + '" data-pd="' + esc(x.label + '|' + m.l + ': ' + fmt(vals[i]) + '|' + detalle(m.k, x) + (part ? '|' + x.validos + ' de ' + x.dias + ' días con datos' : '')) + '"><span class="in-bv">' + (m.fmt ? fmt(vals[i]) : pf0.format(vals[i])) + '</span><span class="in-bp"><span class="in-bb"></span></span><span class="in-bl">' + (state.gran === 'dia' ? x.short.replace(' ', '<br>') : esc(x.short)) + '</span></button>';
       }).join('');
+      $('.in-salto').textContent = falta ? 'La línea de puntos marca un salto: ' + (falta === 1 ? 'falta 1 ' : 'faltan ' + falta + ' ') + ({ dia: 'día', semana: 'semana', mes: 'mes', anio: 'año' })[state.gran] + (falta === 1 ? '' : state.gran === 'mes' ? 'es' : 's') + ' sin captura completa.' : '';
+      if (zonas) zonas.draw({ p: p, terr: state.terr, en: enTerr });
       if (!p) bars.scrollLeft = bars.scrollWidth;   // en móvil, lo último a la vista
       each(bars.querySelectorAll('.in-bb'), function (b, i) { b.style.height = (vals[i] ? Math.max(2, 100 * vals[i] / max) : 0) + '%'; });
     }
+
+    function detalle(k, x) { var v = x.v; return k === 'afect' ? nf.format(afect(v)) + ' de ' + nf.format(base(v)) + ' trenes con dato' : k === 'ret15' ? nf.format(v[F.ret15]) + ' de ' + nf.format(v[F.vistos]) + ' trenes vistos' : k === 'canc' ? nf.format(v[F.canc]) + ' de ' + nf.format(base(v)) + ' trenes con dato' : 'de ' + nf.format(v[F.prog]) + ' programados'; }
 
     /* ══ detalle ══ */
     var filas = [], visibles = [];
@@ -318,8 +327,8 @@ window.MEIncidencias = (function () {
     /* ── eventos ── */
     function mostrar(el, bloque) { el.scrollIntoView({ block: bloque || 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
     function enMapa(m) { mostrar(stage, 'center'); if (mapa) mapa.enfocar(m); }
-    function enTabla(m) {
-      var r = porMapa[m]; state.vista = 'todas'; state.q = q.value = ''; state.abierta = state.fija = r.id; if (!enTerr(r)) state.terr = $('#interr').value = '';
+    function enTabla(r) {
+      state.vista = 'todas'; state.q = q.value = ''; state.abierta = state.fija = r.id; if (!enTerr(r)) state.terr = $('#interr').value = '';
       state.n = PAG; draw();
       each(tbody.querySelectorAll('[data-ver]'), function (e) { if (e.getAttribute('data-ver') === r.id) { e.focus({ preventScroll: true }); mostrar(e.closest('tr'), 'center'); } });
     }
@@ -332,7 +341,6 @@ window.MEIncidencias = (function () {
       else if (a('gran')) { state.gran = a('gran'); state.sel = null; draw(); }
       else if (a('metric')) { state.metric = a('metric'); drawHist(); $('[data-metric="' + state.metric + '"]').focus({ preventScroll: true }); }
       else if (a('per')) pick(a('per'));
-      else if (h('todo')) { state.sel = null; draw(); $('[data-gran="' + state.gran + '"]').focus({ preventScroll: true }); }
       else if (a('vista')) { state.vista = a('vista'); state.fija = null; state.n = PAG; if (state.vista === 'ahora') state.sort = { k: 'ahora', dir: -1 }; else if (state.vista === 'canc') state.sort = { k: 'canc', dir: -1 }; else if (state.sort.k === 'ahora' || state.sort.k === 'canc') state.sort = { k: 'afect', dir: -1 }; drawTabla(); }
       else if (a('sort')) { var k = a('sort'); state.fija = null; state.sort = { k: k, dir: state.sort.k === k ? -state.sort.dir : k === 'nombre' ? 1 : -1 }; drawTabla(); }
       else if (a('ver')) { state.abierta = state.abierta === a('ver') ? null : a('ver'); drawTabla(); }
@@ -347,14 +355,15 @@ window.MEIncidencias = (function () {
       var per = e.target.getAttribute && e.target.getAttribute('data-per'), d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
       if (!per || !d && e.key !== 'Home' && e.key !== 'End') return;
       e.preventDefault();
-      var ps = periods(), i = ps.map(function (p) { return p.k; }).indexOf(per);
-      i = e.key === 'Home' ? 0 : e.key === 'End' ? ps.length - 1 : Math.max(0, Math.min(ps.length - 1, i + d));
-      if (state.sel !== ps[i].k) pick(ps[i].k);
+      var ks = Array.prototype.map.call(view.querySelectorAll('[data-per]'), function (b) { return b.getAttribute('data-per'); }), i = ks.indexOf(per);
+      i = e.key === 'Home' ? 0 : e.key === 'End' ? ks.length - 1 : Math.max(0, Math.min(ks.length - 1, i + d));
+      if (state.sel !== ks[i]) pick(ks[i]);
     }
     wrap.addEventListener('click', onClick); wrap.addEventListener('keydown', onKeys);
     wrap.addEventListener('change', function (e) {
       var c = e.target.getAttribute('data-capa');
       if (c) { state.capas[c] = e.target.checked; drawMapa(); }
+      else if (e.target.id === 'inpersel') { state.sel = e.target.value || null; state.n = PAG; draw(); $('#inpersel').focus({ preventScroll: true }); }
       else if (e.target.id === 'interr') { state.terr = e.target.value; state.n = PAG; draw(); }
     });
     q.addEventListener('input', function () { state.q = q.value; state.fija = null; state.n = PAG; drawTabla(); });
@@ -378,13 +387,18 @@ window.MEIncidencias = (function () {
     }
 
     /* ── arranque ── */
+    var pista = window.MECristal.pista(wrap), zonas = hayR ? IZ.montar($('#inzonas'), {
+      IR: IR, M: M, L: L, rutas: rutas, state: state, avisos: opts.avisos,
+      provincia: function (n) { var t = 'provincias|' + n; $('#interr').value = state.terr === t ? '' : t; state.terr = $('#interr').value; state.n = PAG; draw(); },
+      ruta: function (id) { enTabla(porId[id]); }
+    }) : null;
     drawNow(); draw();
     ultimaPedida = Date.now(); leer().then(latir);
     var msg = $('#inmsg');
     if (!M) msg.textContent = 'No se ha podido cargar el mapa.';
     else opts.maplibre().then(function () {
       if (!alive) return;
-      mapa = window.MEIncidenciasMapa.create(stage, { M: M, ficha: function (m) { return ficha(porMapa[m]); }, bus: fichaBus, lista: lista, tabla: enTabla });
+      mapa = window.MEIncidenciasMapa.create(stage, { M: M, ficha: function (m) { return ficha(porMapa[m]); }, bus: fichaBus, lista: lista, tabla: function (m) { enTabla(porMapa[m]); } });
       msg.hidden = true; drawMapa();
     }).catch(function (e) { if (!alive) return; if (window.console) console.warn('Incidencias · mapa:', e && e.message); mapa = null; msg.hidden = false; msg.textContent = 'El navegador no puede dibujar el mapa. Lo mismo está en la tabla de detalle.'; });
     latido();
@@ -394,7 +408,7 @@ window.MEIncidencias = (function () {
     return {
       destroy: function () {
         if (!alive) return; alive = false; clearTimeout(reloj); mo.disconnect(); mq.removeEventListener('change', retinta); document.removeEventListener('visibilitychange', alVolver);
-        if (mapa) { mapa.destroy(); mapa = null; }
+        if (mapa) { mapa.destroy(); mapa = null; } if (zonas) zonas.destroy(); pista.destroy();
       }
     };
   }

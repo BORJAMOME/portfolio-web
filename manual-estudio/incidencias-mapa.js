@@ -4,15 +4,18 @@
    Mapa MapLibre (el del visor, visor-ferroviario/vendor/) sin teselas externas: provincias, red y rutas salen de
    visor-ferroviario/capas/retrasos/mapa.json. Cada tramo toma el color de la peor incidencia visible que pasa por él; un
    punto que late marca el tren (posición estimada), la estación de salida del tren cancelado o el centro del tramo en autobús.
+   · Base en grises con el relieve del IGN (img/mapa/relieve-espana.webp, tools/terreno/relieve_gris.py). Solo hay relieve de España.
    · window.MEIncidenciasMapa.create(stage, {M, ficha, bus, lista, tabla}) → {pintar, enfocar, tema, cerrar, casa, destroy}.
-     ficha(ruta), bus(i) y lista(rutas, tramos) devuelven el HTML del globo; lo escribe manual-estudio/incidencias.js.
-   · Los puntos son decorativos (aria-hidden): lo mismo se lee en la tabla «Detalle», desde donde cada ruta abre su globo.
+     ficha(ruta), bus(i) y lista(rutas, tramos) devuelven el HTML del panel; lo escribe manual-estudio/incidencias.js.
+   · El panel va a la derecha (en móvil, debajo) y la ruta elegida se encuadra en lo que deja libre: nunca la tapa.
+   · Los puntos son decorativos (aria-hidden): lo mismo se lee en la tabla «Detalle», desde donde cada ruta abre su panel.
    · CSP: sin estilos en línea; el trabajador de MapLibre necesita worker-src blob: (area-privada.html).
    ═══════════════════════════════════════════════ */
 window.MEIncidenciasMapa = (function () {
   'use strict';
   var L = window.MEIncidenciasVivo;
-  var LIMITE = [[-19, 31], [14, 48]], HOLGURA = [[-27, 23], [22, 54]];   // si un globo no cabe, el mapa cede más; «Ver toda España» recupera el límite
+  var LIMITE = [[-19, 31], [14, 48]], HOLGURA = [[-27, 23], [22, 54]];   // con el panel abierto el mapa cede más; «Ver toda España» recupera el límite
+  var RELIEVE = [[-9.84375, 44.087585], [5.625, 44.087585], [5.625, 35.46067], [-9.84375, 35.46067]];
   var CASA = [[-9.6, 35.8], [4.4, 43.95]], TIPOS = ['bus', 'canc', 'leve', 'medio', 'grave'];   // de menos a más: el último manda en el color
   var CIUDADES = [['Madrid', -3.69, 40.42, 1], ['Barcelona', 2.14, 41.38, 1], ['València', -0.38, 39.47, 1], ['Sevilla', -5.98, 37.39, 1], ['Zaragoza', -0.91, 41.66, 1], ['Málaga', -4.43, 36.71, 1], ['Bilbao', -2.93, 43.26, 1], ['A Coruña', -8.41, 43.35, 1],
     ['Valladolid', -4.73, 41.64, 2], ['Alicante', -0.49, 38.34, 2], ['Córdoba', -4.79, 37.89, 2], ['Murcia', -1.13, 37.97, 2], ['Granada', -3.61, 37.18, 2], ['Oviedo', -5.85, 43.37, 2], ['Santander', -3.81, 43.46, 2], ['Pamplona', -1.66, 42.82, 2], ['Badajoz', -6.94, 38.89, 2], ['Vigo', -8.71, 42.23, 2], ['León', -5.58, 42.6, 2], ['Albacete', -1.85, 39, 2],
@@ -25,10 +28,15 @@ window.MEIncidenciasMapa = (function () {
   function create(stage, o) {
     var gl = window.maplibregl, M = o.M, tramos = M.tramos.map(function (t) { return L.descifrar(t, 1e4); }), bus = M.autobus.map(function (b) { return L.descifrar(b.linea, 1e4); });
     var box = document.createElement('div'); box.className = 'im-map'; stage.appendChild(box);
-    var map, listo = false, vivo = null, ver = {}, puntos = [], sitios = [], globo = null, vuelta = null, muerto = false, pend = null;
+    var map, listo = false, vivo = null, ver = {}, puntos = [], sitios = [], panel = null, barra = null, vuelta = null, sel = null, muerto = false, pend = null;
     var css = function () { var s = getComputedStyle(stage); return function (k) { return s.getPropertyValue('--im-' + k).trim(); }; };
-    // En ancho, España se centra en lo que deja libre la leyenda.
-    var margen = function () { var w = stage.clientWidth; return w > 900 ? { top: 12, bottom: 12, right: 12, left: 288 } : 12; };
+    // Lo que tapan la leyenda (abajo) y, si está abierto, el panel (derecha). En móvil los dos van fuera del mapa.
+    var margen = function () {
+      if (stage.clientWidth <= 640 && !document.fullscreenElement) return 12;
+      var ley = stage.querySelector('.im-ley'), p = { top: 16, bottom: (ley ? ley.offsetHeight : 0) + 28, right: 16, left: 16 };
+      if (panel) p.right += panel.offsetWidth + 12;
+      return p;
+    };
     try {
       map = new gl.Map({
         container: box, style: { version: 8, glyphs: new URL('visor-ferroviario/fonts/', document.baseURI).href + '{fontstack}/{range}.pbf', sources: {}, layers: [] },
@@ -37,9 +45,9 @@ window.MEIncidenciasMapa = (function () {
       });
     } catch (e) { box.remove(); throw e; }
     map.touchZoomRotate.disableRotation();
-    map.addControl(new gl.AttributionControl({ compact: false, customAttribution: 'Renfe Operadora · IGN · INE' }), 'bottom-right');
-    map.addControl(new gl.NavigationControl({ showCompass: false }), 'bottom-right');
-    map.addControl(new gl.FullscreenControl({ container: stage }), 'bottom-right');
+    map.addControl(new gl.NavigationControl({ showCompass: false }), 'top-left');   // las fuentes van en la nota de debajo del mapa
+    map.addControl(new gl.FullscreenControl({ container: stage }), 'top-left');
+    Array.prototype.forEach.call(box.querySelectorAll('.maplibregl-ctrl-group'), function (g) { g.classList.add('cr'); });
 
     var W = function (a, b, c) { return ['interpolate', ['linear'], ['zoom'], 4.5, a, 7, b, 11, c]; };
     function capas() {
@@ -50,21 +58,31 @@ window.MEIncidenciasMapa = (function () {
       map.addSource('inc', vacio); map.addSource('bus', vacio); map.addSource('sel', vacio);
       map.addSource('ciu', { type: 'geojson', data: col(CIUDADES.map(function (c) { return feat({ type: 'Point', coordinates: [c[1], c[2]] }, { n: c[0], r: c[3] }); })) });
       map.addLayer({ id: 'tierra', type: 'fill', source: 'prov', paint: {} });
+      map.addSource('relieve', { type: 'image', url: new URL('img/mapa/relieve-espana.webp', document.baseURI).href, coordinates: RELIEVE });
+      map.addLayer({ id: 'relieve', type: 'raster', source: 'relieve', paint: { 'raster-fade-duration': 0 } });
       map.addLayer({ id: 'lim', type: 'line', source: 'prov', paint: { 'line-width': .7 } });
       map.addLayer({ id: 'red', type: 'line', source: 'red', paint: { 'line-width': W(.7, 1.2, 2) } });
-      map.addLayer({ id: 'sel', type: 'line', source: 'sel', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-width': W(8, 10, 14), 'line-opacity': .28 } });
-      TIPOS.slice(1).forEach(function (k) { map.addLayer({ id: 'inc-' + k, type: 'line', source: 'inc', filter: ['==', ['get', 'k'], k], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-width': k === 'leve' ? W(1.6, 2.4, 4) : W(2.4, 3.4, 5) } }); });
+      map.addLayer({ id: 'sel', type: 'line', source: 'sel', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-width': W(9, 12, 18), 'line-opacity': .22 } });
+      TIPOS.slice(1).forEach(function (k) { map.addLayer({ id: 'inc-' + k, type: 'line', source: 'inc', filter: ['==', ['get', 'k'], k], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-width': k === 'leve' ? W(1.6, 2.4, 4) : W(2.4, 3.4, 5), 'line-opacity': ['case', ['==', ['get', 's'], 0], .22, 1] } }); });
       map.addLayer({ id: 'bus-f', type: 'line', source: 'bus', layout: { 'line-join': 'round' }, paint: { 'line-width': W(4.4, 5.6, 8) } });
-      map.addLayer({ id: 'bus', type: 'line', source: 'bus', layout: { 'line-join': 'round' }, paint: { 'line-width': W(2.6, 3.4, 5), 'line-dasharray': [1.6, 1.1] } });
+      map.addLayer({ id: 'bus', type: 'line', source: 'bus', layout: { 'line-join': 'round' }, paint: { 'line-width': W(2.6, 3.4, 5), 'line-dasharray': [1.6, 1.1], 'line-opacity': ['case', ['==', ['get', 's'], 0], .3, 1] } });
       map.addLayer({ id: 'ciu', type: 'symbol', source: 'ciu', layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': ['match', ['get', 'r'], 1, 13, 11.5], 'symbol-sort-key': ['get', 'r'], 'text-variable-anchor': ['top', 'bottom', 'left', 'right'], 'text-radial-offset': .7, 'text-padding': 4 }, paint: { 'text-halo-width': 1.4 } });
       tema();
     }
     function tema() {
       if (!map.getLayer('mar')) return;
       var C = css(), P = function (l, k, v) { map.setPaintProperty(l, k, v); };
-      P('mar', 'background-color', C('mar')); P('tierra', 'fill-color', C('tierra')); P('lim', 'line-color', C('lim')); P('red', 'line-color', C('red'));
+      P('mar', 'background-color', C('mar')); P('tierra', 'fill-color', C('tierra')); P('lim', 'line-color', C('lim')); P('red', 'line-color', C('red')); P('relieve', 'raster-opacity', +C('rel') || .6);
       TIPOS.slice(1).forEach(function (k) { P('inc-' + k, 'line-color', C(k)); });
       P('bus', 'line-color', C('bus')); P('bus-f', 'line-color', C('tierra')); P('sel', 'line-color', C('canc')); P('ciu', 'text-color', C('txt')); P('ciu', 'text-halo-color', C('tierra'));
+    }
+
+    // Con una ruta (o un tramo en autobús) elegida, el resto se apaga: s = 0.
+    var incidencias = [];
+    function apagar() {
+      map.getSource('inc').setData(col(incidencias.map(function (f) { return feat(f.geometry, { k: f.properties.k, r: f.properties.r, s: !sel || sel.r != null && f.properties.r.split(',').indexOf(String(sel.r)) > -1 ? 1 : 0 }); })));
+      map.getSource('bus').setData(col(ver.bus ? bus.map(function (l, i) { return feat(linea(l), { b: i, s: !sel || sel.b === i ? 1 : 0 }); }) : []));
+      map.getSource('sel').setData(col(!sel ? [] : sel.b != null ? [feat(linea(bus[sel.b]))] : M.rutas[sel.r].t.map(function (i) { return feat(linea(tramos[i])); })));
     }
 
     /* ── pintar ── trenes = [{num, ruta, k, ret, pos}] con k = leve | medio | grave | canc; ver = tipos encendidos en la leyenda */
@@ -74,8 +92,7 @@ window.MEIncidenciasMapa = (function () {
       var peor = {}, F = [];
       trenes.forEach(function (t) { if (!ver[t.k]) return; var n = TIPOS.indexOf(t.k); M.rutas[t.ruta].t.forEach(function (i) { var x = peor[i] || (peor[i] = { n: 0, r: {} }); x.n = Math.max(x.n, n); x.r[t.ruta] = 1; }); });
       Object.keys(peor).forEach(function (i) { F.push(feat(linea(tramos[i]), { k: TIPOS[peor[i].n], r: Object.keys(peor[i].r).join(',') })); });
-      map.getSource('inc').setData(col(F));
-      map.getSource('bus').setData(col(ver.bus ? bus.map(function (l, i) { return feat(linea(l), { b: i }); }) : []));
+      incidencias = F; apagar();
       puntos.forEach(function (p) { p.remove(); });
       var P = [], cuenta = {};
       trenes.forEach(function (t) {
@@ -94,30 +111,38 @@ window.MEIncidenciasMapa = (function () {
       sitios = P;
     }
 
-    /* ── globo ── */
-    function marcar(ruta) { map.getSource('sel').setData(col(ruta == null ? [] : M.rutas[ruta].t.map(function (i) { return feat(linea(tramos[i])); }))); }
-    function cerrar() { var g = globo; globo = null; if (g) g.remove(); marcar(null); }
-    function encajar() {   // el globo cabe entero en el mapa: si se sale, se mueve el mapa
-      if (!globo) return;
-      var a = globo.getElement().getBoundingClientRect(), b = box.getBoundingClientRect(), m = 10, x = a.left < b.left + m ? a.left - b.left - m : a.right > b.right - m ? a.right - b.right + m : 0, y = a.top < b.top + m ? a.top - b.top - m : a.bottom > b.bottom - m ? a.bottom - b.bottom + m : 0;
-      if (x || y) map.setMaxBounds(HOLGURA).panBy([x, y], { duration: quieto() ? 0 : 250 });
+    /* ── panel ── */
+    function marcar(que) { sel = que; if (listo) apagar(); }
+    function cerrar() { if (!panel) return; if (barra) barra.destroy(); barra = null; panel.remove(); panel = null; stage.classList.remove('con-panel'); marcar(null); }
+    // Lleva lo elegido a la parte libre del mapa, solo si algo queda fuera de ella o debajo del panel.
+    function encajar(lineas, siempre) {
+      var b = new gl.LngLatBounds(); lineas.forEach(function (l) { l.forEach(function (c) { b.extend(c); }); });
+      if (b.isEmpty()) return;
+      var m = margen(), p = typeof m === 'number' ? { top: m, bottom: m, left: m, right: m } : m, w = box.clientWidth, h = box.clientHeight;
+      var A = map.project(b.getNorthWest()), Z = map.project(b.getSouthEast());
+      if (!siempre && A.x >= p.left && A.y >= p.top && Z.x <= w - p.right && Z.y <= h - p.bottom) return;
+      map.setMaxBounds(HOLGURA).fitBounds(b, { padding: { top: p.top + 20, bottom: p.bottom + 20, left: p.left + 44, right: p.right + 20 }, maxZoom: 8.5, duration: quieto() ? 0 : 500 });
     }
-    function abrir(donde, html, ruta) {
-      var div = document.createElement('div'); div.className = 'im-globo'; div.innerHTML = html;
-      if (globo) { globo.setDOMContent(div); globo.setLngLat(donde); }
-      else {
-        globo = new gl.Popup({ maxWidth: Math.min(410, box.clientWidth - 24) + 'px', offset: 12, closeOnClick: false, focusAfterOpen: false }).setLngLat(donde).setDOMContent(div).addTo(map);
-        var este = globo; este.on('close', function () { if (globo === este) { globo = null; marcar(null); } });
+    function abrir(html, que, siempre) {
+      var nuevo = !panel, zona;
+      if (nuevo) {
+        panel = document.createElement('aside'); panel.className = 'im-panel cr'; panel.setAttribute('aria-label', 'Detalle de la incidencia');
+        panel.innerHTML = '<button type="button" class="im-cerrar" aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="im-globo" tabindex="-1"></div>';
+        box.insertAdjacentElement('afterend', panel); stage.classList.add('con-panel');
+        panel.addEventListener('click', pulsar); panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); map.getCanvas().focus({ preventScroll: true }); } });
+        barra = window.MECristal.desliza(panel.querySelector('.im-globo'));
       }
-      marcar(ruta); div.tabIndex = -1; div.focus({ preventScroll: true });
-      div.addEventListener('click', function (e) {
-        var b = e.target.closest('button'); if (!b) return;
-        if (b.hasAttribute('data-gruta')) { var r = +b.getAttribute('data-gruta'); abrir(donde, volver() + o.ficha(r), r); }
-        else if (b.hasAttribute('data-gbus')) abrir(donde, volver() + o.bus(+b.getAttribute('data-gbus')), null);
-        else if (b.hasAttribute('data-gvolver') && vuelta) abrir(donde, vuelta, null);
-        else if (b.hasAttribute('data-gtabla') && o.tabla) { cerrar(); o.tabla(+b.getAttribute('data-gtabla')); }
-      });
-      requestAnimationFrame(encajar);
+      zona = panel.querySelector('.im-globo'); zona.innerHTML = html; zona.scrollTop = 0; zona.focus({ preventScroll: true });
+      marcar(que);
+      if (que) encajar(que.b != null ? [bus[que.b]] : M.rutas[que.r].t.map(function (i) { return tramos[i]; }), siempre);
+    }
+    function pulsar(e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('im-cerrar')) { cerrar(); map.getCanvas().focus({ preventScroll: true }); }
+      else if (b.hasAttribute('data-gruta')) { var r = +b.getAttribute('data-gruta'); abrir(volver() + o.ficha(r), { r: r }); }
+      else if (b.hasAttribute('data-gbus')) { var i = +b.getAttribute('data-gbus'); abrir(volver() + o.bus(i), { b: i }); }
+      else if (b.hasAttribute('data-gvolver') && vuelta) abrir(vuelta, null);
+      else if (b.hasAttribute('data-gtabla') && o.tabla) { var t = +b.getAttribute('data-gtabla'); cerrar(); o.tabla(t); }
     }
     function volver() { return vuelta ? '<button type="button" class="im-volver" data-gvolver>← Todas las de este punto</button>' : ''; }
     function en(pt) {
@@ -133,22 +158,15 @@ window.MEIncidenciasMapa = (function () {
       var h = en(e.point), n = h.r.length + h.b.length;
       if (!n) { cerrar(); return; }
       vuelta = null;
-      if (n > 1) { vuelta = o.lista(h.r, h.b); abrir(e.lngLat, vuelta, null); }
-      else if (h.r.length) abrir(e.lngLat, o.ficha(h.r[0]), h.r[0]);
-      else abrir(e.lngLat, o.bus(h.b[0]), null);
+      if (n > 1) { vuelta = o.lista(h.r, h.b); abrir(vuelta, null); }
+      else if (h.r.length) abrir(o.ficha(h.r[0]), { r: h.r[0] });
+      else abrir(o.bus(h.b[0]), { b: h.b[0] });
     }
     function raton(e) { var h = en(e.point); map.getCanvas().style.cursor = h.r.length || h.b.length ? 'pointer' : ''; }
-    // Desde la tabla: encuadra la ruta y abre su globo en el tren afectado o a mitad de recorrido.
+    // Desde la tabla o los KPI: abre la ficha de la ruta y la encuadra.
     function enfocar(ruta) {
       if (!listo) { pend = ruta; return; }
-      var b = new gl.LngLatBounds(), R = M.rutas[ruta], tren = vivo && vivo.filter(function (t) { return t.ruta === ruta && t.pos; }).sort(function (x, y) { return y.ret - x.ret; })[0];
-      R.t.forEach(function (i) { tramos[i].forEach(function (c) { b.extend(c); }); });
-      if (b.isEmpty()) return;
-      var A = M.estaciones[R.o], B = M.estaciones[R.d], medio = L.punto(M, R.t.map(function (i) { return tramos[i]; }), tren ? tren.pos : { a: R.o, b: R.d, f: .5 });
-      if (!medio) medio = [(A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
-      cerrar(); vuelta = null;
-      map.fitBounds(b, { padding: 70, maxZoom: 8.5, duration: 0 });
-      abrir(medio, o.ficha(ruta), ruta);
+      vuelta = null; abrir(o.ficha(ruta), { r: ruta }, true);
     }
 
     map.once('load', function () {
@@ -158,7 +176,7 @@ window.MEIncidenciasMapa = (function () {
       stage.setAttribute('data-listo', '1');
       if (pend != null) { enfocar(pend); pend = null; }
     });
-    var ro = window.ResizeObserver ? new ResizeObserver(function () { map.resize(); }) : null; if (ro) ro.observe(stage);
+    var ley = stage.querySelector('.im-ley'), ro = window.ResizeObserver ? new ResizeObserver(function () { map.resize(); stage.style.setProperty('--ley-h', ley.offsetHeight + 12 + 'px'); }) : null; if (ro) ro.observe(stage);
     return {
       pintar: pintar, enfocar: enfocar, tema: tema, cerrar: cerrar,
       casa: function () { cerrar(); map.setMaxBounds(LIMITE).fitBounds(CASA, { padding: margen(), duration: quieto() ? 0 : 400 }); },

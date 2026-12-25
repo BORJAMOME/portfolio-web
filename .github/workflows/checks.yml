@@ -92,7 +92,7 @@ jobs:
         run: node --test tools/rutas/retrasos-indice.test.mjs && node tools/rutas/retrasos-indice.mjs --check
       - name: Incidencias en directo · reglas, horario por número de tren y trazados del mapa
         if: ${{ !cancelled() }}
-        run: node --test tools/rutas/incidencias-mapa.test.mjs && node tools/rutas/incidencias-mapa.mjs --check
+        run: node --test tools/rutas/incidencias-mapa.test.mjs tools/rutas/incidencias-zonas.test.mjs && node tools/rutas/incidencias-mapa.mjs --check
       - name: Buscador del manual de estudio (glosario y Ctrl K)
         if: ${{ !cancelled() }}
         run: node --test tools/manual-estudio/buscador.test.mjs
