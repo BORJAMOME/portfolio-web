@@ -1,4 +1,5 @@
-/* Accesibilidad (axe, WCAG 2.2 AA) de Inicio, los listados y los capítulos del Manual, en claro y oscuro, y tema según el sistema.
+/* Accesibilidad (axe, WCAG 2.2 AA) de Inicio, los listados y los capítulos del Manual, en claro y oscuro, tema según el sistema
+   y carga por partes: un capítulo se lee sin esperar al resto del manual.
    El capítulo de prueba monta todos los simuladores de manual-estudio/simuladores.js, también los que se añadan.
    Con el contenido real, solo en local: --manual=<carpeta del manual>. Opcionales: --tema=light|dark y --ancho=390. */
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ const require = createRequire(import.meta.url), { chromium } = require('playwrig
 const arg = (n) => process.argv.find((a) => a.startsWith('--' + n + '='))?.slice(n.length + 3);
 const manual = arg('manual'), ancho = +(arg('ancho') || 1280);
 const pv = await createPreview({ manual, axePath: require.resolve('axe-core/axe.min.js') });
-const docs = await (await fetch(pv.base + '/__inicio_docs')).json();
+const docs = pv.rows;
 const tipos = [...readFileSync(new URL('../../manual-estudio/simuladores.js', import.meta.url), 'utf8').match(/var KINDS = \{(.*)\};/)[1].matchAll(/(\w+):(?=\w)/g)].map((m) => m[1]);
 /* Cifras y nombres inventados: solo sirven para que estos simuladores arranquen. */
 const modelo = { population: 10000, rate: 0.5, beta: 0.05, valueTime: 10, lambda: 0.1, theta: 0.1, origin: 'A', note: 'Datos inventados.',
@@ -27,7 +28,6 @@ async function paso(nombre, tema, ruta, fn) {
   const ctx = await browser.newContext({ viewport: { width: ancho, height: 850 }, reducedMotion: 'reduce', colorScheme: tema }), errores = [];
   try {
     await ctx.route(/fonts\.(googleapis|gstatic)/, (r) => r.abort());
-    await ctx.route('**/__inicio_docs', (r) => r.fulfill({ json: docs }));
     const p = await ctx.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', (e) => errores.push(e.message));
     await p.goto(pv.base + '/portfolio/area-privada.html#/estudio' + (ruta && '/' + ruta), { waitUntil: 'domcontentloaded' });
     await p.waitForFunction((r) => { const h = document.querySelector('.me-host'); return h && !h.hidden && (r.startsWith('tema/') ? h.shadowRoot.querySelector('#sbody p') && [...h.shadowRoot.querySelectorAll('.sim')].every((s) => s.dataset.ok) : h.shadowRoot.querySelector(r ? '#detail h1, main h1, h1' : '.ferro-home h1, .ferro-home h2')); }, ruta);
@@ -54,5 +54,35 @@ if (!manual) cola.push(['el tema sigue al sistema hasta que se elige uno', 'ligh
   await p.locator('#themeBtn').click(); await puesto(p, 'light'); await p.emulateMedia({ colorScheme: 'light' }); await p.emulateMedia({ colorScheme: 'dark' }); await p.waitForTimeout(100); await puesto(p, 'light');
 }]);
 await Promise.all([0, 1].map(async () => { while (cola.length) await paso(...cola.shift()); }));
+
+/* Carga por partes: pv.espera retiene la descarga completa y pv.docsFallo la hace fallar. Una a una, porque comparten el servidor. */
+if (!manual && !arg('tema')) {
+  docs.push({ kind: 'topic', pos: 1, data: { id: 'otro', num: 2, b: 'b1', t: 'Segundo capítulo', q: 'Otra pregunta', one: 'Otra idea', nsec: 1, clean: true, entries: [], vocab: [], rec: [] } },
+    { kind: 'chunk', pos: 1, data: { t: 'otro', i: 0, html: '<h3 class="s1" id="s9">Apartado nueve</h3><p>Texto del segundo capítulo, con <a href="#glosario/apartadero">apartadero</a>.</p>', secs: [{ id: 's9', t: 'Apartado nueve', lvl: 1, txt: 'texto del segundo capítulo' }] } },
+    { kind: 'gfam', pos: 0, data: { id: 'via', n: 'Vía' } }, { kind: 'gterm', pos: 0, data: { id: 'apartadero', k: 'Apartadero', fam: 'via', d: 'Ficha inventada para la prueba.', m: [['otro', 's9']] } });
+  const retiene = () => { let suelta; pv.docs.length = 0; pv.docsFallo = 0; pv.espera = new Promise((r) => { suelta = r; }); return () => { pv.espera = null; suelta(); }; };
+  const texto = (p, t) => p.locator('#sbody .libro p', { hasText: t }).waitFor(), completas = () => pv.docs.filter((q) => !q.includes('kind=')).length;
+  let suelta = retiene();
+  await paso('un capítulo se lee, y se pasa al siguiente, antes de que llegue el resto del manual', 'light', 'tema/demo', async (p) => {
+    await texto(p, 'Texto para verificar'); assert.equal(completas(), 0); assert.ok(pv.docs.some((q) => /data-(>|%3E){2}t=eq\.demo/.test(q)));
+    await p.locator('.dnav .nx').click(); await texto(p, 'Texto del segundo capítulo'); await p.goBack(); await texto(p, 'Texto para verificar'); await p.goForward(); await texto(p, 'Texto del segundo capítulo');
+    await p.waitForFunction(() => document.querySelector('.me-host')); await p.locator('#sbody a', { hasText: 'apartadero' }).click(); assert.equal(await p.locator('.gmodal').count(), 0);
+    suelta(); await p.locator('.gmodal', { hasText: 'Ficha inventada' }).waitFor(); await texto(p, 'Texto del segundo capítulo'); assert.equal(completas(), 1);
+    await p.keyboard.press('Escape'); await p.locator('.gmodal').waitFor({ state: 'detached' }); await texto(p, 'Texto del segundo capítulo');
+  });
+  suelta = retiene();
+  await paso('Ctrl K en un capítulo espera al manual y encuentra texto de otro capítulo', 'light', 'tema/demo', async (p) => {
+    await p.keyboard.press('Control+k'); await p.waitForTimeout(200); assert.equal(await p.locator('.qk').count(), 0); suelta();
+    await p.locator('.qk input').fill('segundo capítulo'); await p.locator('.qk-it', { hasText: 'Apartado nueve' }).click(); await texto(p, 'Texto del segundo capítulo'); assert.match(p.url(), /tema\/otro\/s9$/);
+  });
+  suelta = retiene(); suelta(); pv.docsFallo = 503;
+  await paso('si falla el resto del manual, el capítulo se sigue leyendo', 'light', 'tema/otro/s9', async (p) => {
+    await texto(p, 'Texto del segundo capítulo'); await p.waitForTimeout(1900); assert.ok(completas()); await texto(p, 'Texto del segundo capítulo'); pv.docsFallo = 0;
+    await p.locator('.dback').click(); await p.locator('#tcards .card').nth(1).waitFor();
+  });
+  await paso('un capítulo que no existe lleva a Capítulos', 'light', 'temas', async (p) => {
+    await p.goto(pv.base + '/portfolio/area-privada.html?x#/estudio/tema/no-existe'); await p.locator('#tcards .card').first().waitFor(); assert.match(p.url(), /estudio\/temas$/);
+  });
+}
 await browser.close(); pv.server.close(); pv.server.closeAllConnections();
 console.log(bien + '/' + (bien + mal) + ' comprobaciones correctas.'); if (mal) process.exitCode = 1;
