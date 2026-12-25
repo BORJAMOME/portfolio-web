@@ -257,6 +257,9 @@ jobs:
       - name: Notas y progreso del manual en la cuenta (dos dispositivos, sin conexión, copia, CSP y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/notas.ui.mjs
+      - name: Capítulos del manual (axe en Inicio, listados y todos los simuladores, claro y oscuro)
+        if: ${{ !cancelled() }}
+        run: node tools/inicio/capitulos.ui.mjs
       - name: Fichas de trenes del manual (móvil, escritorio, teclado y accesibilidad)
         if: ${{ !cancelled() }}
         run: node tools/inicio/trenes.ui.mjs --out "$RUNNER_TEMP/evidencia-trenes"
