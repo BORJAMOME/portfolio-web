@@ -154,7 +154,7 @@
   function ensureLayers(){
     if(map.getSource('cx-lines'))return;
     const empty={type:'FeatureCollection',features:[]};
-    map.addSource('cx-lines',{type:'geojson',data:empty,attribution:'Servicios: Renfe Operadora CC BY 4.0 · OUIGO'});
+    map.addSource('cx-lines',{type:'geojson',data:empty,attribution:'Servicios: Renfe Operadora CC BY 4.0 · OUIGO'+(root.AtlasThemes?' · '+root.AtlasThemes.URBAN_CREDIT:'')});
     map.addSource('cx-highlight',{type:'geojson',data:empty});
     map.addSource('cx-stops',{type:'geojson',data:empty});
     map.addSource('vias-extra',{type:'geojson',data:empty,attribution:'Tramos en obras y en proyecto: Hermes, Ministerio de Transportes'});
