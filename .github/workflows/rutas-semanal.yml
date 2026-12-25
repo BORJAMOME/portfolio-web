@@ -97,7 +97,7 @@ jobs:
       - name: Trazados sin abrir (en-obras.json) y aviso de calendarios urbanos que vencen en 7 días
         run: |
           node tools/visor/build-en-obras.mjs
-          node -e "const s=require('./visor-ferroviario/transit-catalog.json').sources,l=new Date(Date.now()+7*864e5).toISOString().slice(0,10);for(const [k,v] of Object.entries(s))if(v.valid_to&&v.valid_to<=l)console.log('::warning::Redes urbanas: el calendario de '+(v.label||k)+' termina el '+v.valid_to+'. Hay que volver a descargarlo.')"
+          node -e "const s=require('./visor-ferroviario/transit-catalog.json').sources,l=new Date(Date.now()+7*864e5).toISOString().slice(0,10);for(const [k,v] of Object.entries(s))if(v.valid_to&&v.valid_to<=l)console.log('::warning::Redes urbanas: el calendario de '+(v.label||k)+' termina el '+v.valid_to+'. Para renovarlo: python tools/visor/renovar-urbanas.py')"
 
       # La CNMC renumera sus conjuntos al publicar un trimestre y ya dejó la tarea sin publicar durante ocho días (21-12-2026).
       # Los conjuntos se buscan por título (tools/cnmc-catalogo.mjs). Si aun así falla, cnmc.json no se toca (el script no escribe

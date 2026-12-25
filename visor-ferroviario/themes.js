@@ -94,7 +94,7 @@
    'Operador':l.operator,
    'Red':urbanLine?undefined:(modeName[l.mode]||'Cercanías')+' · '+l.network,
    'Trazado':l.trace==='inferred-osm'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre las vías de OpenStreetMap (comunitario, ODbL; no es dato del operador).':l.trace==='inferred-ign'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre la red IGN (no es dato del operador).':undefined,
-   'Horario':expired?'El calendario del GTFS oficial que usa esta capa'+(src?.valid_to?' terminó el '+longDay(src.valid_to):' está caducado')+': la línea se muestra como ruta habitual, sin programación vigente acreditada.':undefined,
+   'Horario':expired?'El calendario del GTFS oficial que usa esta capa'+(src?.valid_to?' terminó el '+longDay(src.valid_to):' está caducado')+': la línea se muestra como ruta habitual, sin programación vigente acreditada.'+(src?.calendar_note?' '+src.calendar_note:''):undefined,
    'Fuente':src?(src.label||l.source_id)+(src.valid_to?' · calendario '+(expired?'vencido el ':'hasta el ')+longDay(src.valid_to):'')+(src.retrieved?' · descargado el '+longDay(src.retrieved):''):undefined,
    'Atribución y licencia':credit(src)
   },{subtitle:l.operator,
