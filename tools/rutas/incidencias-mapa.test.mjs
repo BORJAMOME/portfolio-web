@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import {cifrar} from './incidencias-mapa.mjs';
+import './incidencias-zonas.test.mjs';   // así el CI también pasa las cuentas de «Dónde se concentran»
 const L=createRequire(import.meta.url)('../../manual-estudio/incidencias-vivo.js');
 const M=JSON.parse(fs.readFileSync(new URL('../../visor-ferroviario/capas/retrasos/mapa.json',import.meta.url),'utf8'));
 
