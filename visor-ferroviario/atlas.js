@@ -224,7 +224,7 @@ function fillList(list,fields){
     if(value===undefined||value===null||value==="")continue;
     const dt=document.createElement("dt"),dd=document.createElement("dd");
     dt.textContent=key;
-    dd.textContent=value?.title??value;
+    if(value instanceof Node)dd.append(value);else dd.textContent=value?.title??value;
     list.append(dt,dd);
   }
 }

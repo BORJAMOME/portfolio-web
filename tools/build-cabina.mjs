@@ -157,7 +157,13 @@ const urbano = {
   por_red: [...tally(tc.lines, l => l.network_id)].map(([id, n]) => {
     const net = tc.networks.find(x => x.id === id) || {};
     return {id, nombre: net.name, operador: net.operator || '—', modo: net.mode, lineas: n};
-  }).sort((a, b) => b.lineas - a.lineas)
+  }).sort((a, b) => b.lineas - a.lineas),
+  // Titular y licencia de los horarios de cada red (para «Fuentes, licencias y vigencia de los horarios»).
+  fuentes: [...tally(tc.lines, l => l.source_id)].map(([id]) => {
+    const s = tc.sources[id];
+    return {nombre: {metro: 'Metro de Madrid', light: 'Metro Ligero de Madrid'}[id] || s.label.replace(/ · GTFS oficial$/, ''), atribucion: s.attribution, atribucion_url: s.attribution_url, licencia: s.license, licencia_url: s.license_url, nota: s.license_note, descargado: s.retrieved, hasta: s.valid_to};
+  }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+  licencias_consultadas: Object.values(tc.sources).map(s => s.license_checked).sort()[0]
 };
 
 /* ── Catálogo de servicios (rutas = variantes con paradas distintas) ── */
