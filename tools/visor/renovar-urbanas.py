@@ -40,8 +40,9 @@ FUENTES = {
     'sevilla-metro': MDB % 2781, 'granada-metro': MDB % 2784, 'tussam-metrocentro': MDB % 2770,
     'parla-tranvia': None,  # mismo archivo que «light»
 }
-# Líneas publicadas que pueden faltar en el archivo de Renfe (25-12-2026): C9 va por carretera, y R2N y R2S salen como R2 según el corte.
-SIN_TREN = {'renfe': {'renfe-10-c9', 'renfe-51-r2n', 'renfe-51-r2s'}}
+# Líneas publicadas que pueden faltar en el archivo, comprobadas el 25-12-2026, y lo que dice entonces su ficha.
+R2 = 'En el archivo vigente, Renfe incluye estos trenes en la R2.'
+SIN_TREN = {'renfe': {'renfe-10-c9': 'En el archivo vigente, Renfe solo programa la C9 por carretera, sin trenes.', 'renfe-51-r2n': R2, 'renfe-51-r2s': R2}}
 # Paradas cerradas, con su fuente.
 CERRADAS = {'ets:ES:Euskotren:StopPlace:2581:'}  # Amara, terminal de Easo Plaza: cerró al abrir la variante del Topo el 21-11-2026 (orain.eus, 21-11-2026)
 FERROVIARIOS = {'0', '1', '2', '900'}
@@ -135,7 +136,7 @@ def renovar(k, crudo, cat, urb, hoy, municipios):
     fuente, lineas = cat['sources'][k], [l for l in cat['lines'] if l['source_id'] == k]
     sha = hashlib.sha256(crudo).hexdigest()
     g = leer(crudo, lineas, k == 'renfe')
-    faltan = {l['id'] for l in lineas} - g['con_viajes'] - SIN_TREN.get(k, set())
+    faltan = {l['id'] for l in lineas} - g['con_viajes'] - set(SIN_TREN.get(k, {}))
     if faltan:
         return 'SIN TOCAR: el archivo no trae viajes de ' + ', '.join(sorted(faltan))
     ini, fin = min(g['dias']).isoformat(), max(g['dias']).isoformat()
@@ -153,7 +154,9 @@ def renovar(k, crudo, cat, urb, hoy, municipios):
         fuente['version'] = g['version']
     cambios, propia = [], k in ('renfe', 'light')
     for l in lineas:
+        l.pop('calendar_note', None)
         if l['id'] not in g['con_viajes']:
+            l['calendar_note'] = SIN_TREN[k][l['id']]
             continue
         l['route_ids'] = sorted(g['rutas'][l['id']]) if propia else g['rutas'][l['id']]
         l['source_date'], l['status'] = (g['version'] or ini) if propia else hoy, fuente['status']
