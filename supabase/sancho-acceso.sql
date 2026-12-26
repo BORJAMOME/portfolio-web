@@ -52,7 +52,8 @@ declare
     'ps_ideas', 'ps_notes', 'ps_deliverables',
     'tl_dias', 'tl_paradas', 'tl_eventos',
     'rt_obs', 'rt_capturas',
-    'gastos', 'gasto_lineas'
+    'gastos', 'gasto_lineas',
+    'kb_dependencias', 'cs_wear', 'ahorro_preferences'
   ];
   -- Lo que SANCHO puede crear y editar (siempre tras la aprobación de Borja en SANCHO).
   -- Fuera: historiales y ejecuciones que escriben triggers o funciones, sincronizaciones,
