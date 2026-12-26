@@ -42,14 +42,17 @@ function provider(): KanbanAI | null {
 const usage = {
   async read() {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/kb_ajustes?select=valor&clave=eq.ia_uso`, { headers: admin });
-    return r.ok ? ((await r.json())[0]?.valor ?? null) : null;
+    // Si no se puede leer o guardar la cuenta, no se llama a la IA: el tope no puede quedar sin efecto.
+    if (!r.ok) throw new Error(`kb_ajustes: HTTP ${r.status}`);
+    return (await r.json())[0]?.valor ?? null;
   },
   async write(v: { fecha: string; n: number }) {
-    await fetch(`${SUPABASE_URL}/rest/v1/kb_ajustes?on_conflict=clave`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/kb_ajustes?on_conflict=clave`, {
       method: "POST",
       headers: { ...admin, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({ clave: "ia_uso", valor: v, updated_at: new Date().toISOString() }),
     });
+    if (!r.ok) throw new Error(`kb_ajustes: HTTP ${r.status}`);
   },
 };
 

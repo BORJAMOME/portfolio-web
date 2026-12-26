@@ -22,6 +22,7 @@ jobs:
           node-version: 22
       - run: node --test tools/incidencias.test.mjs
       - run: node tools/update-incidencias.mjs
+      - run: node tools/validar-datos.mjs visor-ferroviario/capas/incidencias.json
       - name: Guardar consulta e histórico en GitHub Pages
         run: |
           git config user.name 'github-actions[bot]'

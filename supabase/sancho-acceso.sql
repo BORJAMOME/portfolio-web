@@ -58,7 +58,7 @@ declare
   -- Fuera: historiales y ejecuciones que escriben triggers o funciones, sincronizaciones,
   -- y la inspiración de Color Studio (cada fila pertenece a su dueño).
   escritura text[] := array[
-    'items', 'agenda', 'calendar_events', 'cm_docs',
+    'items', 'agenda', 'cm_docs',
     'cs_garments', 'cs_palettes', 'cs_outfits',
     'procesos', 'entrevistas', 'links',
     'kb_proyectos', 'kb_tarjetas', 'kb_subtareas', 'kb_ajustes',
@@ -87,6 +87,10 @@ begin
       'create policy "sancho: editar" on public.%I for update to authenticated using (public.is_sancho()) with check (public.is_sancho())', t);
   end loop;
 end $$;
+
+-- El calendario lo escribe solo la sincronización: SANCHO lo lee, pero ya no lo crea ni lo edita.
+drop policy if exists "sancho: crear" on public.calendar_events;
+drop policy if exists "sancho: editar" on public.calendar_events;
 
 -- Alta del agente (no hace nada si el usuario aún no existe).
 insert into public.agents (user_id, name)

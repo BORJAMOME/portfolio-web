@@ -35,6 +35,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/avisos/
+            /tools/validar-datos.mjs
             /visor-ferroviario/capas/avisos/
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -71,6 +72,7 @@ jobs:
       - name: Publicar los avisos en main si hay días nuevos
         if: ${{ !cancelled() }}
         run: |
+          node tools/validar-datos.mjs visor-ferroviario/capas/avisos
           # Solo lo que existe: sin días cerrados, la carpeta no está y «git add» fallaría.
           [ -d visor-ferroviario/capas/avisos ] && git add visor-ferroviario/capas/avisos
           if git diff --cached --quiet; then exit 0; fi
