@@ -79,7 +79,7 @@ jobs:
           node --max-old-space-size=6144 tools/build-cabina-analisis.mjs --check
       - name: Histórico de incidencias (deduplicación y cambio de año)
         if: ${{ !cancelled() }}
-        run: node --test tools/incidencias.test.mjs
+        run: node --test tools/incidencias.test.mjs tools/validar-datos.test.mjs
       - name: Cancelaciones y retrasos en tiempo real (reglas y cortes)
         if: ${{ !cancelled() }}
         run: node --test tools/rutas/retrasos.test.mjs

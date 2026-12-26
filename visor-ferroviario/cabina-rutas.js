@@ -249,7 +249,7 @@
 
   /* ── CSV de la selección (UTF-8 con BOM y «;», para Excel en español) ── */
   $('#csv').onclick=()=>{
-    const esc=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+    const esc=v=>{let s=String(v??'');if(typeof v==='string'&&/^[=+@\t]/.test(s))s="'"+s;/* Excel no lo toma por una fórmula */return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
     const head=['Origen','Destino','Línea','Núcleo','Servicio','Marca','Operador','Tipo de empresa','Trenes laborable','Trenes sábado','Trenes domingo','Trenes semana','Trenes mes (estimado)','Trenes año (estimado)','Primera salida','Última salida','Duración mediana (min)','Duración mínima (min)','Paradas (mediana)','Estaciones','Horarios desde','Horarios hasta','Km','Velocidad media (km/h)','Tipo de vía','Ancho','Electrificación','Corredor CNMC','Cuota del operador en el corredor (%)','Ocupación del operador en el corredor (%)','Precio medio 2025 del producto (€)','Programados 30 días (tiempo real)','Con dato 30 días','Cancelados 30 días','Retraso ≥ 15 min 30 días','Con retraso informado 30 días','Fuente'];
     const lines=[head.join(';')];
     for(const r of view)lines.push([r.o!==null?ST[r.o].n:'',r.d!==null?ST[r.d].n:'',r.fam==='Cercanías'?r.marca:'',r.nuc||'',r.fam,r.marca,r.op,r.emp,r.lab,r.sab,r.dom,r.sem,r.mes??'',r.anio??'',

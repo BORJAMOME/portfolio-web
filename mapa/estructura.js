@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "5af14f6",
+ "huella": "9f9d948",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 54,
   "funciones": 8,
-  "herramientas": 63,
-  "relaciones": 243,
+  "herramientas": 65,
+  "relaciones": 248,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2848,6 +2848,20 @@ export default {
        "familia": "herramienta"
       },
       {
+       "id": "h:validar-datos",
+       "tipo": "herramienta",
+       "etiqueta": "validar-datos.mjs",
+       "archivo": "tools/validar-datos.mjs",
+       "familia": "herramienta"
+      },
+      {
+       "id": "h:validar-datos.test",
+       "tipo": "herramienta",
+       "etiqueta": "validar-datos.test.mjs",
+       "archivo": "tools/validar-datos.test.mjs",
+       "familia": "herramienta"
+      },
+      {
        "id": "h:visor",
        "tipo": "herramienta",
        "etiqueta": "visor/",
@@ -4399,6 +4413,12 @@ export default {
   },
   {
    "de": "w:checks",
+   "a": "h:validar-datos.test",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:checks",
    "a": "h:version-assets",
    "tipo": "ejecuta",
    "detalle": []
@@ -4422,6 +4442,12 @@ export default {
    "detalle": []
   },
   {
+   "de": "w:incidencias-semanales",
+   "a": "h:validar-datos",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
    "de": "w:retrasos-diario",
    "a": "h:build-rutas",
    "tipo": "ejecuta",
@@ -4435,6 +4461,12 @@ export default {
   },
   {
    "de": "w:retrasos-diario",
+   "a": "h:validar-datos",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:retrasos-diario",
    "a": "h:visor",
    "tipo": "ejecuta",
    "detalle": []
@@ -4442,6 +4474,12 @@ export default {
   {
    "de": "w:retrasos-rt",
    "a": "h:avisos",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:retrasos-rt",
+   "a": "h:validar-datos",
    "tipo": "ejecuta",
    "detalle": []
   },
@@ -4544,6 +4582,12 @@ export default {
   {
    "de": "w:series-rutas",
    "a": "h:inicio",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:series-rutas",
+   "a": "h:validar-datos",
    "tipo": "ejecuta",
    "detalle": []
   },
