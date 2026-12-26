@@ -7,9 +7,10 @@
 //   · horario Larga y Media Distancia (GTFS): se carga en public.tl_eventos la primera vez que se pide un día
 //     (y el del día siguiente, en segundo plano). Sin pg_cron ni secretos: la carga es idempotente.
 //   · tiempo real (GTFS-RT, JSON): se consulta como mucho cada 30 s por instancia.
-// verify_jwt = true: solo la llama el área privada con la sesión del usuario.
+// Solo para miembros del área privada (acceso.ts); verify_jwt = true, además, en la pasarela.
 import { addDays, board, dayEvents, type Event, madridNow, readZip, stationNames } from "./gtfs.ts";
 import { createCurrentReader } from "./delays.ts";
+import { enEspera, esMiembro } from "./acceso.ts";
 const currentDelays = createCurrentReader();
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -41,7 +42,7 @@ async function ok(r: Response) { if (!r.ok) throw new Error(`Base de datos ${r.s
 const loading = new Map<string, Promise<void>>();
 
 async function loadDays(dias: string[]) {
-  const res = await fetch(GTFS_URL, { headers: { "User-Agent": "borjamora.es-teleindicador" } });
+  const res = await fetch(GTFS_URL, { headers: { "User-Agent": "borjamora.es-teleindicador" }, signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`Renfe respondió ${res.status}`);
   const files = await readZip(new Uint8Array(await res.arrayBuffer()), FILES);
   const events = dayEvents(files, dias);
@@ -92,8 +93,9 @@ async function ensure(today: string) {
   const tomorrow = addDays(today, 1);
   const r = await ok(await db(`tl_dias?select=dia,estado,cargado&dia=in.(${today},${tomorrow})`));
   const st = new Map((await r.json() as { dia: string; estado: string; cargado: string }[]).map((x) => [x.dia, x]));
+  if (enEspera(st.get(today))) throw new Error("La última carga del horario falló hace menos de 10 minutos");
   if (st.get(today)?.estado !== "ok") { await load([today, tomorrow]); return; }
-  const later = [today, tomorrow].filter((d) => st.get(d)?.estado !== "ok" || madridNow(new Date(st.get(d)!.cargado)).today < today);
+  const later = [today, tomorrow].filter((d) => !enEspera(st.get(d))).filter((d) => st.get(d)?.estado !== "ok" || madridNow(new Date(st.get(d)!.cargado)).today < today);
   if (later.length) {
     // @ts-ignore: EdgeRuntime existe en Supabase
     (globalThis.EdgeRuntime?.waitUntil ?? ((p: Promise<unknown>) => p))(load(later).catch(() => {}));
@@ -125,6 +127,7 @@ Deno.serve(async (req) => {
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers });
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   if (req.method !== "GET") return json(405, { error: "Solo GET" });
+  if (!(await esMiembro(req, SUPABASE_URL, SERVICE_KEY))) return json(401, { error: "No autorizado" });
   const url = new URL(req.url);
   const { today, nowS } = madridNow();
   try {

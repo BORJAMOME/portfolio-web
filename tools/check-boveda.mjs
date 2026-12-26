@@ -1,7 +1,7 @@
 /* Pruebas aisladas: Supabase y Google Drive simulados; ningún dato real. */
 import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
-import {dirname,join,extname,resolve} from 'node:path';
+import {dirname,join,extname,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -9,7 +9,7 @@ import {chromium} from 'playwright';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const require=createRequire(import.meta.url),AXE=readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
-const server=createServer((req,res)=>{const path=resolve(ROOT,'.'+decodeURIComponent(req.url.split('?')[0]));if(!path.startsWith(ROOT)||!existsSync(path)||!statSync(path).isFile()){res.writeHead(404);res.end();return}res.setHeader('Content-Type',MIME[extname(path)]||'application/octet-stream');res.end(readFileSync(path))}).listen(0);
+const server=createServer((req,res)=>{const path=resolve(ROOT,'.'+decodeURIComponent(req.url.split('?')[0]));if(!path.startsWith(ROOT+sep)||!existsSync(path)||!statSync(path).isFile()){res.writeHead(404);res.end();return}res.setHeader('Content-Type',MIME[extname(path)]||'application/octet-stream');res.end(readFileSync(path))}).listen(0, '127.0.0.1');await new Promise(ok=>server.once('listening',ok));
 const BASE='http://localhost:'+server.address().port,uid='aaaaaaaa-0000-4000-8000-000000000001';
 const files=[];let sequence=0;
 const browser=await chromium.launch();

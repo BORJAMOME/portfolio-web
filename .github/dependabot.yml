@@ -1,0 +1,12 @@
+# Las acciones van fijadas por SHA: Dependabot propone la actualización en un único PR al mes.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      acciones:
+        patterns: ["*"]

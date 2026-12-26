@@ -59,3 +59,18 @@ tools/visor/evidencia-v3/
 /supabase/functions/kanban-ia/README.md
 /supabase/functions/inspiracion-meta/README.md
 /boveda/README.md
+
+# Credenciales: nunca se versionan (la excepción es un certificado público de la FNMT)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+client_secret*.json
+secrets.toml
+*.sqlite
+*.db
+!tools/inicio-analisis/certs/fnmt-ac-componentes-informaticos.pem
