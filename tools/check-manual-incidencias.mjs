@@ -52,8 +52,9 @@ const s47 = (d) => d >= '2026-11-16', s46 = (d) => d >= '2026-11-09' && d < '202
 const conDato = (v) => v[1] + v[2], afect = (v) => v[5] + v[2];   // vistos + cancelados; 15 min o más + cancelados
 const realRuta = (i) => Object.values(REAL.series).flat().filter((f) => f[0] === i).reduce((a, f) => f.slice(1).map((n, k) => n + (a[k] || 0)), [0, 0, 0, 0, 0, 0, 0, 0]);
 
-/* ── directo simulado: primer día del horario, a las 12:00 ── */
-const DIA = MAPA.desde, CERO = L.medianoche(DIA), AHORA = CERO + 12 * 36e5, iso = (ms) => new Date(ms).toISOString();
+/* ── directo simulado: el día con más trenes del horario, a las 12:00 (Renfe retira del fichero los días pasados y el primero puede quedar vacío) ── */
+const DIA = Array.from({ length: MAPA.dias }, (_, i) => new Date(Date.parse(MAPA.desde) + i * 864e5).toISOString().slice(0, 10))
+  .map((d) => [d, Object.keys(L.programa(MAPA, d)).length]).reduce((a, b) => (b[1] > a[1] ? b : a))[0], CERO = L.medianoche(DIA), AHORA = CERO + 12 * 36e5, iso = (ms) => new Date(ms).toISOString();
 const P = L.programa(MAPA, DIA), unicos = Object.keys(P).filter((n) => P[n].length === 1).sort(), usadas = new Set();
 const elegir = (n, ok) => { const out = []; for (const k of unicos) { const t = P[k][0]; if (out.length < n && !usadas.has(t.ruta) && MAPA.rutas[t.ruta].t.length && ok(t)) { usadas.add(t.ruta); out.push(k); } } return out; };
 const enRuta = elegir(40, (t) => t.dep < 660 && t.arr > 780), anulados = elegir(4, (t) => t.dep > 420 && t.dep < 660), llegado = elegir(1, (t) => t.arr < 600 && t.dep > 300)[0];

@@ -104,7 +104,8 @@ await paso('cabina.html · «Visor» del menú vuelve con la vista del mapa', VI
 /* Navegación del Manual: un capítulo largo con apartados y los estilos tardando en llegar. */
 const LARGO = async (ctx) => {
   await ctx.route('**/__inicio_docs*', async (r) => {
-    const rows = await (await r.fetch()).json(), id = rows.find((x) => x.kind === 'topic').data.id, ps = '<p>Texto de prueba.</p>'.repeat(40);
+    if (decodeURIComponent(r.request().url()).includes('kind=in.')) return r.continue();   // las fichas de los capítulos no cambian; su texto, sí
+    const rows = await (await r.fetch()).json(), id = capitulo, ps = '<p>Texto de prueba.</p>'.repeat(40);
     const secs = [1, 2, 3, 4].map((n) => ({ id: 'ap-' + n, t: 'Apartado ' + n, txt: 'texto de prueba' }));
     await r.fulfill({ json: rows.filter((x) => x.kind !== 'chunk').concat({ kind: 'chunk', pos: 9000, data: { t: id, i: 0, html: secs.map((s) => '<h3 class="s1" id="' + s.id + '">' + s.t + '</h3>' + ps).join(''), secs } }) });
   });

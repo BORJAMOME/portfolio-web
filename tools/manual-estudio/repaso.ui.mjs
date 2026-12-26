@@ -28,7 +28,7 @@ async function abre(base, aparato, { ruta = '/repaso', dia = '2027-01-04T10:00:0
     const json = (status, x) => r.fulfill({ status, headers, contentType: 'application/json', body: x == null ? '' : JSON.stringify(x) });
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers });
     if (u.pathname.startsWith('/auth/')) return json(200, { id: 'u', email: 'x@example.invalid', access_token: 'x', refresh_token: 'y', expires_in: 3600 });
-    if (u.pathname.endsWith('/me_docs')) return json(200, u.searchParams.get('kind') === 'eq.meta' ? [LIBRO[0]] : LIBRO);
+    if (u.pathname.endsWith('/me_docs')) { const k = u.searchParams.get('kind') || ''; return json(200, LIBRO.filter((x) => !k || k.slice(k.startsWith('in.(') ? 4 : 3).replace(')', '').split(',').includes(x.kind))); }
     if (!/\/fc_/.test(u.pathname)) return json(200, []);
     if (falta) return json(404, { code: 'PGRST205', message: 'no existe' });
     try { json(q.method() === 'GET' ? 200 : 201, await base.api(u.pathname + u.search, { method: q.method(), body: q.postData() })); } catch (e) { if (e.status) json(e.status, { code: 'PGRST103' }); else r.abort(); }
