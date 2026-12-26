@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23",
+  "updated": "2026-12-25",
   "offerDates": [
     "2026-12-28",
     "2026-12-29",
@@ -68,7 +68,7 @@
       "id": "renfe-gtfs",
       "url": "https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip",
       "file": "renfe-gtfs.zip",
-      "sha256": "2a6c97829a50f900ab5a84f322517d61fd937bfbff9a2fc3e581085f404e76ed"
+      "sha256": "fa584b711005f54ec3ce5d637f539eb1355ed17c16a3f4f6e4544b848c0726d2"
     },
     {
       "id": "cercanias-gtfs",

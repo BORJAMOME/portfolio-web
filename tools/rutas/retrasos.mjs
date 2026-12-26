@@ -85,7 +85,8 @@ export function programa(day,G,cortes,nuc){
   for(const t of [...renfe.trains,...unique.trains]){
     if(!t.days.has(day))continue;
     const k=corteDe(t.stops.map(c=>names.get(c)||c),day,cortes);
-    out[t.trip.slice(t.trip.indexOf(':')+1)]={f:t.src==='renfe'?'ld':'cer',r:claveRuta(t),dep:t.dep,arr:t.arr,...(k?{[k]:1}:{})};
+    const g=t.gemelos?.filter(x=>x.days.has(day)).map(x=>x.trip.slice(x.trip.indexOf(':')+1));   // el mismo tren, publicado en otro viaje
+    out[t.trip.slice(t.trip.indexOf(':')+1)]={f:t.src==='renfe'?'ld':'cer',r:claveRuta(t),dep:t.dep,arr:t.arr,...(k?{[k]:1}:{}),...(g?.length?{g}:{})};
   }
   return out;
 }
@@ -153,7 +154,7 @@ export function cerrarDia(prog,obs,capturas){
   const rutas={};
   for(const [id,p] of Object.entries(prog.trenes)){const v=rutas[p.r]??=CAMPOS.map(()=>0);
     if(p.sup){v[6]++;continue;}
-    v[0]++;if(p.doc)v[7]++;const x=obs[id];if(!x)continue;
+    v[0]++;if(p.doc)v[7]++;const x=[id,...(p.g||[])].map(i=>obs[i]).filter(Boolean).sort((a,b)=>(b.u??0)-(a.u??0)||b.s-a.s)[0];if(!x)continue;   // de un tren con dos viajes, el visto más tarde
     const tras=x.u!=null&&x.u>=epochOf(prog.dia,p.dep);   // visto en circulación después de su hora de salida
     if(x.c>=2&&!tras)v[2]++;
     else if(x.s>=2&&tras){v[1]++;if(x.c>=2)v[3]++;if(x.r!=null){v[8]++;if(x.r>=300)v[4]++;if(x.r>=900)v[5]++;}}
