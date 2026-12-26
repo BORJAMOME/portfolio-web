@@ -1027,7 +1027,7 @@ window.APEstudio = (function () {
     host.classList.toggle('detail-open', isTopic);
     $('#detail').classList.toggle('hidden', !isTopic);
     var v = $('#view'), anchor = null;
-    if (isTopic) anchor = renderTopic(parts[1], parts[2]);
+    if (isTopic) anchor = renderTopic(parts[1], parts[2], estilos);
     else if (view === 'temas') renderTemas(v);
     else if (view === 'indicadores') anchor = renderIndicadores(v, parts[1]);
     else if (view === 'glosario') anchor = renderGlosario(v, parts[1]);
@@ -1632,7 +1632,7 @@ window.APEstudio = (function () {
 
   /* ══ CAPÍTULO ═════════════════════════════ */
   var tocClose = null;
-  function renderTopic(id, anchor) {
+  function renderTopic(id, anchor, estilos) {
     var t = D.byId[id];
     if (!t) { history.replaceState(history.state, '', R('temas')); window.dispatchEvent(new HashChangeEvent('hashchange')); return null; }   // sin dejar en el historial una entrada que «Atrás» no puede cruzar
     if (!PROG[t.id]) setProg(t.id, 1);
@@ -1694,7 +1694,7 @@ window.APEstudio = (function () {
     Marcas.pinBar($('#sbar'), $('.appbar'));
     Marcas.backTop($('#detail'), root);
     $$('.vbtn', $('#detail')).forEach(function (b) { b.addEventListener('click', function () { var v = t.vocab[+b.dataset.vf]; Marcas.viewer({ title: v[0], text: v[1], html: clean(v[2]), ret: b, host: root }); }); });
-    mountSims();
+    mountSims(estilos);
     return anchor && ID.test(anchor) ? anchor : null;
   }
 
@@ -1713,9 +1713,12 @@ window.APEstudio = (function () {
     });
     return simsP;
   }
-  function mountSims() {
-    var d = $('#detail'); if (!d || !$('.sim', d)) return;
-    loadSims().then(function () { if (d.isConnected) window.SIMS.mount(d); })
+  /* Con la página ya visible (oculta no tiene ancho y el dibujo saldría encogido) y de uno en uno: entre medias se puede leer y desplazar.
+     En el orden del capítulo y sin esperar a que se vean: la altura queda fija pronto y los enlaces a apartados no se mueven. */
+  function mountSims(estilos) {
+    var d = $('#detail'), cola = $$('.sim', d); if (!cola.length) return;
+    function sigue() { if (cola.length && d.isConnected) { window.SIMS.mount(cola.shift().parentNode); setTimeout(sigue, 30); } }
+    Promise.all([loadSims(), estilos]).then(function () { setTimeout(sigue, 50); })   // antes del primero, que se pinte el texto
       .catch(function () { $$('.sim-ns', d).forEach(function (p) { p.textContent = 'No se ha podido cargar el simulador. Revisa la conexión y vuelve a abrir el capítulo.'; }); });
   }
   function syncProgBtn(t) {

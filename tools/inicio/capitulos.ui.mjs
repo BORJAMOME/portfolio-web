@@ -20,7 +20,7 @@ const modelo = { population: 10000, rate: 0.5, beta: 0.05, valueTime: 10, lambda
 const datos = { generacion: { ...modelo, reference: modelo }, organigrama: { tipos: [{ id: 'tutela', l: 'Tutela' }], niveles: [{ id: 'uno', l: 'Nivel uno' }, { id: 'dos', l: 'Nivel dos' }], nota: 'Datos inventados.',
   nodos: [{ id: 'a', nivel: 'uno', nombre: 'Entidad A', corto: 'A', funciones: ['Función'] }, { id: 'b', nivel: 'dos', nombre: 'Entidad B', corto: 'B', depende: '', funciones: ['Función'] }], rel: [{ a: 'a', b: 'b', t: 'tutela', l: 'depende de' }], preguntas: [{ q: '¿Quién hace qué?', r: ['a'], ids: ['a'] }] } };
 if (!manual) docs.find((d) => d.kind === 'chunk').data.html += '<div class="rcards">' + ['naranja', 'verde', 'azul', 'ambar'].map((c) => `<article class="rcard rc-${c}"><header><span class="rsig">ABC</span><div><h5>Red de prueba</h5><p class="rter">Territorio</p></div></header><dl><div><dt>Dato</dt><dd>Texto</dd></div></dl></article>`).join('') + '</div>'
-  + tipos.map((k) => `<figure class="sim-fig"><div class="sim sim-${k} est-skip">${datos[k] ? `<div class="sim-data">${JSON.stringify(datos[k])}</div>` : ''}<p class="sim-ns">Simulador</p></div></figure>`).join('');
+  + tipos.map((k) => `<figure class="sim-fig"><div class="sim sim-${k} est-skip">${datos[k] ? `<div class="sim-data">${JSON.stringify(datos[k])}</div>` : ''}<p class="sim-ns">Simulador</p></div></figure>`).join('') + '<h3 class="s1" id="s8">Tras los simuladores</h3>' + '<p>Texto final.</p>'.repeat(40);
 const rutas = ['', 'temas', 'indicadores', 'glosario', ...docs.filter((d) => d.kind === 'topic').map((d) => 'tema/' + d.data.id)];
 const browser = await chromium.launch(); let bien = 0, mal = 0;
 
@@ -79,6 +79,18 @@ if (!manual && !arg('tema')) {
   await paso('si falla el resto del manual, el capítulo se sigue leyendo', 'light', 'tema/otro/s9', async (p) => {
     await texto(p, 'Texto del segundo capítulo'); await p.waitForTimeout(1900); assert.ok(completas()); await texto(p, 'Texto del segundo capítulo'); pv.docsFallo = 0;
     await p.locator('.dback').click(); await p.locator('#tcards .card').nth(1).waitFor();
+  });
+  await paso('móvil: los simuladores se dibujan con su ancho también al volver a un capítulo, y no mueven el apartado ni «Atrás»', 'light', 'tema/demo', async (p) => {
+    const montados = () => p.waitForFunction((n) => { const h = document.querySelector('.me-host'); return h && !h.hidden && h.shadowRoot.querySelectorAll('.sim[data-ok]').length === n; }, tipos.length);
+    const anchos = () => p.locator('.sim-chart svg').evaluateAll((l) => l.map((x) => x.getAttribute('viewBox')));
+    const base = pv.base + '/portfolio/area-privada.html';
+    await p.setViewportSize({ width: 390, height: 850 }); await p.goto(base + '?m#/estudio/tema/demo'); await montados(); const primera = await anchos(); assert.ok(primera.length > 5);
+    await p.locator('.dnav .nx').click(); await texto(p, 'Texto del segundo capítulo'); await p.locator('.dnav a').first().click(); await montados(); assert.deepEqual(await anchos(), primera);
+    await p.goto(base + '?a#/estudio/tema/demo/s8'); await montados(); await p.waitForTimeout(300);
+    const y = await p.locator('#s8').evaluate((e) => e.getBoundingClientRect().top); assert.ok(y > 40 && y < 200, 'apartado a ' + y);
+    await p.mouse.move(200, 500); await p.mouse.wheel(0, 300); await p.waitForTimeout(300); const antes = await p.evaluate(() => scrollY);
+    await p.evaluate(() => { location.hash = '#/estudio/tema/otro'; }); await texto(p, 'Texto del segundo capítulo'); await p.goBack(); await montados(); await p.waitForTimeout(300);
+    assert.ok(Math.abs(await p.evaluate(() => scrollY) - antes) < 3, '«Atrás» no vuelve al punto de lectura');
   });
   await paso('un capítulo que no existe lleva a Capítulos', 'light', 'temas', async (p) => {
     await p.goto(pv.base + '/portfolio/area-privada.html?x#/estudio/tema/no-existe'); await p.locator('#tcards .card').first().waitFor(); assert.match(p.url(), /estudio\/temas$/);
