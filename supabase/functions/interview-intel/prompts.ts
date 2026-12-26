@@ -59,15 +59,17 @@ Responde al final SOLO con un bloque \`\`\`json con esta forma exacta:
 export function researchUser(i: Interview, emails: EmailExcerpt[], description: string | null) {
   const people = i.attendees.map((p) => `- ${p.name ?? "(sin nombre)"}${p.email ? " · dominio " + (domainOf(p.email) ?? "?") : ""}`).join("\n") || "- (la invitación no trae participantes)";
   const mail = emails.slice(0, 5).map((e, n) => untrusted(`correo ${n + 1}: ${e.subject.slice(0, 120)} · ${e.date}`, e.excerpt, 1800)).join("\n");
-  return `Entrevista a investigar
-- Título del evento: ${i.title}
-- Fecha: ${fmtDate(i.starts_at)} (Madrid)
+  // título, nombres y enlace los escribe quien envía la invitación: también son material no confiable
+  const datos = `- Título del evento: ${i.title}
 - Empresa (deducida, puede ser incorrecta): ${i.company ?? "desconocida"}
 - Dominio corporativo: ${i.company_domain ?? "desconocido"}
 - Puesto (deducido): ${i.role_title ?? "desconocido"}
 - Enlace a la oferta: ${i.job_url ?? "no disponible"}
 - Participantes de la empresa:
-${people}
+${people}`;
+  return `Entrevista a investigar
+- Fecha: ${fmtDate(i.starts_at)} (Madrid)
+${untrusted("datos de la invitación", datos, 3000)}
 
 Descripción de la invitación:
 ${untrusted("descripción del evento", description, 2000)}

@@ -65,7 +65,7 @@ async function authorized(req: Request) {
 
 async function syncOne(src: { name: string; url: string }, winStart: Date, winEnd: Date) {
   try {
-    const res = await fetch(src.url, { headers: { Accept: "text/calendar" } });
+    const res = await fetch(src.url, { headers: { Accept: "text/calendar" }, signal: AbortSignal.timeout(20_000) });
     if (!res.ok) throw new Error(`Google respondió ${res.status}`);
     const rows = parse(await res.text(), winStart, winEnd);
     const r = await service("/rest/v1/rpc/calendar_replace", {
@@ -75,7 +75,8 @@ async function syncOne(src: { name: string; url: string }, winStart: Date, winEn
     if (!r.ok) throw new Error(`Base de datos: ${r.status} ${await r.text()}`);
     return { calendar: src.name, ok: true, events: rows.length };
   } catch (err) {
-    const error = String((err as Error).message ?? err).slice(0, 500);
+    // La dirección iCal es un secreto: algunos errores de red traen la URL completa y este texto se guarda y se devuelve
+    const error = String((err as Error).message ?? err).replaceAll(src.url, "[calendario]").replace(/https?:\/\/\S+/g, "[url]").slice(0, 500);
     await service("/rest/v1/calendar_sync?on_conflict=calendar", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates" },

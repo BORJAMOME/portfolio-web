@@ -13,7 +13,7 @@
 --   · El agente NO es miembro (`members`): no hereda el borrado ni nada más.
 --
 -- Orden:
---   1. Authentication → Users → Add user: borja.mora.mendez+sancho@gmail.com
+--   1. Authentication → Users → Add user: TU_CORREO_SANCHO
 --      (contraseña larga y única, "Auto Confirm User").
 --   2. Ejecutar este archivo: crea las políticas y da de alta al agente si el usuario existe.
 --
@@ -90,7 +90,7 @@ end $$;
 
 -- Alta del agente (no hace nada si el usuario aún no existe).
 insert into public.agents (user_id, name)
-select id, 'SANCHO' from auth.users where email = 'borja.mora.mendez+sancho@gmail.com'
+select id, 'SANCHO' from auth.users where email = 'TU_CORREO_SANCHO'
 on conflict (user_id) do nothing;
 
 -- Comprobación: debe devolver 1 fila.

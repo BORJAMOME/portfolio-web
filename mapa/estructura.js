@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "90b737a",
+ "huella": "5af14f6",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -12,7 +12,7 @@ export default {
   "tablas": 54,
   "funciones": 8,
   "herramientas": 63,
-  "relaciones": 242,
+  "relaciones": 243,
   "sinExplicar": 0
  },
  "columnas": [
@@ -3463,6 +3463,14 @@ export default {
    "tipo": "usa",
    "detalle": [
     "rt_anotar()"
+   ]
+  },
+  {
+   "de": "f:teleindicador",
+   "a": "d:area-privada",
+   "tipo": "usa",
+   "detalle": [
+    "is_member()"
    ]
   },
   {
