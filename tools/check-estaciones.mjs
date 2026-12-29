@@ -147,9 +147,10 @@ await step('vista: las cifras salen de los datos', async () => {
   const f = L.figures(R), k = await p.$$eval('.ev-kpis strong', (x) => x.map((e) => e.textContent));
   eq(f.live, DATA.offer.states['Con trenes']); eq(f.total, tot); eq(Math.round(1e6 * f.share10), Math.round(1e6 * s.slice(0, n10).reduce((a, b) => a + b, 0) / tot));
   eq(k[0], fmt(f.live)); ok(k[2].startsWith(new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(100 * f.share10)), 'concentración ' + k[2]);
-  ok(await p.$eval('.ev-kpis strong.ev-neg', (e) => e.textContent.startsWith('−') && getComputedStyle(e).color === 'rgb(196, 20, 43)'), 'la caída del domingo va en rojo');
+  ok(await p.$eval('.ev-kpis strong.ev-neg', (e) => e.textContent.startsWith('−') && getComputedStyle(e).color === 'rgb(196, 20, 43)'), 'la caída del fin de semana va en rojo');
   ok(await p.$$eval('.ev-t td[data-c="finde"] small', (x) => x.every((e) => e.textContent.startsWith('−') === !!e.querySelector('.ev-neg'))), 'en la tabla, rojo solo en los negativos');
-  const dom = vivas.reduce((a, r) => a + r.domingo, 0) / tot - 1; ok(k[3].includes(new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(100 * Math.abs(dom))), 'domingo ' + k[3]);
+  const fin = vivas.reduce((a, r) => a + (r.sabado + r.domingo) / 2, 0) / tot - 1; ok(k[3].includes(new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(100 * Math.abs(fin))), 'finde ' + k[3]);
+  eq(vivas.filter(L.RULES.find((r) => r.k === 'finde').f).length, vivas.filter((r) => r.paradas >= 10 && r.sabado + r.domingo <= r.paradas).length, 'regla de finde');
 });
 await step('vista: «Finde» es la media de sábado y domingo, y las horas son de reloj (nada de 24:07)', async () => {
   const t = await p.$$eval('.ev tbody tr[data-code]', (x) => x.map((e) => [e.dataset.code, e.querySelector('[data-c="finde"]').firstChild.textContent.trim(), e.querySelector('[data-c="primero"]').textContent])), nd = new Intl.NumberFormat('es-ES');
@@ -207,6 +208,13 @@ await step('vista: comparación de dos estaciones, en el enlace y con las cifras
 });
 const RM = JSON.parse(readFileSync(join(ROOT, 'estaciones', 'rutas-mapa.json'), 'utf8'));
 const zonas = (page) => page.$eval('#evmapbox', (e) => e.map3._val()), listo3 = (page) => page.waitForSelector('.e3-stage[data-listo]', { timeout: 40000 });
+await step('vista: el plano enseña el relieve de los países vecinos y cambia con el tema', async () => {
+  const { page: p, ctx } = await open(undefined, '/ver/m=1', '.ev tbody tr'); await p.waitForSelector('#evmapbox[data-ready="1"]');
+  const b = await p.evaluate(async () => { const x = await window.MEEstacionesMapa.alrededor(), c = document.createElement('canvas').getContext('2d'), M = window.MEEstacionesMapa; const en = (lon, lat) => c.isPointInPath(x.tierra, M.px(lon), M.py(lat), 'evenodd'); return { n: x.relieve.length, tierra: [en(-8, 39.5), en(2.3, 48.8), en(-6, 32), en(12.5, 42.5)], mar: [en(-20, 40), en(5, 38.5)], esp: en(-3.7, 40.4) }; });
+  eq(b.n, 2, 'imágenes de relieve'); eq(b.tierra.join(), 'true,true,true,true', 'Portugal, Francia, Marruecos e Italia'); eq(b.mar.join(), 'false,false', 'Atlántico y Mediterráneo'); eq(b.esp, false, 'España va aparte');
+  const mar = () => p.$eval('#evcanvas', (c) => c.getContext('2d').getImageData(6, Math.round(c.height * .6), 1, 1).data[0]);
+  ok(await mar() > 180, 'mar claro'); await p.emulateMedia({ colorScheme: 'dark' }); await p.waitForTimeout(400); ok(await mar() < 60, 'mar oscuro'); await ctx.close();
+});
 await step('vista: el mapa en relieve suma los trenes de las rutas de cada zona, sigue a los filtros y se descarga', async () => {
   // El ratón ya está encima antes del primer fotograma: el bocadillo tiene que seguir saliendo después (se comprueba más abajo).
   await p.$eval('#evmapbox', (box) => new MutationObserver((_, o) => { const cv = box.querySelector('#evcanvas3'); if (!cv) return; o.disconnect(); const b = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointermove', { clientX: b.left + 300, clientY: b.top + 200, pointerId: 1, pointerType: 'mouse', bubbles: true })); box.dataset.pasado = '1'; }).observe(box, { childList: true }));
