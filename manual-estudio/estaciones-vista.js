@@ -39,7 +39,7 @@ window.MEEstacionesVista = (function () {
     { k: 'menos5', l: 'Menos de 5 paradas', d: 'Estaciones con entre 1 y 4 paradas el laborable de referencia.', f: function (r) { return r.paradas > 0 && r.paradas < 5; } },
     { k: 'grande', l: 'Municipio grande, pocos trenes', d: 'Municipios de 20.000 habitantes o más donde ninguna estación pasa de 10 paradas al día. No cuenta FGC, Euskotren, metro ni autobús.', f: function (r) { return r.habitantes >= 20000 && r._max <= 10; } },
     { k: 'nudo', l: 'Municipio pequeño, muchos trenes', d: 'Municipios de menos de 2.000 habitantes con 50 paradas o más: suelen ser nudos, paradas de paso o estaciones que sirven a otra población.', f: function (r) { return r.habitantes !== '' && r.habitantes < 2000 && r.paradas >= 50; } },
-    { k: 'finde', l: 'Pierden la mitad el domingo', d: 'Estaciones con 10 paradas o más el laborable y, como mucho, la mitad el domingo.', f: function (r) { return r.paradas >= 10 && r.domingo <= r.paradas / 2; } }
+    { k: 'finde', l: 'Pierden la mitad en finde', d: 'Estaciones con 10 paradas o más el laborable y, como mucho, la mitad de media entre sábado y domingo.', f: function (r) { return r.paradas >= 10 && has(r.finde) && r.finde <= r.paradas / 2; } }
   ];
   var FIELDS = ['q', 'ccaa', 'provincia', 'servicio', 'estado', 'pmin', 'pmax', 'hmin', 'hmax', 'regla', 'orden', 'e', 'c', 'm'], MAXC = 4, ABROAD = 'Fuera de España';
 
@@ -105,7 +105,7 @@ window.MEEstacionesVista = (function () {
   }
   function figures(list) {
     var L = list.filter(function (r) { return r._live; }), top = L.slice().sort(function (a, b) { return b.paradas - a.paradas; }), n10 = Math.ceil(L.length / 10), all = sum(L, 'paradas');
-    return { n: list.length, live: L.length, median: median(L.map(function (r) { return r.paradas; })), few: L.filter(RULES[0].f).length, total: all, n10: n10, share10: L.length >= 20 && all ? sum(top.slice(0, n10), 'paradas') / all : null, sunday: all ? sum(L, 'domingo') / all - 1 : null };
+    return { n: list.length, live: L.length, median: median(L.map(function (r) { return r.paradas; })), few: L.filter(RULES[0].f).length, total: all, n10: n10, share10: L.length >= 20 && all ? sum(top.slice(0, n10), 'paradas') / all : null, weekend: all ? sum(L, 'finde') / all - 1 : null };
   }
   function read(hash) {   // se lee de la dirección sin decodificar antes: un «&» en la búsqueda no parte los parámetros
     var m = /^#\/estudio\/estaciones\/ver\/(.*)$/.exec(hash), p = new URLSearchParams(m ? m[1] : ''), st = {};
@@ -196,7 +196,7 @@ window.MEEstacionesVista = (function () {
         kpi(nf.format(f.live), 'Estaciones con trenes', f.n > f.live ? 'de ' + nf.format(f.n) + ' en el listado; el resto no tiene esa semana, va en autobús o es de otra red' : 'todas las de la selección') +
         kpi(f.median == null ? '—' : pf.format(f.median), 'Paradas al día en la estación mediana', f.live ? 'la mitad tiene menos; ' + nf.format(f.few) + ' no llegan a 5' : 'sin trenes en la selección') +
         kpi(f.share10 == null ? '—' : pct(f.share10), 'De las paradas, en el 10 % de estaciones con más', few ? 'no se calcula con menos de 20 estaciones' : 'son ' + nf.format(f.n10) + ' estaciones de ' + nf.format(f.live)) +
-        kpi(f.sunday == null ? '—' : (f.sunday > 0 ? '+' : f.sunday < 0 ? '−' : '') + pct(Math.abs(f.sunday)), 'Paradas el domingo', f.live ? 'el ' + esc(sun) + ', frente al ' + esc(wd) : 'sin trenes en la selección', f.sunday < 0);
+        kpi(f.weekend == null ? '—' : (f.weekend > 0 ? '+' : f.weekend < 0 ? '−' : '') + pct(Math.abs(f.weekend)), 'Paradas en fin de semana', f.live ? 'media del sábado ' + esc(date(O.saturday)) + ' y el ' + esc(sun) + ', frente al ' + esc(wd) : 'sin trenes en la selección', f.weekend < 0);
     }
     function delta(r) {
       if (!has(r.finde) || !r.paradas) return ''; var d = r.finde / r.paradas - 1; if (Math.abs(d) < .005) return 'igual';

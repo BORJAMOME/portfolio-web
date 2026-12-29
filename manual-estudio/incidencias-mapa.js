@@ -4,7 +4,7 @@
    Mapa MapLibre (el del visor, visor-ferroviario/vendor/) sin teselas externas: provincias, red y rutas salen de
    visor-ferroviario/capas/retrasos/mapa.json. Cada tramo toma el color de la peor incidencia visible que pasa por él; un
    punto que late marca el tren (posición estimada), la estación de salida del tren cancelado o el centro del tramo en autobús.
-   · Base en grises con el relieve del IGN (img/mapa/relieve-espana.webp, tools/terreno/relieve_gris.py). Solo hay relieve de España.
+   · Base en grises con relieve de Europa y el norte de África (manual-estudio/relieve.js): fuera de España, sin nombres ni fronteras.
    · window.MEIncidenciasMapa.create(stage, {M, ficha, bus, lista, tabla}) → {pintar, enfocar, tema, cerrar, casa, destroy}.
      ficha(ruta), bus(i) y lista(rutas, tramos) devuelven el HTML del panel; lo escribe manual-estudio/incidencias.js.
    · El panel va a la derecha (en móvil, debajo) y la ruta elegida se encuadra en lo que deja libre: nunca la tapa.
@@ -14,8 +14,7 @@
 window.MEIncidenciasMapa = (function () {
   'use strict';
   var L = window.MEIncidenciasVivo;
-  var LIMITE = [[-19, 31], [14, 48]], HOLGURA = [[-27, 23], [22, 54]];   // con el panel abierto el mapa cede más; «Ver toda España» recupera el límite
-  var RELIEVE = [[-9.84375, 44.087585], [5.625, 44.087585], [5.625, 35.46067], [-9.84375, 35.46067]];
+  var LIMITE = [[-33, 23], [33, 60]];   // hasta donde llega el relieve
   var CASA = [[-9.6, 35.8], [4.4, 43.95]], TIPOS = ['bus', 'canc', 'leve', 'medio', 'grave'];   // de menos a más: el último manda en el color
   var CIUDADES = [['Madrid', -3.69, 40.42, 1], ['Barcelona', 2.14, 41.38, 1], ['València', -0.38, 39.47, 1], ['Sevilla', -5.98, 37.39, 1], ['Zaragoza', -0.91, 41.66, 1], ['Málaga', -4.43, 36.71, 1], ['Bilbao', -2.93, 43.26, 1], ['A Coruña', -8.41, 43.35, 1],
     ['Valladolid', -4.73, 41.64, 2], ['Alicante', -0.49, 38.34, 2], ['Córdoba', -4.79, 37.89, 2], ['Murcia', -1.13, 37.97, 2], ['Granada', -3.61, 37.18, 2], ['Oviedo', -5.85, 43.37, 2], ['Santander', -3.81, 43.46, 2], ['Pamplona', -1.66, 42.82, 2], ['Badajoz', -6.94, 38.89, 2], ['Vigo', -8.71, 42.23, 2], ['León', -5.58, 42.6, 2], ['Albacete', -1.85, 39, 2],
@@ -57,9 +56,15 @@ window.MEIncidenciasMapa = (function () {
       map.addSource('red', { type: 'geojson', data: col(tramos.map(function (t) { return feat(linea(t)); })) });
       map.addSource('inc', vacio); map.addSource('bus', vacio); map.addSource('sel', vacio);
       map.addSource('ciu', { type: 'geojson', data: col(CIUDADES.map(function (c) { return feat({ type: 'Point', coordinates: [c[1], c[2]] }, { n: c[0], r: c[3] }); })) });
+      map.addSource('fuera', vacio);
+      map.addLayer({ id: 'fuera', type: 'fill', source: 'fuera', paint: {} });
+      window.MERelieve.tierra().then(function (P) { if (!muerto && map.getSource('fuera')) map.getSource('fuera').setData(col(P.map(function (p) { return feat({ type: 'Polygon', coordinates: p }); }))); });
       map.addLayer({ id: 'tierra', type: 'fill', source: 'prov', paint: {} });
-      map.addSource('relieve', { type: 'image', url: new URL('img/mapa/relieve-espana.webp', document.baseURI).href, coordinates: RELIEVE });
-      map.addLayer({ id: 'relieve', type: 'raster', source: 'relieve', paint: { 'raster-fade-duration': 0 } });
+      window.MERelieve.IMAGENES.forEach(function (r, i) {
+        var b = r.caja;
+        map.addSource('relieve' + i, { type: 'image', url: new URL(r.url, document.baseURI).href, coordinates: [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]] });
+        map.addLayer({ id: 'relieve' + i, type: 'raster', source: 'relieve' + i, paint: { 'raster-fade-duration': 0 } });
+      });
       map.addLayer({ id: 'lim', type: 'line', source: 'prov', paint: { 'line-width': .7 } });
       map.addLayer({ id: 'red', type: 'line', source: 'red', paint: { 'line-width': W(.7, 1.2, 2) } });
       map.addLayer({ id: 'sel', type: 'line', source: 'sel', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-width': W(9, 12, 18), 'line-opacity': .22 } });
@@ -72,7 +77,7 @@ window.MEIncidenciasMapa = (function () {
     function tema() {
       if (!map.getLayer('mar')) return;
       var C = css(), P = function (l, k, v) { map.setPaintProperty(l, k, v); };
-      P('mar', 'background-color', C('mar')); P('tierra', 'fill-color', C('tierra')); P('lim', 'line-color', C('lim')); P('red', 'line-color', C('red')); P('relieve', 'raster-opacity', +C('rel') || .6);
+      P('mar', 'background-color', C('mar')); P('tierra', 'fill-color', C('tierra')); P('lim', 'line-color', C('lim')); P('red', 'line-color', C('red')); P('fuera', 'fill-color', C('fuera')); window.MERelieve.IMAGENES.forEach(function (r, i) { P('relieve' + i, 'raster-opacity', +C('rel') || .6); });
       TIPOS.slice(1).forEach(function (k) { P('inc-' + k, 'line-color', C(k)); });
       P('bus', 'line-color', C('bus')); P('bus-f', 'line-color', C('tierra')); P('sel', 'line-color', C('canc')); P('ciu', 'text-color', C('txt')); P('ciu', 'text-halo-color', C('tierra'));
     }
@@ -121,7 +126,7 @@ window.MEIncidenciasMapa = (function () {
       var m = margen(), p = typeof m === 'number' ? { top: m, bottom: m, left: m, right: m } : m, w = box.clientWidth, h = box.clientHeight;
       var A = map.project(b.getNorthWest()), Z = map.project(b.getSouthEast());
       if (!siempre && A.x >= p.left && A.y >= p.top && Z.x <= w - p.right && Z.y <= h - p.bottom) return;
-      map.setMaxBounds(HOLGURA).fitBounds(b, { padding: { top: p.top + 20, bottom: p.bottom + 20, left: p.left + 44, right: p.right + 20 }, maxZoom: 8.5, duration: quieto() ? 0 : 500 });
+      map.fitBounds(b, { padding: { top: p.top + 20, bottom: p.bottom + 20, left: p.left + 44, right: p.right + 20 }, maxZoom: 8.5, duration: quieto() ? 0 : 500 });
     }
     function abrir(html, que, siempre) {
       var nuevo = !panel, zona;
@@ -179,7 +184,7 @@ window.MEIncidenciasMapa = (function () {
     var ley = stage.querySelector('.im-ley'), ro = window.ResizeObserver ? new ResizeObserver(function () { map.resize(); stage.style.setProperty('--ley-h', ley.offsetHeight + 12 + 'px'); }) : null; if (ro) ro.observe(stage);
     return {
       pintar: pintar, enfocar: enfocar, tema: tema, cerrar: cerrar,
-      casa: function () { cerrar(); map.setMaxBounds(LIMITE).fitBounds(CASA, { padding: margen(), duration: quieto() ? 0 : 400 }); },
+      casa: function () { cerrar(); map.fitBounds(CASA, { padding: margen(), duration: quieto() ? 0 : 400 }); },
       _map: map,
       destroy: function () { muerto = true; if (ro) ro.disconnect(); cerrar(); map.remove(); box.remove(); }
     };
