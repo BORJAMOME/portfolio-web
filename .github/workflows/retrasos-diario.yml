@@ -28,12 +28,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/build-rutas.mjs
             /tools/rutas/
+            /tools/validar-datos.mjs
             /tools/visor/actualizar-horarios.mjs
             /tools/visor/anotar-taxonomia.mjs
             /estaciones/renfe.js
@@ -43,12 +44,12 @@ jobs:
             /visor-ferroviario/capas/retrasos.json
             /visor-ferroviario/capas/retrasos/
             /visor-ferroviario/capas/rutas.json
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
       - name: Recuperar los programas guardados
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/rt
           key: rtprog-${{ github.run_id }}
@@ -65,13 +66,14 @@ jobs:
 
       - name: Guardar los programas
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/rt
           key: rtprog-${{ github.run_id }}
 
       - name: Publicar el resumen en main si hay días nuevos
         run: |
+          node tools/validar-datos.mjs visor-ferroviario/capas/retrasos.json visor-ferroviario/capas/retrasos
           git add visor-ferroviario/capas/retrasos.json
           [ -d visor-ferroviario/capas/retrasos ] && git add visor-ferroviario/capas/retrasos
           if git diff --cached --quiet; then exit 0; fi

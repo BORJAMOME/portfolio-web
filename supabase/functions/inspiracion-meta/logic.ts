@@ -50,8 +50,8 @@ export function isPrivateAddress(ip: string): boolean {
   if (s === "::" || s === "::1") return true;
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(s);
   if (mapped) return isPrivateAddress(mapped[1]);
-  if (/^::ffff:/.test(s) || /^(fc|fd)/.test(s) || /^fe[89ab]/.test(s) || /^ff/.test(s) || /^64:ff9b:/.test(s) || /^2001:db8/.test(s)) return true;
-  return false;
+  // Solo unicast global (2000::/3), y sin documentación, Teredo (2001::/32) ni 6to4 (2002::/16), que llevan dentro una IPv4
+  return !/^[23][0-9a-f]{3}:/.test(s) || /^2001:(db8|0{0,4}):/.test(s) || /^2002:/.test(s);
 }
 
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };

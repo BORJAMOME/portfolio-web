@@ -67,6 +67,8 @@ div.barra ol{display:flex;gap:6px;flex:1;max-width:520px;margin:0 auto}.barra li
 .op.ab label{border-radius:26px 26px 0 0;border-bottom:0;cursor:default;min-height:0;flex:none;padding:24px 20px 6px}.op.ab input{cursor:default}.op.ab .txt{font-size:1.25rem}.cifras .ab .txt{font-size:1.7rem}
 .por{flex:1;border:var(--borde);border-top:0;border-radius:0 0 26px 26px;background:var(--f);padding:0 20px 18px;font-size:16px;line-height:1.45}
 .sello{position:absolute;top:-15px;right:16px;padding:2px 14px;border:var(--borde);border-radius:99px;font-weight:600;font-size:15px;background:#fff}.ok .sello{background:var(--ok);color:#fff}.ko .sello{background:var(--ko);color:#fff}
+/* Corregida: la correcta en verde, tu fallo en rosa y las demás en blanco. */
+.ops:has(.ab) .op:not(.ok,.ko) :is(label,.por){background:#fff}.ops .op.ok :is(label,.por){background:var(--salvia)}.ops .op.ko :is(label,.por){background:var(--rosa)}.fin .op:not(.ok,.ko)::before{display:none}
 .salas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:36px;align-items:start}.salas>div,.dosf>div{display:grid;gap:24px;align-content:start}
 .sala{border:var(--borde);border-radius:32px;background:var(--f);padding:24px 28px 26px;--halo:var(--f)}.sala h2{font-size:1.45rem;margin-bottom:12px}.sala p+p{margin-top:8px}.acc .sala{margin-top:28px}
 strong{font-weight:600}blockquote{font-size:1.45rem;line-height:1.2;text-wrap:pretty}
@@ -178,8 +180,8 @@ button,a,.op label{touch-action:manipulation}.op label,.b{-webkit-user-select:no
   .acc>.nota,.acc>.sala{order:4;margin-top:0}.salas{order:5;margin-top:0;padding-bottom:22px}.acc>.sync{order:8;margin-top:0}.sync:empty{display:none}
   .ops{gap:14px;padding-right:6px}.op::before{inset:5px -6px -6px 5px}.op label{min-height:62px;padding:12px 58px 12px 18px;border-radius:20px}.op::before{border-radius:20px}.op:has(:checked:enabled) label{transform:translate(5px,5px)}.op:not(.ab) label:active{transform:translate(5px,5px)}
   .punto{font-size:0}:checked~.punto::after{content:"✓";font-size:17px}.cifras{gap:14px 18px}.cifras .op:not(.ab) label{min-height:92px}
-  /* Corregida: primero la correcta y tu fallo, en su color; las demás, en blanco. */
-  .ops:has(.ab){gap:26px;padding-top:8px}.fin .ok{order:-2}.fin .ko{order:-1}.op.ab:is(.ok,.ko) label{padding-top:20px}.op.ab label{border-radius:20px 20px 0 0;padding:16px 18px 5px}.por{margin-top:-1px;border-radius:0 0 20px 20px;padding:0 18px 15px}.cifras:has(.ab) .op:not(.ab) label{min-height:62px}.ops:has(.ab) .op:not(.ok,.ko) :is(label,.por){background:#fff}.ops .op.ok :is(label,.por){background:var(--salvia)}.ops .op.ko :is(label,.por){background:var(--rosa)}.op.ab .txt{font-size:1.12rem}.fin .op:not(.ok,.ko)::before{display:none}
+  /* Corregida: primero la correcta y tu fallo. */
+  .ops:has(.ab){gap:26px;padding-top:8px}.fin .ok{order:-2}.fin .ko{order:-1}.op.ab:is(.ok,.ko) label{padding-top:20px}.op.ab label{border-radius:20px 20px 0 0;padding:16px 18px 5px}.por{margin-top:-1px;border-radius:0 0 20px 20px;padding:0 18px 15px}.cifras:has(.ab) .op:not(.ab) label{min-height:62px}.op.ab .txt{font-size:1.12rem}
   .pie{order:9;position:sticky;bottom:0;z-index:4;display:flex;flex-direction:column;gap:10px;flex:none}#hoja .pie{width:auto;max-width:none;margin:auto -16px 0;align-self:stretch}.pie{padding:12px 16px calc(17px + env(safe-area-inset-bottom,0px));background:#fff;border-top:var(--borde)}.pie.bien{background:var(--salvia)}.pie.mal{background:var(--rosa)}
   .pie .fila{gap:12px;flex-wrap:nowrap;width:100%;max-width:640px;margin:0 auto}.pie .b{flex:1;justify-content:center;min-height:54px;padding:0 10px;font-size:1.08rem;white-space:nowrap}.pie .aviso:not(:empty){order:-1;margin:0 auto;width:100%;max-width:640px}
   .pregunta #hoja:not(:has(:checked)) .pie .b{background:#fff;box-shadow:0 2px 0 var(--k)}

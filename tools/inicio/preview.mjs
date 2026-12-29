@@ -3,6 +3,7 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, dirname, extname, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { loadSource, toRows } from '../manual-estudio/publish.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -26,7 +27,7 @@ export async function createPreview({manual, port = 0, axePath, title} = {}) {
       if(!u.hostname.endsWith('.supabase.co'))return original(input,init);
       var json=function(v){return Promise.resolve(new Response(JSON.stringify(v),{status:200,headers:{'content-type':'application/json'}}));};
       if(u.pathname.indexOf('/auth/v1/')===0)return json({id:'00000000-0000-0000-0000-000000000001',email:'prueba@example.invalid',access_token:'prueba-local',refresh_token:'prueba-local',expires_in:3600});
-      if(u.pathname==='/rest/v1/me_docs')return original('/__inicio_docs').then(function(r){return r.json();}).then(json);
+      if(u.pathname==='/rest/v1/me_docs')return original('/__inicio_docs'+u.search,init);
       if(u.pathname==='/rest/v1/me_notas')return original('/__inicio_notas'+u.search,init);
       if(u.pathname==='/functions/v1/teleindicador'){
         if(u.searchParams.has('delays')){
@@ -45,8 +46,8 @@ export async function createPreview({manual, port = 0, axePath, title} = {}) {
       return json([]);
     };
   })();`;
-  const pv = {notas:new Map(), notasFallo:0};   // tabla me_notas en memoria, común a todos los navegadores que abran este banco
-  const server = createServer((req, res) => {
+  const pv = {notas:new Map(), notasFallo:0, docs:[], rows, espera:null, docsFallo:0};   // espera y docsFallo: solo la descarga completa   // tabla me_notas en memoria, común a todos los navegadores que abran este banco
+  const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     requests.push(url.pathname);
     if(url.pathname === '/__inicio_axe.js' && axePath) { res.setHeader('content-type','text/javascript');return res.end(readFileSync(axePath)); }
@@ -61,7 +62,12 @@ export async function createPreview({manual, port = 0, axePath, title} = {}) {
       });
       return;
     }
-    if(url.pathname === '/__inicio_docs') { res.setHeader('content-type','application/json');return res.end(JSON.stringify(rows)); }
+    if(url.pathname === '/__inicio_docs') {   // comprimido y con los filtros que usa el Manual, como responde Supabase
+      let sale = rows; const kind = url.searchParams.get('kind'), t = url.searchParams.get('data->>t');
+      if (kind) sale = sale.filter(r => /^in\./.test(kind) ? kind.slice(4,-1).split(',').includes(r.kind) : kind === 'eq.' + r.kind);
+      if (t) sale = sale.filter(r => t === 'eq.' + r.data.t);
+      pv.docs.push(url.search); if (!kind) await pv.espera; if (!kind && pv.docsFallo) { res.writeHead(pv.docsFallo);return res.end('{}'); } res.setHeader('content-type','application/json');res.setHeader('content-encoding','gzip');return res.end(gzipSync(JSON.stringify(sale)));
+    }
     if(url.pathname === '/__inicio_fixture.js') { res.setHeader('content-type','text/javascript');return res.end(fixture); }
     const isWeb = url.pathname.startsWith('/portfolio/');
     const base = isWeb ? root : manualRoot;

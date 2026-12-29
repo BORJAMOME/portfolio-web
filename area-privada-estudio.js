@@ -808,42 +808,19 @@ window.APEstudio = (function () {
   /* ── datos ── */
   var loading = null;   // descarga completa en curso: la comparten el inicio (en segundo plano) y el resto de vistas
   function fresh() { return !!(cache && Date.now() - cache.at < TTL); }
+  function docs(filtro) {
+    return ctx.api('/rest/v1/me_docs?select=kind,pos,data&order=pos.asc&limit=10000' + (filtro || '')).then(function (rows) {
+      return (rows || []).filter(function (x) { return x && x.data && typeof x.data === 'object'; });
+    });
+  }
   function load() {
     if (fresh()) { D = cache.data; return Promise.resolve(); }
     if (loading) return loading;
     loading = Promise.all([
-      ctx.api('/rest/v1/me_docs?select=kind,pos,data&order=pos.asc&limit=10000'),
+      docs(),
       loadScript('me-busca', './manual-estudio/buscador.js', function () { return !!window.MEBuscador; })
     ]).then(function (res) {
-      var rows = res[0];
-      rows = (rows || []).filter(function (x) { return x && x.data && typeof x.data === 'object'; });
-      function of(kind) { return rows.filter(function (x) { return x.kind === kind; }).map(function (x) { return x.data; }); }
-      var meta = of('meta')[0] || {};
-      var TOPICS = of('topic').filter(function (t) { return ID.test(String(t.id)); }).sort(function (a, b) { return (a.num || 0) - (b.num || 0); });
-      var BOOK = {};
-      TOPICS.forEach(function (t) { BOOK[t.id] = { html: '', secs: [] }; });
-      of('chunk').filter(function (c) { return BOOK[c.t]; }).sort(function (a, b) { return a.i - b.i; }).forEach(function (c) {
-        BOOK[c.t].html += String(c.html || '');
-        (c.secs || []).forEach(function (s) { if (s && ID.test(String(s.id))) BOOK[c.t].secs.push(s); });
-      });
-      var data = {
-        M: meta, TOPICS: TOPICS, BOOK: BOOK,
-        BLOCKS: of('block').filter(function (b) { return ID.test(String(b.id)); }),
-        GLOSS: of('gloss').filter(function (g) { return g.k && ID.test(String(g.t)); }),
-        INDFAM: of('fam').filter(function (f) { return ID.test(String(f.id)); }),
-        INDIC: of('indic').filter(function (x) { return ID.test(String(x.id)) && ID.test(String(x.fam)); }),
-        /* glosario completo (opcional: solo si el manual publica glosario.js) */
-        GTERMS: of('gterm').filter(function (g) { return g.k && ID.test(String(g.id)) && ID.test(String(g.fam)); }),
-        GFAM: of('gfam').filter(function (f) { return ID.test(String(f.id)); }),
-        SIGLAS: of('gsig').filter(function (r) { return r.s && r.d; }),
-        GCONF: of('gconf')[0] || {},
-        GVIS: {}
-      };
-      of('gvis').forEach(function (x) { if (ID.test(String(x.id))) data.GVIS[x.id] = x; });
-
-      data.byId = {}; TOPICS.forEach(function (t, i) { t._i = i; data.byId[t.id] = t; });
-      data.blockById = {}; data.BLOCKS.forEach(function (b) { data.blockById[b.id] = b; });
-      data.famById = {}; data.INDFAM.forEach(function (f) { data.famById[f.id] = f; });
+      var data = monta(res[0]);
       data.ALLG = buildGloss(data);
       cache = { at: Date.now(), data: data };
       D = data;
@@ -851,6 +828,46 @@ window.APEstudio = (function () {
       loading = null;
     }, function (err) { loading = null; throw err; });
     return loading;
+  }
+  /* Un capítulo se pinta con las fichas de los capítulos y su texto; el manual completo (glosario, indicadores y buscador)
+     se descarga después, en segundo plano. Hasta entonces D.parcial: lo que necesite el resto espera a load(). */
+  function capitulo(id) {
+    return Promise.all([docs('&kind=in.(meta,block,topic)'), docs('&kind=eq.chunk&data->>t=eq.' + id)]).then(function (r) {
+      if (!fresh() && !r[1].length) return full();              // capítulo que no existe o manual vacío: lo resuelve la carga de siempre
+      var d = fresh() ? cache.data : Object.assign(monta(r[0].concat(r[1])), { parcial: true });
+      setTimeout(function () { load().catch(function () {}); }, 1500);
+      return function () { D = fresh() ? cache.data : d; paint(); };   // D se pone al pintar: otra visita puede haberlo cambiado mientras tanto
+    }, full);
+  }
+  function monta(rows) {
+    function of(kind) { return rows.filter(function (x) { return x.kind === kind; }).map(function (x) { return x.data; }); }
+    var meta = of('meta')[0] || {};
+    var TOPICS = of('topic').filter(function (t) { return ID.test(String(t.id)); }).sort(function (a, b) { return (a.num || 0) - (b.num || 0); });
+    var BOOK = {};
+    TOPICS.forEach(function (t) { BOOK[t.id] = { html: '', secs: [] }; });
+    of('chunk').filter(function (c) { return BOOK[c.t]; }).sort(function (a, b) { return a.i - b.i; }).forEach(function (c) {
+      BOOK[c.t].html += String(c.html || '');
+      (c.secs || []).forEach(function (s) { if (s && ID.test(String(s.id))) BOOK[c.t].secs.push(s); });
+    });
+    var data = {
+      M: meta, TOPICS: TOPICS, BOOK: BOOK,
+      BLOCKS: of('block').filter(function (b) { return ID.test(String(b.id)); }),
+      GLOSS: of('gloss').filter(function (g) { return g.k && ID.test(String(g.t)); }),
+      INDFAM: of('fam').filter(function (f) { return ID.test(String(f.id)); }),
+      INDIC: of('indic').filter(function (x) { return ID.test(String(x.id)) && ID.test(String(x.fam)); }),
+      /* glosario completo (opcional: solo si el manual publica glosario.js) */
+      GTERMS: of('gterm').filter(function (g) { return g.k && ID.test(String(g.id)) && ID.test(String(g.fam)); }),
+      GFAM: of('gfam').filter(function (f) { return ID.test(String(f.id)); }),
+      SIGLAS: of('gsig').filter(function (r) { return r.s && r.d; }),
+      GCONF: of('gconf')[0] || {},
+      GVIS: {}
+    };
+    of('gvis').forEach(function (x) { if (ID.test(String(x.id))) data.GVIS[x.id] = x; });
+
+    data.byId = {}; TOPICS.forEach(function (t, i) { t._i = i; data.byId[t.id] = t; });
+    data.blockById = {}; data.BLOCKS.forEach(function (b) { data.blockById[b.id] = b; });
+    data.famById = {}; data.INDFAM.forEach(function (f) { data.famById[f.id] = f; });
+    return data;
   }
 
   /* glosario completo: conceptos de los capítulos → siglas y términos del libro → vocabulario básico (sin repetir) */
@@ -937,6 +954,7 @@ window.APEstudio = (function () {
         return paint;
       }, full);
     }
+    if (!fresh() && first === 'tema' && ID.test(c.arg.split('/')[1] || '')) return capitulo(c.arg.split('/')[1]);
     return full();
   }
   function full() {
@@ -1009,7 +1027,7 @@ window.APEstudio = (function () {
     host.classList.toggle('detail-open', isTopic);
     $('#detail').classList.toggle('hidden', !isTopic);
     var v = $('#view'), anchor = null;
-    if (isTopic) anchor = renderTopic(parts[1], parts[2]);
+    if (isTopic) anchor = renderTopic(parts[1], parts[2], estilos);
     else if (view === 'temas') renderTemas(v);
     else if (view === 'indicadores') anchor = renderIndicadores(v, parts[1]);
     else if (view === 'glosario') anchor = renderGlosario(v, parts[1]);
@@ -1529,6 +1547,9 @@ window.APEstudio = (function () {
     var a = e.target.closest && e.target.closest('a[href^="#/estudio"]'); if (!a) return;
     var href = a.getAttribute('href'), id = entryOf(href);
     if (id) { e.preventDefault(); openEntry(id, true); return; }
+    if (D.parcial && /^#\/estudio\/glosario\/./.test(href)) {      // la ficha se abre sobre el capítulo en cuanto llega el glosario
+      var h = host; e.preventDefault(); load().then(function () { if (host === h && h.isConnected) goTo(href); }, function () { location.hash = href; }); return;
+    }
     if (gm) gmBase = null;                                         // un enlace de la ventana es una visita nueva: se pinta y va a su destino
     if (href === location.hash) { e.preventDefault(); if (gm) closeEntry(); window.dispatchEvent(new HashChangeEvent('hashchange')); }
   }
@@ -1611,7 +1632,7 @@ window.APEstudio = (function () {
 
   /* ══ CAPÍTULO ═════════════════════════════ */
   var tocClose = null;
-  function renderTopic(id, anchor) {
+  function renderTopic(id, anchor, estilos) {
     var t = D.byId[id];
     if (!t) { history.replaceState(history.state, '', R('temas')); window.dispatchEvent(new HashChangeEvent('hashchange')); return null; }   // sin dejar en el historial una entrada que «Atrás» no puede cruzar
     if (!PROG[t.id]) setProg(t.id, 1);
@@ -1673,7 +1694,7 @@ window.APEstudio = (function () {
     Marcas.pinBar($('#sbar'), $('.appbar'));
     Marcas.backTop($('#detail'), root);
     $$('.vbtn', $('#detail')).forEach(function (b) { b.addEventListener('click', function () { var v = t.vocab[+b.dataset.vf]; Marcas.viewer({ title: v[0], text: v[1], html: clean(v[2]), ret: b, host: root }); }); });
-    mountSims();
+    mountSims(estilos);
     return anchor && ID.test(anchor) ? anchor : null;
   }
 
@@ -1692,9 +1713,12 @@ window.APEstudio = (function () {
     });
     return simsP;
   }
-  function mountSims() {
-    var d = $('#detail'); if (!d || !$('.sim', d)) return;
-    loadSims().then(function () { if (d.isConnected) window.SIMS.mount(d); })
+  /* Con la página ya visible (oculta no tiene ancho y el dibujo saldría encogido) y de uno en uno: entre medias se puede leer y desplazar.
+     En el orden del capítulo y sin esperar a que se vean: la altura queda fija pronto y los enlaces a apartados no se mueven. */
+  function mountSims(estilos) {
+    var d = $('#detail'), cola = $$('.sim', d); if (!cola.length) return;
+    function sigue() { if (cola.length && d.isConnected) { window.SIMS.mount(cola.shift().parentNode); setTimeout(sigue, 30); } }
+    Promise.all([loadSims(), estilos]).then(function () { setTimeout(sigue, 50); })   // antes del primero, que se pinte el texto
       .catch(function () { $$('.sim-ns', d).forEach(function (p) { p.textContent = 'No se ha podido cargar el simulador. Revisa la conexión y vuelve a abrir el capítulo.'; }); });
   }
   function syncProgBtn(t) {

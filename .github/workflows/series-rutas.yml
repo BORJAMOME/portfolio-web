@@ -21,13 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
       - name: Recuperar lo acumulado
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/series
           key: series-${{ github.run_id }}
@@ -40,6 +40,7 @@ jobs:
           for intento in 1 2 3; do
             node tools/inicio/series-rutas.mjs --acumular=.cache/series/acumulado.json
             if git diff --quiet; then exit 0; fi
+            node tools/validar-datos.mjs tools/inicio/series-rutas.json
             node tools/version-assets.mjs
             git add tools/inicio/series-rutas.json ferro-home.js area-privada.html
             git commit -q -m "Fichas Renfe: rutas por serie del tiempo real de Renfe"
@@ -53,7 +54,7 @@ jobs:
 
       - name: Guardar lo acumulado
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/series
           key: series-${{ github.run_id }}

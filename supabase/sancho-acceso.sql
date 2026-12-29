@@ -13,7 +13,7 @@
 --   · El agente NO es miembro (`members`): no hereda el borrado ni nada más.
 --
 -- Orden:
---   1. Authentication → Users → Add user: borja.mora.mendez+sancho@gmail.com
+--   1. Authentication → Users → Add user: TU_CORREO_SANCHO
 --      (contraseña larga y única, "Auto Confirm User").
 --   2. Ejecutar este archivo: crea las políticas y da de alta al agente si el usuario existe.
 --
@@ -52,13 +52,14 @@ declare
     'ps_ideas', 'ps_notes', 'ps_deliverables',
     'tl_dias', 'tl_paradas', 'tl_eventos',
     'rt_obs', 'rt_capturas',
-    'gastos', 'gasto_lineas'
+    'gastos', 'gasto_lineas',
+    'kb_dependencias', 'cs_wear', 'ahorro_preferences'
   ];
   -- Lo que SANCHO puede crear y editar (siempre tras la aprobación de Borja en SANCHO).
   -- Fuera: historiales y ejecuciones que escriben triggers o funciones, sincronizaciones,
   -- y la inspiración de Color Studio (cada fila pertenece a su dueño).
   escritura text[] := array[
-    'items', 'agenda', 'calendar_events', 'cm_docs',
+    'items', 'agenda', 'cm_docs',
     'cs_garments', 'cs_palettes', 'cs_outfits',
     'procesos', 'entrevistas', 'links',
     'kb_proyectos', 'kb_tarjetas', 'kb_subtareas', 'kb_ajustes',
@@ -88,9 +89,13 @@ begin
   end loop;
 end $$;
 
+-- El calendario lo escribe solo la sincronización: SANCHO lo lee, pero ya no lo crea ni lo edita.
+drop policy if exists "sancho: crear" on public.calendar_events;
+drop policy if exists "sancho: editar" on public.calendar_events;
+
 -- Alta del agente (no hace nada si el usuario aún no existe).
 insert into public.agents (user_id, name)
-select id, 'SANCHO' from auth.users where email = 'borja.mora.mendez+sancho@gmail.com'
+select id, 'SANCHO' from auth.users where email = 'TU_CORREO_SANCHO'
 on conflict (user_id) do nothing;
 
 -- Comprobación: debe devolver 1 fila.

@@ -21,8 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Páginas inglesas al día y sin frases por traducir
@@ -77,7 +79,7 @@ jobs:
           node --max-old-space-size=6144 tools/build-cabina-analisis.mjs --check
       - name: Histórico de incidencias (deduplicación y cambio de año)
         if: ${{ !cancelled() }}
-        run: node --test tools/incidencias.test.mjs
+        run: node --test tools/incidencias.test.mjs tools/validar-datos.test.mjs
       - name: Cancelaciones y retrasos en tiempo real (reglas y cortes)
         if: ${{ !cancelled() }}
         run: node --test tools/rutas/retrasos.test.mjs
@@ -155,8 +157,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Instalar Playwright y axe-core
@@ -174,17 +178,17 @@ jobs:
       - name: Cruces INE · mapa, dispersión, selección, URL, CSV y accesibilidad
         if: ${{ !cancelled() }}
         run: node tools/visor/check-cruces.mjs --out "$RUNNER_TEMP/evidencia-cruces"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: evidencia-cruces
           path: ${{ runner.temp }}/evidencia-cruces
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: evidencia-visor-v3
           path: ${{ runner.temp }}/evidencia-v3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: evidencia-exportacion
@@ -196,8 +200,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Instalar Playwright y axe-core
@@ -284,8 +290,10 @@ jobs:
       matrix:
         parte: [vista, tabla, hoja, fiable]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: Instalar Playwright y axe-core
@@ -300,8 +308,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
       - name: Pruebas de calendario-sync e interview-intel (sin red ni datos reales)

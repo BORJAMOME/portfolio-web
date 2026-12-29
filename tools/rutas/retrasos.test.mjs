@@ -35,6 +35,12 @@ test('visto, cancelado, contradictorio, sin dato y suprimido por corte (contador
   assert.deepEqual(D.rutas['renfe|AVE|60000|51003'],[0,0,0,0,0,0,1,0,0]);
 });
 
+test('un tren publicado en dos viajes cuenta una vez, y vale el viaje que se ve en el tiempo real', ()=>{
+  const p={dia:prog.dia,trenes:{A:{f:'ld',r:'R',dep:600,arr:700,g:['B']},C:{f:'ld',r:'R',dep:600,arr:700,g:['D']}}},ult_sched=new Date(at(650)).toISOString();
+  const obs=obsDeFilas([{viaje:'A',sched:0,canc:4,ult_sched:null,ult_retraso:null},{viaje:'B',sched:4,canc:0,ult_sched,ult_retraso:0}]);
+  assert.deepEqual(cerrarDia(p,obs,{ld:[],cer:[]}).rutas.R.slice(0,3),[2,1,0]);
+});
+
 test('un cancelado que se ve en circulación antes de salir sigue contando como cancelado', ()=>{
   const obs=obsDeFilas([{viaje:'A',sched:4,canc:3,ult_sched:new Date(at(590)).toISOString(),ult_retraso:0}]);
   assert.deepEqual(cerrarDia(prog,obs,{ld:[],cer:[]}).rutas['renfe|AVE|60000|71801'].slice(0,4),[4,0,1,0]);

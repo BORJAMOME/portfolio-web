@@ -30,18 +30,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /tools/avisos/
+            /tools/validar-datos.mjs
             /visor-ferroviario/capas/avisos/
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
       - name: Recuperar el estado del día
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/rt
           key: retrasos-${{ github.run_id }}
@@ -63,7 +64,7 @@ jobs:
 
       - name: Guardar el estado
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/rt
           key: retrasos-${{ github.run_id }}
@@ -71,6 +72,7 @@ jobs:
       - name: Publicar los avisos en main si hay días nuevos
         if: ${{ !cancelled() }}
         run: |
+          node tools/validar-datos.mjs visor-ferroviario/capas/avisos
           # Solo lo que existe: sin días cerrados, la carpeta no está y «git add» fallaría.
           [ -d visor-ferroviario/capas/avisos ] && git add visor-ferroviario/capas/avisos
           if git diff --cached --quiet; then exit 0; fi

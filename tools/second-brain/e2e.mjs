@@ -35,7 +35,8 @@ const server = createServer((req, res) => {
   if (!existsSync(f) || statSync(f).isDirectory()) { res.writeHead(404); return res.end('404'); }
   res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' });
   res.end(readFileSync(f));
-}).listen(0);
+}).listen(0, '127.0.0.1');
+await new Promise((ok) => server.once('listening', ok));
 const BASE = `http://localhost:${server.address().port}/`;
 
 const demo = JSON.parse(readFileSync(join(ROOT, 'second-brain', 'demo-snapshot.json'), 'utf8'));

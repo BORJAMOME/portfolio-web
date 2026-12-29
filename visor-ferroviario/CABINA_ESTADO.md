@@ -174,7 +174,7 @@ Página `cabina-analisis.html`, enlazada desde Cabina y desde la tabla de rutas.
 
 **Archivos:** `cabina-analisis-modelo.js` (cálculos sin DOM), `cabina-analisis.js` (ayudas, secciones 1, 2, 3 y 8, y arranque), `-trenes.js` (4 a 6), `-mapa.js` (7) y `-demanda.js` (9 a 11). Pruebas: `node --test tools/analisis/test-modelo.mjs`.
 
-**Datos por tren:** `tools/analisis/trenes.mjs` → `capas/analisis-trenes.json`. La fuente publica 13 trenes dos veces el mismo día con el mismo número, paradas y horas (Madrid–Badajoz, Madrid–Cáceres y Barcelona–Irun): aquí cuentan una vez; en Rutas y Cabina siguen contando dos. Los Regionales que Renfe publica con Cercanías (R11, R13, R15 y R16) no están en los simuladores por tren.
+**Datos por tren:** `tools/analisis/trenes.mjs` → `capas/analisis-trenes.json`. La fuente publica 13 trenes dos veces el mismo día con el mismo número, paradas y horas (Madrid–Badajoz, Madrid–Cáceres y Barcelona–Irun): cuentan una sola vez en todas las páginas (`sinRepetidos` en `tools/build-rutas.mjs`; el número del día de referencia queda en `rutas.json` · `fuentes.renfe.repetidos`). Pendiente de decidir: en la semana del 11-1-2027 hay otros 178 viajes el miércoles con el mismo número y las mismas horas que otro, pero que solo hacen un trozo o cambian alguna parada (p. ej. Barcelona–Vigo 00622, Madrid–Jaén 18036); siguen contando aparte. Los Regionales que Renfe publica con Cercanías (R11, R13, R15 y R16) no están en los simuladores por tren.
 
 `analisis.json` conserva `electrificacion`, `finde`, `horas`, `espera` y `nucleos` porque los usa la Cabina.
 
