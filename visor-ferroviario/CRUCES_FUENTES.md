@@ -58,17 +58,26 @@ dispone de una serie histórica ferroviaria para atribuir esos horarios a 2021,
 
 ## Color, selección y exportación
 
-Cortes nacionales de los municipios con ambos valores disponibles. El indicador
-del INE usa terciles; cuando hay muchos municipios con cero paradas, la oferta
-distingue cero y dos grupos positivos separados por su mediana. Un filtro
-provincial o de búsqueda no recalcula los cortes. La leyenda informa de los
-umbrales y del gris de valores ausentes. Los valores idénticos no se separan
-artificialmente en categorías diferentes.
+Cortes nacionales de los municipios con ambos valores disponibles. Mayores de 65
+años usa cortes fijos (20 y 30 %) y la distancia, 2 y 10 km; el resto de
+indicadores, terciles de municipios. Cuando hay muchos municipios con cero paradas,
+la oferta distingue cero y dos grupos positivos separados por su mediana. Un filtro
+provincial o de búsqueda no recalcula los cortes.
 
-La dispersión representa un municipio por punto, sin ponderación por población.
-La opción logarítmica transforma solo la presentación del eje de oferta; los
-valores exportados y la correlación de Pearson se calculan sobre los valores
-originales. Si la varianza es cero, no se presenta una correlación.
+El color más intenso de la matriz marca siempre la situación más desfavorable sin
+tren: en renta y variación de población es el valor bajo; en el resto, el alto. La
+paleta evita el azul y el naranja de las vías.
+
+El titular y las barras ponderan por habitantes del año elegido: porcentaje de
+población en municipios sin paradas de Renfe, OUIGO ni iryo (o a más de 10 km de
+una estación, si el eje vertical es la distancia). La lista muestra los municipios
+más poblados de la casilla desfavorable. No se presenta correlación: sin ponderar
+era casi nula y dependía sobre todo del tamaño del municipio. Son coincidencias
+territoriales, no causas, y quedan fuera FGC, Euskotren, FGV, metros y tranvías.
+
+La dispersión representa un municipio por punto; los municipios sin oferta tienen
+una franja propia. La escala logarítmica transforma solo la presentación del eje de
+oferta; los valores exportados son los originales.
 
 Se puede seleccionar pulsando el mapa o gráfico, dibujando un rectángulo en el
 gráfico o usando los controles de la tabla. Mayús permite combinar selecciones.

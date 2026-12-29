@@ -45,3 +45,20 @@ main:has(#info:not([hidden])) .cross-chart{display:none}
   .tools:not([hidden])~.cross-chart{display:none}
 }
 @media(prefers-reduced-transparency:reduce){.cross-chart{background:var(--paper)}}
+.cross-key-focus{outline:2px solid var(--ink);outline-offset:-1px;position:relative}
+.cross-headline{margin:10px 2px 8px;font-size:15px;font-weight:600;line-height:1.4;color:var(--ink)}
+.cross-bars-title{margin:0 2px 4px;font-size:var(--text-caption);color:var(--muted)}
+.cross-bars{list-style:none;margin:0;padding:0 2px;font-size:var(--text-caption)}
+.cross-bars li{display:grid;grid-template-columns:124px 1fr 48px;gap:8px;align-items:center;min-height:22px;color:var(--muted)}
+.cross-bars li.is-worry{color:var(--ink);font-weight:600}
+.cross-bar-track{display:block;height:10px}
+.cross-bar-fill{display:block;height:100%;background:#a1a7b0;border-radius:0 4px 4px 0}
+.is-worry .cross-bar-fill{background:#8c0351}
+.cross-bar-value{text-align:right;font-variant-numeric:tabular-nums}
+.cross-focus h3{margin:12px 0 4px;font-size:var(--text-caption);line-height:1.45}
+.cross-focus ol{list-style:none;margin:0;padding:0}
+.cross-focus button{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;min-height:32px;padding:5px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:left;font-size:var(--text-caption)}
+.cross-focus button small{color:var(--muted);white-space:nowrap;font-size:var(--text-caption)}
+.cross-focus button[aria-pressed=true]{font-weight:600}
+@media(max-width:760px),(max-height:520px){.cross-focus button{min-height:44px}}
+#legend .cross-key-ranges:last-child{display:none}

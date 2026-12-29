@@ -528,7 +528,7 @@ function renderLegend() {
   if(pois)points.append(...pois.children);
   if(points.childElementCount)legend.append(points);
   const demography=window.AtlasDemography?.legend();if(demography)legend.append(demography);
-  const cross=window.AtlasCross?.legend();if(cross)legend.append(cross);
+  const cross=window.AtlasCross?.legend();if(cross)legend.prepend(cross);
   const infrastructure=window.AtlasInfrastructure?.legendItems()||[];
   for(const item of infrastructure){const row=document.createElement("div"),sw=document.createElement("i");row.className="infrastructure-legend";sw.className="demo-swatch";sw.style.background=item.color;row.append(sw,document.createTextNode(item.name));legend.append(row);}
   const sizes=window.AtlasPopulation?.legend();
