@@ -757,6 +757,7 @@
     // Cada bloque falla por separado: un error no deja la página en blanco.
     const A=await analisis;
     if(A){try{renderCalidad(A);}catch(e){console.error('calidad',e);}}else for(const id of ['c-q-espera','c-q-horas']){const x=$('#'+id);if(x)x.hidden=true;}
+    if(!A){const a=$('#alert');a.hidden=false;a.textContent='No se ha podido cargar el análisis de la oferta: faltan la calidad del servicio y parte de los titulares. Recarga la página.';}
     try{renderHallazgos(J,A);}catch(e){console.error('hallazgos',e);const x=$('#esencial');if(x)x.hidden=true;}
     for(const [name,fn] of [['indicadores',renderKpis],['cobertura',renderCobertura],['servicio',renderServicio],['uso',renderUso],['alta velocidad · viajeros',renderViajerosAV],['competencia',renderCompetencia],['red',J=>renderRed(J,A)],['seguridad',renderSeguridad],['método',renderMetodo],['anexo',renderAnexo]]){
       try{fn(J);}catch(e){console.error(name,e);const a=$('#alert');a.hidden=false;a.textContent='No se ha podido pintar el bloque «'+name+'». El resto de la página sigue disponible.';}

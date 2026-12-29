@@ -125,7 +125,8 @@
   async function setEnabled(kind,value){
     on[kind]=Boolean(value);
     const box=$('#'+kind+'-toggle');if(box)box.checked=on[kind];
-    if(on[kind]){try{await load();}catch(e){on[kind]=false;if(box)box.checked=false;return;}}
+    const note=$('#transport-status');if(note)note.textContent='';
+    if(on[kind]){try{await load();}catch(e){on[kind]=false;if(box)box.checked=false;if(note)note.textContent='No se han podido cargar los puertos y aeropuertos. Vuelve a activar la capa para reintentarlo.';return;}}
     if(!data)return;
     await ensureLayers();
     map.getSource('transport').setData({type:'FeatureCollection',features:features()});

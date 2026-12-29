@@ -62,8 +62,8 @@
     cutsPending??=fetch('capas/sin-tren.json').then(r=>{if(!r.ok)throw new Error('No se han podido cargar los tramos sin trenes (HTTP '+r.status+').');return r.json();}).then(j=>{
       // Los índices solo valen con la misma red; los avisos por estación, siempre.
       const same=j.red===dataset.rail.features.length;
-      return cuts=j.tramos.map(({tramos,...c})=>{let fid=0;return {...c,fids:new Set(same?tramos.map(d=>fid+=d):[])};});
-    }).catch(e=>{cutsPending=null;throw e;});
+      loads.cuts={state:'ok'};return cuts=j.tramos.map(({tramos,...c})=>{let fid=0;return {...c,fids:new Set(same?tramos.map(d=>fid+=d):[])};});
+    }).catch(e=>{cutsPending=null;loads.cuts={state:'error',error:e.message};throw e;});
     return cutsPending;
   }
   const cutOnEdge=fid=>activeCuts().find(c=>c.fids.has(fid))||null;

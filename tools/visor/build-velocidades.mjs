@@ -104,7 +104,7 @@ const salida = {
   version: 1, generado_con: "tools/visor/build-velocidades.mjs", red: rail.length,
   unidad: "km/h, velocidad máxima de la vía (no la del tren ni la media del viaje)",
   fuentes: {
-    rinf: {nombre: "RINF · Agencia Ferroviaria de la UE (ERA), declarado por Adif", url: "https://rinf.era.europa.eu/", propiedad: rinf.propiedad, consultado: rinf.consultado},
+    rinf: {nombre: "RINF · Agencia Ferroviaria de la UE (ERA), declarado por Adif", url: "https://rinf.era.europa.eu/", licencia: "sin licencia abierta expresa; los valores son de Adif, que los declara (ver tools/visor/procedencia.json)", propiedad: rinf.propiedad, consultado: rinf.consultado},
     ...(!SOLO_RINF && {osm: {nombre: "OpenStreetMap", licencia: "ODbL · © colaboradores de OpenStreetMap", url: "https://www.openstreetmap.org/copyright", consultado: osm.fecha?.slice(0, 10)}})
   },
   cobertura: {rinf_km: km(largo.rinf), osm_km: km(largo.osm), sin_dato_km: km(largo.sin),

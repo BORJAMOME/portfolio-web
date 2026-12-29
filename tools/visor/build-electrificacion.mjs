@@ -158,7 +158,7 @@ writeFileSync(OUT, JSON.stringify({
   version: 1, generado_con: "tools/visor/build-electrificacion.mjs", red: rail.length,
   regla: "tramos: valor corregido, porque RINF y OpenStreetMap coinciden contra el IGN o donde el IGN no lo da. discrepan: el RINF declara este valor y OpenStreetMap no lo confirma; se conserva el anterior. Índices de tramo en saltos.",
   fuentes: {
-    rinf: {nombre: "RINF · Agencia Ferroviaria de la UE (ERA), declarado por Adif", url: "https://rinf.era.europa.eu/", propiedad: rinf.propiedad, consultado: rinf.consultado},
+    rinf: {nombre: "RINF · Agencia Ferroviaria de la UE (ERA), declarado por Adif", url: "https://rinf.era.europa.eu/", licencia: "sin licencia abierta expresa; los valores son de Adif, que los declara (ver tools/visor/procedencia.json)", propiedad: rinf.propiedad, consultado: rinf.consultado},
     osm: {nombre: "OpenStreetMap", licencia: "ODbL · © colaboradores de OpenStreetMap", url: "https://www.openstreetmap.org/copyright", consultado: osm.fecha?.slice(0, 10)}
   },
   cobertura, ...res}) + "\n");
