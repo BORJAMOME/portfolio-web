@@ -1,8 +1,9 @@
-/* Trenes publicados en los dos GTFS de Renfe (nacional y Cercanías) o dos veces en el nacional: se cuentan una sola vez
-   (withoutDuplicates y sinRepetidos). */
+/* Trenes publicados en los dos GTFS de Renfe (nacional y Cercanías) o en varios viajes en el nacional: se cuentan una sola
+   vez (withoutDuplicates y trenesUnicos). */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {sinRepetidos,withoutDuplicates} from '../build-rutas.mjs';
+import {withoutDuplicates} from '../build-rutas.mjs';
+import {trenesUnicos} from './trenes-unicos.mjs';
 
 const train=(src,trip,number,stops,times,days)=>({src,trip,number,stops,times,dep:times[0],arr:times.at(-1),days:new Set(days)});
 const nat=[train('renfe','renfe:1','15045',['A','B','C','D'],[600,610,620,630],['L','M'])];
@@ -28,17 +29,44 @@ test('el mismo número en otro recorrido y a otras horas no es el mismo tren',()
   assert.equal(r.trains.length,1);
 });
 
-const viaje=(trip,number,days,x={})=>({...train('renfe','renfe:'+trip,number,['A','B','C'],[600,610,620],days),marca:'Intercity',lleg:[600,609,620],board:[true,true,false],alight:[false,true,true],...x});
-test('dos viajes nacionales iguales el mismo día son un tren, con los permisos de los dos',()=>{
-  const r=sinRepetidos([viaje('a','190',['L','M'],{board:[true,false,false]}),viaje('b','190',['L','M'])]);
+// Estaciones en línea recta, a 0,1° una de otra (A, B, C…); R es una rama: queda lejos de la línea.
+const coord=k=>k==='R'?[-3.75,41]:[-4+.1*(k.charCodeAt(0)-65),40],unicos=t=>trenesUnicos(t,coord);
+const viaje=(trip,number,days,x={})=>({marca:'Intercity',board:[true,true,false],alight:[false,true,true],lleg:x.times||[600,609,620],...train('renfe','renfe:'+trip,number,x.stops||['A','B','C'],x.times||[600,610,620],days),...x});
+const largo=(x={})=>viaje('largo','622',['L'],{stops:['A','B','D','E','F'],times:[600,610,630,640,650],lleg:[600,608,628,638,650],board:[true,true,true,true,false],alight:[false,false,true,true,true],...x});
+test('dos viajes iguales el mismo día son un tren, con los permisos de los dos',()=>{
+  const r=unicos([viaje('a','190',['L','M'],{board:[true,false,false]}),viaje('b','190',['L','M'])]);
   assert.equal(r.trains.length,1);assert.deepEqual(r.trains[0].board,[true,true,false]);
   assert.equal(r.trains[0].gemelos[0].trip,'renfe:b');assert.deepEqual(r.dropped.map(d=>[...d]),[['L','M']]);
 });
 test('la copia conserva los días que no comparte, y los calendarios partidos no cambian',()=>{
-  const r=sinRepetidos([viaje('a','190',['L','M']),viaje('b','190',['M','X']),viaje('c','190',['J'])]);
-  assert.deepEqual(r.trains.map(t=>[...t.days]),[['L','M'],['X'],['J']]);
+  const r=unicos([viaje('a','190',['L','M']),viaje('b','190',['M','X']),viaje('c','190',['J'])]);
+  assert.deepEqual(r.trains.map(t=>[...t.days].sort()),[['L','M'],['X'],['J']]);
 });
-test('otra hora, otro número, otra marca u otro recorrido no son el mismo tren',()=>{
-  const r=sinRepetidos([viaje('a','190',['L']),viaje('b','190',['L'],{times:[600,611,620]}),viaje('c','191',['L']),viaje('d','190',['L'],{marca:'AVE'}),viaje('e','190',['L'],{stops:['A','B','D']}),viaje('f',null,['L']),viaje('g',null,['L'])]);
-  assert.equal(r.trains.length,7);assert.equal(r.dropped.length,0);
+test('un trozo se une al recorrido más largo aunque solo conste la llegada donde acaba',()=>{
+  const r=unicos([viaje('trozo','622',['L','M'],{stops:['A','B','D'],times:[600,610,628],lleg:[600,608,628]}),largo()]);
+  const L=r.trains.filter(t=>t.days.has('L')),M=r.trains.filter(t=>t.days.has('M'));
+  assert.deepEqual(L.map(t=>t.trip),['renfe:largo']);assert.deepEqual(L[0].stops,['A','B','D','E','F']);assert.deepEqual(L[0].times,[600,610,630,640,650]);
+  assert.deepEqual([...r.relaciones],['Intercity|A|D']);
+  assert.deepEqual(M.map(t=>t.trip),['renfe:trozo'],'el día que no circula el largo, el trozo cuenta');
+});
+test('una parada que solo hace el trozo se añade en su sitio, con su hora y sus permisos',()=>{
+  const r=unicos([largo(),viaje('c','622',['L'],{stops:['A','C','E'],times:[600,620,638],lleg:[600,619,638]})]);
+  assert.equal(r.trains.length,1);assert.deepEqual(r.trains[0].stops,['A','B','C','D','E','F']);assert.deepEqual(r.trains[0].lleg,[600,608,619,628,638,650]);
+  for(const k of ['times','board','alight'])assert.equal(r.trains[0][k].length,6);
+  assert.equal(r.trains[0].board[2],true);
+});
+test('no se unen: otra rama, horas incompatibles, extremos más allá del largo ni una sola parada común',()=>{
+  for(const x of [{stops:['R','D','F'],times:[620,630,650]},{stops:['A','B','D'],times:[600,610,640]},{stops:['D','E','G'],times:[630,640,655]},{stops:['F','G'],times:[650,660]}]){
+    const r=unicos([largo(),viaje('x','622',['L'],{board:undefined,alight:undefined,...x})]);
+    assert.equal(r.trains.length,2,x.stops.join());assert.equal(r.dropped.length,0);
+  }
+});
+test('otro número, otra marca o sin número no son el mismo tren',()=>{
+  const r=unicos([viaje('a','190',['L']),viaje('c','191',['L']),viaje('d','190',['L'],{marca:'AVE'}),viaje('f',null,['L']),viaje('g',null,['L'])]);
+  assert.equal(r.trains.length,5);assert.equal(r.dropped.length,0);
+});
+test('el orden de la fuente no cambia el resultado y los viajes de entrada no se modifican',()=>{
+  const v=()=>[largo(),viaje('c','622',['L'],{stops:['A','C','E'],times:[600,620,638]}),viaje('t','622',['L'],{stops:['D','F'],times:[630,650],lleg:[630,650],board:[true,false],alight:[false,true]})];
+  const a=v(),x=unicos(a),y=unicos(v().reverse());
+  assert.deepEqual(x.trains.map(t=>[t.trip,t.stops,t.times]),y.trains.map(t=>[t.trip,t.stops,t.times]));assert.deepEqual(a,v());
 });

@@ -25,6 +25,7 @@ import {loadRed} from './rutas/red.mjs';
 // Diccionario común de clasificación (mismas reglas que el visor y los generadores Python).
 const TAX=createRequire(import.meta.url)('../visor-ferroviario/taxonomia.js');
 import {routeActivity} from './rutas/heatmap.mjs';
+import {trenesUnicos} from './rutas/trenes-unicos.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const CACHE=path.join(ROOT,'.cache','rutas'),V=path.join(ROOT,'visor-ferroviario'),OUT=path.join(V,'capas','rutas.json');
@@ -136,27 +137,8 @@ export function withoutDuplicates(national,commuter){
   return {trains,dropped};
 }
 
-/* Copias dentro del GTFS nacional: Renfe publica algunos trenes en dos viajes con el mismo número, paradas y horas (Madrid–Badajoz,
-   Madrid–Cáceres, Barcelona–Irun…). Suelen cambiar solo los permisos de subida y bajada, y un tren no sale dos veces a la vez: se cuenta
-   uno, en el que se puede subir y bajar donde lo permita cualquiera de los dos. A la copia se le quitan los días que comparte con el
-   primero y, si no le queda ninguno, se descarta. `gemelos`: los viajes quitados, con sus días, para reconocerlos en el tiempo real.
-   Los viajes con el mismo número que solo hacen un trozo del recorrido no se tocan. */
-export function sinRepetidos(trains){
-  const vistos=new Map(),out=[],dropped=[];
-  for(const t of trains){
-    if(!t.number){out.push(t);continue;}
-    const k=JSON.stringify([t.marca,t.number,t.stops,t.times,t.lleg]),previos=vistos.get(k)||[],libres=new Set(t.days);
-    for(const p of previos){const comunes=new Set([...libres].filter(d=>p.days.has(d)));if(!comunes.size)continue;
-      p.board=p.board?.map((x,i)=>x||t.board[i]);p.alight=p.alight?.map((x,i)=>x||t.alight[i]);(p.gemelos??=[]).push({trip:t.trip,days:comunes});
-      dropped.push(comunes);for(const d of comunes)libres.delete(d);}
-    if(!libres.size&&t.days.size)continue;
-    const x={...t,days:libres};out.push(x);vistos.set(k,[...previos,x]);
-  }
-  return {trains:out,dropped};
-}
-
 /* Trenes de Renfe (AV/LD/MD y Cercanías) con la misma lectura que la tabla: sin CHARTER, sin autobuses de sustitución,
-   sin los viajes repetidos del GTFS nacional y sin las copias de Cercanías de trenes que ya están en él. La usan build() y tools/rutas/retrasos.mjs, que
+   sin los viajes del GTFS nacional que repiten otro tren o hacen solo un trozo (rutas/trenes-unicos.mjs) y sin las copias de Cercanías de trenes que ya están en él. La usan build() y tools/rutas/retrasos.mjs, que
    así asigna cada viaje del tiempo real a la misma fila de rutas.json. */
 export function nucleosRenfe(){
   return Object.fromEntries(JSON.parse(fs.readFileSync(path.join(V,'transit-catalog.json'),'utf8')).networks.filter(n=>n.id.startsWith('renfe-')).map(n=>[n.id.slice(6),n.name]));
@@ -168,7 +150,8 @@ export function trenesRenfe(G,nuc){
   const cer=trainsFrom('cercanias',G.cercanias,{code:id,
     skip:r=>r.route_type==='3',   // autobuses de sustitución: no son trenes
     describe:(r,t)=>{const n=r.route_id.slice(0,2);return {operador:'Renfe',marca:r.route_short_name,familia:TAX.familiaTren(n,r.route_short_name)==='regional'?'Regional':'Cercanías',nucleo:nuc[n]||('Núcleo '+n),line:n+'|'+r.route_short_name,long:r.route_long_name.replace(/\s+/g,' ').trim(),color:r.route_color?'#'+r.route_color:null,shape:t.shape_id||null};}});
-  const uno=sinRepetidos(renfe.trains);renfe.trains=uno.trains;renfe.bad.rep=uno.dropped;
+  const sitio=new Map(G.renfe.stops.map(s=>[s.stop_id,[+s.stop_lon,+s.stop_lat]]));
+  const uno=trenesUnicos(renfe.trains,k=>sitio.get(k));renfe.trains=uno.trains;renfe.bad.rep=uno.dropped;renfe.relaciones=uno.relaciones;
   return {renfe,cer,unique:withoutDuplicates(renfe.trains,cer.trains)};
 }
 // Fila de rutas.json de un tren: en Cercanías, la línea del núcleo; en el resto, origen → destino por fuente y marca.
@@ -233,8 +216,10 @@ function build(today){
   for(const [k,b] of Object.entries(bad)){const on=a=>a.filter(d=>d?.has(WD)).length,parts=[];
     if(b.bus.length)parts.push(b.bus.length+' viajes de autobús de sustitución ('+on(b.bus)+' el día de referencia)');
     if(b.incomplete.length)parts.push(b.incomplete.length+' viajes sin paradas u horas en el GTFS ('+on(b.incomplete)+' el día de referencia)');
-    if(b.rep)sources[k].repetidos=on(b.rep);   // viajes repetidos quitados el día de referencia
-    if(b.rep?.length)parts.push(b.rep.length+' viajes que repiten otro con el mismo número, paradas y horas, que se cuentan una sola vez ('+on(b.rep)+' el día de referencia)');
+    if(b.rep){sources[k].unidos=on(b.rep);   // viajes unidos a otro el día de referencia
+      // Relaciones «marca|origen|destino» que solo existen como trozo de otro tren: el mapa las dibuja y la tabla no (tools/check-taxonomia.mjs).
+      const con=new Set(all.filter(t=>t.src===k).map(t=>[t.marca,t.stops[0],t.stops.at(-1)].join('|')));sources[k].solo_tramo=[...RT.renfe.relaciones].filter(x=>!con.has(x)).sort();}
+    if(b.rep?.length)parts.push(b.rep.length+' viajes que son el mismo tren que otro (mismo número y horas, con el recorrido entero o un trozo), que se cuentan una sola vez ('+on(b.rep)+' el día de referencia)');
     if(b.dup?.length)parts.push(b.dup.length+' trenes que también publica el GTFS nacional de Renfe, que se cuentan una sola vez con los datos de ese fichero ('+on(b.dup)+' el día de referencia)');
     if(parts.length)sources[k].excluidos='Se excluyen '+parts.join(' y ')+'.';}
   for(const [k,s] of Object.entries(sources))if(s.to<iso(U(week)+28*864e5))notes.push(s.label+': horarios publicados solo hasta el '+s.to+'.');

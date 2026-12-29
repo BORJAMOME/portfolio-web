@@ -5,6 +5,7 @@
    - demanda(): punto de partida de los simuladores de demanda (CNMC e INE).
    Lo usa tools/build-cabina-analisis.mjs. Sin red. */
 import {ouigoFromAtlas, trenesDeLaSemana} from '../build-rutas.mjs';
+import {trenesUnicos} from '../rutas/trenes-unicos.mjs';
 
 const MARCAS = ['AVE', 'AVE Euromed', 'Avlo', 'OUIGO', 'iryo', 'Avant', 'Avant Exprés', 'Intercity', 'Regional'];
 const FAM = ['Alta velocidad', 'Alta velocidad', 'Alta velocidad', 'Alta velocidad', 'Alta velocidad', 'Avant', 'Avant', 'Intercity', 'Regional'];
@@ -31,15 +32,19 @@ export function trenesParadas({R, A, H, S, capitales}) {
       const p = H.patterns[patron], horas = [t0, t0, ...p.map(x => t0 + x), t0 + p.at(-1)];
       mete(marca, mask, num, paradas, horas); }
   }
+  // Los viajes que son el mismo tren (copias y trozos del recorrido) se unen como en la tabla de rutas. Un rutas.json sin `unidos` es
+  // anterior a esa regla: se deja como estaba para que cuadre con él.
+  const brutos = filas.filter(f => f[1] & 4).length;
+  if (R.fuentes.renfe.unidos !== undefined) {
+    const par = (h, k) => h.filter((_, i) => i % 2 === k), {trains} = trenesUnicos(filas.map(([marca, mask, number, stops, h]) => ({marca, number, stops, lleg: par(h, 0), times: par(h, 1), dep: h[0], arr: h.at(-1), days: new Set([...K.keys()].filter(i => mask & 1 << i))})), i => E[i].c);
+    filas.splice(0, Infinity, ...trains.map(t => [t.marca, [...t.days].reduce((a, i) => a | 1 << i, 0), t.number, t.stops, t.stops.flatMap((_, i) => [t.lleg[i], t.times[i]])]));
+  }
+  const unidosMiercoles = brutos - filas.filter(f => f[1] & 4).length;
   for (const [mask, num, est, horas] of trenesDeLaSemana(ouigoFromAtlas().trains.map(t => ({...t, lleg: t.times})), W)) mete('OUIGO', mask, num, est, horas);
   for (const [mask, num, est, horas] of A.iryo) mete('iryo', mask, num, est, horas);
-  // Un mismo tren con calendarios partidos (un tramo de fechas cada uno) se une en una sola fila. También los que la fuente publica dos
-  // veces el mismo día (mismo número, paradas y horas; solo cambian los permisos de subida y bajada, p. ej. Madrid–Badajoz): son un tren,
-  // como en la tabla de rutas (sinRepetidos, tools/build-rutas.mjs).
-  const unidos = new Map(), miercoles = a => a.filter(f => f[1] & 4).map(f => [f[0], f[3][0], f[3].at(-1)]), brutos = miercoles(filas);
+  // Un mismo tren con calendarios partidos (un tramo de fechas cada uno) se une en una sola fila.
+  const unidos = new Map();
   for (const f of filas) { const k = JSON.stringify([f[0], f[2], f[3], f[4]]), x = unidos.get(k); if (x) x[1] |= f[1]; else unidos.set(k, f); }
-  // Un rutas.json sin «repetidos» es anterior a sinRepetidos y los cuenta dos veces: se compara con lo que él cuenta.
-  const delMiercoles = R.fuentes.renfe.repetidos === undefined ? brutos : miercoles([...unidos.values()]);
   const trenes = [...unidos.values()].sort((a, b) => a[4][0] - b[4][0] || a[0] - b[0] || String(a[2]).localeCompare(String(b[2])) || a[1] - b[1] || a[3][0] - b[3][0]);
   // Lugares: una capital reúne sus estaciones (a ≤ 12 km, la misma regla que oferta.json); el resto, cada estación.
   const usadas = [...new Set(trenes.flatMap(t => t[3]))].sort((a, b) => a - b), re = new Map(usadas.map((i, k) => [i, k]));
@@ -50,7 +55,7 @@ export function trenesParadas({R, A, H, S, capitales}) {
   // Horas en diferencias: ocupa menos y se deshace con una suma.
   const salida = {version: 1, generado_con: 'tools/build-cabina-analisis.mjs', referencia: R.referencia, marcas: MARCAS, familias: FAM, sin_llegada: [MARCAS.indexOf('OUIGO')], lugares, estaciones,
     trenes: trenes.map(([m, d, n, e, h]) => [m, d, n, e.map(i => re.get(i)), h.slice(1).map((x, i) => i ? x - h[i] : x).slice(0, -1)])};
-  return {salida, trenes, MARCAS, sinEstacion: [...sinEstacion], delMiercoles, repetidos: brutos.length - trenes.filter(t => t[1] & 4).length};
+  return {salida, trenes, MARCAS, sinEstacion: [...sinEstacion], delMiercoles: trenes.filter(t => t[1] & 4).map(t => [t[0], t[3][0], t[3].at(-1)]), unidos: unidosMiercoles};
 }
 
 /* Franjas del mapa: minuto de comienzo de cada una. */
