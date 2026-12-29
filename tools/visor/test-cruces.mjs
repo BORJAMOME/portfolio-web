@@ -61,3 +61,21 @@ test('La oferta coincide con las referencias semanales y conserva sin dato los t
   assert.ok(rail.rows['28079'].calls[0]>1000);assert.ok(rail.rows['17087'].calls[0]>0);
   assert.ok(Object.values(rail.rows).every(r=>r.calls.every(n=>Number.isInteger(n)&&n>=0)&&r.stations.every(n=>Number.isInteger(n)&&n>=0)));
 });
+
+test('el color más intenso cae en la situación desfavorable sin tren', ()=>{
+  const at=(x,y,a,b)=>C.colorsFor({x,y})[b*3+a];
+  assert.equal(at('older','calls',2,0),'#8c0351');
+  assert.equal(at('income','calls',0,0),'#8c0351');
+  assert.equal(at('older','distance',2,2),'#8c0351');
+});
+
+test('las brechas ponderan habitantes y no municipios', ()=>{
+  const state={x:'older',y:'calls'};
+  const rows=[{id:'a',x:35,y:0,population:100},{id:'b',x:35,y:5,population:900},{id:'c',x:10,y:0,population:50},{id:'d',x:25,y:40,population:50}];
+  const classes=C.classify(rows,state),{groups,total}=C.gaps(rows,classes,state);
+  assert.deepEqual(classes.x.cuts,[20,30]);
+  assert.equal(groups[2].share,0.1);
+  assert.equal(groups[0].share,1);
+  assert.equal(total.populationWithout,150);
+  assert.deepEqual(C.focus(rows,classes,state).map(r=>r.id),['a']);
+});
