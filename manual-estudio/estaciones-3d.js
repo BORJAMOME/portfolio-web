@@ -12,7 +12,7 @@
    ═══════════════════════════════════════════════ */
 window.MEEstaciones3D = (function () {
   'use strict';
-  var K = 400, R = .5, DX = Math.sqrt(3) * R, DZ = 1.5 * R, ALTO = 26, LOSA = 1.3, RELIEVE = [-9.84375, 44.087585, 5.625, 35.46067];
+  var K = 400, R = .5, DX = Math.sqrt(3) * R, DZ = 1.5 * R, ALTO = 26, LOSA = 1.3;
   // De menos a más, siempre en el mismo sentido de claridad: hacia lo oscuro en claro y hacia lo claro en oscuro.
   var GAMA = { claro: ['#f0dcc0', '#f2b277', '#e2694f', '#a42662', '#3f0f45'], oscuro: ['#4a2a52', '#8f2f6b', '#dc5a55', '#f7a868', '#fdf0c4'] };
   var nf = new Intl.NumberFormat('es-ES');
@@ -64,11 +64,23 @@ window.MEEstaciones3D = (function () {
     var sh = sol.shadow.camera; sh.left = -64; sh.right = 64; sh.top = 58; sh.bottom = -58; sh.near = 10; sh.far = 240; sc.add(hemi, sol, sol.target);
 
     /* ── losa: contorno de España con su relieve ── */
-    var AW = (X1 - X0) * K, AH = (Y1 - Y0) * K, TW = 2048, TH = Math.round(TW * AH / AW), tela = document.createElement('canvas'), sombra = document.createElement('canvas'), relieve = new Image();
+    var AW = (X1 - X0) * K, AH = (Y1 - Y0) * K, TW = 2048, TH = Math.round(TW * AH / AW), tela = document.createElement('canvas'), sombra = document.createElement('canvas'), fondo = null;
     tela.width = sombra.width = TW; tela.height = sombra.height = TH;
     var tex = new THREE.CanvasTexture(tela), texS = new THREE.CanvasTexture(sombra); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
     var plano = new THREE.PlaneGeometry(AW, AH), suelo = new THREE.Mesh(plano, new THREE.MeshLambertMaterial({ map: tex, alphaTest: .5 })), base = new THREE.Mesh(plano, new THREE.MeshBasicMaterial({ map: texS, transparent: true, depthWrite: false }));
-    suelo.rotation.x = base.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; base.position.y = -LOSA - 1.2; base.scale.setScalar(1.06); sc.add(base, suelo);
+    suelo.rotation.x = base.rotation.x = -Math.PI / 2; suelo.receiveShadow = true; base.position.y = -LOSA + .06; base.scale.setScalar(1.03); sc.add(base, suelo);
+    /* ── alrededores: Europa y el norte de África al pie de la losa, solo relieve; se desvanecen hacia los lados ── */
+    var E = [px(-26), py(56), px(22), py(24)], EW = (E[2] - E[0]) * K, EH = (E[3] - E[1]) * K, telaE = document.createElement('canvas'), texE, plaE;
+    telaE.width = 2048; telaE.height = Math.round(2048 * EH / EW); texE = new THREE.CanvasTexture(telaE); texE.colorSpace = THREE.SRGBColorSpace; texE.anisotropy = tex.anisotropy;
+    plaE = new THREE.Mesh(new THREE.PlaneGeometry(EW, EH), new THREE.MeshBasicMaterial({ map: texE, transparent: true, depthWrite: false }));
+    plaE.rotation.x = -Math.PI / 2; plaE.position.set(((E[0] + E[2]) / 2 - cx) * K, -LOSA, ((E[1] + E[3]) / 2 - cy) * K); plaE.renderOrder = -1; sc.add(plaE);
+    function alrededores() {
+      var c = telaE.getContext('2d'), w = telaE.width, h = telaE.height, k = w / (E[2] - E[0]), g;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h); if (!fondo) return;
+      c.fillStyle = C.sea; c.fillRect(0, 0, w, h); c.setTransform(k, 0, 0, k, -E[0] * k, -E[1] * k); c.fillStyle = C.ext; c.fill(fondo.tierra, 'evenodd'); fondo.relieve.forEach(function (r) { window.MEEstacionesMapa.sombrea(c, r, C.rel * .85); });
+      c.setTransform(w / 2, 0, 0, h / 2, w / 2, h / 2); c.globalCompositeOperation = 'destination-in'; g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(.5, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2);
+      c.globalCompositeOperation = 'source-over'; texE.needsUpdate = true;
+    }
     var canto = new THREE.Mesh(paredes(), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })); sc.add(canto);
     function paredes() {
       var P = [], N = [], I = [];
@@ -83,10 +95,11 @@ window.MEEstaciones3D = (function () {
     var oscuro = false, C = {};
     function tema() {
       var s = getComputedStyle(box), g = function (k) { return s.getPropertyValue(k).trim(); }, c, k = TW / (X1 - X0);
-      C = { sea: g('--g-mar'), land: g('--g-tierra'), lim: g('--g-lim'), red: g('--g-red'), rel: +g('--g-rel') || .6, ink: g('--text-heading-color'), muted: g('--g-txt'), font: g('--font-brand') || 'sans-serif' };
+      C = { sea: g('--g-mar'), land: g('--g-tierra'), ext: g('--g-fuera'), lim: g('--g-lim'), red: g('--g-red'), rel: +g('--g-rel') || .6, ink: g('--text-heading-color'), muted: g('--g-txt'), font: g('--font-brand') || 'sans-serif' };
       var m = document.createElement('canvas').getContext('2d'); m.fillStyle = C.land; oscuro = parseInt(m.fillStyle.slice(1, 3), 16) < 128;
       c = tela.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, TW, TH); c.setTransform(k, 0, 0, k, -X0 * k, -Y0 * k); c.fillStyle = C.land; c.fill(J.land); c.lineJoin = 'round';
-      if (relieve.naturalWidth) { c.save(); c.clip(J.land); c.globalAlpha = C.rel; c.drawImage(relieve, px(RELIEVE[0]), py(RELIEVE[1]), px(RELIEVE[2]) - px(RELIEVE[0]), py(RELIEVE[3]) - py(RELIEVE[1])); c.restore(); }
+      if (fondo) { c.save(); c.clip(J.land); fondo.relieve.forEach(function (r) { window.MEEstacionesMapa.sombrea(c, r, C.rel); }); c.restore(); }
+      alrededores();
       c = sombra.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, TW, TH); c.shadowColor = oscuro ? 'rgba(0,0,0,.8)' : 'rgba(30,32,40,.42)'; c.shadowBlur = 46; c.shadowOffsetX = 1e4;   // solo la sombra: la forma queda fuera del lienzo
       c.setTransform(k, 0, 0, k, -X0 * k - 1e4, -Y0 * k); c.fillStyle = '#000'; c.fill(J.land);
       tex.needsUpdate = texS.needsUpdate = true; canto.material.color.set(C.lim); hemi.groundColor.set(oscuro ? 0x55555c : 0xd8d8de);
@@ -94,10 +107,14 @@ window.MEEstaciones3D = (function () {
       colorea(); sucio(true);
     }
     function gama() { return oscuro ? GAMA.oscuro : GAMA.claro; }
-    relieve.onload = function () { if (alive) tema(); }; relieve.src = './img/mapa/relieve-espana.webp';
+    window.MEEstacionesMapa.alrededor().then(function (b) { fondo = b; if (alive) tema(); });
 
     /* ── prismas ── */
     var Z = celdas(J.groups, cx, cy).filter(function (c) { return Math.abs(c.x) < AW / 2 + 2 && Math.abs(c.z) < AH / 2 + 2; }), n = Z.length, geo = new THREE.CylinderGeometry(R * .95, R * .95, 1, 6), malla;
+    Z.forEach(function (c) {   // fuera de España (tramos hacia Francia y Portugal) se apoyan en el suelo de alrededor, no en el aire
+      c.y = [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(function (d) { return enTierra(c.x + d[0], c.z + d[1]); }) ? 0 : -LOSA;
+    });
+    function enTierra(x, z) { var a = x / K + cx, b = z / K + cy, si = false; J.anillos.forEach(function (c) { for (var i = 0, j = c.length - 2; i < c.length; j = i, i += 2) if (c[i + 1] > b !== c[j + 1] > b && a < (c[j] - c[i]) * (b - c[i + 1]) / (c[j + 1] - c[i + 1]) + c[i]) si = !si; }); return si; }
     geo.translate(0, .5, 0); malla = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: .78, metalness: 0, flatShading: true }), n);
     malla.castShadow = malla.receiveShadow = true; malla.frustumCulled = false; sc.add(malla);
     var val = new Float32Array(n), alt = new Float32Array(n), de = new Float32Array(n), max = 1, on = {}, M4 = new THREE.Matrix4(), col = new THREE.Color(), hot = -1, crece = null, picos = [];
@@ -107,7 +124,7 @@ window.MEEstaciones3D = (function () {
     function levanta(k) {   // k = 0…1; las zonas más lejanas del centro salen un poco después
       for (var i = 0; i < n; i++) {
         var d = Math.min(1, Math.hypot(Z[i].x, Z[i].z) / 60) * .35, u = clamp((k - d) / .65, 0, 1), e = 1 - Math.pow(1 - u, 3), h = alt[i] = de[i] + (val[i] / max * ALTO - de[i]) * e, w = h > .001 ? 1 : 0;
-        M4.makeScale(w, Math.max(h, val[i] ? .12 : 0) || 1e-6, w); M4.setPosition(Z[i].x, 0, Z[i].z); malla.setMatrixAt(i, M4);
+        M4.makeScale(w, Math.max(h, val[i] ? .12 : 0) || 1e-6, w); M4.setPosition(Z[i].x, Z[i].y, Z[i].z); malla.setMatrixAt(i, M4);
       }
       malla.instanceMatrix.needsUpdate = true; malla.boundingSphere = null;   // Three.js la guarda en el primer paso del ratón: si era antes de colocar las torres, no salía ningún bocadillo
     }
@@ -146,10 +163,10 @@ window.MEEstaciones3D = (function () {
       capa.innerHTML = picos.map(function (p) { return '<span><b>' + esc(p.nom) + '</b>' + nf.format(val[p.i]) + '</span>'; }).join('');
       picos.forEach(function (p, i) { p.el = capa.children[i]; p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; });
     }
-    function sitio(i) { V.set(Z[i].x, alt[i], Z[i].z).project(cam); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; }
+    function sitio(i) { V.set(Z[i].x, Z[i].y + alt[i], Z[i].z).project(cam); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; }
     function rotula() {
       var ya = []; picos.forEach(function (p) {   // la torre de un pico ya rotulado también ocupa sitio
-        var s = sitio(p.i), pie = V.set(Z[p.i].x, 0, Z[p.i].z).project(cam).y, b = [s[0] - p.w / 2 - 4, s[1] - p.h - 10, s[0] + p.w / 2 + 4, s[1]], no = b[0] < 4 || b[2] > W - 4 || b[1] < 4 || b[3] > H || ya.some(function (u) { return b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]; });
+        var s = sitio(p.i), pie = V.set(Z[p.i].x, Z[p.i].y, Z[p.i].z).project(cam).y, b = [s[0] - p.w / 2 - 4, s[1] - p.h - 10, s[0] + p.w / 2 + 4, s[1]], no = b[0] < 4 || b[2] > W - 4 || b[1] < 4 || b[3] > H || ya.some(function (u) { return b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]; });
         p.ve = !no; p.s = s; p.el.classList.toggle('no', no); if (!no) { ya.push(b, [s[0] - 6, s[1], s[0] + 6, (1 - pie) / 2 * H]); p.el.style.transform = 'translate(' + (s[0] - p.w / 2).toFixed(1) + 'px,' + (s[1] - p.h - 8).toFixed(1) + 'px)'; }
       });
     }
@@ -199,7 +216,7 @@ window.MEEstaciones3D = (function () {
       gl.setPixelRatio(k); gl.setSize(W, H, false); dibuja(); x.drawImage(cv, 0, cab, W, H); gl.setPixelRatio(pr); gl.setSize(W, H, false); dibuja();
       x.textAlign = 'center'; x.lineJoin = 'round'; picos.forEach(function (p) { if (!p.ve) return; [['600 13px ', p.nom, -24], ['12px ', nf.format(val[p.i]), -9]].forEach(function (l) { x.font = l[0] + C.font; x.lineWidth = 4; x.strokeStyle = C.land; x.strokeText(l[1], p.s[0], p.s[1] + cab + l[2]); x.fillStyle = C.ink; x.fillText(l[1], p.s[0], p.s[1] + cab + l[2]); }); });
       x.textAlign = 'left'; x.fillStyle = C.ink; x.font = '600 24px ' + C.font; x.fillText('Dónde se juntan más trenes', m, 42); x.fillStyle = C.muted; x.font = '14px ' + C.font; x.fillText('Trenes al día que cruzan cada zona de unos 10 km (máximo: ' + nf.format(max) + ') · ' + info.title, m, 68, W - 2 * m);
-      x.font = '12px ' + C.font; x.fillText('Horarios de la semana del ' + o.date(J.semana) + ': Renfe, OUIGO e iryo. Altura proporcional a la suma de trenes de las rutas que cruzan cada zona.', m, H + cab + 30, W - 2 * m); x.fillText(J.fuentes + ' Relieve derivado de MDT IGN, CC BY 4.0 scne.es.', m, H + cab + 48, W - 2 * m);
+      x.font = '12px ' + C.font; x.fillText('Horarios de la semana del ' + o.date(J.semana) + ': Renfe, OUIGO e iryo. Altura proporcional a la suma de trenes de las rutas que cruzan cada zona.', m, H + cab + 30, W - 2 * m); x.fillText(J.fuentes + ' ' + window.MERelieve.FUENTE, m, H + cab + 48, W - 2 * m);
       c.toBlob(function (blob) { var a = document.createElement('a'), u = URL.createObjectURL(blob), s = b.querySelector('span'); a.href = u; a.download = 'mapa-3d-trenes-' + J.semana + '.png'; box.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); s.textContent = 'Mapa descargado'; setTimeout(function () { if (alive) s.textContent = 'Descargar mapa'; }, 2200); }, 'image/png');
     }
 
@@ -221,7 +238,7 @@ window.MEEstaciones3D = (function () {
     return {
       update: update, hide: function () { stage.hidden = true; marca(-1); }, focus: function () { cv.focus({ preventScroll: true }); },
       _val: function () { return Z.map(function (c, i) { return { x: c.x, z: c.z, v: val[i], rutas: c.rutas }; }); }, _sitio: function (i) { return sitio(i); },
-      destroy: function () { alive = false; cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); mq.removeEventListener('change', tema); [geo, plano, canto.geometry, suelo.material, base.material, canto.material, malla.material, tex, texS].forEach(function (x) { x.dispose(); }); malla.dispose(); gl.dispose(); gl.forceContextLoss(); stage.remove(); }
+      destroy: function () { alive = false; cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); mq.removeEventListener('change', tema); [geo, plano, canto.geometry, plaE.geometry, plaE.material, texE, suelo.material, base.material, canto.material, malla.material, tex, texS].forEach(function (x) { x.dispose(); }); malla.dispose(); gl.dispose(); gl.forceContextLoss(); stage.remove(); }
     };
   }
   return { create: create, celdas: celdas, celda: celda };
