@@ -533,10 +533,10 @@ a.btn#xsvisor { text-decoration: none; display: inline-flex; align-items: center
 
 /* ── cristal, scroll y bocadillo comunes a «Estaciones» e «Incidencias» (manual-estudio/cristal.js) ── */
 /* Grises de los mapas (--g-*): sin color, para que solo destaque lo que se analiza. Relieve: img/mapa/relieve-espana.webp */
-.ev,.in{--g-mar:#e4e5e7;--g-tierra:#f3f3f4;--g-lim:#cfd1d4;--g-red:#a9acb0;--g-txt:#54575c;--g-rel:.62;
+.ev,.in{--g-mar:#dcdee1;--g-tierra:#f5f5f6;--g-fuera:#ebecee;--g-lim:#cfd1d4;--g-red:#a9acb0;--g-txt:#54575c;--g-rel:.62;
   --cr-a:rgba(255,255,255,.68);--cr-b:rgba(255,255,255,.44);--cr-luz:rgba(255,255,255,.95);--cr-borde:rgba(30,32,36,.12);--cr-sombra:rgba(24,26,30,.2)}
-:host([data-theme="dark"]) .ev,:host([data-theme="dark"]) .in{--g-mar:#17181a;--g-tierra:#2a2c2f;--g-lim:#43464a;--g-red:#62666b;--g-txt:#b4b7bb;--g-rel:.5;--cr-a:rgba(52,54,58,.76);--cr-b:rgba(34,36,39,.66);--cr-luz:rgba(255,255,255,.2);--cr-borde:rgba(255,255,255,.12);--cr-sombra:rgba(0,0,0,.5)}
-@media (prefers-color-scheme:dark){:host(:not([data-theme="light"]):not([data-theme="dark"])) :is(.ev,.in){--g-mar:#17181a;--g-tierra:#2a2c2f;--g-lim:#43464a;--g-red:#62666b;--g-txt:#b4b7bb;--g-rel:.5;--cr-a:rgba(52,54,58,.76);--cr-b:rgba(34,36,39,.66);--cr-luz:rgba(255,255,255,.2);--cr-borde:rgba(255,255,255,.12);--cr-sombra:rgba(0,0,0,.5)}}
+:host([data-theme="dark"]) .ev,:host([data-theme="dark"]) .in{--g-mar:#17181a;--g-tierra:#2f3134;--g-fuera:#232527;--g-lim:#43464a;--g-red:#62666b;--g-txt:#b4b7bb;--g-rel:.5;--cr-a:rgba(52,54,58,.76);--cr-b:rgba(34,36,39,.66);--cr-luz:rgba(255,255,255,.2);--cr-borde:rgba(255,255,255,.12);--cr-sombra:rgba(0,0,0,.5)}
+@media (prefers-color-scheme:dark){:host(:not([data-theme="light"]):not([data-theme="dark"])) :is(.ev,.in){--g-mar:#17181a;--g-tierra:#2f3134;--g-fuera:#232527;--g-lim:#43464a;--g-red:#62666b;--g-txt:#b4b7bb;--g-rel:.5;--cr-a:rgba(52,54,58,.76);--cr-b:rgba(34,36,39,.66);--cr-luz:rgba(255,255,255,.2);--cr-borde:rgba(255,255,255,.12);--cr-sombra:rgba(0,0,0,.5)}}
 /* el canto brillante es lo que lo hace parecer cristal: luz arriba a la izquierda, reflejo abajo y un filo oscuro fuera */
 .cr{border:0;background:linear-gradient(160deg,var(--cr-a),var(--cr-b));-webkit-backdrop-filter:blur(24px) saturate(1.8) brightness(1.04);backdrop-filter:blur(24px) saturate(1.8) brightness(1.04);
   box-shadow:inset 1px 1px 0 -.5px var(--cr-luz),inset 0 0 0 .5px var(--cr-luz),inset 0 -10px 24px -18px var(--cr-luz),0 0 0 .5px var(--cr-borde),0 2px 6px -2px var(--cr-sombra),0 18px 48px -12px var(--cr-sombra);color:var(--text)}

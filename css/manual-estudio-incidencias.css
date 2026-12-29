@@ -4,7 +4,7 @@
    detalle (it-) y ficha de ruta (if-). Colores de incidencia (--im-*) comprobados para daltonismo en claro y oscuro; siempre
    van con texto. Fondo del mapa: grises --g-*, y cristal, scroll y bocadillo (cr, dz, pd), en css/manual-estudio-estaciones.css.
    ═══════════════════════════════════════════════ */
-.in{--im-leve:#d68c00;--im-medio:#c4400e;--im-grave:#8f1450;--im-bus:#1f6fb2;--im-canc:#26251e;--im-mar:var(--g-mar);--im-tierra:var(--g-tierra);--im-red:var(--g-red);--im-lim:var(--g-lim);--im-txt:var(--g-txt);--im-rel:var(--g-rel)}
+.in{--im-leve:#d68c00;--im-medio:#c4400e;--im-grave:#8f1450;--im-bus:#1f6fb2;--im-canc:#26251e;--im-mar:var(--g-mar);--im-tierra:var(--g-tierra);--im-fuera:var(--g-fuera);--im-red:var(--g-red);--im-lim:var(--g-lim);--im-txt:var(--g-txt);--im-rel:var(--g-rel)}
 @media (prefers-color-scheme:dark){:host(:not([data-theme="light"])) .in{--im-leve:#d6a02a;--im-medio:#df5e28;--im-grave:#c9307f;--im-bus:#4a9be0;--im-canc:#f1efe8}}
 :host([data-theme="dark"]) .in{--im-leve:#d6a02a;--im-medio:#df5e28;--im-grave:#c9307f;--im-bus:#4a9be0;--im-canc:#f1efe8}
 .in-note{margin:8px 0 0;font-size:var(--text-caption);color:var(--muted)}

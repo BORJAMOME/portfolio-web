@@ -1199,7 +1199,7 @@ window.APEstudio = (function () {
   function catalogo() { return loadScript('ferro-stations-data', './estaciones/catalogo.js', function () { return !!window.FerroStationsData; }).then(function () { return window.FerroStationsData; }); }
   function loadVista() {
     return Promise.all([
-      loadScript('me-cristal', './manual-estudio/cristal.js', function () { return !!window.MECristal; }),
+      loadScript('me-cristal', './manual-estudio/cristal.js', function () { return !!window.MECristal; }), loadScript('me-relieve', './manual-estudio/relieve.js', function () { return !!window.MERelieve; }),
       loadScript('me-est-mapa', './manual-estudio/estaciones-mapa.js', function () { return !!window.MEEstacionesMapa; }),
       loadScript('me-est-vista', './manual-estudio/estaciones-vista.js', function () { return !!window.MEEstacionesVista; }),
       loadScript('me-est-data', './estaciones/renfe.js', function () { return !!window.RenfeEstaciones; })
@@ -1252,7 +1252,7 @@ window.APEstudio = (function () {
         .then(function () { return loadScript('me-inc-zonas', './manual-estudio/incidencias-zonas.js', function () { return !!window.MEIncidenciasZonas; }); })
         .then(function () { return loadScript('me-inc-js', './manual-estudio/incidencias.js', function () { return !!window.MEIncidencias; }); }),
       loadScript('me-est-js', './manual-estudio/estaciones.js', function () { return !!window.MEEstaciones; }),
-      loadScript('me-cristal', './manual-estudio/cristal.js', function () { return !!window.MECristal; })
+      loadScript('me-cristal', './manual-estudio/cristal.js', function () { return !!window.MECristal; }), loadScript('me-relieve', './manual-estudio/relieve.js', function () { return !!window.MERelieve; })
     ]).then(function (x) { if (!x[0] && !x[1]) throw new Error('sin datos'); return x; });
   }
   function incCss(name, url) { return new Promise(function (resolve) { var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = assetUrl(name, url); css.onload = resolve; css.onerror = resolve; root.appendChild(css); }); }

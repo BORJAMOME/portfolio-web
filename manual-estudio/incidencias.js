@@ -97,7 +97,7 @@ window.MEIncidencias = (function () {
       CAPAS.map(function (c) { return '<label><input type="checkbox" data-capa="' + c[0] + '"' + (state.capas[c[0]] ? ' checked' : '') + '><span class="im-c">' + marca(c[0]) + '<b data-n="' + c[0] + '">—</b><span class="im-l">' + c[1] + '</span></span></label>'; }).join('') +
       '</div><div class="im-acc"><button type="button" data-latido aria-pressed="false">Parar parpadeo</button><button type="button" data-casa>Ver toda España</button></div></fieldset>' +
       '<p class="im-msg" id="inmsg" role="status">Cargando el mapa…</p></div>' +
-      '<p class="in-note">Pulsa una ruta o un punto para ver su historial. La posición del tren es una estimación a partir del horario y del retraso. Mapa: Renfe Operadora, INE y relieve de España derivado de MDT IGN · CC BY 4.0 scne.es.</p></section>' +
+      '<p class="in-note">Pulsa una ruta o un punto para ver su historial. La posición del tren es una estimación a partir del horario y del retraso. Mapa: Renfe Operadora e INE. ' + window.MERelieve.FUENTE + '</p></section>' +
       '<section class="in-sec" id="in-rt" aria-labelledby="inhis-t"><h2 id="inhis-t">Histórico</h2>' + (hayR ?
         '<div class="in-ctl" role="group" aria-label="Periodo y territorio del histórico y del detalle"><div class="in-per"><p class="in-per-l" id="inper" role="status" aria-live="polite"></p><p class="in-note in-cob"></p></div>' +
         '<div class="in-seg" role="group" aria-label="Agrupar por">' + Object.keys(CA.GRAN).map(function (g) { return '<button type="button" data-gran="' + g + '">' + CA.GRAN[g] + '</button>'; }).join('') + '</div>' +
