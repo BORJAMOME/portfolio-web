@@ -1,6 +1,6 @@
 {
  "version": 1,
- "nota": "Cortes de vía que dejan sin servicio relaciones enteras. Una relación vigente que pase por estaciones de los dos lados de un corte con aplicar=true se clasifica como vigencia=suspendida (tools/visor/anotar-taxonomia.mjs). Con aplicar=false el corte queda documentado pero no cambia nada: se usa mientras los horarios publicados sigan trayendo trenes. No confundir con incidencias.json, que guarda los avisos de Cercanías de Cabina. «suspensiones» lista los días sin trenes de un operador por el corte; la usa tools/visor/servicios/preparar_horarios.py para quitar esos días del horario del buscador (OUIGO no tiene GTFS: sus días salen del PDF).",
+ "nota": "Cortes de vía que dejan sin servicio relaciones enteras. Una relación vigente que pase por estaciones de los dos lados de un corte con aplicar=true se clasifica como vigencia=suspendida (tools/visor/anotar-taxonomia.mjs). Con aplicar=false el corte queda documentado pero no cambia nada: se usa mientras los horarios publicados sigan trayendo trenes. No confundir con incidencias.json, que guarda los avisos de Cercanías de Cabina. «suspensiones» lista los días sin trenes de un operador por el corte; la usa tools/visor/servicios/preparar_horarios.py para quitar esos días del horario del buscador (OUIGO no tiene GTFS: sus días salen del PDF). «servicio_reducido» da el aviso de Rutas: sale solo si la semana de referencia coincide con esas fechas y no quita ni cambia trenes.",
  "cortes": [
   {
    "id": "madrid-andalucia-2026-10",
@@ -37,7 +37,14 @@
      "fuente": "OUIGO publica cancelaciones hasta el 03-12-2026 (antes, aviso del 17-11-2026: «hasta al menos el 29/11»).",
      "ver": "P"
     }
-   ]
+   ],
+   "servicio_reducido": {
+    "desde": "2026-12-17",
+    "hasta": "2027-01-17",
+    "titulo": "Semana con menos trenes a Andalucía.",
+    "texto": "La línea de alta velocidad reabrió el 17 de diciembre con servicio reducido, e iryo no recupera casi todos sus trenes hasta el 18 de enero. En esas rutas, las cifras del mes y del año se quedan cortas.",
+    "fuente": "Reapertura con cerca del 60 % de las circulaciones y unos dos meses para recuperar el resto: https://www.publico.es/sociedad/alta-velocidad-madrid-sevilla-vuelve-funcionar-frecuencias-restricciones.html. Fecha de iryo: su GTFS del 29-12-2026 pasa de entre 1 y 6 a entre 16 y 18 trenes directos al día entre Madrid y Sevilla o Málaga el 18-01-2027; el 29-12-2026 la venta de iryo.eu coincidía con él en Madrid–Sevilla (13 y 20 de enero), Sevilla–Madrid y Madrid–Málaga (13 de enero)."
+   }
   },
   {
    "id": "xativa-alcoi-2025-03",

@@ -313,6 +313,11 @@
     const faltan=[];
     try{const c=await fetch('capas/cnmc.json',{cache:'no-cache'});if(!c.ok)throw new Error(c.status);CN=await c.json();}catch{CN=null;faltan.push('los de la CNMC (viajeros, ocupación y precio)');}
     try{const c=await fetch('capas/retrasos.json',{cache:'no-cache'});if(!c.ok)throw new Error(c.status);RET=await c.json();}catch{RET=null;faltan.push('los de cancelaciones y retrasos');}
+    // Aviso si la semana de referencia cae en un periodo de servicio reducido (capas/cortes.json · servicio_reducido).
+    try{const c=await fetch('capas/cortes.json',{cache:'no-cache'});if(!c.ok)throw new Error(c.status);
+      const av=(await c.json()).cortes.map(x=>x.servicio_reducido).filter(a=>a&&a.desde<=R.referencia.domingo&&a.hasta>=R.referencia.semana);
+      $('#avisos').replaceChildren(...av.map(a=>{const p=el('p','rt-aviso');p.append(el('strong',null,a.titulo),' '+a.texto);return p;}));$('#avisos').hidden=!av.length;
+    }catch{faltan.push('los avisos de servicio reducido');}
     // En Cercanías la línea (C1, R2…) ya está en la columna Servicio: el título solo lleva los extremos, para que quepa en una línea.
     rows=R.rutas.map(r=>{const o=ST[r.o]?.n,d=ST[r.d]?.n;const title=r.fam==='Cercanías'?(o&&d?o+' – '+d:r.linea):o+' → '+d;
       return {...r,_title:title,_name:r.fam==='Cercanías'?r.marca+' '+r.nuc:o+' → '+d+' ('+r.marca+')',_sub:r.fam==='Cercanías'?r.marca+' · Cercanías '+r.nuc:r.marca+' · '+r.op,
