@@ -13,9 +13,15 @@ jobs:
   actualizar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Clave de escritura en main (secreto CLAVE_MAIN), que solo se entrega a lo que se ejecuta desde main.
+    # Es la excepción de la regla que exige las comprobaciones; sin ella, checkout usa el GITHUB_TOKEN.
+    environment:
+      name: automatismos
+      deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ssh-key: ${{ secrets.CLAVE_MAIN }}
           ref: main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
