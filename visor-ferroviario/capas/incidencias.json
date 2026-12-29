@@ -6,7 +6,7 @@
     "catalog": "https://data.renfe.com/es/dataset/incidencias-avisos",
     "license": "https://data.renfe.com/es/legal"
   },
-  "updatedAt": "2026-12-29T18:36:20.689Z",
+  "updatedAt": "2026-12-29T18:38:08.039Z",
   "records": [
     {
       "id": "AVISO_442947",
@@ -4931,8 +4931,8 @@
     },
     {
       "date": "2026-12-29",
-      "collectedAt": "2026-12-29T18:36:20.689Z",
-      "sourceTimestamp": "2026-12-29T18:36:12.000Z",
+      "collectedAt": "2026-12-29T18:38:08.039Z",
+      "sourceTimestamp": "2026-12-29T18:37:55.000Z",
       "ids": [
         "AUTOBUS_4062M84061C2",
         "AVISO_442947",
