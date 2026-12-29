@@ -45,6 +45,17 @@ test('G-01 · el mapa, el buscador y la tabla de rutas usan la misma posición c
     if(rt.get(c))assert(metros(rt.get(c),x.coordenadas)<5,'rutas '+c);}
   assert(n>25,'estaciones con servicio corregidas: '+n);
 });
+test('Q-06 · la provincia de cada estación es la del polígono en el que está, y las de fuera de España no tienen',()=>{
+  const P=J('capas/demografia.json').provinces.features,C=J('capas/correcciones-estaciones.json').estaciones,S=datos.stations.features;
+  const dentro=(p,g)=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).some(pol=>{let i=false;for(const a of pol)for(let k=0,j=a.length-1;k<a.length;j=k++){const [x,y]=a[k],[u,v]=a[j];if(y>p[1]!==v>p[1]&&p[0]<(u-x)*(p[1]-y)/(v-y)+x)i=!i;}return i;});
+  // «ALICANTE/ALACANT», «CORUÑA (A)» y «A Coruña» son la misma: basta con que coincida una de las formas, sin artículos ni tildes.
+  const formas=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split('/').map(x=>x.split(/[^a-z]+/).filter(w=>w&&!['a','la','las','el','illes','islas'].includes(w)).sort().join(' '));
+  const mal=[],fuera=[];
+  for(const f of S){const c=C[f.properties.CODIGO]||{},p=P.find(q=>dentro(c.coordenadas||f.geometry.coordinates,q.geometry)),dice='PROVINCIA' in c?c.PROVINCIA:f.properties.PROVINCIA;
+    if(!p){fuera.push(String(f.properties.CODIGO));continue;}
+    const a=formas(dice),b=formas(p.properties.name);if(!a.some(x=>b.includes(x)))mal.push(f.properties.CODIGO+' '+f.properties.DESCRIPCION+': '+dice+' ≠ '+p.properties.name);}
+  assert(S.length>1000);assert.deepEqual(mal,[]);assert.deepEqual(fuera.sort(),['22402','79316']);   // Valença (Portugal) y Cerbère (Francia)
+});
 test('D-02 · festivos nacionales, con el Viernes Santo de cada año',()=>{
   assert.deepEqual(festivosNacionales(['2026-04-03','2027-03-26','2028-04-14','2027-01-01','2027-01-06','2027-01-13','2026-12-24']),['2026-04-03','2027-03-26','2028-04-14','2027-01-01','2027-01-06']);
 });

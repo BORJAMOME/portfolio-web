@@ -37,3 +37,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/${{ github.repository }}/pages/builds"
+      # Vigila desde fuera a la tarea semanal de rutas y a la diaria de retrasos: si dejan de publicar, aquí queda en rojo y
+      # GitHub avisa. Lo que se actualiza a mano solo deja un aviso (tools/visor/procedencia.json).
+      - name: Vigencia de los datos del visor
+        if: ${{ !cancelled() }}
+        run: node tools/visor/test-procedencia.mjs --hoy

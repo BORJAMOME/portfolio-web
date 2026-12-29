@@ -79,7 +79,7 @@ try{
     return {n:P.length,eje:cuenta('eje_origen'),ent:cuenta('entidad_origen'),ancho:cuenta('ancho_origen'),elec:cuenta('electrificacion_origen'),
       huecos:P.filter(p=>(p.eje!==null)!==(p.eje_origen!==null)||(p.electrificacion!=='unknown')!==(p.electrificacion_origen!==null)||(p.entidad!=='none')!==(p.entidad_origen!==null)||(p.ancho!=='unknown'&&!p.ancho_origen)).length};});
   assert.equal(x.huecos,0,'todo valor exportado lleva su origen');
-  assert(x.eje['deducido: línea de Adif más próxima por la red']>30000&&x.eje['línea de Adif del tramo']>9000,JSON.stringify(x.eje));assert(x.elec['línea de Adif']>5000&&x.elec.IGN>30000,JSON.stringify(x.elec));
+  assert(x.eje['deducido: línea de Adif más próxima por la red']>30000&&x.eje['línea de Adif del tramo']>9000,JSON.stringify(x.eje));assert(x.elec['línea de Adif (Atlas Estratégico de España)']>5000&&x.elec.IGN>30000,JSON.stringify(x.elec));
   assert(x.ancho.Adif>10000&&x.ancho.IGN>20000&&x.ancho['inferido, sin confirmar: 1668']>5000&&x.ent['deducida: coincidencia de trazado (≤ 35 m)']>40000,JSON.stringify([x.ancho,x.ent]));ok('Exportación: '+x.n+' tramos con el origen de titularidad, ancho, electrificación y eje');
 
   // ── perfil: el máximo no depende de dónde caigan las muestras

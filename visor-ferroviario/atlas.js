@@ -156,10 +156,15 @@ if(map) {
     if(failedMapSources.delete(event.sourceId))updateMapStatus();
   });
 }
-const baseStatus=()=>failedMapSources.size?"Una capa del mapa no ha podido cargarse. Las demás capas siguen disponibles.":terrainWarning?"Relieve incompleto: parte del terreno no ha cargado. La red sigue disponible en Plano.":dataset?number.format(dataset.rail.features.length)+" tramos IGN de toda España · "+(dataset.meta?.retrieved?"IGN consultado el "+dataset.meta.retrieved.split("-").reverse().join("-"):"")+(window.AtlasCapas?.loadState?.("services")==="error"?" · horarios no disponibles: reintenta en Tren":""):"Cargando datos…";
+// Archivos de datos que no han llegado: el visor sigue, pero lo dice con lo que cambia. Sin aviso, un trazado sin abrir pasaría por vía existente.
+const missing=new Set();
+const optional=(file,effect)=>fetch(file).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).catch(e=>{console.warn(file,e);missing.add(effect);return null;});
+const missingData=()=>[...missing,...(window.AtlasCapas?.loadState?.("cuts")==="error"?["cortes de vía (no se avisa de los tramos sin trenes)"]:[])];
+const baseStatus=()=>dataset&&missingData().length?"Datos sin cargar: "+missingData().join("; ")+". Recarga la página.":mapStatus();
+const mapStatus=()=>failedMapSources.size?"Una capa del mapa no ha podido cargarse. Las demás capas siguen disponibles.":terrainWarning?"Relieve incompleto: parte del terreno no ha cargado. La red sigue disponible en Plano.":dataset?number.format(dataset.rail.features.length)+" tramos IGN de toda España · "+(dataset.meta?.retrieved?"IGN consultado el "+dataset.meta.retrieved.split("-").reverse().join("-"):"")+(window.AtlasCapas?.loadState?.("services")==="error"?" · horarios no disponibles: reintenta en Tren":""):"Cargando datos…";
 
 function updateMapStatus(){
-  if(failedMapSources.size)statusText.dataset.warning="1";
+  if(failedMapSources.size||dataset&&missingData().length)statusText.dataset.warning="1";
   else delete statusText.dataset.warning;
   statusText.textContent=baseStatus();
 }
@@ -322,7 +327,7 @@ async function stationInfo(feature) {
     if(infoRevision!==shown)return;
     if(o)showInfo("Estación Renfe",p.DESCRIPCION,fields,{...opts,facts:mark(o.facts),extra:road?road.block(o.block):o.block,keepFocus:true});
     else showInfo("Estación Renfe",p.DESCRIPCION,{...fields,"Servicios con parada":"Ningún tren de viajeros con horario público para aquí en la semana de referencia."},{...opts,keepFocus:true});
-  }).catch(e=>console.warn(e));
+  }).catch(e=>{console.warn(e);if(infoRevision===shown)showInfo("Estación Renfe",p.DESCRIPCION,{...fields,"Servicios con parada":"No se han podido cargar los horarios de esta estación. Vuelve a abrir la ficha para reintentarlo."},{...opts,keepFocus:true});});
 }
 function loadLineCatalog() {
   lineCatalog ??= fetch("line-catalog.geojson").then(response => {
@@ -378,7 +383,7 @@ async function sectionInfo(rendered, location) {
   };
   // Procedencia y método de cada dato del tramo, con su fecha.
   const sources = {
-    "Trazado, ancho, vías y electrificación":"Red de transporte del IGN"+(red?", descargada el "+red:"")+". Lo que el IGN no publica se completa con la línea de Adif («de la línea») o se infiere, y entonces se indica.",
+    "Trazado, ancho, vías y electrificación":"Red de transporte del IGN"+(red?", descargada el "+red:"")+". Lo que el IGN no publica se completa con el dato de la línea entera («de la línea»), que el Atlas Estratégico de España transcribe de Adif, o se infiere, y entonces se indica.",
     "Electrificación":p.el_src?(p.el_ign===null?"El IGN no la da.":"El IGN la da "+(p.el_ign?"electrificada":"sin electrificar")+".")+" Se usa el registro europeo RINF, consultado el "+fecha(electricMeta.rinf.consultado)+", porque OpenStreetMap coincide con él.":undefined,
     "Titularidad y tipo de línea":net.id==="none"?undefined:"Por coincidencia del trazado (≤ 35 m) con el catálogo de Adif o con el trazado oficial de cada red. Alta velocidad o convencional: catálogo de Adif.",
     "Velocidad máxima de la vía":p.vmax?(rinf?"Registro europeo RINF"+(AtlasCapas.velocidadFecha()?", consultado el "+fecha(AtlasCapas.velocidadFecha()):"")+": la que declara Adif para la sección entre estaciones.":"OpenStreetMap, dato comunitario.")+" No incluye limitaciones temporales.":undefined,
@@ -407,7 +412,7 @@ async function sectionInfo(rendered, location) {
     }).catch(e=>console.warn(e));
   };
   if(!identity) {
-    finish("Tramo ferroviario", "Tramo ferroviario", base, opts);
+    finish("Tramo ferroviario", "Tramo ferroviario", match?base:{...base,"Línea":"No se ha podido cargar el catálogo de Adif. Vuelve a abrir la ficha para reintentarlo."}, opts);
     return;
   }
   const section = identity.sections[0];
@@ -604,8 +609,8 @@ function origins(p){
   const extra=p.hermes?"Hermes o anuncio oficial":null;
   return {
     entidad_origen:p.f_e==="none"?null:extra||(p.f_e==="soller"?"OpenStreetMap":"deducida: coincidencia de trazado (≤ 35 m)"),
-    ancho_origen:p.f_inf?"inferido, sin confirmar: "+p.f_inf:p.f_g==="unknown"?null:extra||(p.gauge_fix?(p.gauge_src==="adif"?"Adif":"IGN (mixto)"):p.fill_g?"línea de Adif":"IGN"),
-    electrificacion_origen:p.f_el==="unknown"?null:extra||(p.el_src?"RINF y OpenStreetMap":(p.fill_e?"línea de Adif":"IGN")+(p.el_rinf?" (RINF declara lo contrario)":"")),
+    ancho_origen:p.f_inf?"inferido, sin confirmar: "+p.f_inf:p.f_g==="unknown"?null:extra||(p.gauge_fix?(p.gauge_src==="adif"?"Adif":"IGN (mixto)"):p.fill_g?"línea de Adif (Atlas Estratégico de España)":"IGN"),
+    electrificacion_origen:p.f_el==="unknown"?null:extra||(p.el_src?"RINF y OpenStreetMap":(p.fill_e?"línea de Adif (Atlas Estratégico de España)":"IGN")+(p.el_rinf?" (RINF declara lo contrario)":"")),
     eje:p.f_ej&&p.f_ej!=="unknown"?p.f_ej:null,
     eje_origen:!p.f_ej||p.f_ej==="unknown"?null:extra||(p.f_ejd?"deducido: línea de Adif más próxima por la red":p.net==="lfp"?"asignado a la concesión LFP Perthus":"línea de Adif del tramo")
   };
@@ -679,7 +684,7 @@ for(const checkbox of document.querySelectorAll("[data-layer]")) {
 const loadStarted=performance.now();
 const dataPromise=fetch("datos.json").then(r=>{if(!r.ok)throw new Error("No se ha podido cargar datos.json ("+r.status+")");return r.json();});
 // Ancho completado (Adif, IGN mixto, red métrica, topología). Si falta, el visor sigue con el ancho del IGN.
-const gaugePromise=fetch("capas/ancho.json").then(r=>r.ok?r.json():null).catch(()=>null);
+const gaugePromise=optional("capas/ancho.json","anchos completados (se ve solo lo que publica el IGN)");
 const GAUGE_SOURCE={adif:"según Adif",ign:"IGN (mixto)",net:"inferido: red métrica",topo:"inferido por la red",none:""};
 function applyGauge(features,gauge){
   if(!gauge?.groups)return;
@@ -687,19 +692,19 @@ function applyGauge(features,gauge){
   for(const [key,ids] of Object.entries(gauge.groups)){const [value,src]=key.split("|");if(value==="unknown")continue;for(const id of ids)fix.set("FFCC_TR"+id,[value,src]);}
   for(const f of features){const x=fix.get(f.properties.id);if(x){f.properties.gauge_fix=x[0];f.properties.gauge_src=x[1];}}
 }
-// Opcional: sin este archivo el visor funciona igual, solo sin los atributos de línea de Adif.
-const adifPromise=fetch("capas/lineas-adif.json").then(r=>r.ok?r.json():null).catch(()=>null);
+// Sin este archivo el visor funciona igual, sin los atributos de línea de Adif, y avisa (optional).
+const adifPromise=optional("capas/lineas-adif.json","datos de la línea de Adif");
 // Eje de Adif de cada tramo (filtro «Eje de Adif» de Vías): se descarga a la vez que la red y se asigna antes de crear la fuente,
 // para no reconstruir la capa de vías después (60.000 tramos tardan varios segundos en volver a teselarse).
-const ejesPromise=fetch("capas/ejes.json").then(r=>r.ok?r.json():null).catch(()=>null);
+const ejesPromise=optional("capas/ejes.json","ejes de Adif");
 // Velocidad máxima por tramo («Colorear por» y filtro de Vías): mismo motivo que los ejes para tenerla antes de crear la fuente.
-const velocidadesPromise=fetch("capas/velocidades.json").then(r=>r.ok?r.json():null).catch(()=>null);
+const velocidadesPromise=optional("capas/velocidades.json","velocidad máxima");
 // Electrificación en la que RINF y OpenStreetMap contradicen o completan al IGN. Sin el archivo, se muestra la del IGN.
-const electricPromise=fetch("capas/electrificacion.json").then(r=>r.ok?r.json():null).catch(()=>null);
+const electricPromise=optional("capas/electrificacion.json","electrificación corregida (se ve la del IGN)");
 // Estaciones que el catálogo de Renfe sitúa en otra provincia o país, o lejos de su sitio. Sin el archivo, se muestra lo que publica Renfe.
-const placesPromise=fetch("capas/correcciones-estaciones.json").then(r=>r.ok?r.json():null).catch(()=>null);
+const placesPromise=optional("capas/correcciones-estaciones.json","ubicaciones corregidas de estaciones (se ven las de Renfe)");
 // Trazados del IGN sin abrir: hacen falta antes de preparar los tramos. Sin el archivo, se ven como antes.
-const obrasPromise=fetch("capas/en-obras.json").then(r=>r.ok?r.json():null).catch(()=>null);
+const obrasPromise=optional("capas/en-obras.json","trazados sin abrir (salen como vía existente)");
 function applyPlaces(features,fixes){for(const f of features){const x=fixes?.estaciones?.[f.properties.CODIGO];if(x){const {motivo,coordenadas,...values}=x;Object.assign(f.properties,values,{place_fix:motivo});if(coordenadas)f.geometry.coordinates=coordenadas;}}}
 let adifLines=null,adifMeta=null,electricMeta=null;
 /* Tramos IGN de Adif sin electrificación o ancho: se completan con el valor de su línea cuando es uniforme
@@ -750,7 +755,7 @@ if(map)map.on("load",async()=>{
         attribution:'Relieve <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen y colaboradores</a>'});
       map.addLayer({id:"hillshade",type:"hillshade",source:"terrain",maxzoom:14,paint:{"hillshade-exaggeration":.2,"hillshade-shadow-color":"#526a8e","hillshade-highlight-color":"#fbfbfb"}},"outside");
     }
-    map.addSource("rail",{type:"geojson",data:dataset.rail,tolerance:.2,attribution:'Obra derivada IGR-RT · IGN/SCNE · CC BY 4.0 · Atributos de línea: Adif vía <a href="https://atlas.eltercioviejo.com/ficha/ferrocarril/">Atlas Estratégico de España</a> · CC BY 4.0 · Velocidad máxima y parte de la electrificación: <a href="https://rinf.era.europa.eu/">RINF (ERA)</a> y © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+    map.addSource("rail",{type:"geojson",data:dataset.rail,tolerance:.2,attribution:'Obra derivada IGR-RT · IGN/SCNE · CC BY 4.0 · Catálogo de líneas y parte del ancho: © Administrador de infraestructuras ferroviarias · Atributos de línea: Adif vía <a href="https://atlas.eltercioviejo.com/ficha/ferrocarril/">Atlas Estratégico de España</a> · CC BY 4.0 · Velocidad máxima y parte de la electrificación: <a href="https://rinf.era.europa.eu/">RINF (ERA)</a> y © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
     window.AtlasBaseRailColor=["case",["boolean",["feature-state","selected"],false],"#101e36",
       ["match",AtlasFilters.expression("gauge"),...Object.entries(AtlasCartography.styles).flatMap(([key,value])=>[key,value.color]),"#76542C"]];
     // Jerarquía de la red: contorno claro (separa la vía del relieve, la ortofoto y los rellenos),
@@ -878,7 +883,7 @@ if(map)map.on("load",async()=>{
     const hideLoading=()=>{if(loading.hidden)return;loading.hidden=true;map.off("sourcedata",finishLoading);map.off("idle",finishLoading);const attrib=document.querySelector(".maplibregl-ctrl-attrib");attrib?.classList.remove("maplibregl-compact-show");attrib?.removeAttribute("open");};
     const finishLoading=()=>{if(loading.hidden)return;if(map.getSource("rail")&&!map.isSourceLoaded("rail")){loading.textContent="Dibujando las vías…";return;}hideLoading();};
     map.on("sourcedata",finishLoading);map.on("idle",finishLoading);setTimeout(hideLoading,90000);
-    statusText.textContent=baseStatus();
+    updateMapStatus();window.AtlasCapas?.loadCuts?.().catch(()=>updateMapStatus());
     // Restaurar el enlace: v2 con espacios de nombres; v1 (tema, k, st, d y filtros IGN) se migra de forma controlada.
     const hash=pendingHash;pendingHash=null;
     const initialCamera=window.AtlasViewState.camera(hash.c);
