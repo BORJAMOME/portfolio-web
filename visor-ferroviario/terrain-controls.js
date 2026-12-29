@@ -285,7 +285,9 @@
         await import('./terrain-scene.mjs?v=9cee6b4f');
         if(disposed||request!==sceneRequest)return;
         button.disabled=false;opener?.focus?.({preventScroll:true});
-        await root.AtlasTerrainScene.open({area:{name:area[0].split(' (')[0],bounds:area[1]},network:options.getNetwork?.()||{base:options.getFeatures?.()||[]},
+        const network=(await options.getNetwork?.())||{base:options.getFeatures?.()||[]};
+        if(disposed||request!==sceneRequest)return;
+        await root.AtlasTerrainScene.open({area:{name:area[0].split(' (')[0],bounds:area[1]},network,
           stations:options.getStations?.()||[],focus:focus||options.getFocus?.()||null});
       }catch(error){if(!disposed&&request===sceneRequest){button.textContent='Reintentar escena 3D';sliders.sceneStatus.textContent='No se ha podido abrir la escena. Puedes reintentarlo o seguir explorando el mapa.';}}
       finally{if(!disposed&&request===sceneRequest){button.disabled=false;if(button.textContent!=='Reintentar escena 3D')button.textContent='Abrir explorador 3D';}}

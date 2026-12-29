@@ -163,7 +163,7 @@ i.f-punta{background:var(--navy)!important}i.f-llano{background:var(--an-llano)!
   .an-dens{padding:16px 14px}.an-dens .an-rank{display:block}.an-dens .an-rank li{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:2px 10px;margin-bottom:8px}.an-dens .an-rank .an-barra{grid-column:1/-1;grid-row:2}
   .an-calor.an-matriz tbody th{white-space:normal}.an-calor.an-matriz table{table-layout:fixed}.an-calor.an-matriz th:first-child{width:27%}
 }
-.an-scroll{max-height:420px;overflow:auto}
+.an-scroll{max-height:420px;overflow:auto}.an-scroll:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .an-pie p{margin:0;max-width:90ch}.an-pie>a{white-space:nowrap}
 [hidden]{display:none!important}
 

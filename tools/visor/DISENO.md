@@ -59,6 +59,13 @@ recalculan al cambiar filtros o cámara. Durante un cambio de escala se espera a
 que la geometría actualizada esté cargada antes de dibujarla y exportarla. No modifica los datos
 ferroviarios originales, sus distancias, sus métricas ni las exportaciones GeoJSON.
 
+El cálculo va en un Worker que carga ese mismo archivo (la CSP ya admite `worker-src 'self'`); si no se puede
+crear, se hace en la página con las mismas funciones. Al cambiar los filtros se preparan una vez los empalmes y
+el sentido de los tramos; en cada escala solo se desplazan las bandas. Al mapa llegan sin los puntos que se
+apartan menos de 0,2 píxeles del trazo a la escala del dibujo; la escena 3D pide la geometría completa
+(`AtlasCapas.overlay3d()`). Mientras se calcula, el panel dice «Dibujando las rutas…» y no se enseña el trazado
+anterior.
+
 Para GTFS se unen los segmentos con extremos coincidentes mediante un redondeo
 de representación de aproximadamente un metro. La proximidad por sí sola no se
 interpreta como evidencia de que dos trazados distintos utilizan la misma vía.
@@ -148,7 +155,9 @@ y [salida Blob de jsPDF](https://parallax.github.io/jsPDF/docs/jsPDF.html#output
 ## Comprobaciones
 
 - `node --test tools/visor/test-diseno.mjs`: geometría, topología, perfiles,
-  validación del estado y paleta.
+  validación del estado, paleta y trazado reducido frente al completo.
+- `node tools/visor/check-tren.mjs [mapa|panel]`: Tren calculada en segundo plano (y sin Worker), sin reaparecer al
+  apagarla a media carga, foco y listas del panel con teclado y contraste del foco del buscador.
 - `node tools/visor/test-diseno-ui.mjs [URL]`: prueba del visor en Chromium
   contra un servidor local, incluidos seis estilos, Plano/3D, PNOA, cámara,
   bandas, cartelas, enlaces y móvil. Necesita Playwright y su navegador local. En Windows se puede usar el Chrome
