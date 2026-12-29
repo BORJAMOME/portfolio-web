@@ -274,7 +274,8 @@
   function retBlock(r){
     const box=el('div','rt-ret');
     if(r.src==='iryo'||r.src==='ouigo'){box.append(el('p','cb-note',(r.src==='iryo'?'iryo':'OUIGO')+' no publica tiempo real: no hay datos de cancelaciones ni retrasos.'));return box;}
-    if(!RET?.ultimo){box.append(el('p','cb-note','El tiempo real de Renfe se archiva cada 5 minutos; aún no hay ningún día cerrado. Los datos aparecen aquí al día siguiente del primer día completo.'));return box;}
+    if(!RET){box.append(el('p','cb-note','No se han podido cargar los datos de cancelaciones y retrasos. Recarga la página.'));return box;}
+    if(!RET.ultimo){box.append(el('p','cb-note','El tiempo real de Renfe se archiva cada 5 minutos; aún no hay ningún día cerrado. Los datos aparecen aquí al día siguiente del primer día completo.'));return box;}
     const t=el('table','rt-ret-t'),hd=el('tr');for(const h of ['Periodo','Programados','Con dato','Cancelados','Retraso ≥ 15 min','Sin dato']){const th=el('th',null,h);th.scope='col';hd.append(th);}
     const th_=el('thead');th_.append(hd);t.append(th_);const tb=el('tbody');let doc=0,sup=0;
     for(const [k,lab] of [['d1','Último día ('+date(RET.ultimo)+')'],['d7','7 días'],['d30','30 días'],['d365','365 días']]){
@@ -309,14 +310,15 @@
     try{const r=await fetch('capas/rutas.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);R=await r.json();}
     catch{$('#ref').textContent='No se han podido cargar las rutas.';$('#tbody').replaceChildren();const p=el('p','cb-empty','No se han podido cargar los datos de las rutas. Recarga la página.');$('#tabla').append(p);return;}
     ST=R.estaciones;
-    try{const c=await fetch('capas/cnmc.json',{cache:'no-cache'});if(c.ok)CN=await c.json();}catch{CN=null;}
-    try{const c=await fetch('capas/retrasos.json',{cache:'no-cache'});if(c.ok)RET=await c.json();}catch{RET=null;}
+    const faltan=[];
+    try{const c=await fetch('capas/cnmc.json',{cache:'no-cache'});if(!c.ok)throw new Error(c.status);CN=await c.json();}catch{CN=null;faltan.push('los de la CNMC (viajeros, ocupación y precio)');}
+    try{const c=await fetch('capas/retrasos.json',{cache:'no-cache'});if(!c.ok)throw new Error(c.status);RET=await c.json();}catch{RET=null;faltan.push('los de cancelaciones y retrasos');}
     // En Cercanías la línea (C1, R2…) ya está en la columna Servicio: el título solo lleva los extremos, para que quepa en una línea.
     rows=R.rutas.map(r=>{const o=ST[r.o]?.n,d=ST[r.d]?.n;const title=r.fam==='Cercanías'?(o&&d?o+' – '+d:r.linea):o+' → '+d;
       return {...r,_title:title,_name:r.fam==='Cercanías'?r.marca+' '+r.nuc:o+' → '+d+' ('+r.marca+')',_sub:r.fam==='Cercanías'?r.marca+' · Cercanías '+r.nuc:r.marca+' · '+r.op,
         _search:norm([title,r.marca,r.nuc,r.linea,r.op,...r.num,...r.est.map(i=>ST[i].n)].join(' ')),_cnmc:cnmcOf(r)};});
     fillSelect(F.cor,CN?CN.corredores.map(c=>c.corredor):[]);
-    $('#ref').replaceChildren('Semana de referencia: ',el('strong',null,date(R.referencia.semana)+' – '+date(R.referencia.domingo)),semanaTipo()?'':' (con festivos nacionales: no es una semana tipo)','. Laborable: '+longDate(R.referencia.laborable)+'. Datos generados el '+date(R.generado)+'.');
+    $('#ref').replaceChildren('Semana de referencia: ',el('strong',null,date(R.referencia.semana)+' – '+date(R.referencia.domingo)),semanaTipo()?'':' (con festivos nacionales: no es una semana tipo)','. Laborable: '+longDate(R.referencia.laborable)+'. Datos generados el '+date(R.generado)+'.',faltan.length?el('strong',null,' No se han podido cargar algunos datos: '+faltan.join(' y ')+'. Recarga la página.'):'');
     fillSelect(F.op,uniq(rows.map(r=>r.op)));fillSelect(F.emp,uniq(rows.map(r=>r.emp)));
     fillSelect(F.fam,FAM_ORDER.filter(f=>rows.some(r=>r.fam===f)));fillSelect(F.nuc,uniq(rows.map(r=>r.nuc)));
     fillSelect(F.via,['Alta velocidad','Mixta','Convencional','Sin dato (Cercanías)','Sin trazado'].filter(v=>rows.some(r=>viaTipo(r)===v)));
