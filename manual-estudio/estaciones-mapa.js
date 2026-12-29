@@ -5,7 +5,7 @@
    proporcional a sus paradas y, en línea fina, las rutas que paran en ellas (estaciones/rutas-mapa.json, que se regenera
    cada semana con tools/estaciones-renfe/rutas-mapa.mjs).
    · window.MEEstacionesMapa.create(box, { rows, by, date, open }) → { update, hot, focus, resize, point, state, destroy }
-   · Base en grises con relieve del IGN (img/mapa/relieve-espana.webp; solo hay relieve de España). El grosor de cada tramo son los
+   · Base en grises con relieve de Europa y el norte de África (manual-estudio/relieve.js). El grosor de cada tramo son los
      trenes al día que suman las rutas activas que pasan por él, en cuatro escalones (GROSOR).
    · MEEstacionesMapa.load() da los mismos datos ya proyectados al mapa 3D (manual-estudio/estaciones-3d.js).
    · Zoom: rueda, pellizco, doble clic, botones y teclado (+, −, 0, flechas). Con el mapa entero a la vista, la rueda hacia
@@ -16,8 +16,8 @@
 window.MEEstacionesMapa = (function () {
   'use strict';
 
-  var Q = 1e4, RAD = Math.PI / 180, nf = new Intl.NumberFormat('es-ES'), data = null;
-  var GROSOR = [[80, 5], [30, 3.2], [10, 1.9], [0, 1]], RELIEVE = [-9.84375, 44.087585, 5.625, 35.46067];   // [trenes al día, ancho en px]; [oeste, norte, este, sur]
+  var Q = 1e4, RAD = Math.PI / 180, nf = new Intl.NumberFormat('es-ES'), data = null, entorno = null;
+  var GROSOR = [[80, 5], [30, 3.2], [10, 1.9], [0, 1]];   // [trenes al día, ancho en px]
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function px(lon) { return lon * RAD; }
   function py(lat) { return -Math.log(Math.tan(Math.PI / 4 + lat * RAD / 2)); }
@@ -26,6 +26,14 @@ window.MEEstacionesMapa = (function () {
   function short(n) { return n.replace(/-(Clara Campoamor|Almudena Grandes)$/, '').replace(/ - .*/, ''); }
   function decode(c) { var o = new Float64Array(c.length), x = 0, y = 0; for (var i = 0; i < c.length; i += 2) { x += c[i]; y += c[i + 1]; o[i] = px(x / Q); o[i + 1] = py(y / Q); } return o; }
   function trace(p, c) { p.moveTo(c[0], c[1]); for (var i = 2; i < c.length; i += 2) p.lineTo(c[i], c[i + 1]); }
+  function alrededor() {   // tierra de alrededor (Path2D) e imágenes de relieve, compartidas por el plano y el 3D
+    if (!entorno) entorno = Promise.all([window.MERelieve.tierra()].concat(window.MERelieve.IMAGENES.map(function (r) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok({ img: i, caja: r.caja }); }; i.onerror = function () { ok(null); }; i.src = r.url; }); }))).then(function (x) {
+      var p = new Path2D(); x[0].forEach(function (q) { q.forEach(function (a) { a.forEach(function (c, i) { p[i ? 'lineTo' : 'moveTo'](px(c[0]), py(c[1])); }); p.closePath(); }); });
+      return { tierra: p, relieve: x.slice(1).filter(Boolean) };
+    });
+    return entorno;
+  }
+  function sombrea(c, r, alfa) { var b = r.caja; c.globalAlpha = alfa; c.imageSmoothingQuality = 'high'; c.drawImage(r.img, px(b[0]), py(b[1]), px(b[2]) - px(b[0]), py(b[3]) - py(b[1])); c.globalAlpha = 1; }
   function load() {
     if (!data) data = fetch('./estaciones/rutas-mapa.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (J) {
       J.land = new Path2D(); J.anillos = J.tierra.map(decode); J.anillos.forEach(function (c) { trace(J.land, c); J.land.closePath(); });
@@ -52,7 +60,7 @@ window.MEEstacionesMapa = (function () {
     PTS.forEach(function (r) { r._x = px(r.lon); r._y = py(r.lat); top = Math.max(top, r.paradas || 0); });
     var SPAIN = [px(-9.4), py(43.9), px(4.4), py(35.9)];
 
-    var relieve = new Image(); relieve.onload = function () { version++; paint(); }; relieve.src = './img/mapa/relieve-espana.webp';
+    var fondo = null; alrededor().then(function (b) { fondo = b; version++; if (alive) paint(); });
 
     /* ── encuadre ── */
     function fitTo(b) {   // [x0, y0, x1, y1] en coordenadas del mundo → vista
@@ -81,7 +89,7 @@ window.MEEstacionesMapa = (function () {
 
     /* ── dibujo ── */
     function paint() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (alive && view && W) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(ctx, view, W, H, dpr); } }); }
-    function colors() { var c = getComputedStyle(box), g = function (k) { return c.getPropertyValue(k).trim(); }; return { sea: g('--g-mar'), land: g('--g-tierra'), line: g('--g-lim'), ctl: g('--g-red'), rel: +g('--g-rel') || .6, accent: g('--link-color'), ink: g('--text-heading-color'), muted: g('--g-txt'), font: g('--font-brand') || 'sans-serif' }; }
+    function colors() { var c = getComputedStyle(box), g = function (k) { return c.getPropertyValue(k).trim(); }; return { sea: g('--g-mar'), land: g('--g-tierra'), ext: g('--g-fuera'), line: g('--g-lim'), ctl: g('--g-red'), rel: +g('--g-rel') || .6, accent: g('--link-color'), ink: g('--text-heading-color'), muted: g('--g-txt'), font: g('--font-brand') || 'sans-serif' }; }
     function stops(h) { return h.st.map(function (k) { return o.by[k]; }).filter(function (r) { return r && r._x !== undefined; }); }
     function draw(c, v, w, h, k, still) {
       var C = colors(), world = function () { c.setTransform(k * v.s, 0, 0, k * v.s, k * (w / 2 - v.x * v.s), k * (h / 2 - v.y * v.s)); }, screen = function () { c.setTransform(k, 0, 0, k, 0, 0); };
@@ -90,8 +98,8 @@ window.MEEstacionesMapa = (function () {
       var dim = hot && (hot.routes.length || hot.hist.length) ? .3 : .7, bk = [v.x, v.y, v.s, w, h, k, dim, version, C.sea, C.accent].join(), main = c;
       var ground = function () {
         c.lineJoin = c.lineCap = 'round'; screen(); c.fillStyle = C.sea; c.fillRect(0, 0, w, h); if (!J) return;
-        world(); c.fillStyle = C.land; c.fill(J.land);
-        if (relieve.naturalWidth) { c.globalAlpha = C.rel; c.imageSmoothingQuality = 'high'; c.drawImage(relieve, px(RELIEVE[0]), py(RELIEVE[1]), px(RELIEVE[2]) - px(RELIEVE[0]), py(RELIEVE[3]) - py(RELIEVE[1])); c.globalAlpha = 1; }
+        world(); if (fondo) { c.fillStyle = C.ext; c.fill(fondo.tierra, 'evenodd'); } c.fillStyle = C.land; c.fill(J.land);
+        if (fondo) fondo.relieve.forEach(function (r) { sombrea(c, r, C.rel); });
         stroke(J.land, C.line, 1, 1);
         stroke(J.off, C.ctl, .8, .7); for (var q = GROSOR.length; q--;) stroke(J.on[q], C.accent, GROSOR[q][1] * clamp(Math.sqrt(w / 1000), .6, 1.2) * clamp(Math.pow(v.s / fitTo(SPAIN).s, .25), .8, 1.8), dim); stroke(J.onDash, C.accent, 1.1, dim, [4, 3]);
       };
@@ -242,7 +250,7 @@ window.MEEstacionesMapa = (function () {
     function wrap(c, t, w) { var out = [], l = ''; t.split(' ').forEach(function (x) { if (c.measureText(l + ' ' + x).width > w && l) { out.push(l); l = x; } else l = l ? l + ' ' + x : x; }); return out.concat(l); }
     function save(b) {
       var k = 2, w = Math.max(W, 1100), h = Math.round(w * .62), head = 92, c = document.createElement('canvas'), x = c.getContext('2d'), C = colors(), m = 32, foot, y;
-      x.font = '12px ' + C.font; foot = wrap(x, 'Horarios de la semana del ' + o.date(J ? J.semana : info.week) + ': Renfe, OUIGO e iryo. Grosor de línea: trenes al día. ' + (J ? J.fuentes : '') + ' Relieve derivado de MDT IGN, CC BY 4.0 scne.es.', w - 2 * m);
+      x.font = '12px ' + C.font; foot = wrap(x, 'Horarios de la semana del ' + o.date(J ? J.semana : info.week) + ': Renfe, OUIGO e iryo. Grosor de línea: trenes al día. ' + (J ? J.fuentes : '') + ' ' + window.MERelieve.FUENTE, w - 2 * m);
       c.width = w * k; c.height = (head + h + foot.length * 17 + 40) * k;
       x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = C.sea; x.fillRect(0, 0, w, c.height / k);
       var m0 = document.createElement('canvas'); m0.width = w * k; m0.height = h * k; draw(m0.getContext('2d'), { x: view.x, y: view.y, s: view.s * Math.min(w / W, h / H) }, w, h, k, true);
@@ -270,7 +278,8 @@ window.MEEstacionesMapa = (function () {
       var ratio = W ? w / W : 1; W = w; H = h; dpr = window.devicePixelRatio || 1; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       home = fitTo(bounds()); if (view) set({ x: view.x, y: view.y, s: view.s * ratio }); else set(home);
     }
-    var ro = new ResizeObserver(resize); ro.observe(cv.parentNode);
+    var ro = new ResizeObserver(resize), mo = new MutationObserver(paint), mq = window.matchMedia('(prefers-color-scheme: dark)'), host = box.getRootNode().host; ro.observe(cv.parentNode);
+    if (host) mo.observe(host, { attributes: true, attributeFilter: ['data-theme'] }); mq.addEventListener('change', paint);   // el lienzo no se repinta solo al cambiar de tema
     function update(list, i) {   // i: { e, filtered, servicio, title, week }
       var k = list.map(function (r) { return r.codigo; }).sort().join(), changed = k !== key || i.servicio !== info.servicio; info = i;
       if (changed) { key = k; filtered = i.filtered; sel = list.filter(function (r) { return r._x !== undefined; }).sort(function (a, b) { return (b.paradas || 0) - (a.paradas || 0); }); inSel = {}; sel.forEach(function (r) { inSel[r.codigo] = 1; }); show(null); relate(); resize(); if (W) { home = fitTo(bounds()); go(home); } }
@@ -283,8 +292,8 @@ window.MEEstacionesMapa = (function () {
       hot: function (r) { if (pinned) return; var t = r && r._x !== undefined ? target(r, routesOf(r.codigo), histOf(r)) : null; if (!t && !hotNow) return; hotNow = t; tip.hidden = true; paint(); },
       focus: function () { cv.focus({ preventScroll: true }); },
       point: function (code) { var r = o.by[code], b = cv.getBoundingClientRect(); return [b.left + sx(r._x, view, W), b.top + sy(r._y, view, H)]; },
-      destroy: function () { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(anim); ro.disconnect(); still.removeEventListener('change', paint); }
+      destroy: function () { alive = false; cancelAnimationFrame(raf); cancelAnimationFrame(anim); ro.disconnect(); mo.disconnect(); mq.removeEventListener('change', paint); still.removeEventListener('change', paint); }
     };
   }
-  return { create: create, load: load, px: px, py: py, dur: dur };
+  return { create: create, load: load, alrededor: alrededor, sombrea: sombrea, px: px, py: py, dur: dur };
 })();
