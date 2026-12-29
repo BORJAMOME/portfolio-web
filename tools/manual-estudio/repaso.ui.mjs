@@ -43,6 +43,12 @@ async function abre(base, aparato, { ruta = '/repaso', dia = '2027-01-04T10:00:0
   await p.goto(`${BASE}#/estudio${ruta}`); await p.waitForSelector('#app h1');
   return Object.assign(p, { errores, cierra: async () => { assert.deepEqual(errores, []); assert.deepEqual(await p.evaluate(() => window.__csp || []), [], 'CSP'); await ctx.close(); } });
 }
+/* El reloj de Playwright 1.56 a veces retrocede: si coincide con su propio tictac, la hora vuelve a la de antes de fastForward.
+   Se adelanta hasta que la hora de la página ha pasado de verdad. */
+const adelanta = async (p, ms) => {
+  const hora = () => p.evaluate(() => Date.now()), fin = await hora() + ms;
+  for (let falta = ms; falta > 0; falta = fin - await hora()) { await p.clock.fastForward(falta); await new Promise((z) => setTimeout(z, 50)); }
+};
 const h1 = async (p) => limpia(await p.locator('#app h1').textContent()), foto = (p, n) => out && p.screenshot({ path: join(out, n + '.png'), fullPage: true });
 /* Nada se sale por la derecha y axe no encuentra nada (sin contar lo que haya fuera del repaso). */
 async function revisa(p, donde) {
@@ -196,8 +202,8 @@ if (src && process.argv.includes('--examenes')) {
 
   paso('Tribunal: 40 preguntas, reloj de 90 segundos, salir no lo para, y se aprueba', async () => {
     const base = baseFalsa(GRANDE); base.examenes.push(...['n1', 'n2', 'n3', 'n4'].map(aprobada)); const p = await abre(base, ESCRITORIO, { ruta: '/repaso/examenes' }); await foto(p, 'e-tribunal-abierto'); await p.click('[data-examen="tribunal"]');
-    assert.equal(await p.locator('.reloj').textContent(), '1:30'); await revisa(p, 'tribunal'); await foto(p, 'e-tribunal'); const uno = await h1(p); await p.clock.fastForward(76000); await p.locator('.reloj.poco').waitFor(); assert.match(await p.locator('.aviso').textContent(), /15 segundos/); await p.clock.fastForward(15000); const va = () => p.locator('div.barra span').textContent(); for (let i = 0; i < 20 && await va() === '1 de 40'; i++) { await new Promise((z) => setTimeout(z, 250)); await p.clock.fastForward(250); } assert.equal(await va(), '2 de 40', 'reloj a ' + await p.locator('.reloj').textContent());
-    await p.click('#salir'); assert.match(await p.locator('.tribunal').textContent(), /no se ha parado.*Seguir, 1 de 40/); await p.clock.fastForward(120000); await p.reload(); await p.locator('[data-sigue]').click(); assert.equal(await p.locator('div.barra span').textContent(), '3 de 40'); assert.equal(await p.locator('.reloj').textContent(), '1:30');
+    assert.equal(await p.locator('.reloj').textContent(), '1:30'); await revisa(p, 'tribunal'); await foto(p, 'e-tribunal'); const uno = await h1(p); await adelanta(p, 76000); await p.locator('.reloj.poco').waitFor(); assert.match(await p.locator('.aviso').textContent(), /15 segundos/); await adelanta(p, 15000); await p.locator('div.barra span', { hasText: '2 de 40' }).waitFor();
+    await p.click('#salir'); assert.match(await p.locator('.tribunal').textContent(), /no se ha parado.*Seguir, 1 de 40/); await adelanta(p, 120000); await p.reload(); await p.locator('[data-sigue]').click(); assert.equal(await p.locator('div.barra span').textContent(), '3 de 40'); assert.equal(await p.locator('.reloj').textContent(), '1:30');
     const h = await examina(p, G, { falla: (nv, k) => nv === 4 && k <= 4 }); assert.equal(Object.values(h).reduce((a, b) => a + b, 0), 38); assert.equal(await h1(p), 'Tribunal: aprobado'); assert.match(limpia(await p.locator('.cierre').textContent()), /34 de 40/); assert.equal(await p.locator('dd', { hasText: 'Se acabó el tiempo' }).count(), 2); await revisa(p, 'tribunal aprobado'); await foto(p, 'e-tribunal-aprobado');
     await subido(p); assert.equal(base.examenes.at(-1).tipo, 'tribunal'); assert.equal(base.intentos.length, 40); await p.reload(); await p.locator('.tribunal [data-ver]').click(); assert.equal(await h1(p), 'Tribunal: aprobado'); assert.equal(await p.locator('.errores>li').count(), 6); await p.cierra();
     const m = await abre(base, MOVIL, { ruta: '/repaso/examenes' }); assert.match(await m.locator('.tribunal').textContent(), /Aprobado hoy, 34 de 40/); await m.locator('.tribunal [data-ver]').click(); await revisa(m, 'corrección en otro dispositivo'); await m.cierra();

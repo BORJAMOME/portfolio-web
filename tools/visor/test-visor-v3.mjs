@@ -348,6 +348,7 @@ await run('T15', 'Accesibilidad y móvil', async () => {
 
 await run('T16', 'Dos renderizadores 3D', async () => {
   const {page, ctx} = await open(h({v: 2, tr: {on: 1, g: {familia: ['alta']}}, vi: {on: 1, g: {prestaciones: ['hs']}}, c: [-4.0, 40.77, 9, 0, 0]}));
+  page.setDefaultTimeout(120000);   // sin tarjeta gráfica cada cuadro en 3D tarda de 1 a 3 s y un clic espera a unos diez: 30 s no bastan
   const r0 = await R(page);
   for (let i = 0; i < 4; i++) { await page.click('#mode'); await page.click('#flat'); }
   await page.click('#mode'); await page.waitForTimeout(3000);
