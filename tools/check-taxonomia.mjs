@@ -129,9 +129,11 @@ const rels = [...relaciones.values()];
   for (const x of filas) { if (x.src === 'cercanias' && x.fam !== 'Regional') continue; tabRel.set((x.src === 'cercanias' ? 'linea:' + x.marca : x.marcaId) + '|' + idx[x.o] + '|' + idx[x.d], x); }
   const transit = read('transit-catalog.json').lines;
   const regionalLine = m => transit.some(l => l.network_id === 'renfe-51' && l.code === m && T.familiaTren('51', m) === 'regional');
+  // Relaciones que Renfe publica y que son siempre un trozo de otro tren (tools/rutas/trenes-unicos.mjs): el mapa las dibuja, la tabla cuenta el tren entero.
+  const tramo = new Set((rutas.fuentes.renfe.solo_tramo || []).map(x => { const [m, o, d] = x.split('|'); return [T.get('marca', m)?.id, o, d].join('|'); }));
   const causes = {}, unexplained = [];
   const why = (c, k) => { causes[c] = (causes[c] || 0) + 1; };
-  for (const [k, act] of mapRel) { const r = tabRel.get(k); if (act && !(r?.sem > 0)) r ? why('rango de vigencia del mapa frente a días con trenes de la tabla (misma relación, sin trenes esa semana)') : unexplained.push('solo en el mapa: ' + k); }
+  for (const [k, act] of mapRel) { const r = tabRel.get(k); if (act && !(r?.sem > 0)) r ? why('rango de vigencia del mapa frente a días con trenes de la tabla (misma relación, sin trenes esa semana)') : tramo.has(k) ? why('trozo de un tren que la tabla cuenta entero') : unexplained.push('solo en el mapa: ' + k); }
   for (const [k, r] of tabRel) {
     if (!(r.sem > 0)) continue;
     if (k.startsWith('linea:')) { regionalLine(r.marca) ? why('Rodalies Regional: relación dirigida en la tabla, línea agregada en el mapa') : unexplained.push('línea sin catálogo: ' + k); continue; }
