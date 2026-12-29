@@ -1721,20 +1721,18 @@
 .ferro-home__routes-map .is-land{fill:color-mix(in srgb,var(--fh-ink) 8%,var(--fh-field,#fff));stroke:var(--fh-rule);stroke-width:1}
 .ferro-home__routes-map .is-line{fill:none;stroke:var(--accent-ink);stroke-opacity:.6;stroke-linecap:round}
 .ferro-home__routes-map .is-dot{fill:var(--accent-ink);stroke:var(--fh-field,#fff);stroke-width:1.5}
-/* Configuración de los coches: tira del tren y planta de cada coche. El color siempre va con su texto. */
+/* Plazas por coche de cada serie: tira del tren y planta de cada coche. El color siempre va con su texto. */
 .ferro-home__plan{margin:var(--spacing-24) 0 var(--spacing-16)}
 .ferro-home__plan figcaption{margin-block-end:var(--spacing-12);color:var(--fh-ink);font-weight:500}
-.ferro-home__plan-train+.ferro-home__plan-train{margin-block-start:var(--spacing-24)}
-.ferro-home__plan-train h5{margin:0 0 var(--spacing-8);color:var(--fh-ink);font:500 var(--text-caption)/1.4 var(--sans)}
 .ferro-home__plan-strip{display:flex;gap:2px;margin-block-end:var(--spacing-16)}
 .ferro-home__plan-strip span{display:grid;flex:1 1 0;min-inline-size:0;place-items:center;block-size:28px;border:1px solid var(--fh-muted);border-radius:3px;color:var(--fh-ink);font-size:.6875rem;font-variant-numeric:tabular-nums}
 .ferro-home__plan-strip span:first-child{border-start-start-radius:16px;border-end-start-radius:8px}
 .ferro-home__plan-strip span:last-child{border-start-end-radius:16px;border-end-end-radius:8px}
 .ferro-home__plan-strip .is-head{background:var(--fh-muted)}
 .ferro-home__plan-strip .is-a{background:color-mix(in srgb,var(--accent-ink) 45%,var(--fh-field,#fff))}
-.ferro-home__plan-strip :is(.is-b,.is-loco){background:color-mix(in srgb,var(--accent-ink) 26%,var(--fh-field,#fff))}
-.ferro-home__plan-strip :is(.is-t,.is-cama){background:color-mix(in srgb,var(--accent-ink) 8%,var(--fh-field,#fff))}
-.ferro-home__plan-strip :is(.is-caf,.is-vagon){background:color-mix(in srgb,var(--fh-ink) 10%,var(--fh-field,#fff))}
+.ferro-home__plan-strip :is(.is-b,.is-p){background:color-mix(in srgb,var(--accent-ink) 26%,var(--fh-field,#fff))}
+.ferro-home__plan-strip .is-t{background:color-mix(in srgb,var(--accent-ink) 8%,var(--fh-field,#fff))}
+.ferro-home__plan-strip :is(.is-caf,.is-van){background:color-mix(in srgb,var(--fh-ink) 10%,var(--fh-field,#fff))}
 .ferro-home__plan-groups{display:grid;gap:var(--spacing-12);margin:0 0 var(--spacing-12);padding:0;list-style:none}
 .ferro-home__plan-groups p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--spacing-12);margin:0 0 var(--spacing-4)}
 .ferro-home__plan-groups strong{color:var(--fh-ink);font-weight:500}
@@ -1746,7 +1744,6 @@
 .ferro-home__coach.is-b .is-seat{fill-opacity:.78}
 .ferro-home__coach.is-a .is-seat{fill-opacity:1}
 .ferro-home__coach .is-pmr{fill:var(--fh-warn,#9a6700)}
-.ferro-home__coach .is-stand{fill:var(--fh-muted)}
 .ferro-home__coach .is-room{fill:var(--accent-ink);fill-opacity:.3;stroke:var(--accent-ink);stroke-width:1}
 .ferro-home__coach :is(.is-bar,.is-table,.is-axle){fill:var(--fh-muted);fill-opacity:.6}
 @media print{.ferro-home__train{min-block-size:0}}
@@ -2000,6 +1997,9 @@
 .ferro-home__cplan.is-a .is-seat{fill:color-mix(in srgb,var(--accent-ink) 85%,var(--fh-field,#fff))}
 .ferro-home__cplan .is-pmr rect{fill:color-mix(in srgb,var(--fh-warn,#9a6700) 22%,var(--fh-field,#fff));stroke:var(--fh-warn,#9a6700);stroke-width:1.2}
 .ferro-home__cplan .is-pmr circle{fill:none;stroke:var(--fh-warn,#9a6700);stroke-width:1.6}
+.ferro-home__cplan .is-room{fill:color-mix(in srgb,var(--accent-ink) 8%,var(--fh-field,#fff));stroke:color-mix(in srgb,var(--fh-ink) 60%,transparent);stroke-width:2}
+.ferro-home__cplan .is-bath{fill:color-mix(in srgb,var(--fh-ink) 10%,var(--fh-field,#fff));stroke:color-mix(in srgb,var(--fh-ink) 45%,transparent);stroke-width:1.2}
+.ferro-home__cplan .is-bed{fill:color-mix(in srgb,var(--accent-ink) 40%,var(--fh-field,#fff));stroke:color-mix(in srgb,var(--accent-ink) 80%,var(--fh-ink));stroke-width:1}
 .ferro-home__cplan :is(.is-bar,.is-table){fill:color-mix(in srgb,var(--fh-ink) 28%,var(--fh-field,#fff));stroke:color-mix(in srgb,var(--fh-ink) 50%,transparent)}
-@media (forced-colors:active){.ferro-home__cplan :is(.is-shell,.is-part){stroke:CanvasText}.ferro-home__cplan :is(.is-seat,.is-back,.is-door){fill:CanvasText}}
+@media (forced-colors:active){.ferro-home__cplan :is(.is-shell,.is-part,.is-room,.is-bath,.is-bed){stroke:CanvasText}.ferro-home__cplan :is(.is-seat,.is-back,.is-door){fill:CanvasText}}
 @media (forced-colors:active){.ferro-home__prof-unit .is-body{stroke:CanvasText}.ferro-home__prof-unit.is-on .is-body{stroke:Highlight}.ferro-home__prof-label text{fill:CanvasText}}

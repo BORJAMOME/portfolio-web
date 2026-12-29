@@ -97,14 +97,13 @@ try {
             // Todas abiertas: verifica la lectura de la tabla y los enlaces en la anchura real.
             await fleet.locator('details').evaluateAll(nodes => nodes.forEach(e => { e.open = true; }));
             assert.equal(await fleet.locator('.ferro-home__train-details table:not(.ferro-home__fares):visible').count(), 8);
-            // Planta de los coches en las ocho; en las que publican plazas, el dibujo suma lo mismo que la ficha.
-            assert.equal(await fleet.locator('.ferro-home__plan:not(.is-series)').count(), 8);
+            // La planta de los coches solo está en las tarjetas de serie, no repetida en el servicio.
+            assert.equal(await fleet.locator('.ferro-home__plan:not(.is-series)').count(), 0);
             const seatsDrawn = n => n.map(p => [...p.querySelectorAll('.is-seat,.is-pmr')].reduce((a, e) => a + e.getAttribute('d').split('M').length - 1, 0));
-            // Plazas por coche de las series AVE: cada cuadro, una plaza física (S-106 también en Avlo; S-104 en Avant).
-            assert.deepEqual(await fleet.locator('.ferro-home__plan.is-series').evaluateAll(seatsDrawn), [347, 316, 365, 404, 507, 507, 237]);
-            assert.deepEqual(await fleet.locator('.ferro-home__plan:not(.is-series)').evaluateAll(n => n.slice(0, 6).map(p => [...p.querySelectorAll('.is-seat,.is-pmr')].reduce((a, e) => a + e.getAttribute('d').split('M').length - 1, 0))), [404, 581, 237, 299, 261, 277]);
-            // Cinco perfiles en AVE (S-100, S-102, S-112, S-103, S-106), el del S-106 en Avlo tres en Avant (S-104, S-114, S-121) tres en Intercity (S-120, S-130, S-730) siete en Regional, diecinueve en Cercanías, dos en Mercancías y cuatro turísticos.
-            assert.equal(await fleet.locator('.ferro-home__profile').count(), 44);
+            // Plazas por coche: cada cuadro, una plaza física (los totales de cada serie, en inicio.test.mjs; los cuatro turísticos dibujan suites).
+            assert.deepEqual(await fleet.locator('.ferro-home__plan.is-series').evaluateAll(seatsDrawn), [347, 316, 365, 404, 507, 438, 507, 237, 237, 281, 238, 299, 265, 237, 261, 220, 200, 127, 189, 185, 252, 126, 169, 223, 277, 204, 234, 1008, 498, 200, 88, 64, 99, 80, 34, 76, 120, 99, 124, 0, 0, 0, 0]);
+            // Cinco perfiles en AVE (S-100, S-102, S-112, S-103, S-106), dos en Avlo (S-112 y S-106), tres en Avant (S-104, S-114, S-121) tres en Intercity (S-120, S-130, S-730) siete en Regional, diecinueve en Cercanías, dos en Mercancías y cuatro turísticos.
+            assert.equal(await fleet.locator('.ferro-home__profile').count(), 45);
             // Perfil del S-106: se abre en un diálogo; el coche señalado (ratón, teclado) enseña su ficha y la tecla Esc cierra.
             const prof = fleet.locator('.ferro-home__profile').nth(4);
             await prof.locator('[data-prof-open]').click();
