@@ -73,3 +73,22 @@ test('Los colores oficiales claros se conservan y reciben contorno legible',()=>
   const out=B.build(new Map([[1,new Set(['urban:R'])]]),[],()=>feature([[-4,40],[-3,40]]),()=>({color:'#FFFFFF',code:'R',width:2.6}));
   assert.equal(out[0].properties.color,'#FFFFFF');assert.equal(out[0].properties.code,'R');assert.equal(out[0].properties.casing,'#657365');
 });
+test('El trazado para el mapa quita solo puntos que no se distinguen y conserva bandas, extremos y propiedades; el detalle es el cálculo completo',()=>{
+  // Curva con un punto cada pocos metros y un tramo recto, con dos marcas en la primera mitad.
+  const curva=Array.from({length:400},(_,i)=>[-4+i*.002,40+.05*Math.sin(i/60)]),mitad=curva.slice(0,200),resto=curva.slice(199);
+  const entries=[[1,1,['ave','ouigo'],{type:'LineString',coordinates:mitad}],[2,2,['ave'],{type:'LineString',coordinates:resto.slice().reverse()}]],styles={ave:style('ave'),ouigo:style('ouigo')};
+  const s=B.session();s.set({entries,order:['ave','ouigo'],styles});
+  for(const zoom of [6,11]){
+    const topology=B.combine(entries.map(([,fid,keys,geometry])=>({fid,keys,geometry})));
+    const todo=B.build(topology.byEdge,['ave','ouigo'],id=>topology.features.get(id),style,zoom),detalle=s.draw({zoom,detail:true}),mapa=s.draw({zoom});
+    assert.deepEqual(detalle,todo);assert.deepEqual(mapa.map(f=>f.properties),todo.map(f=>f.properties));
+    const scale=512*2**zoom,distancia=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)*scale;};
+    mapa.forEach((f,i)=>{
+      const q=f.geometry.coordinates.map(B.merc),full=todo[i].geometry.coordinates.map(B.merc);
+      assert.ok(q.length<full.length/3,`${q.length} de ${full.length} puntos`);
+      const max=Math.max(...full.map(p=>Math.min(...q.slice(1).map((b,k)=>distancia(p,q[k],b)))));assert.ok(max<.5,'desviación de '+max.toFixed(2)+' px');
+    });
+  }
+  // La geometría solo se envía la primera vez: un segundo conjunto se dibuja con la ya recibida.
+  const antes=s.draw({zoom:8});s.set({entries:entries.map(([k,fid,keys])=>[k,fid,keys]),order:['ave','ouigo'],styles});assert.deepEqual(s.draw({zoom:8}),antes);
+});

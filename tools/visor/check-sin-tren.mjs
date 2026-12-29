@@ -95,12 +95,13 @@ try{
   await page.setViewportSize({width:1440,height:1000});await abrir();
   await page.evaluate(()=>{const s=AtlasCapas.getCanonical();s.tren.on=true;s.vias.on=true;AtlasCapas.setState(s);});
   await page.waitForFunction(()=>AtlasCapas.result().tren.ids.length>0&&AtlasCapas.scene3d().overlay.length>0,null,{timeout:120000});await page.waitForTimeout(3000);
-  const c=await page.evaluate(()=>{
+  const c=await page.evaluate(async()=>{
     const src=map.getSource('cx-lines'),set=src.setData;let n=0;src.setData=function(...a){n++;return set.apply(this,a);};
     const antes=AtlasCapas.legendItems().filter(x=>x.name.startsWith('Tren')).length,E=AtlasEstado;
     const t0=performance.now();for(const k of ['titular','tipo','ancho'])AtlasCapas.setState(E.setColor(AtlasCapas.getCanonical(),k));const ms=(performance.now()-t0)/3,color=n;
     const despues=AtlasCapas.legendItems().filter(x=>x.name.startsWith('Tren')).length,leyenda=AtlasCapas.legendItems().filter(x=>x.name.startsWith('Vías')).map(x=>x.name).join('|');
     const s=AtlasCapas.getCanonical();s.tren.groups.familia=E.sel(['alta']);AtlasCapas.setState(s);
+    const fin=performance.now()+60000;while(!AtlasCapas.bandsReady()&&performance.now()<fin)await new Promise(r=>setTimeout(r,50));   // las bandas se calculan en un Worker
     return {ms,color,antes,despues,leyenda,filtro:n,solo:AtlasCapas.legendItems().filter(x=>x.name.startsWith('Tren')).length};});
   assert.equal(c.color,0,'cambiar el color no rehace Tren');assert.equal(c.antes,c.despues);assert.match(c.leyenda,/ancho/i);
   assert(c.filtro>0,'un filtro de Tren sí la rehace');assert(c.solo<c.antes);
