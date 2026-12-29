@@ -1,0 +1,76 @@
+{
+ "nota": "Extracto sin cambios del tren 02075 del GTFS de alta velocidad, larga y media distancia de Renfe, para la prueba G03 (test-gtfs-reglas.mjs).",
+ "fuente": "Renfe Operadora, CC BY 4.0",
+ "url": "https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip",
+ "descargado": "2026-12-10",
+ "sha256_original": "bdda5a0ba4b79d007260d3d47daca70c54ef7920e8574a314b1aded4a9901580",
+ "gtfs": {
+  "agency": [
+   {"agency_id":"1071","agency_name":"RENFE OPERADORA","agency_url":"http://www.renfe.com","agency_timezone":"Europe/Madrid"}
+  ],
+  "routes": [
+   {"route_id":"5140560000GL023","agency_id":"1071","route_short_name":"Intercity","route_long_name":"","route_type":"2"}
+  ],
+  "stops": [
+   {"stop_id":"60000","stop_name":"Madrid-Puerta de Atocha-Almudena Grandes","stop_lat":"40.4064420","stop_lon":"-3.6908860"},
+   {"stop_id":"50500","stop_name":"Córdoba-Julio Anguita","stop_lat":"37.8882910","stop_lon":"-4.7894530"},
+   {"stop_id":"51003","stop_name":"Sevilla-Santa Justa","stop_lat":"37.3924955","stop_lon":"-5.9749269"},
+   {"stop_id":"37200","stop_name":"Ciudad Real","stop_lat":"38.9853000","stop_lon":"-3.9136330"},
+   {"stop_id":"37300","stop_name":"Puertollano","stop_lat":"38.6912800","stop_lon":"-4.1116550"},
+   {"stop_id":"51405","stop_name":"Cádiz","stop_lat":"36.5289350","stop_lon":"-6.2879716"},
+   {"stop_id":"51406","stop_name":"San Fernando-Bahía Sur","stop_lat":"36.4680834","stop_lon":"-6.2067676"},
+   {"stop_id":"51400","stop_name":"Puerto de Santa María","stop_lat":"36.6040723","stop_lon":"-6.2179261"},
+   {"stop_id":"51300","stop_name":"Jerez de la Frontera","stop_lat":"36.6800220","stop_lon":"-6.1266032"}
+  ],
+  "trips": [
+   {"route_id":"5140560000GL023","service_id":"2026-12-102026-12-12020751","trip_id":"0207512026-12-10","trip_short_name":"02075"},
+   {"route_id":"5140560000GL023","service_id":"2026-12-132026-12-24020751","trip_id":"0207512026-12-13","trip_short_name":"02075"},
+   {"route_id":"5140560000GL023","service_id":"2026-12-262026-12-31020751","trip_id":"0207512026-12-26","trip_short_name":"02075"},
+   {"route_id":"5140560000GL023","service_id":"2027-01-022027-01-24020751","trip_id":"0207512027-01-02","trip_short_name":"02075"}
+  ],
+  "stop_times": [
+   {"trip_id":"0207512026-12-10","arrival_time":"6:15:00","departure_time":"6:15:00","stop_id":"51405","stop_sequence":"01","pickup_type":"0","drop_off_type":"1"},
+   {"trip_id":"0207512026-12-10","arrival_time":"6:26:00","departure_time":"6:28:00","stop_id":"51406","stop_sequence":"02","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-10","arrival_time":"6:43:00","departure_time":"6:45:00","stop_id":"51400","stop_sequence":"03","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-10","arrival_time":"6:56:00","departure_time":"6:58:00","stop_id":"51300","stop_sequence":"04","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-10","arrival_time":"7:54:00","departure_time":"8:00:00","stop_id":"51003","stop_sequence":"05","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-10","arrival_time":"9:02:00","departure_time":"9:04:00","stop_id":"50500","stop_sequence":"06","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-10","arrival_time":"9:45:00","departure_time":"9:47:00","stop_id":"37300","stop_sequence":"07","pickup_type":"1","drop_off_type":"1"},
+   {"trip_id":"0207512026-12-10","arrival_time":"10:01:00","departure_time":"10:03:00","stop_id":"37200","stop_sequence":"08","pickup_type":"1","drop_off_type":"1"},
+   {"trip_id":"0207512026-12-10","arrival_time":"11:07:00","departure_time":"11:07:00","stop_id":"60000","stop_sequence":"09","pickup_type":"1","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-13","arrival_time":"6:15:00","departure_time":"6:15:00","stop_id":"51405","stop_sequence":"01","pickup_type":"0","drop_off_type":"1"},
+   {"trip_id":"0207512026-12-13","arrival_time":"6:26:00","departure_time":"6:28:00","stop_id":"51406","stop_sequence":"02","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-13","arrival_time":"6:43:00","departure_time":"6:45:00","stop_id":"51400","stop_sequence":"03","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-13","arrival_time":"6:56:00","departure_time":"6:58:00","stop_id":"51300","stop_sequence":"04","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-13","arrival_time":"7:54:00","departure_time":"8:00:00","stop_id":"51003","stop_sequence":"05","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-13","arrival_time":"9:02:00","departure_time":"9:04:00","stop_id":"50500","stop_sequence":"06","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-13","arrival_time":"9:45:00","departure_time":"9:47:00","stop_id":"37300","stop_sequence":"07","pickup_type":"1","drop_off_type":"1"},
+   {"trip_id":"0207512026-12-13","arrival_time":"10:01:00","departure_time":"10:03:00","stop_id":"37200","stop_sequence":"08","pickup_type":"1","drop_off_type":"1"},
+   {"trip_id":"0207512026-12-13","arrival_time":"11:07:00","departure_time":"11:07:00","stop_id":"60000","stop_sequence":"09","pickup_type":"1","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-26","arrival_time":"6:15:00","departure_time":"6:15:00","stop_id":"51405","stop_sequence":"01","pickup_type":"0","drop_off_type":"1"},
+   {"trip_id":"0207512026-12-26","arrival_time":"6:26:00","departure_time":"6:28:00","stop_id":"51406","stop_sequence":"02","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-26","arrival_time":"6:43:00","departure_time":"6:45:00","stop_id":"51400","stop_sequence":"03","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-26","arrival_time":"6:56:00","departure_time":"6:58:00","stop_id":"51300","stop_sequence":"04","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-26","arrival_time":"7:54:00","departure_time":"8:00:00","stop_id":"51003","stop_sequence":"05","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-26","arrival_time":"9:02:00","departure_time":"9:04:00","stop_id":"50500","stop_sequence":"06","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512026-12-26","arrival_time":"9:45:00","departure_time":"9:47:00","stop_id":"37300","stop_sequence":"07","pickup_type":"1","drop_off_type":"1"},
+   {"trip_id":"0207512026-12-26","arrival_time":"10:01:00","departure_time":"10:03:00","stop_id":"37200","stop_sequence":"08","pickup_type":"1","drop_off_type":"1"},
+   {"trip_id":"0207512026-12-26","arrival_time":"11:07:00","departure_time":"11:07:00","stop_id":"60000","stop_sequence":"09","pickup_type":"1","drop_off_type":"0"},
+   {"trip_id":"0207512027-01-02","arrival_time":"6:15:00","departure_time":"6:15:00","stop_id":"51405","stop_sequence":"01","pickup_type":"0","drop_off_type":"1"},
+   {"trip_id":"0207512027-01-02","arrival_time":"6:26:00","departure_time":"6:28:00","stop_id":"51406","stop_sequence":"02","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512027-01-02","arrival_time":"6:43:00","departure_time":"6:45:00","stop_id":"51400","stop_sequence":"03","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512027-01-02","arrival_time":"6:56:00","departure_time":"6:58:00","stop_id":"51300","stop_sequence":"04","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512027-01-02","arrival_time":"7:54:00","departure_time":"8:00:00","stop_id":"51003","stop_sequence":"05","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512027-01-02","arrival_time":"9:02:00","departure_time":"9:04:00","stop_id":"50500","stop_sequence":"06","pickup_type":"0","drop_off_type":"0"},
+   {"trip_id":"0207512027-01-02","arrival_time":"9:45:00","departure_time":"9:47:00","stop_id":"37300","stop_sequence":"07","pickup_type":"1","drop_off_type":"1"},
+   {"trip_id":"0207512027-01-02","arrival_time":"10:01:00","departure_time":"10:03:00","stop_id":"37200","stop_sequence":"08","pickup_type":"1","drop_off_type":"1"},
+   {"trip_id":"0207512027-01-02","arrival_time":"11:07:00","departure_time":"11:07:00","stop_id":"60000","stop_sequence":"09","pickup_type":"1","drop_off_type":"0"}
+  ],
+  "calendar": [
+   {"service_id":"2026-12-102026-12-12020751","monday":"1","tuesday":"1","wednesday":"1","thursday":"1","friday":"1","saturday":"1","sunday":"1","start_date":"20261210","end_date":"20261212"},
+   {"service_id":"2026-12-132026-12-24020751","monday":"1","tuesday":"1","wednesday":"1","thursday":"1","friday":"1","saturday":"1","sunday":"1","start_date":"20261213","end_date":"20261224"},
+   {"service_id":"2026-12-262026-12-31020751","monday":"1","tuesday":"1","wednesday":"1","thursday":"1","friday":"1","saturday":"1","sunday":"1","start_date":"20261226","end_date":"20261231"},
+   {"service_id":"2027-01-022027-01-24020751","monday":"1","tuesday":"1","wednesday":"1","thursday":"1","friday":"1","saturday":"1","sunday":"1","start_date":"20270102","end_date":"20270124"}
+  ]
+ }
+}

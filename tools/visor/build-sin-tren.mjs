@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {huella} from '../rutas/huella-red.mjs';
 import {red,camino} from '../rutas/incidencias-mapa.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..'),V=path.join(ROOT,'visor-ferroviario');
@@ -52,7 +53,7 @@ export function construir({autobus,rail,servicios,trafico}){
     let ant=0;const saltos=lista.map(f=>{const d=f-ant;ant=f;return d;});
     return {...b,km_eje:Math.round(eje.filter(f=>!otros.has(f)).reduce((s,f)=>s+(rail[f].properties.length_m||0),0)/1000),tramos:saltos};
   });
-  return {version:1,generado_con:'tools/visor/build-sin-tren.mjs',red:rail.length,
+  return {version:1,generado_con:'tools/visor/build-sin-tren.mjs',red:rail.length,network:huella(rail),
     nota:'Tramos sin trenes de viajeros en los que Renfe presta el servicio por carretera. Lista mantenida a mano en tools/rutas/autobus.json, con fuente y fecha de comprobación. «tramos» son índices de datos.json en saltos.',tramos};
 }
 function leer(){

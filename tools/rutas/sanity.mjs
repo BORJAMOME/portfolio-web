@@ -8,6 +8,8 @@
    ningún día sin trenes si antes ese día tenía ≥ 20. Una caída de un núcleo se diluye en el total de la fuente: el GTFS
    del 25-11-2026 no traía trenes de Rodalies de lunes a viernes del 30-11 al 04-12 y Cercanías solo bajaba un 18 %.
    No se compara cada día con el mismo día anterior: un festivo entre semana baja el servicio sin que sea un error.
+   iryo es un GTFS comunitario: si más de la mitad de los trenes que siguen cambian su salida o su llegada más de 30 minutos,
+   se avisa para revisarlo a mano, sin parar la publicación (un cambio de horario real también lo haría).
      node tools/rutas/sanity.mjs           compara con HEAD
    Escribe un resumen en $GITHUB_STEP_SUMMARY si existe. */
 import fs from 'node:fs';
@@ -43,6 +45,12 @@ for (const [nuc, d0] of nucAntes) {
   if (sem < .6 * sem0 || vacios.length) nucLineas.push(`| ${nuc} | ${d.join(' · ')} | ${d0.join(' · ')} |`);
 }
 if (nucLineas.length) lines.push('', 'Núcleos de Cercanías con problemas (trenes de lunes a domingo):', '', '| Núcleo | Ahora | Antes |', '|---|---|---|', ...nucLineas);
+
+const iryo = f => new Map((f?.iryo || []).map(([, n, , h]) => [n, [h[0], h.at(-1)]]));
+const I = iryo(now('rutas-actividad.json')), I0 = iryo(before('rutas-actividad.json')), siguen = [...I].filter(([n]) => I0.has(n));
+const movidos = siguen.filter(([n, h]) => h.some((x, i) => Math.abs(x - I0.get(n)[i]) > 30)).length;
+if (siguen.length) lines.push('', `iryo: de los ${siguen.length} trenes que siguen, ${movidos} cambian su salida o su llegada más de 30 minutos.`);
+if (movidos > siguen.length / 2) console.log(`::warning::iryo: ${movidos} de ${siguen.length} trenes cambian más de 30 minutos. Compara el GTFS comunitario con iryo.eu.`);
 
 const C = now('cabina.json'), C0 = before('cabina.json');
 if (C0?.oferta && C.oferta.trenes.lab < .6 * C0.oferta.trenes.lab) problems.push(`Cabina: ${C.oferta.trenes.lab} trenes frente a ${C0.oferta.trenes.lab}`);

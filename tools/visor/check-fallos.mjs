@@ -1,6 +1,7 @@
 /* Navegador: cada fichero de datos que falla (404) se dice en pantalla, con lo que cambia, y no rompe la página ni deja
    cifras a cero presentadas como dato (hallazgo Q-06, 24-12-2026).
-     node tools/visor/check-fallos.mjs [visor|cabina]      sin argumento, las dos partes */
+     node tools/visor/check-fallos.mjs [visor|cabina]      sin argumento, las dos partes
+   Con la red desordenada (T-04), los ficheros enlazados por posición no se usan; sin el manifiesto del relieve (T-08), se dice. */
 import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -60,6 +61,27 @@ async function red(){
   assert.deepEqual(await p.evaluate(()=>['#count','#km'].map(s=>document.querySelector(s).textContent)),['—','—'],'sin red, los contadores no dan cifras');
   assert.deepEqual(p.errores,[]);await p.close();ok('Mapa: sin la red no hay mapa y se dice');
 }
+async function otraRed(){
+  // La misma red con dos tramos cambiados de sitio: lo que se enlaza por posición iría a otro tramo, así que no se usa.
+  const p=await abrir('index.html',/\/terrain-manifest\.js$/),fuera=[];p.on('request',r=>{if(!r.url().startsWith(base))fuera.push(r.url());});
+  await p.unrouteAll();const D=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/datos.json'),'utf8')),F=D.rail.features;[F[0],F[1]]=[F[1],F[0]];const body=JSON.stringify(D);
+  await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
+  await p.route(u=>u.pathname.endsWith('/datos.json'),r=>r.fulfill({status:200,contentType:'application/json',body}));
+  await p.route(u=>u.pathname.endsWith('/terrain-manifest.js'),r=>r.fulfill({status:404,body:''}));
+  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs,null,{timeout:120000});
+  for(const [f,re] of Object.entries({ejes:/ejes de Adif/,velocidades:/velocidad máxima;/,electrificacion:/electrificación corregida/,'en-obras':/salen como vía existente/,'sin-tren':/no se avisa de los tramos sin trenes/}))await espera(p,re,f+' de otra red');
+  const r=await p.evaluate(async()=>{const s=AtlasCapas.getCanonical();s.tren.on=true;AtlasCapas.setState(s);await AtlasCapas.setWidth('traffic');await AtlasCapas.loadServices().catch(()=>{});
+    return {servicios:AtlasCapas.loadState('services'),texto:document.body.textContent};});
+  assert.equal(r.servicios,'error');
+  for(const f of ['servicios','turismo','trafico-tramos'])await p.waitForFunction(x=>document.body.textContent.includes(x),'capas/'+f+'.json se generó con otra versión de la red',{timeout:10000}).catch(()=>assert.fail(f+' de otra red se usa o no se avisa'));
+  ok('Otra red: los ocho ficheros enlazados por posición no se usan y se dice');
+  await espera(p,/relieve del IGN \(sin sombreado ni vista 3D\)/,'terrain-manifest.js');
+  assert.deepEqual(await p.evaluate(()=>['#mode','#explorer'].map(s=>document.querySelector(s)?.disabled)),[true,true]);
+  assert.match(await p.evaluate(()=>document.querySelector('#terrain-controls').textContent),/No se ha podido cargar el relieve del IGN/);
+  await p.evaluate(()=>document.querySelector('#territory-reset').click());await p.waitForTimeout(500);
+  assert.deepEqual(fuera.filter(u=>/amazonaws|elevation-tiles/.test(u)),[]);
+  assert.deepEqual(p.errores,[]);await p.close();ok('Relieve: sin su manifiesto no se pide a un servidor ajeno, sus botones se apagan y se dice');
+}
 async function cabina(){
   const casos=[['cabina.html','cabina',/No se han podido cargar los gráficos/],['cabina.html','analisis',/No se ha podido cargar el análisis de la oferta/],['cabina.html','incidencias',/No se ha podido cargar el histórico/],
     ['cabina-rutas.html','rutas',/No se han podido cargar los datos de las rutas/],['cabina-rutas.html','cnmc',/No se han podido cargar algunos datos: los de la CNMC/],['cabina-rutas.html','retrasos',/algunos datos: los de cancelaciones y retrasos/],
@@ -76,6 +98,6 @@ async function cabina(){
 }
 try{
   browser=await chromium.launch({executablePath:process.env.VISOR_CHROME||undefined,headless:true,args:['--enable-unsafe-swiftshader']});
-  if(PARTE!=='cabina'){await visor();await red();}
+  if(PARTE!=='cabina'){await visor();await red();await otraRed();}
   if(PARTE!=='visor')await cabina();
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

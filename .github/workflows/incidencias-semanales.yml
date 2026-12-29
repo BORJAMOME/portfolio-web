@@ -4,8 +4,8 @@ on:
     - cron: '23 7 * * 1'
   workflow_dispatch:
 permissions:
-  contents: write
-  pages: write
+  contents: read              # el commit entra en main con la clave CLAVE_MAIN, no con este token
+  pages: write                # pedir la publicación en GitHub Pages
 concurrency:
   group: cabina-incidencias
   cancel-in-progress: false
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Clave de escritura en main (secreto CLAVE_MAIN), que solo se entrega a lo que se ejecuta desde main.
-    # Es la excepción de la regla que exige las comprobaciones; sin ella, checkout usa el GITHUB_TOKEN.
+    # Es la excepción de la regla que exige las comprobaciones; sin ella, el push falla (el GITHUB_TOKEN solo puede leer).
     environment:
       name: automatismos
       deployment: false
@@ -38,7 +38,7 @@ jobs:
           git commit -m 'Actualizar incidencias semanales de Cabina'
           git pull --rebase origin main
           git push origin HEAD:main
-      # Los pushes con GITHUB_TOKEN no disparan el build de Pages por sí solos.
+      # Garantiza que Pages publica los datos aunque el push no lance la construcción.
       - name: Solicitar publicación de los datos en GitHub Pages
         env:
           GH_TOKEN: ${{ github.token }}

@@ -168,3 +168,9 @@ y [salida Blob de jsPDF](https://parallax.github.io/jsPDF/docs/jsPDF.html#output
   densidad recién activada, población, leyenda extensa, cancelación, descarga manual, fallo del PDF y móvil.
 - Después de editar JS o CSS: `node tools/visor/versionar.mjs` y
   `node tools/version-assets.mjs`.
+
+## Política de seguridad del contenido
+
+Va en un `<meta>` de cada página, porque GitHub Pages no permite cabeceras propias. Los navegadores no aplican `frame-ancestors`
+desde un `<meta>`: no se puede impedir que otra web incruste el visor. No tiene sesión ni acciones que modifiquen datos, así que
+se acepta. Las tipografías son del sistema o del propio sitio: no se admite ningún servidor de fuentes.

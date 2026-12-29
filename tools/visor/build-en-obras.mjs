@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {huella} from '../rutas/huella-red.mjs';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),V=path.join(ROOT,'visor-ferroviario');
 const OUT=path.join(V,'capas/en-obras.json'),J=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const MAX=.3,MAX_SIN=.1,MAX_CONTINUO=2,ANGULO=25,CELDA=.02,RAD=Math.PI/180,KY=111.195;
@@ -67,7 +68,7 @@ export function construir({rail,corredores,trafico,obras}){
   for(let cambia=true;cambia;){cambia=false;for(const i of sueltos){const c=rail[i].geometry.coordinates;if(hermes.has(i)||!ext(c).some(e=>nodos.has(e))||near(c).km>MAX_SIN)continue;hermes.add(i);for(const e of ext(c))nodos.add(e);cambia=true;}}
   const saltos=s=>{let a=0;return [...s].sort((x,y)=>x-y).map(i=>{const d=i-a;a=i;return d;});};
   const km=s=>Math.round([...s].reduce((t,i)=>t+(rail[i].properties.attr?rail[i].properties.length_m:0),0)/100)/10;
-  return {version:1,generado_con:'tools/visor/build-en-obras.mjs',red:rail.length,
+  return {version:1,generado_con:'tools/visor/build-en-obras.mjs',red:rail.length,network:huella(rail),
     nota:'Tramos del IGN sin abrir, por su posición en datos.json (saltos acumulados). `hermes`: ya representados por la línea de obra o proyecto de capas/corredores.geojson. `obras`: solo en el IGN, con su fuente.',
     hermes:{km:km(hermes),tramos:saltos(hermes)},obras:obras.map(({caja,...o},k)=>({...o,km:km(propias[k]),tramos:saltos(propias[k])}))};
 }

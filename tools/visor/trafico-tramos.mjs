@@ -14,6 +14,7 @@
 import {readFileSync, writeFileSync, existsSync} from "node:fs";
 import {join, dirname} from "node:path";
 import {fileURLToPath} from "node:url";
+import {comprobarRed, huella} from "../rutas/huella-red.mjs";
 
 const V = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "visor-ferroviario");
 const OUT = join(V, "capas", "trafico-tramos.json");
@@ -21,7 +22,8 @@ const read = f => JSON.parse(readFileSync(join(V, f), "utf8"));
 const TOL = 20, SHARE = 0.85, STEP = 50;
 const FAMILIES = ["Alta velocidad", "Avant", "Intercity", "Regional", "Cercanías"];
 
-const rutas = read("capas/rutas.json"), traces = read("capas/rutas-actividad.json").traces, rail = read("datos.json").rail.features;
+const rutas = read("capas/rutas.json"), actividad = read("capas/rutas-actividad.json"), traces = actividad.traces, rail = read("datos.json").rail.features;
+comprobarRed(actividad, rail, "rutas-actividad.json");
 
 // Proyección local equirectangular (metros), suficiente para distancias de decenas de metros.
 const R = 6371008.8, rad = Math.PI / 180;
@@ -113,6 +115,7 @@ const result = {
   version: 1,
   generado: rutas.generado,
   generado_con: "tools/visor/trafico-tramos.mjs",
+  network: huella(rail),
   referencia: rutas.referencia,
   unidad: "trenes de viajeros en día laborable, ambos sentidos",
   columnas: ["fid", "total", ...FAMILIES],

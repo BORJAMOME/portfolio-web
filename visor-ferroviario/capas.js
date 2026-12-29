@@ -30,20 +30,23 @@
       return r.json().catch(()=>{throw new Error('El archivo '+files[key]+' no es JSON válido.');});
     }).then(async json=>{
       if(key==='services'&&!(Array.isArray(json?.variants)&&json.stations))throw new Error('El archivo de servicios está incompleto.');
-      if(key==='services')await checkNetwork(json);
+      if(dataset&&(key==='services'||key==='tourism'))await checkNetwork(json,files[key]);
       data[key]=json;l.state='ok';l.promise=null;return json;
     }).catch(e=>{l.state='error';l.error=e.message;l.promise=null;throw e;});
     return l.promise;
   }
-  /* Los tramos de una ruta se guardan como posiciones en datos.json: la huella del orden de IDs (meta.network)
-     detecta una red distinta y evita cambiar en silencio el trazado de las rutas (A19, G05). */
-  async function checkNetwork(json){
-    const n=json.meta?.network;if(!n||!dataset)return;
-    if(n.count!==dataset.rail.features.length)throw new Error('servicios.json se generó con otra red ('+n.count+' tramos frente a '+dataset.rail.features.length+'): no se dibujan sus rutas.');
+  /* Varios ficheros señalan los tramos por su posición en datos.json. La huella del orden de IDs que guarda cada uno
+     (network o meta.network, tools/rutas/huella-red.mjs) detecta una red distinta: ese fichero no se usa, en vez de
+     asignar en silencio sus datos a otros tramos (A19, G05, T-04). */
+  let orderHash=null;
+  async function checkNetwork(json,file,features=dataset.rail.features){
+    const n=json.network||json.meta?.network;if(!n)return;
+    const other=()=>new Error(file+' se generó con otra versión de la red: no se usa, para no asignar sus datos a otros tramos.');
+    if(n.count!==features.length)throw other();
     if(!root.crypto?.subtle)return;
-    const buf=new TextEncoder().encode(dataset.rail.features.map(f=>f.properties.id).join('\n'));
-    const h=[...new Uint8Array(await root.crypto.subtle.digest('SHA-256',buf))].map(b=>b.toString(16).padStart(2,'0')).join('');
-    if(h!==n.order_sha256)throw new Error('servicios.json se generó con otra versión de la red (huella distinta): no se dibujan sus rutas para no cambiar su trazado.');
+    orderHash??=root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(features.map(f=>f.properties.id).join('\n')))
+      .then(b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''));
+    if(await orderHash!==n.order_sha256)throw other();
   }
   const loadState=key=>loads[key]?.state||'idle';
   const rail=fid=>dataset.rail.features[fid];
@@ -59,10 +62,11 @@
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
   const activeCuts=()=>(cuts||[]).filter(c=>c.desde<=today()&&(!c.hasta||c.hasta>=today()));
   function loadCuts(){
-    cutsPending??=fetch('capas/sin-tren.json').then(r=>{if(!r.ok)throw new Error('No se han podido cargar los tramos sin trenes (HTTP '+r.status+').');return r.json();}).then(j=>{
+    cutsPending??=fetch('capas/sin-tren.json').then(r=>{if(!r.ok)throw new Error('No se han podido cargar los tramos sin trenes (HTTP '+r.status+').');return r.json();}).then(async j=>{
       // Los índices solo valen con la misma red; los avisos por estación, siempre.
-      const same=j.red===dataset.rail.features.length;
-      loads.cuts={state:'ok'};return cuts=j.tramos.map(({tramos,...c})=>{let fid=0;return {...c,fids:new Set(same?tramos.map(d=>fid+=d):[])};});
+      let same=true;loads.cuts={state:'ok'};
+      try{await checkNetwork(j,'capas/sin-tren.json');}catch(e){same=false;loads.cuts={state:'error',error:e.message};console.warn(e.message);}
+      return cuts=j.tramos.map(({tramos,...c})=>{let fid=0;return {...c,fids:new Set(same?tramos.map(d=>fid+=d):[])};});
     }).catch(e=>{cutsPending=null;loads.cuts={state:'error',error:e.message};throw e;});
     return cutsPending;
   }
@@ -542,7 +546,7 @@
     const box=document.createElement('div');box.className='tour';
     if(e.summary){const p=document.createElement('p');p.className='tour-summary';p.textContent=e.summary;box.append(p);}
     const seen=new Set(),links=[];
-    const add=(label,url)=>{if(url&&!seen.has(url)){seen.add(url);links.push({label,url});}};
+    const add=(label,url)=>{if(/^https:\/\//i.test(url)&&!seen.has(url)){seen.add(url);links.push({label,url});}};
     add('Web oficial',e.url);
     for(const id of e.sources||[]){const s=m.sources[id];if(!s)continue;add(/\.pdf$/i.test(s.url)?'Folleto (PDF)':s.title.replace(/^Renfe · |^Fundación de los Ferrocarriles Españoles · /,''),s.url);}
     if(links.length){const nav=document.createElement('div');nav.className='tour-links';
@@ -770,7 +774,7 @@
     if(traffic)return traffic;
     trafficPending||=(async()=>{
       const r=await fetch('capas/trafico-tramos.json');if(!r.ok)throw new Error('No se pudo cargar el tráfico por tramo (HTTP '+r.status+').');
-      const json=await r.json(),byFid=new Map();
+      const json=await r.json(),byFid=new Map();await checkNetwork(json,'capas/trafico-tramos.json');
       for(const [fid,total,...families] of json.tramos){byFid.set(fid,{total,families});map.setFeatureState({source:'rail',id:fid},{trains:total});}
       traffic={...json,byFid};return traffic;
     })().catch(e=>{trafficPending=null;throw e;});
@@ -913,6 +917,6 @@
     // Trazado de Tren con toda su geometría, para la escena 3D: en el mapa van sin los puntos que no se distinguen a su escala.
     overlay3d:()=>bandCount?engine.draw({...viewNow(),detail:true}):Promise.resolve([]),
     setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,velocidadFecha,setElectrificacion,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
-    filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,setEjes,setVelocidades,setObras,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
+    filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,checkNetwork,setEjes,setVelocidades,setObras,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);

@@ -17,6 +17,7 @@
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {comprobarRed, huella} from "../rutas/huella-red.mjs";
 import {loadRed} from "../rutas/red.mjs";
 import {casador, dist, indiceOsm} from "./velocidades/casar.mjs";
 
@@ -94,7 +95,7 @@ if (process.argv.includes("--check")) {
     for (const s of j[k][v]) { f += s; if (vistos.has(f)) mal.push("tramo repetido: " + f); vistos.set(f, v); t += rail[f]?.properties.length_m || 0; }
     largo[k + "_" + v + "_km"] = km(t);
   }
-  if (j.red !== rail.length) mal.push(`hecho con ${j.red} tramos IGN y ahora hay ${rail.length}: regenerar`);
+  try { comprobarRed(j, rail, "electrificacion.json"); } catch (e) { mal.push(e.message); }
   if (j.fuentes.rinf.consultado !== rinf.consultado) mal.push("el RINF guardado es de otra fecha: regenerar");
   for (const [f, v] of duda) if (vistos.get(f) !== v) mal.push(`tramo ${f}: el RINF declara ${v} y no consta`);
   if (vistos.size !== duda.length) mal.push(`${vistos.size} tramos publicados y ${duda.length} en duda: regenerar`);
@@ -155,7 +156,7 @@ for (const g of Object.values(res)) for (const v in g) g[v] = g[v].map((x, i, a)
 const cobertura = {comparado_km: km([...oficial.keys()].reduce((t, f) => t + rail[f].properties.length_m, 0))};
 for (const k of ["tramos", "discrepan"]) for (const v of ["yes", "no"]) cobertura[k + "_" + v + "_km"] = km(largo[k + "_" + v + "_km"] || 0);
 writeFileSync(OUT, JSON.stringify({
-  version: 1, generado_con: "tools/visor/build-electrificacion.mjs", red: rail.length,
+  version: 1, generado_con: "tools/visor/build-electrificacion.mjs", red: rail.length, network: huella(rail),
   regla: "tramos: valor corregido, porque RINF y OpenStreetMap coinciden contra el IGN o donde el IGN no lo da. discrepan: el RINF declara este valor y OpenStreetMap no lo confirma; se conserva el anterior. Índices de tramo en saltos.",
   fuentes: {
     rinf: {nombre: "RINF · Agencia Ferroviaria de la UE (ERA), declarado por Adif", url: "https://rinf.era.europa.eu/", licencia: "sin licencia abierta expresa; los valores son de Adif, que los declara (ver tools/visor/procedencia.json)", propiedad: rinf.propiedad, consultado: rinf.consultado},
