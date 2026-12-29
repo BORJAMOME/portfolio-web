@@ -115,12 +115,11 @@ No incluido todavía: series 412 y 413 de CAF (ancho métrico, en pruebas, servi
 
 - **Medida común.** `equalize()` mide las ocho tarjetas cerradas y fija el alto mayor en `--train-min`; al abrir una, solo crece esa.
 - **Textos retirados a petición del usuario.** Avisos «Cifras que no cuadran en la fuente», notas de novedades, nota de los billetes de AVE y Avlo y párrafo sobre el conjunto de 2020. Las etiquetas de estado («Revisada 2026», etc.) se sustituyen por el botón «Ver el tren». Las discrepancias entre fuentes siguen en este documento y en el historial de git.
-- **Planta de los coches** (`plan` de cada ficha). Dibuja tantas plazas como declara la ficha. Donde Renfe solo publica el total de varios coches, se reparten por igual en el dibujo, se rotula el total del grupo y se avisa: no son capacidades por coche publicadas. Orden de coches de la S-103 y la S-130 y filas 2+2 del Avlo, según la ficha de Renfe. Filas de Avant, Regional y Cercanías (2+2; 2+1 en la antigua Preferente): esquema, sin fuente propia.
 - **Rutas por serie.** `node tools/inicio/series-rutas.mjs` suma a `tools/inicio/series-rutas.json` los trenes en circulación del tiempo real de Renfe (`flotaLD.json`, campo `mat` = unidad) y reescribe el bloque de `ferro-home.js`. La tarea `.github/workflows/series-rutas.yml` captura cada hora y publica una vez al día los días terminados (ventana de 90 días; con 14 o más, solo rutas vistas al menos dos días). El manual local se actualiza al ejecutar `sync-inicio`. Es una muestra: no ver una ruta no prueba que no se haga. Cercanías no publica la unidad; ahí, y como complemento, se citan Renfe, La Moncloa o Wikipedia (fuente secundaria, sin contrastar con Renfe).
 
-## Plazas por coche de las series AVE
+## Plazas por coche
 
-Consulta de fuentes: **23 de diciembre de 2026**. Cada ficha de serie AVE (S-100, S-102, S-112, S-103 y S-106) lleva un plegable «Plazas por coche» con un coche por fila (`seatPlans` en `ferro-home.js`). Las cifras son **plazas físicas**: incluyen las butacas que el plano marca como no vendibles y las plazas PMR; donde la fuente lo da, se añade cuántas salen a la venta. El esquema no sitúa mesas, aseos ni puertas.
+Consulta de fuentes: **23 de diciembre de 2026**. Primera tanda, las series AVE (S-100, S-102, S-112, S-103 y S-106); el resto, más abajo. Cada tarjeta de serie lleva un plegable «Plazas por coche» con un coche por fila (`seatPlans` en `ferro-home.js`). Las cifras son **plazas físicas**: incluyen las butacas que el plano marca como no vendibles y las plazas PMR; donde la fuente lo da, se añade cuántas salen a la venta. El esquema no sitúa mesas, aseos ni puertas.
 
 | Serie | Suma | Reparto | Fuentes | Certeza |
 | --- | --- | --- | --- | --- |
@@ -138,6 +137,53 @@ Los planos de seat61 no son oficiales ni llevan fecha; se usan porque coinciden 
 - **S-106:** la configuración Avlo (581) no tiene reparto por coche publicado; el plegable aparece también en la ficha de Avlo con la configuración AVE rotulada.
 
 Club/Preferente se venden hoy como Confort y Turista como Estándar; los planos de 2008 conservan sus nombres de entonces. La prueba `tools/inicio/inicio.test.mjs` comprueba que cada plano suma su total.
+
+### Resto de series y trenes turísticos (25 de diciembre de 2026)
+
+La configuración por coche se quita del nivel de servicio («Cómo se configura cada coche», campo `plan`), donde repetía lo mismo que las tarjetas, y vive solo en `seatPlans`: de ahí salen el plegable de cada tarjeta y el plano del diálogo del perfil. `lv` marca la certeza cuando las plazas de cada coche no están publicadas: `ded` (deducidas de cifras publicadas) o `est` (solo está publicado el total). La tarjeta lo rotula en el título del plegable y coche a coche.
+
+| Serie | Suma | Reparto (coches en orden) | Certeza |
+| --- | --- | --- | --- |
+| S-112 de Avlo | 438 | 36 · 32 · 40 · 40 · 34 · 36 · 22 + 2 PMR · 40 × 4 · 36 | Contado en un [plano numerado](https://www.guialowcost.es/avlo-viajar-experiencia/) no oficial; suma el total de Renfe |
+| S-114 | 237 | 31 · 67 + 1 PMR · 74 · 64 | Renfe |
+| S-121 | 281 | 76 · 48 + 1 PMR · 80 · 76 | [Vía Libre, 05/2008](https://vialibre-ffe.com/pdf/11629_pdf_01.pdf); total de Renfe; orden de los intermedios, supuesto |
+| S-120 | 238 | 55 · 26 + 1 PMR y cafetería · 76 · 80 | Renfe y [Vía Libre](https://vialibre-ffe.com/noticias.asp?not=226) |
+| S-130 | 299 | 14 · 22 + 1 PMR · 26 · cafetería · 36 × 6 · 20 | [Vía Libre](https://vialibre-ffe.com/pdf/Material07.pdf); total de Renfe; orden de Preferente, supuesto |
+| S-730 | 265 | 22 + 1 PMR · 26 · cafetería · 36 × 6 | **Deducido**: la 130 sin sus coches extremos |
+| S-448 | 237 | 78 · 80 · 78 + 1 PMR | **Estimado**: total de Renfe en partes casi iguales |
+| S-470 | 220 | 60 (64 o 74 en otras versiones) · 80 · 80 | Renfe |
+| S-592 | 200 | 62 · 76 · 62 (de origen, 72 · 84 · 72) | Renfe |
+| S-594 | 127 | 62 + 1 PMR · 64 | **Deducido**: total de Renfe, PMR en un motor y butacas de dos en dos |
+| S-598 | 189 | 62 + 1 PMR · 64 · 62 | **Estimado**: total de Renfe en partes casi iguales |
+| S-599 | 185 | 68 · 52 + 1 PMR · 64 | Renfe |
+| Civia 462–465 | 126 · 169 · 223 · 277 | Extremos 63 · piso bajo 43 · intermedios 54 | **Deducido**: tres tipos de coche y cuatro totales publicados |
+| 446 · 447 | 204 · 234 | 66 · 72 · 66; 78 × 3 | Renfe |
+| 450 · 451 | 1.008 · 498 | Motor 128 (52 + 76) · remolque 188 (92 + 96); 451: 128 · 188 · 182 | Renfe y Vía Libre; los 182, **deducidos** |
+| 442 | 88 | 40 · 48 | Vía Libre |
+| 2400 | 64 | 30 · 34 | **Estimado**: total de Renfe con la diferencia de 4 plazas de Feve |
+| 2600 · 3600 | 99 · 99 | 48 y 48 + 3 transportines | Feve; total de Renfe |
+| 2700 | 80 | 40 · 40 | **Estimado**: total de Renfe a partes iguales |
+| 2900 | 34 | 33 + 1 PMR | Wikipedia |
+| 3300 | 76 | 38 · 38 | **Deducido**: total de Wikipedia, dos motores iguales |
+| 3500 | 120 | 38 · 44 · 38 | Feve |
+| 3800 | 124 | 46 · 39 · 39 | **Estimado**: Feve da motor y un remolque; el segundo se supone igual |
+| 453 (T100) | 252 | 62 + 1 PMR · 63 · 63 · 62 + 1 PMR | **Estimado**: total publicado en partes casi iguales |
+| Transcantábrico | 28 | 7 coches × 2 suites × 2 | Cálculo |
+| Costa Verde Express | 48 | 6 coches × 4 suites × 2 | Suites de Renfe; número de coches, de un blog |
+| La Robla | 56 | 4 coches × 7 compartimentos × 2 | Cálculo con datos de Renfe |
+| Al Ándalus | 64 | 2 × 12 · 5 × 8 | Renfe; reparto igual entre coches, supuesto |
+
+Las plazas de Feve salen de «Material motor y remolcado» (Feve, 27-03-2009, [copia en Scribd](https://www.scribd.com/document/243321148/FEVE-090327-Material-motor-y-remolcado-pdf)). Las filas 2+2 de las series de ancho métrico (salvo la 442 y la 3800) y de la 453 son supuestas. Las fichas de las series 450, 592, 594, 598 y 599 están vacías en `grupo.renfe.com`; se cita la copia de la web internacional de Renfe (`renfeAlt`).
+
+Diferencias que no se han podido reconciliar:
+
+- **S-730:** 265 al sumar los coches de la 130 (como Wikipedia en inglés) frente a 262 de Renfe; las 3 que faltan son de Preferente.
+- **Civia 463:** 169 (Vía Libre y el resto de la familia) frente a 184 en los datos abiertos de 2020.
+- **S-594:** 126 + 1 PMR (Renfe), 124 + 1 (Vía Libre) y 123/105 (datos abiertos).
+- **S-598:** 188 + 1, 189 + 1 y 186 en distintos textos de Renfe y Vía Libre.
+- **3500:** 120 con los tres coches de Feve frente a 72 en los datos abiertos.
+- **3800:** 85 con los dos coches de Feve frente a 134 en los datos abiertos.
+- **2700:** 80 (datos abiertos) frente a 89 + 1 PMR (anuario de Vía Libre de 2010).
 
 ## Correcciones del 25 de diciembre de 2026
 
