@@ -102,6 +102,16 @@ async function panel(){
     assert.equal(c.estilo,'solid');assert(c.ancho>=2);assert(c.contraste>=3,tema+' '+campo+': contraste del foco '+JSON.stringify(c));
   }
   ok('Origen y Destino: el foco lleva un contorno de 2 px con contraste de 3:1 o más, en claro y en oscuro');
+  // Interruptor de capa, encendido y apagado: contorno sobre el panel y mando sobre el fondo del interruptor.
+  for(const tema of ['light','dark'])for(const on of [false,true]){
+    await p.emulateMedia({colorScheme:tema});
+    const c=await p.evaluate(async([s,on])=>{const i=document.querySelector(s),antes=i.checked;i.checked=on;await new Promise(r=>requestAnimationFrame(r));await Promise.all(i.getAnimations({subtree:true}).map(a=>a.finished));
+      const rgb=x=>x.match(/[\d.]+/g).map(Number),L=x=>{const v=rgb(x).slice(0,3).map(c=>(c/=255)<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];},k=(a,b)=>{const [x,y]=[L(a),L(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05);};
+      let e=i.parentElement;while(rgb(getComputedStyle(e).backgroundColor)[3]===0)e=e.parentElement;
+      const t=getComputedStyle(i),panel=getComputedStyle(e).backgroundColor,mando=getComputedStyle(i,'::before').backgroundColor,r={contorno:t.borderTopColor,fondo:t.backgroundColor,panel,mando,contraste:Math.min(k(t.borderTopColor,panel),k(mando,t.backgroundColor))};i.checked=antes;return r;},[INTERRUPTOR,on]);
+    assert(c.contraste>=3,tema+(on?' encendido':' apagado')+': contraste del interruptor '+JSON.stringify(c));
+  }
+  ok('Interruptor de capa: se distingue del panel con contraste de 3:1 o más, encendido y apagado, en claro y en oscuro');
   assert.deepEqual(p.errores,[]);await p.close();
 }
 try{

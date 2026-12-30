@@ -445,10 +445,11 @@ button.ghost:hover{background:var(--wash);border-color:var(--navy)}
 .layer-detail{margin:2px 0 6px 50px}
 .layer-detail[hidden]{display:none}
 #population-options{margin:0}
-input[role=switch]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:34px;height:20px;margin:0;border-radius:8px;background:var(--surface-card);cursor:pointer;transition:background-color .15s}
-input[role=switch]::before{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface-card);box-shadow:none;transition:transform .15s}
-input[role=switch]:checked{background:var(--navy)}
-input[role=switch]:checked::before{transform:translateX(14px)}
+input[role=switch]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:34px;height:20px;margin:0;box-sizing:border-box;border:2px solid var(--muted);border-radius:8px;background:var(--surface-card);cursor:pointer;transition:background-color .15s,border-color .15s}
+/* Apagado: contorno y mando en gris, para que se distinga del panel (3:1 o más, WCAG 1.4.11). */
+input[role=switch]::before{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--muted);transition:transform .15s,background-color .15s}
+input[role=switch]:checked{border-color:var(--navy);background:var(--navy)}
+input[role=switch]:checked::before{background:var(--surface-card);transform:translateX(14px)}
 input[role=switch]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* «Activas» */
