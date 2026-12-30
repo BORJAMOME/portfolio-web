@@ -4,6 +4,8 @@
    Un intento: { id: tarjeta, dia: 'AAAA-MM-DD', ok, seguro, err: [tipos], variante, motivo? }. La situación de cada tarjeta y los
    errores abiertos se CALCULAN con la lista de intentos, en orden; no se guardan aparte.
    Una tarjeta: { id, nivel 1-4, bloque, tipo 'u' | 'm', requiere: [ids], ops: [{ t, ok, por, err }], caras: [variantes] }.
+   La sesión se adapta: cada parte del manual tiene un escalón (nivel) que sube y baja con lo contestado, y la mitad de las tarjetas
+   nuevas se eligen por los fallos que se repiten. Tampoco eso se guarda: sale de los mismos intentos.
    Pruebas: node --test tools/manual-estudio/repaso.test.mjs
    ═══════════════════════════════════════════════ */
 (function (raiz) {
@@ -11,6 +13,9 @@
   const ESCALERA = [3, 7, 16, 35, 90];   // días tras cada acierto seguro; tras fallar o dudar, 1 día
   const HUECO = 3;                       // tarjetas distintas por medio antes de repetir un fallo
   const ABRE = 3, VENTANA = 14, CIERRA = 5, ESPERA = 7;   // un error se abre con 3 tarjetas falladas en 14 días y se cierra con 5 aciertos y otro a los 7 días
+  const SUBE = 3, LIMPIO = 2, BAJA = 2;   // aciertos seguros que suben de escalón una parte (LIMPIO, si nunca se ha fallado en ella) y fallos seguidos que la bajan
+  const RECIENTE = 28, RESISTE = 3;      // días que un fallo sigue influyendo, y días distintos fallando una tarjeta para darla por atascada
+  const LEIDO = 'Leí mal', CONFUNDIDO = 'Confundí conceptos';   // motivos que cambian lo que pesa un fallo (los pone la interfaz)
   const ERRORES = {
     denominador: 'Denominador equivocado', vecino: 'Concepto parecido', unidad: 'Unidad o escala', grano: 'Grano o ámbito',
     causa: 'Causa sin prueba', caducado: 'Dato caducado', margen: 'Decisión sin margen', incompleta: 'Respuesta incompleta',
@@ -61,46 +66,98 @@
     return Object.fromEntries(tarjetas.map((t) => [t.id, estado(m.get(t.id) || [])]));
   }
 
-  /* Una sesión: primero lo vencido; después, tarjetas nuevas alternando niveles, y solo si ya se ha acertado su base.
-     Dentro de cada nivel salen antes las que abren más tarjetas. Con `fijas` (ids), la sesión es exactamente esa lista. */
-  function creaSesion({ tarjetas, intentos = [], hoy, tamano = 12, fijas }) {
+  /* El escalón de cada parte: qué nivel de dificultad toca. Sube con SUBE aciertos seguros de ese nivel o más difíciles sin fallar por
+     medio (LIMPIO mientras no se haya fallado en esa parte, para llegar antes al nivel de cada uno) y baja con BAJA fallos seguidos en lo
+     que ya debería saberse. Acertar dudando no mueve nada. Una parte sin tocar empieza un escalón por debajo de la media de las demás.
+     Devuelve { parte: { nivel, bien, tocada } }. */
+  function escalones(tarjetas, intentos) {
+    const por = new Map(tarjetas.map((t) => [t.id, t])), E = {};
+    const entrada = () => { const l = Object.values(E); return l.length ? Math.max(1, Math.floor(l.reduce((s, e) => s + e.nivel, 0) / l.length) - 1) : 1; };
+    for (const a of primeros(intentos)) {
+      const t = por.get(a.id); if (!t) continue;
+      const e = (E[t.bloque] ||= { nivel: entrada(), bien: 0, mal: 0, limpia: true });
+      if (a.ok && a.seguro) { e.mal = 0; if (t.nivel >= e.nivel && ++e.bien >= (e.limpia ? LIMPIO : SUBE)) { e.nivel = Math.min(4, e.nivel + 1); e.bien = 0; } }
+      else if (!a.ok) { e.bien = 0; e.limpia = false; if (t.nivel <= e.nivel && ++e.mal >= BAJA) { e.nivel = Math.max(1, e.nivel - 1); e.mal = 0; } }
+    }
+    const inicio = entrada();
+    return Object.fromEntries([...new Set(tarjetas.map((t) => t.bloque))].map((b) => [b, E[b] ? { nivel: E[b].nivel, bien: E[b].bien, tocada: true } : { nivel: inicio, bien: 0, tocada: false }]));
+  }
+
+  /* Tipos de error en los que hay que insistir hoy, del peor al menos malo. Cuenta cuánto pesan sus fallos recientes, cuánto falta para
+     compensarlos con aciertos seguros y con qué frecuencia se cae en esa trampa cuando aparece. */
+  function debilidades(tarjetas, intentos, hoy) {
+    const pone = new Map(tarjetas.map((t) => [t.id, trampas(t)])), veces = {};
+    primeros(intentos).forEach((a) => { for (const k of pone.get(a.id) || []) veces[k] = (veces[k] || 0) + 1; });
+    return errores(tarjetas, intentos).filter((e) => ERRORES[e.tipo] && dias(e.ultimo, hoy) <= RECIENTE && e.bien < CIERRA)
+      .map((e) => ({ tipo: e.tipo, abierto: !!e.abierto, valor: e.peso * (1 - e.bien / CIERRA) * Math.min(1, e.veces / Math.max(1, veces[e.tipo] || 0)) * (e.abierto ? 2 : 1) }))
+      .sort((a, b) => b.valor - a.valor);
+  }
+
+  /* Tarjetas atascadas: falladas a la primera en RESISTE días distintos y sin dos aciertos seguros desde entonces. */
+  function atascadas(tarjetas, intentos) {
+    const m = porTarjeta(primeros(intentos));
+    return tarjetas.map((t) => ({ id: t.id, dias: (m.get(t.id) || []).filter((a) => !a.ok).length, subidas: estado(m.get(t.id) || []).subidas })).filter((x) => x.dias >= RESISTE && x.subidas < 2).sort((a, b) => b.dias - a.dias);
+  }
+
+  /* Una sesión: primero lo vencido (lo fallado, delante) y después tarjetas nuevas, solo si ya se ha acertado su base. Las nuevas se alternan:
+     una por los errores que se repiten y otra para avanzar en el escalón de cada parte. Con `fijas` (ids), la sesión es exactamente
+     esa lista. `todas`: el manual entero, cuando `tarjetas` es solo una parte (el escalón y los errores salen de todo). */
+  function creaSesion({ tarjetas, todas = tarjetas, intentos = [], hoy, tamano = 12, fijas }) {
     const porId = new Map(tarjetas.map((t) => [t.id, t])), de = porTarjeta(intentos), sit = situacion(tarjetas, intentos);
-    const vencidas = fijas ? fijas.filter((id) => porId.has(id)) : tarjetas.filter((t) => sit[t.id].vista && sit[t.id].vence <= hoy).sort((a, b) => (sit[a.id].vence < sit[b.id].vence ? -1 : sit[a.id].vence > sit[b.id].vence ? 1 : 0)).map((t) => t.id);
+    const vencidas = fijas ? fijas.filter((id) => porId.has(id)) : tarjetas.filter((t) => sit[t.id].vista && sit[t.id].vence <= hoy).sort((a, b) => !!sit[a.id].subidas - !!sit[b.id].subidas || (sit[a.id].vence < sit[b.id].vence ? -1 : sit[a.id].vence > sit[b.id].vence ? 1 : 0)).map((t) => t.id);
     const nuevas = new Set(fijas ? [] : tarjetas.filter((t) => !sit[t.id].vista).map((t) => t.id));
     const acertadas = new Set(intentos.filter((a) => a.ok).map((a) => a.id));
     const hechas = [], pendientes = [], refuerzo = [];   // pendientes: [{ id, desde }] falladas y sin acertar todavía
-    let nivel = 0, actual = null;
+    const todos = [...intentos], total = {}; tarjetas.forEach((t) => { total[t.bloque] = (total[t.bloque] || 0) + 1; });
+    let actual = null, porque = null, turno = 0, dirigidas = 0, previas = [];
     const abre = (id, v = new Set()) => { for (const t of tarjetas) if ((t.requiere || []).includes(id) && !v.has(t.id)) { v.add(t.id); abre(t.id, v); } return v; };
-    const peso = new Map(tarjetas.map((t) => [t.id, abre(t.id).size]));
+    const abren = new Map(tarjetas.map((t) => [t.id, [...abre(t.id)].map((id) => porId.get(id))]));
     const abierta = (id) => (porId.get(id).requiere || []).every((r) => !porId.has(r) || acertadas.has(r));
     const distintas = () => new Set(hechas).size;
     const cupo = () => distintas() < tamano;
 
+    /* Lo cerca que está del escalón de su parte: 0, en él, o es la base que lleva a él y esa parte no tiene otra
+       de su escalón que se pueda contestar ya (`hay`); 1, más fácil; 2 o más, por encima. */
+    const lejos = (t, E, hay) => { const n = E[t.bloque].nivel; return t.nivel === n || (t.nivel < n && !hay.has(t.bloque) && abren.get(t.id).some((x) => x.bloque === t.bloque && x.nivel === n)) ? 0 : t.nivel < n ? 1 : 1 + t.nivel - n; };
     function nueva() {
-      const previo = actual && porId.get(actual).bloque, libres = tarjetas.filter((t) => nuevas.has(t.id) && abierta(t.id));
-      for (let i = 1; i <= 4; i++) {
-        const nv = (nivel + i - 1) % 4 + 1, c = libres.filter((t) => t.nivel === nv);
-        if (c.length) { nivel = nv; return c.sort((a, b) => peso.get(b.id) - peso.get(a.id) || (a.bloque === previo) - (b.bloque === previo))[0].id; }
+      const libres = tarjetas.filter((t) => nuevas.has(t.id) && abierta(t.id)); if (!libres.length) return null;
+      const E = escalones(todas, todos), por = new Map(todas.map((t) => [t.id, t])), hay = new Set(libres.filter((t) => t.nivel === E[t.bloque].nivel).map((t) => t.bloque)), quedan = {}, hechasEn = {}, malEn = {}, cerca = new Set();
+      nuevas.forEach((id) => { const b = porId.get(id).bloque; quedan[b] = (quedan[b] || 0) + 1; });
+      primeros(todos).forEach((a) => {
+        const t = por.get(a.id); if (!t || dias(a.dia, hoy) > RECIENTE) return;
+        hechasEn[t.bloque] = (hechasEn[t.bloque] || 0) + 1;
+        if (!a.ok) { malEn[t.bloque] = (malEn[t.bloque] || 0) + 1; if (a.motivo !== LEIDO) (t.refs || []).forEach((r) => cerca.add(r)); }
+      });
+      /* Dentro del mismo escalón: las partes flojas y las menos vistas, los apartados donde se ha fallado y las que abren más tarjetas. */
+      const puntos = (t) => 2 * ((malEn[t.bloque] || 0) + 1) / ((hechasEn[t.bloque] || 0) + 2) + quedan[t.bloque] / total[t.bloque] + ((t.refs || []).some((r) => cerca.has(r)) ? 1 : 0) + Math.min(5, abren.get(t.id).length) / 10
+        - (t.bloque === previas[0] ? 3 : t.bloque === previas[1] ? 1.5 : 0);
+      const mejor = (l) => l.map((t, k) => [lejos(t, E, hay), -puntos(t), k, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])[0][3];
+      if (turno++ % 2 === 0) {
+        const D = debilidades(todas, todos, hoy).slice(0, 3);
+        for (let k = 0; k < D.length; k++) {
+          const d = D[(dirigidas + k) % D.length], l = libres.filter((t) => trampas(t).has(d.tipo) && lejos(t, E, hay) <= 1);
+          if (l.length) { dirigidas++; porque = { por: 'error', tipo: d.tipo }; return mejor(l).id; }
+        }
       }
-      return null;
+      return mejor(libres).id;
     }
     const porMedio = (p) => new Set(hechas.slice(p.desde).filter((id) => id !== p.id)).size;
     function siguiente() {
-      let id = null;
+      let id = null; porque = null;
       const lista = pendientes.findIndex((p) => porMedio(p) >= HUECO);
       if (lista >= 0) id = pendientes.splice(lista, 1)[0].id;
-      else if (refuerzo.length && refuerzo[0] !== actual) id = refuerzo.shift();
+      else if (refuerzo.length && refuerzo[0] !== actual) { id = refuerzo.shift(); porque = { por: 'base' }; }
       else if (cupo() && vencidas.length) id = vencidas.shift();
       else if (cupo()) { id = nueva(); if (id) nuevas.delete(id); }
       // Al final puede no quedar nada que poner por medio: se repite lo fallado, empezando por lo más antiguo.
       if (!id && pendientes.length) id = pendientes.splice(Math.max(0, pendientes.findIndex((p) => p.id !== actual)), 1)[0].id;
-      actual = id;
+      actual = id; if (id) previas = [porId.get(id).bloque, previas[0]];
       return id ? porId.get(id) : null;
     }
     function responde({ ok, seguro, err, variante = 0 }) {
       const a = { id: actual, dia: hoy, ok, seguro, err, variante };
       if (!de.has(actual)) de.set(actual, []);
-      de.get(actual).push(a); hechas.push(actual); if (ok) acertadas.add(actual);
+      de.get(actual).push(a); todos.push(a); hechas.push(actual); if (ok) acertadas.add(actual);
       if (!ok) {
         pendientes.push({ id: actual, desde: hechas.length });
         if (estado(de.get(actual)).fallosSeguidos === 2) {
@@ -110,7 +167,7 @@
       return a;
     }
     return {
-      siguiente, responde,
+      siguiente, responde, porque: () => porque,   // por qué ha salido la tarjeta actual: { por: 'error', tipo } | { por: 'base' } | null
       progreso: () => { const curso = distintas() + (actual && !hechas.includes(actual) ? 1 : 0); return { distintas: distintas(), tamano: Math.min(tamano, curso + vencidas.length + nuevas.size), porRepetir: pendientes.length }; },
     };
   }
@@ -150,19 +207,19 @@
     const pone = new Map(tarjetas.map((t) => [t.id, trampas(t)])), E = {}, limpio = new Set(primeros(intentos));
     for (const a of intentos) {
       if (!a.ok) {
-        for (const k of new Set(a.err || [])) {
+        for (const k of new Set([...(a.err || []), ...(a.motivo === CONFUNDIDO ? ['vecino'] : [])])) {
           const e = (E[k] ||= { tipo: k, abierto: null, fallos: [], bien: new Set(), ultimo: null });
           e.fallos.push(a); e.ultimo = a.dia; e.bien = new Set();
           if (!e.abierto && new Set(e.fallos.filter((f) => dias(f.dia, a.dia) < VENTANA).map((f) => f.id)).size >= ABRE) e.abierto = a.dia;
         }
       } else if (a.seguro && limpio.has(a)) {
         for (const k of pone.get(a.id) || []) {
-          const e = E[k]; if (!e || !e.abierto) continue;
-          if (e.bien.size >= CIERRA && dias(e.ultimo, a.dia) >= ESPERA) { e.abierto = null; e.fallos = []; e.bien = new Set(); } else e.bien.add(a.id);
+          const e = E[k]; if (!e) continue;
+          if (e.abierto && e.bien.size >= CIERRA && dias(e.ultimo, a.dia) >= ESPERA) { e.abierto = null; e.fallos = []; e.bien = new Set(); } else e.bien.add(a.id);
         }
       }
     }
-    const peso = (e) => e.fallos.reduce((s, f) => s + (f.seguro ? 2 : 1), 0);   // fallar estando seguro pesa el doble
+    const peso = (e) => e.fallos.reduce((s, f) => s + (f.seguro ? 2 : 1) * (f.motivo === LEIDO ? 0.5 : 1), 0);   // fallar estando seguro pesa el doble; leer mal, la mitad
     return Object.values(E).filter((e) => e.fallos.length).map((e) => ({
       tipo: e.tipo, abierto: e.abierto, ultimo: e.ultimo, veces: e.fallos.length, seguros: e.fallos.filter((f) => f.seguro).length,
       tarjetas: [...new Set(e.fallos.map((f) => f.id).reverse())], bien: Math.min(CIERRA, e.bien.size), faltan: Math.max(0, CIERRA - e.bien.size),
@@ -222,6 +279,6 @@
     });
   }
 
-  const API = { EXAMENES, NOTA, REPETIR, creaExamen, minimo, notaExamen, situacionExamenes, ESCALERA, HUECO, ERRORES, CIERRA, suma, dias, corrige, estado, situacion, creaSesion, baraja, primeros, resumen, trampas, errores, refuerzo };
+  const API = { EXAMENES, NOTA, REPETIR, creaExamen, minimo, notaExamen, situacionExamenes, ESCALERA, HUECO, ERRORES, CIERRA, suma, dias, corrige, estado, situacion, creaSesion, baraja, primeros, resumen, trampas, errores, refuerzo, escalones, debilidades, atascadas, SUBE, RESISTE };
   if (typeof module === 'object' && module.exports) module.exports = API; else raiz.MERepasoCalc = API;
 }(typeof window === 'undefined' ? globalThis : window));

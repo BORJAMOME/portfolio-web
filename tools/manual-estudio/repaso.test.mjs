@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { tarjetas as inventa, documentos, baseFalsa } from './repaso-prueba.mjs';
 import { revisa } from './publish-repaso.mjs';
 const require = createRequire(import.meta.url), C = require('../../manual-estudio/repaso-calc.js'), D = require('../../manual-estudio/repaso-datos.js');
-const { corrige, estado, creaSesion, baraja, resumen, errores, refuerzo, trampas, HUECO, suma } = C;
+const { corrige, estado, creaSesion, baraja, resumen, errores, refuerzo, trampas, escalones, debilidades, atascadas, HUECO, suma } = C;
 const T = inventa(60);
 
 const ops = [{ ok: 1 }, { ok: 1 }, { err: 'vecino' }, { err: 'grano' }];
@@ -38,9 +38,9 @@ function juega(s, falla) {
   while ((t = s.siguiente())) { v[t.id] = (v[t.id] || 0) + 1; const ok = !falla(t, v[t.id]); orden.push({ id: t.id, nivel: t.nivel, ok }); s.responde({ ok, seguro: true, err: [] }); assert.ok(orden.length < 200, 'la sesión no termina'); }
   return orden;
 }
-test('sesión: 12 distintas, base antes que avanzado y los cuatro niveles', () => {
+test('sesión: 12 distintas y base antes que avanzado; se empieza por lo fácil y se sube dentro de la misma sesión', () => {
   const o = juega(creaSesion({ tarjetas: T, hoy: '2027-01-01' }), () => false), ids = o.map((x) => x.id);
-  assert.equal(new Set(ids).size, 12); assert.equal(o.length, 12); assert.equal(new Set(o.map((x) => x.nivel)).size, 4);
+  assert.equal(new Set(ids).size, 12); assert.equal(o.length, 12); assert.equal(o[0].nivel, 1); assert.ok(o.slice(6).some((x) => x.nivel > 1)); assert.ok(!o.slice(0, 3).some((x) => x.nivel > 2));
   for (const id of ids) for (const r of T.find((t) => t.id === id).requiere) assert.ok(ids.indexOf(r) >= 0 && ids.indexOf(r) < ids.indexOf(id), `${id} salió antes que ${r}`);
 });
 test('las sesiones seguidas enseñan todas las tarjetas', () => {
@@ -59,6 +59,38 @@ test('dos fallos seguidos traen de vuelta la base; las vencidas van antes que la
   assert.ok(ids.indexOf('base', segundo) > segundo);
   assert.equal(creaSesion({ tarjetas: T, intentos: [it('2027-01-01', true, true, T[30].id)], hoy: '2027-01-04' }).siguiente().id, T[30].id);
   const f = creaSesion({ tarjetas: T, hoy: '2027-01-01', fijas: [T[0].id, T[4].id, 'no-existe'] }); assert.deepEqual(juega(f, () => false).map((x) => x.id), [T[0].id, T[4].id]);
+});
+
+/* ── Dificultad y aprendizaje de los fallos ── */
+const parte = (n, bloque, nivel, ini = 0) => Array.from({ length: n }, (_, i) => ({ id: `${bloque}${nivel}-${i + ini}`, nivel, bloque, tipo: 'u', refs: [`${bloque}/s${i}`], ops: [{ ok: 1 }, { err: ['vecino', 'unidad', 'grano'][i % 3] }] }));
+const X = ['a', 'b'].flatMap((b) => [1, 2, 3, 4].flatMap((n) => parte(9, b, n))), de = (id, dia, ok = true, seguro = true, err = []) => it(dia, ok, seguro, id, err);
+test('escalón: sube con 3 aciertos seguros (2 si nunca se ha fallado en esa parte), baja con 2 fallos seguidos, dudar no mueve y no pasa de 1 ni de 4', () => {
+  const bien = (n, k = 3, dia = '2027-01-01') => Array.from({ length: k }, (_, i) => de(`a${n}-${i}`, dia)), falla = de('a4-8', '2026-12-01', false), nv = (l) => escalones(X, [falla, ...l]).a.nivel;
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((k) => escalones(X, bien(1).concat(bien(2), bien(3)).slice(0, k)).a.nivel), [1, 2, 2, 2, 3, 3], 'sin ningún fallo bastan dos');
+  assert.deepEqual(escalones(X, []), { a: { nivel: 1, bien: 0, tocada: false }, b: { nivel: 1, bien: 0, tocada: false } });
+  assert.equal(nv(bien(1, 2)), 1); assert.equal(nv(bien(1)), 2); assert.equal(nv([...bien(1), ...bien(2)]), 3); assert.equal(nv([1, 2, 3, 4].flatMap((n) => bien(n))), 4);
+  assert.equal(nv([...bien(1, 2), de('a1-5', '2027-01-01', true, false)]), 1, 'con dudas no sube'); assert.equal(nv([...bien(1, 2), de('a1-5', '2027-01-01', false), de('a1-6', '2027-01-01')]), 1, 'un fallo corta la racha');
+  assert.equal(nv([...bien(1), ...bien(1, 3, '2027-01-04')]), 2, 'lo ya superado no sube más'); const mal = [de('a2-0', '2027-01-01', false), de('a2-1', '2027-01-01', false)];
+  assert.equal(nv([...bien(1), mal[0]]), 2); assert.equal(nv([...bien(1), ...mal]), 1); assert.equal(nv([...mal, ...mal.map((x) => ({ ...x, dia: '2027-01-02' }))]), 1);
+  assert.equal(nv([...bien(1), mal[0], { ...mal[0] }]), 2, 'repetir el fallo el mismo día no cuenta dos veces'); assert.equal(nv([...bien(1), de('a4-0', '2027-01-01', false), de('a4-1', '2027-01-01', false)]), 2, 'fallar por encima de tu escalón no te baja');
+  assert.deepEqual(escalones(X, [falla, ...[1, 2, 3].flatMap((n) => bien(n))]).b, { nivel: 3, bien: 0, tocada: false }, 'una parte nueva empieza un escalón por debajo de la media');
+});
+test('las nuevas salen en el escalón de su parte y, a turnos, por el error que se repite; una sesión de una parte usa el escalón de siempre', () => {
+  const l = ['a', 'b'].flatMap((b) => [1, 2].flatMap((n) => [0, 1].map((i) => de(`${b}${n}-${i}`, '2027-01-01')))), o = juega(creaSesion({ tarjetas: X, intentos: l, hoy: '2027-01-02', tamano: 4 }), () => false); assert.ok(o.every((x) => x.nivel === 3), JSON.stringify(o));
+  assert.equal(creaSesion({ tarjetas: X.filter((t) => t.bloque === 'a'), todas: X, intentos: l, hoy: '2027-01-02' }).siguiente().nivel, 3);
+  l.push(...[5, 8].map((i) => de(`b1-${i}`, '2027-01-02', false, true, ['grano']))); const s = creaSesion({ tarjetas: X, intentos: l, hoy: '2027-01-02' }), vistas = [];
+  for (let i = 0; i < 6; i++) { const t = s.siguiente(); vistas.push([s.porque()?.tipo, trampas(t).has('grano')]); s.responde({ ok: true, seguro: false, err: [] }); }
+  assert.deepEqual(vistas.map((v) => v[0]), ['grano', undefined, 'grano', undefined, 'grano', undefined]); assert.ok(vistas.every(([k, x]) => !k || x));
+});
+test('lo flojo: pesa más lo fallado con seguridad y menos lo leído mal; se olvida al compensarlo o a las cuatro semanas', () => {
+  const f = (i, tipo, seguro, extra = {}) => ({ ...de(`a1-${i}`, '2027-01-01', false, seguro, [tipo]), ...extra }), D = (l, h = '2027-01-02') => debilidades(X, l, h).map((d) => d.tipo);
+  assert.deepEqual(D([]), []); assert.deepEqual(D([f(0, 'vecino', false), f(1, 'unidad', true)]), ['unidad', 'vecino']); assert.deepEqual(D([f(0, 'vecino', false), f(1, 'unidad', true, { motivo: 'Leí mal' }), f(3, 'vecino', false)]), ['vecino', 'unidad']);
+  assert.deepEqual(D([f(1, 'unidad', false, { motivo: 'Confundí conceptos' })]).sort(), ['unidad', 'vecino']); assert.deepEqual(D([f(1, 'unidad', true)], '2027-01-29'), ['unidad']); assert.deepEqual(D([f(1, 'unidad', true)], '2027-01-30'), []);
+  const con = X.filter((t) => trampas(t).has('unidad')).map((t) => t.id).filter((id) => id !== 'a1-1'); assert.deepEqual(D([f(1, 'unidad', true), ...con.slice(0, 5).map((id) => de(id, '2027-01-02'))]), []);
+});
+test('atascadas: tres días distintos fallando, hasta dos aciertos seguros a su tiempo', () => {
+  const l = ['01', '02', '02', '03'].map((d) => de('a1-0', '2027-01-' + d, false)); assert.deepEqual(atascadas(X, l.slice(0, 3)), []); assert.deepEqual(atascadas(X, l), [{ id: 'a1-0', dias: 3, subidas: 0 }]);
+  assert.equal(atascadas(X, [...l, de('a1-0', '2027-01-04')]).length, 1); assert.equal(atascadas(X, [...l, de('a1-0', '2027-01-04'), de('a1-0', '2027-01-07')]).length, 0);
 });
 test('barajar conserva las opciones y el resumen cuenta solo el primer intento del día', () => {
   assert.deepEqual(baraja([1, 2, 3, 4], () => 0.3).sort(), [1, 2, 3, 4]);

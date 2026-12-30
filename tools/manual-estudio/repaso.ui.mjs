@@ -61,6 +61,7 @@ async function revisa(p, donde) {
 }
 /* Contesta la tarjeta que hay en pantalla. Devuelve su id. */
 async function contesta(p, tarjetas, { falla = false, seguro = true, tecla = false, repite = true, mira } = {}) {
+  if (await p.locator('#destapa').count()) { assert.equal(await p.locator('.op').count(), 0); if (mira) await mira('tapada', {}); if (tecla) await p.keyboard.press('Enter'); else await p.click('#destapa'); }
   const q = await h1(p), textos = (await p.locator('.op .txt').allTextContents()).map(limpia), caras = tarjetas.flatMap((t) => (t.caras ? t.caras.map((c) => ({ ...t, ...c })) : [t]));
   const t = caras.find((x) => limpia(x.q) === q && x.ops.every((o) => textos.includes(limpia(o.t)))); assert.ok(t, 'tarjeta desconocida: ' + q);
   const buenas = textos.flatMap((x, i) => (t.ops.some((o) => o.ok && limpia(o.t) === x) ? [i] : [])), malas = textos.flatMap((_, i) => (buenas.includes(i) ? [] : [i]));
@@ -181,6 +182,18 @@ if (src && process.argv.includes('--examenes')) {
       await p.click('#verfallos'); await p.locator('.cierra', { hasText: 'Falta la comprobación' }).waitFor(); assert.equal(await p.locator('[data-ref]').count(), 0); await p.waitForFunction(() => !JSON.parse(localStorage.bm_me_repaso_cola).filas.length); await p.cierra();
       const d = await abre(base, ap, { ruta: '/repaso/fallos', dia: '2027-01-09T10:00:00' }); assert.match(await d.locator('[data-ref]').textContent(), /Hacer la comprobación/); await d.click('[data-ref]'); await contesta(d, T); await d.click('#mas'); await d.locator('#leccion .datos a').click(); await d.waitForURL(/tema/); await d.goBack(); await d.locator('.v-tarjeta').waitFor(); await d.click('#salir'); await d.locator('.v-fallos').waitFor(); assert.match(await d.locator('.partes h2').first().textContent(), /Ningún error abierto/); await d.cierra();
       base.intentos.splice(base.intentos.findIndex((x) => x.dia > '2027-01-02'));
+    }
+  });
+
+  paso('Sube la dificultad, las de cálculo vuelven sin respuestas a la vista y las que se resisten se practican aparte', async () => {
+    const base = baseFalsa(DOCS); let i = 0; for (const t of T.filter((t) => t.nivel < 3 && t.bloque === 'suma').slice(0, 5)) base.intentos.push(fila(t.id, '2027-01-03', true, true, [], i++));
+    base.intentos.push(fila('t3', '2027-01-01', true, true, [], i++)); for (const d of ['01', '02', '03']) base.intentos.push(fila('t5', '2027-01-' + d, false, true, ['grano'], i++)); base.intentos.sort((a, b) => (a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : 0));
+    for (const [n, ap] of [['e', ESCRITORIO], ['m', MOVIL]]) {
+      const p = await abre(base, ap), hechos = base.intentos.length; assert.match(await p.locator('.lema p').first().textContent(), /^Una ya la fallaste\. El Pato insiste hoy en: grano o ámbito\.$/); assert.match(await p.locator('.tarj').first().locator('.esc').textContent(), /^Vas por (Distinguir|Calcular)$/); assert.deepEqual(await p.locator('.esc', { hasText: 'Sin empezar' }).count(), 2); await revisa(p, 'portada con escalones'); await foto(p, `${n}-escalones`);
+      await p.goto(`${BASE}#/estudio/repaso/fallos`); await p.locator('#duras').waitFor(); await revisa(p, 'se te resisten'); await foto(p, `${n}-se-resisten`); await p.click('#duras'); assert.match(await h1(p), /^Tarjeta 5:/); await p.click('#salir'); await p.goto(`${BASE}#/estudio/repaso`); await p.locator('#empezar').waitFor(); await p.click('#empezar');
+      let tapadas = 0, k = 0; while (await enCarta(p) || await p.locator('#destapa').count()) { assert.ok(++k < 40); await contesta(p, T, { tecla: n === 'e', mira: async (c) => { if (c === 'tapada') { tapadas++; assert.equal(await p.locator('.pie [data-s]').count(), 0); await revisa(p, 'tapada'); await foto(p, `${n}-tapada`); } } }); if (n === 'e') await p.locator('#app h1').focus(); await sigue(p, n === 'e'); }
+      assert.equal(tapadas, 1); assert.match(await p.locator('.sala', { hasText: 'Tu dificultad' }).textContent(), /Subes a/); await revisa(p, 'final con cambios'); await foto(p, `${n}-final-cambios`);
+      await p.waitForFunction(() => !JSON.parse(localStorage.bm_me_repaso_cola).filas.length); base.intentos.splice(hechos); await p.cierra();
     }
   });
 
