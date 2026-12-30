@@ -37,19 +37,24 @@ export function validateGtfs(g){
   const t=g.stop_times;
   if(!t?.trip_id?.length)throw new Error('GTFS sin stop_times');
   if(!g.calendar.length&&!g.calendar_dates.length)throw new Error('GTFS sin calendario');
-  // Coordenadas y horas posibles: trenes de España y sus enlaces con Portugal y Francia, y hasta un día después de la salida.
-  // Un GTFS bien formado pero falso o corrupto no sustituye a la copia anterior (Q-08).
-  const dentro=(v,min,max)=>String(v??'').trim()!==''&&+v>=min&&+v<=max;
-  const fuera=g.stops.find(s=>!dentro(s.stop_lat,27,52)||!dentro(s.stop_lon,-19,10));
-  if(fuera)throw new Error('GTFS con coordenadas imposibles: parada '+fuera.stop_id);
   const stops=new Set(g.stops.map(s=>s.stop_id)),trips=new Set(g.trips.map(t=>t.trip_id)),routes=new Set(g.routes.map(r=>r.route_id));
   if(g.trips.some(t=>!routes.has(t.route_id)))throw new Error('GTFS con rutas inexistentes');
   for(let i=0;i<t.trip_id.length;i++){
     if(!trips.has(t.trip_id[i])||!stops.has(t.stop_id[i]))throw new Error('GTFS con referencias de parada o tren inexistentes');
     for(const k of ['arrival_time','departure_time'])if(t[k][i]&&!/^\d{1,3}:[0-5]\d(?::[0-5]\d)?$/.test(t[k][i]))throw new Error('Hora GTFS inválida');
-    for(const k of ['arrival_time','departure_time'])if(parseInt(t[k][i],10)>=48)throw new Error('Hora GTFS imposible: '+t[k][i]);
   }
   return g;
+}
+/* Coordenadas y horas posibles: trenes de España y sus enlaces con Portugal y Francia, y hasta un día después de la salida.
+   Un GTFS bien formado pero falso o corrupto no sustituye a la copia anterior (Q-08). Solo se mira al aceptar una descarga
+   que tiene esa copia de respaldo: en las tareas que no la tienen (retrasos.mjs), un dato suelto no debe costar el día.
+   Los nodos genéricos y las zonas de embarque (location_type 3 y 4) pueden ir sin coordenadas. */
+function plausible(g){
+  const dentro=(v,min,max)=>String(v??'').trim()!==''&&+v>=min&&+v<=max;
+  const vacia=s=>['3','4'].includes(String(s.location_type??'').trim())&&!String(s.stop_lat??'').trim()&&!String(s.stop_lon??'').trim();
+  const fuera=g.stops.find(s=>!vacia(s)&&(!dentro(s.stop_lat,27,52)||!dentro(s.stop_lon,-19,10)));
+  if(fuera)throw new Error('GTFS con coordenadas imposibles: parada '+fuera.stop_id);
+  for(const k of ['arrival_time','departure_time'])for(const h of g.stop_times[k])if(parseInt(h,10)>=48)throw new Error('Hora GTFS imposible: '+h);
 }
 
 export function cachedGtfs(file){
@@ -110,7 +115,7 @@ export async function updateSources(sources,directory,{fetcher=fetch,now=()=>new
       if(fs.existsSync(file)&&hash===previous.sha256&&sha(fs.readFileSync(file))===hash){
         validOld();
       }else{
-        const data=inspect(bytes,source);
+        const data=inspect(bytes,source);if(data)plausible(data);
         entries.push([file,bytes]);
         if(data)entries.push([file+'.parsed',serialize({sha256:hash,parser:parser(),data})]);
       }

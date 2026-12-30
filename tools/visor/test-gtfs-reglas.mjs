@@ -88,7 +88,7 @@ const REAL = process.env.FERRO_GTFS || path.resolve(ROOT, '../manual-ferrocarril
 const EXTRACTO = path.join(TMP, '02075.zip');
 fs.writeFileSync(path.join(TMP, '02075.json'), JSON.stringify(JSON.parse(fs.readFileSync(path.join(SVC, 'fuentes/gtfs-02075.json'), 'utf8')).gtfs));
 execFileSync(PY, ['-X', 'utf8', path.join(SVC, 'reglas_helper.py'), 'build', path.join(TMP, '02075.json'), EXTRACTO], {cwd: SVC});
-for (const file of [EXTRACTO, path.join(REAL, 'renfe-avld.zip')].filter(f => fs.existsSync(f))) test('G03 Regresión real 02075 (' + path.basename(file) + '): Puertollano y Ciudad Real son pasos sin parada en Python, Node y servicios.json', () => {
+for (const file of [EXTRACTO, path.join(REAL, 'renfe-avld.zip')].filter(f => fs.existsSync(f))) test('G03 Regresión real 02075 (' + path.basename(file) + '): Puertollano y Ciudad Real son pasos sin parada en Python y en Node', () => {
   const pr = py('rules', file, '02075');
   const g = readGtfs(file), st = g.stop_times, trips = new Set(g.trips.filter(t => t.trip_short_name.trim() === '02075').map(t => t.trip_id));
   assert.ok(trips.size > 0);
@@ -100,11 +100,18 @@ for (const file of [EXTRACTO, path.join(REAL, 'renfe-avld.zip')].filter(f => fs.
     assert.deepEqual(c.via.map(x => x.stop).sort(), ['37200', '37300']);
     assert.deepEqual(c.calls.map(x => [x.stop, x.board, x.alight]), pr.trips[tid].calls);
   }
-  const s = JSON.parse(fs.readFileSync(path.join(ROOT, 'visor-ferroviario/capas/servicios.json'), 'utf8'));
-  for (const v of s.variants.filter(v => v.numbers?.includes('02075'))) {
-    assert.ok(!v.calls.some(c => /:(37200|37300)$/.test(c.s)), 'no figuran como paradas');
-    assert.deepEqual([...(v.via || [])].sort(), ['renfe-national:37200', 'renfe-national:37300']);
-  }
+});
+/* Contra el GTFS del que sale servicios.json, no contra el extracto: las paradas del 02075 pueden cambiar con los horarios.
+   Ese GTFS solo está en la tarea semanal (.cache/rutas) o en un equipo con la misma descarga. */
+const ACTUAL = path.join(ROOT, '.cache/rutas/renfe.zip'), CAPAS = path.join(ROOT, 'visor-ferroviario/capas');
+const ENTRADA = JSON.parse(fs.readFileSync(path.join(CAPAS, 'servicios.manifest.json'), 'utf8')).inputs['renfe-national'].sha256;
+test('G03 servicios.json tiene las paradas y los pasos del 02075 del GTFS del que sale', {skip: !(fs.existsSync(ACTUAL) && sha(ACTUAL) === ENTRADA) && 'sin el GTFS de esta edición (se comprueba en la tarea semanal)'}, () => {
+  const g = readGtfs(ACTUAL), st = g.stop_times, porTren = new Map(g.trips.filter(t => t.trip_short_name.trim() === '02075').map(t => [t.trip_id, []]));
+  for (let i = 0; i < st.trip_id.length; i++) porTren.get(st.trip_id[i])?.push({stop: st.stop_id[i].trim(), seq: +st.stop_sequence[i], pickup: st.pickup_type[i], dropoff: st.drop_off_type[i]});
+  const clave = (paradas, pasos) => paradas.join() + '|' + [...pasos].sort().join(), id = s => s.split(':').pop();
+  const deRenfe = new Set([...porTren.values()].map(rows => { const c = commercial(rows.sort((a, b) => a.seq - b.seq)); return clave(c.calls.map(x => x.stop), c.via.map(x => x.stop)); }));
+  const s = JSON.parse(fs.readFileSync(path.join(CAPAS, 'servicios.json'), 'utf8'));
+  for (const v of s.variants.filter(v => v.source === 'renfe-national' && v.numbers?.includes('02075'))) assert.ok(deRenfe.has(clave(v.calls.map(c => id(c.s)), (v.via || []).map(id))), v.id);
 });
 test('G04 Huella y edición: cambiar los bytes de la entrada cambia la huella y la procedencia del derivado', () => {
   const zip2 = path.join(TMP, 'prueba2.zip');
