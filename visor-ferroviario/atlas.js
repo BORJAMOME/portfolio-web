@@ -670,6 +670,7 @@ function exportSnapshot(){
 }
 $("#export-map").onclick=()=>{
   if(!ready||!dataset){$("#action-message").textContent="El visor está cargando. Descarga el mapa cuando termine de dibujarse.";return;}
+  quitarPrevia();
   return AtlasExport.run({map,dataset,snapshot:exportSnapshot,
     ready:()=>AtlasCapas.bandsReady()&&Object.values(AtlasCapas.result().loads).every(s=>s!=='loading')&&AtlasDemography.ready()&&(window.AtlasCross?.ready()??true)&&AtlasInfrastructure.ready()&&AtlasPopulation.ready()});
 };
@@ -709,7 +710,6 @@ const ejesPromise=optional("capas/ejes.json","ejes de Adif");
 const velocidadesPromise=optional("capas/velocidades.json","velocidad máxima");
 // Electrificación en la que RINF y OpenStreetMap contradicen o completan al IGN. Sin el archivo, se muestra la del IGN.
 const electricPromise=optional("capas/electrificacion.json","electrificación corregida (se ve la del IGN)");
-// Estaciones que el catálogo de Renfe sitúa en otra provincia o país, o lejos de su sitio. Sin el archivo, se muestra lo que publica Renfe.
 /* Vista previa (previa.json): un dibujo aproximado de las vías mientras llega y se prepara la red. No se puede pulsar, no
    entra en filtros, recuentos ni exportación, y se quita en cuanto la red está dibujada. Solo con la consulta inicial: con
    filtros, otro color o el 3D en el enlace enseñaría algo distinto de lo pedido. Si el fichero falta, no pasa nada. */
@@ -727,6 +727,7 @@ if(map)map.on("load",async()=>{
   map.addLayer({id:"previa",type:"line",source:"previa",maxzoom:9,layout:{"line-join":"round","line-cap":"round"},paint:{
     "line-color":["match",["get","tipo"],...CFG.viasColor.prestaciones.items.flatMap(i=>[i.id,i.color]),"#A0A7B2"],"line-width":["interpolate",["linear"],["zoom"],5,1,9,2],"line-opacity":.9}});
 });
+// Estaciones que el catálogo de Renfe sitúa en otra provincia o país, o lejos de su sitio. Sin el archivo, se muestra lo que publica Renfe.
 const placesPromise=optional("capas/correcciones-estaciones.json","ubicaciones corregidas de estaciones (se ven las de Renfe)");
 // Trazados del IGN sin abrir: hacen falta antes de preparar los tramos. Sin el archivo, se ven como antes.
 const obrasPromise=optional("capas/en-obras.json","trazados sin abrir (salen como vía existente)");

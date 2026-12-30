@@ -84,6 +84,8 @@ async function previa(){
   const orden=await p.evaluate(()=>{const l=map.getStyle().layers.map(x=>x.id);return ['land','outside','previa','rail-casing','rail'].map(x=>l.indexOf(x));});
   assert(orden.every((x,i)=>x>=0&&(!i||x>orden[i-1])),'orden de capas: '+orden);
   await p.evaluate(()=>AtlasCapas.setState(AtlasEstado.setColor(AtlasCapas.getCanonical(),'ancho')));assert.equal(await hay(),false,'la vista previa no acompaña a otro color');
+  await cargar();await p.waitForFunction(()=>map.getLayer('previa'),null,{timeout:30000});await p.evaluate(()=>{const f=map.isSourceLoaded.bind(map);map.isSourceLoaded=s=>s!=='rail'&&f(s);AtlasExport.run=()=>{window.exporta=Boolean(map.getLayer('previa'));};});soltar();await lista();
+  assert.equal(await hay(),true);await p.evaluate(()=>document.querySelector('#export-map').click());assert.equal(await p.evaluate(()=>window.exporta),false,'la vista previa no se exporta');
   await cargar();soltar();await lista();await p.waitForFunction(()=>map.isSourceLoaded('rail')&&!map.getSource('previa')&&!map.getLayer('previa'),null,{timeout:60000,polling:100});
   assert.equal(await p.evaluate(()=>document.querySelector('#count').textContent),'59.621');
   // Un enlace con otra consulta no enseña lo que no se ha pedido.
