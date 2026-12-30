@@ -702,3 +702,5 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 :host([data-repaso]) .foot{display:none}
 :host([data-repaso]) #view>[role=status]{padding:32px var(--gut)}
 :host([data-repaso="carta"]) .appbar{display:none}
+/* En el móvil el Repaso es una app: su barra de secciones sustituye a la cabecera del Manual, que queda en «Opciones». Mismo corte que css/manual-estudio-repaso.css. */
+@media(max-width:900px),(max-height:500px){:host([data-repaso]) .appbar:has(~#main .rp-host){display:none}}

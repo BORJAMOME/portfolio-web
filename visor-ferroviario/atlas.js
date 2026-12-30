@@ -688,7 +688,8 @@ for(const checkbox of document.querySelectorAll("[data-layer]")) {
 
 /* ── carga ── */
 const loadStarted=performance.now();
-const dataPromise=fetch("datos.json").then(r=>{if(!r.ok)throw new Error("No se ha podido cargar datos.json ("+r.status+")");return r.json();});
+// La red de datos.json en formato compacto (red.js). index.html adelanta la descarga con un preload de esta misma dirección.
+const dataPromise=fetch("red.json").then(r=>{if(!r.ok)throw new Error("No se ha podido cargar red.json ("+r.status+")");return r.json();}).then(AtlasRed.decode);
 // Ancho completado (Adif, IGN mixto, red métrica, topología). Si falta, el visor sigue con el ancho del IGN.
 const gaugePromise=optional("capas/ancho.json","anchos completados (se ve solo lo que publica el IGN)");
 const GAUGE_SOURCE={adif:"según Adif",ign:"IGN (mixto)",net:"inferido: red métrica",topo:"inferido por la red",none:""};

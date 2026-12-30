@@ -48,7 +48,7 @@ window.MERepasoExamen = (function () {
         <section class="tribunal ${T.estado}"><div><h2>Tribunal</h2><p>${cuantas('tribunal')} preguntas de todo el Manual, ${C.EXAMENES.tribunal.segundos} segundos para cada una. Si se acaba el tiempo, cuenta como fallada.</p><p>${texto(T)}</p><div class="fila">${boton(T)}</div></div>${patos(T.estado === 'aprobado' ? 'bien' : 'serio')}</section>`);
       $$('[data-examen]').forEach((b) => b.addEventListener('click', () => empieza(b.dataset.examen)));
       $('[data-sigue]')?.addEventListener('click', sigue);
-      $$('[data-ver]').forEach((b) => b.addEventListener('click', () => { viendo = datos().examenes().find((e) => e.id === b.dataset.ver); correccion(); arriba(); }));
+      $$('[data-ver]').forEach((b) => b.addEventListener('click', () => { viendo = datos().examenes().find((e) => e.id === b.dataset.ver); R.entra(); correccion(); arriba(); }));
     }
 
     /* ───────── Examen ───────── */
@@ -56,7 +56,7 @@ window.MERepasoExamen = (function () {
       if ((situacion() || []).find((s) => s.tipo === tipo)?.estado !== 'abierto' || enCurso()) return lista();   // otro dispositivo o pestaña puede haberse adelantado
       datos().curso({ tipo, preguntas: C.creaExamen({ tarjetas: R.tarjetas(), intentos: R.intentos(), hoy: hoy(), tipo }), respuestas: [], limite: 0 }); sigue();
     }
-    function sigue() { activo = true; pinta(); if (activo) arriba(); }
+    function sigue() { activo = true; R.entra(); pinta(); if (activo) arriba(); }
     const actual = (x) => x.preguntas[x.respuestas.length];
     function pinta() {
       const x = enCurso(); para(); if (!x) return lista();
@@ -64,13 +64,13 @@ window.MERepasoExamen = (function () {
       if (seg && !x.limite) { x.limite = Date.now() + seg * 1000; datos().curso(x); }
       if (seg && x.limite <= Date.now()) return apunta(null);
       const p = actual(x), c = cara(p), b = R.bloque(c.bloque), n = x.respuestas.length + 1, multi = c.tipo === 'm', ops = p.orden.map((i) => c.ops[i]), corta = ops.every((o) => /^[−×\d]/.test(o.t) && o.t.length < 12);
-      pantalla(`v-tarjeta pregunta examen${seg ? ' tribu' : ''}`, `<div class="barra"><button class="t" id="salir" type="button">Salir</button><progress max="${x.preguntas.length}" value="${n - 1}" aria-label="Preguntas contestadas"></progress><span>${n} de ${x.preguntas.length}</span></div>
+      pantalla(`v-tarjeta pregunta examen${seg ? ' tribu' : ''}`, `<div class="barra f-${b.color}">${R.SALIR}<progress max="${x.preguntas.length}" value="${n - 1}" aria-label="Preguntas contestadas"></progress><span>${n} de ${x.preguntas.length}</span></div>
         <section class="banda f-${b.color}"><span class="dib">${R.dib(c.bloque)}</span><p class="lugar"><strong>${nombre(x.tipo)}</strong>${esc(b.n)}</p><div class="profe calla">${seg ? `<p class="reloj" role="timer" aria-label="Tiempo que queda"></p>${patos('serio')}` : `<p class="dice">Sin ayudas. La corrección, al final.</p>${DIBUJOS.pato('serio')}`}</div></section>
         <section id="hoja"><div class="dos"><div class="enun"><h1 tabindex="-1">${esc(c.q)}</h1>${c.ctx ? `<p class="ctx">${esc(c.ctx)}</p>` : ''}${c.fig ? '<div class="lam" id="lam"></div>' : ''}</div>
           <fieldset class="ops ${corta ? 'cifras' : ''} ${multi ? 'multi' : ''}"><legend class="${multi ? '' : 'sr'}">${multi ? 'Puede haber varias correctas' : 'Elige una respuesta'}</legend>${ops.map((o, i) => `<div class="op f-${R.TONOS[i % 4]}"><label><input type="${multi ? 'checkbox' : 'radio'}" name="o" value="${i}"><span class="txt">${esc(o.t)}</span><span class="punto" aria-hidden="true">${i + 1}</span></label></div>`).join('')}</fieldset>
           <div class="acc"><div class="pie"><div class="fila"><button class="b" data-s="1" type="button">Estoy seguro</button><button class="b s" data-s="0" type="button">Tengo dudas</button></div><p class="aviso" role="alert"></p></div>${c.nota ? `<p class="nota">${esc(c.nota)}</p>` : ''}${sync()}</div></div></section>`);
       dibuja();
-      $('#salir').addEventListener('click', () => { lista(); arriba(); });
+      $('#salir').addEventListener('click', R.sale);
       $$('[data-s]').forEach((y) => y.addEventListener('click', () => responde(+y.dataset.s)));
       if (seg) { avisado = false; tic(); reloj = setInterval(tic, 250); }
     }
@@ -105,17 +105,17 @@ window.MERepasoExamen = (function () {
       const malas = e.respuestas.filter((r) => !r.ok && cara(r)).sort((a, b) => n.basicas.includes(b.id) - n.basicas.includes(a.id) || b.seguro - a.seguro), k = n.basicas.length, sig = S[S.findIndex((y) => y.tipo === e.tipo) + 1];
       const porque = e.aprobado ? `Necesitabas ${n.minimo}.${sig && sig.estado === 'abierto' ? ` Se ha abierto ${sig.tipo === 'tribunal' ? 'el Tribunal' : nombre(sig.tipo)}.` : ''}`
         : `${faltan > 0 ? `Necesitabas ${n.minimo}: te ${faltan === 1 ? 'ha faltado una' : `han faltado ${faltan}`}.` : 'La nota te daba.'}${k ? ` ${faltan > 0 ? 'Además, has' : 'Pero has'} fallado estando seguro ${k === 1 ? 'una pregunta básica' : `${k} preguntas básicas`}, y eso solo ya suspende.` : ''}`;
-      const falta = (r) => {
+      const falta = (r, i) => {
         const c = cara(r), mias = r.marcadas.map((i) => c.ops[i]).filter(Boolean), buenas = c.ops.filter((o) => o.ok), ref = c.refs?.[0];
-        return `<li class="sala f-${n.basicas.includes(r.id) ? 'rosa' : 'cielo'}"><h3>${esc(c.regla)}</h3>${n.basicas.includes(r.id) ? '<p><strong>Básica, y estabas seguro.</strong></p>' : r.seguro ? '<p><strong>Estabas seguro.</strong></p>' : ''}<p>${esc(c.q)}</p>
-          <dl class="datos"><dt>Tu respuesta</dt><dd>${mias.length ? mias.map((o) => `<b class="${o.ok ? '' : 'no'}">${esc(o.t)}</b>${o.ok ? '' : `<span class="pq">${esc(o.por)}</span>`}`).join('') : '<b class="no">Se acabó el tiempo</b>'}</dd><dt>${buenas.length > 1 ? 'Correctas' : 'Correcta'}</dt><dd>${buenas.map((o) => `<b class="si">${esc(o.t)}</b><span class="pq">${esc(o.por)}</span>`).join('')}</dd></dl>${ref ? `<a class="t" href="${esc(R.enlace(ref))}">Releer: ${esc(R.apartado(ref))}</a>` : ''}</li>`;
+        return `<li class="sala f-${n.basicas.includes(r.id) ? 'rosa' : 'cielo'}">${R.plegable(esc(c.regla), `${n.basicas.includes(r.id) ? '<p><strong>Básica, y estabas seguro.</strong></p>' : r.seguro ? '<p><strong>Estabas seguro.</strong></p>' : ''}<p>${esc(c.q)}</p>
+          <dl class="datos"><dt>Tu respuesta</dt><dd>${mias.length ? mias.map((o) => `<b class="${o.ok ? '' : 'no'}">${esc(o.t)}</b>${o.ok ? '' : `<span class="pq">${esc(o.por)}</span>`}`).join('') : '<b class="no">Se acabó el tiempo</b>'}</dd><dt>${buenas.length > 1 ? 'Correctas' : 'Correcta'}</dt><dd>${buenas.map((o) => `<b class="si">${esc(o.t)}</b><span class="pq">${esc(o.por)}</span>`).join('')}</dd></dl>${ref ? `<a class="t" href="${esc(R.enlace(ref))}">Releer: ${esc(R.apartado(ref))}</a>` : ''}`, i)}</li>`;
       };
       const partes = R.porPartes(e.respuestas, 1);
       pantalla('v-final v-nota', `<section class="cierre f-${e.aprobado ? 'salvia' : 'rosa'}"><div><h1 tabindex="-1">${nombre(e.tipo)}: ${e.aprobado ? 'aprobado' : 'suspenso'}</h1><p class="gran"><b>${e.bien} de ${e.total}</b> bien, ${fecha(e.dia)}</p><p>${porque}${dudas ? ` De las que has acertado, ${dudas === 1 ? 'una ha sido' : `${dudas} han sido`} con dudas.` : ''}${s && s.estado === 'espera' ? ` Puedes repetirlo ${cuando(s.desde)}.` : ''}</p>
           <div class="fila"><button class="b" id="lista" type="button">Volver a los exámenes</button></div>${sync()}</div>${e.tipo === 'tribunal' ? patos(e.aprobado ? 'bien' : 'mal') : DIBUJOS.pato(e.aprobado ? 'bien' : 'mal')}</section>
         <section class="partes"><h2>${malas.length ? 'Lo que has fallado' : 'Ni un fallo'}</h2>${malas.length ? `<p class="nada">Vuelve al repaso desde mañana, hasta que te lo sepas.</p><ul class="errores">${malas.map(falta).join('')}</ul>` : '<p class="nada">No hay nada que corregir.</p>'}</section>
         <section class="partes"><h2>Por partes</h2>${R.tabla({ cab: ['Parte', 'Aciertos'], filas: partes.map((y) => [y.n, `${y.si} de ${y.de}`]) })}</section>`);
-      $('#lista').addEventListener('click', () => { lista(); arriba(); });
+      $('#lista').addEventListener('click', R.sale);
     }
 
     const para = () => { clearInterval(reloj); reloj = 0; };
