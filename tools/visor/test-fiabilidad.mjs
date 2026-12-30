@@ -9,6 +9,8 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {loadRed} from '../rutas/red.mjs';
 import {festivosNacionales} from '../build-rutas.mjs';
+import {createRequire} from 'node:module';
+import {encode} from './build-red.mjs';
 import {POR_POSICION,comprobarRed,huella} from '../rutas/huella-red.mjs';
 const V=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../visor-ferroviario'),J=f=>JSON.parse(fs.readFileSync(path.join(V,f),'utf8'));
 const {datos,rail,obras}=loadRed(V),R=datos.rail.features;
@@ -140,4 +142,15 @@ test('T-04 · los trenes turísticos van por vías unidas entre sí en esta red 
       for(const p of cabos.flat())n.set(p,(n.get(p)||0)+1);total+=cabos.length;si+=cabos.filter(([a,b])=>n.get(a)>1||n.get(b)>1).length;}
     return si/total;};
   assert(unidos(0)>.99,'unidos: '+unidos(0));assert(unidos(1)<.5,'desplazados: '+unidos(1));
+});
+test('T-05 · red.json, lo que descarga el visor, reproduce datos.json: mismos valores, atributos y tramos, en el mismo orden',()=>{
+  const {decode}=createRequire(import.meta.url)(path.join(V,'red.js')),D=J('datos.json'),R=J('red.json');
+  assert(JSON.stringify(decode(R))===JSON.stringify(D),'red.json no reproduce datos.json: node tools/visor/build-red.mjs');
+  // Valores que hoy no aparecen o son raros: nulos, listas, claves en otro orden, un tramo sin atributos e identificadores con ceros delante.
+  const linea=(...c)=>({type:'LineString',coordinates:c}),f=(id,g,properties)=>({type:'Feature',id,geometry:g,properties}),caso={rail:{type:'FeatureCollection',features:[
+    f(0,linea([-18.16117,27.63],[0,0]),{id:'X007',a:null,b:[1,2]}),f(1,linea([3.1,43.99999],[3.1,43.99999],[-0.00001,40]),{b:false,id:'X012',a:0}),f(2,linea([1,1],[2,2]),{})]},stations:{x:1},meta:{y:'é'}};
+  assert.equal(JSON.stringify(decode(JSON.parse(JSON.stringify(encode(caso))))),JSON.stringify(caso));
+  // Un fichero que no cuadra se rechaza entero.
+  for(const [que,romper] of Object.entries({versión:r=>{r.version=2;},trazados:r=>{r.puntos.pop();},atributos:r=>{r.forma[1]--;},line:r=>{delete r.columnas.line;},length_m:r=>{r.columnas.length_m.v?.pop();},perf:r=>{r.columnas.perf.r[1]++;}})){
+    const r=structuredClone(R);romper(r);assert.throws(()=>decode(r),new RegExp('red\\.json no es válido \\('+que),que);}
 });
