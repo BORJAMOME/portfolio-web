@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
 import {encode} from './build-red.mjs';
 
 const {chromium}=await import(process.env.VISOR_PLAYWRIGHT_MODULE||'playwright');
@@ -65,7 +66,32 @@ async function red(){
   const q=await abrir('index.html',/\/nada$/),R=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/red.json'),'utf8'));R.xy.pop();
   await q.route(u=>u.pathname.endsWith('/red.json'),r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(R)}));await q.reload({waitUntil:'domcontentloaded'});
   await espera(q,/red\.json no es válido \(trazados\)/,'red.json dañado',60000);assert.equal(await q.evaluate(()=>document.querySelector('#count').textContent),'—');
+  assert.deepEqual(await q.evaluate(()=>[Boolean(map.getLayer('previa')),Boolean(map.getSource('previa'))]),[false,false],'sin red no queda la vista previa');
   assert.deepEqual(q.errores,[]);await q.close();ok('Mapa: una red dañada no se dibuja y se dice');
+}
+async function previa(){
+  // La red se retiene para ver lo que hay mientras tanto; la vista previa es un dibujo, no un dato.
+  const p=await abrir('index.html',/\/nada$/);let soltar;const retenida=async()=>{const espera=new Promise(r=>{soltar=r;});await p.unroute(u=>u.pathname.endsWith('/red.json'));await p.route(u=>u.pathname.endsWith('/red.json'),async r=>{await espera;return r.continue().catch(()=>{});});};
+  const cargar=async hash=>{await retenida();await p.goto('about:blank');await p.goto(base+'index.html'+(hash?'#'+encodeURIComponent(JSON.stringify(hash)):''),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof map!=='undefined'&&map?.loaded(),null,{timeout:60000,polling:100});};
+  const lista=()=>p.waitForFunction(()=>document.querySelector('#map').dataset.readyMs,null,{timeout:120000}),hay=()=>p.evaluate(()=>Boolean(map.getSource('previa')||map.getLayer('previa')));
+  await cargar();await p.waitForFunction(()=>map.getLayer('previa')&&map.queryRenderedFeatures({layers:['previa']}).some(f=>f.properties.tipo==='hs'),null,{timeout:30000,polling:100});
+  const v=await p.evaluate(()=>{const f=map.queryRenderedFeatures({layers:['previa']}).find(f=>f.properties.tipo==='hs'),c=f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates[0],q=map.project(c[c.length>>1]);
+    for(const t of ['mousemove','click'])map.fire(t,{point:q,lngLat:map.unproject(q),originalEvent:new MouseEvent(t)});
+    return {aviso:!document.querySelector('#loading').hidden,datos:['#count','#km'].map(s=>document.querySelector(s).textContent),panel:/Cero tramos/.test(document.body.innerText),ficha:document.querySelector('#info')?.hidden??true};});
+  assert.deepEqual(v,{aviso:true,datos:['—','—'],panel:false,ficha:true},'la vista previa no da cifras, no abre fichas y mantiene el aviso de carga');
+  // Con las vías añadidas pero sin dibujar, sigue debajo de ellas y encima del fondo; si se cambia la consulta, sobra.
+  await p.evaluate(()=>{const f=map.isSourceLoaded.bind(map);window.dibujada=false;map.isSourceLoaded=s=>s==='rail'&&!window.dibujada?false:f(s);});soltar();await lista();
+  const orden=await p.evaluate(()=>{const l=map.getStyle().layers.map(x=>x.id);return ['land','outside','previa','rail-casing','rail'].map(x=>l.indexOf(x));});
+  assert(orden.every((x,i)=>x>=0&&(!i||x>orden[i-1])),'orden de capas: '+orden);
+  await p.evaluate(()=>AtlasCapas.setState(AtlasEstado.setColor(AtlasCapas.getCanonical(),'ancho')));assert.equal(await hay(),false,'la vista previa no acompaña a otro color');
+  await cargar();soltar();await lista();await p.waitForFunction(()=>map.isSourceLoaded('rail')&&!map.getSource('previa')&&!map.getLayer('previa'),null,{timeout:60000,polling:100});
+  assert.equal(await p.evaluate(()=>document.querySelector('#count').textContent),'59.621');
+  // Un enlace con otra consulta no enseña lo que no se ha pedido.
+  const E=createRequire(import.meta.url)('../../visor-ferroviario/estado.js'),i=E.initial();
+  for(const [que,h] of Object.entries({color:E.serialize(E.setColor(i,'ancho')),filtro:E.serialize(E.setGroup(i,'vias','ancho',E.sel(['1000']))),tren:E.serialize(E.setLayer(i,'tren',true)),apagada:E.serialize(E.setLayer(i,'vias',false)),tresD:{...E.serialize(i),m:1}})){
+    await cargar(h);await p.waitForTimeout(400);assert.equal(await hay(),false,'vista previa con '+que+' en el enlace');}
+  await p.route(u=>u.pathname.endsWith('/previa.json'),r=>r.fulfill({status:404,body:''}));await cargar();soltar();await lista();assert.equal(await hay(),false);
+  assert.deepEqual(p.errores,[]);await p.close();ok('Vista previa: sale mientras carga la red, sin cifras ni fichas, solo con la consulta inicial, y se quita al terminar; si falta, no pasa nada');
 }
 async function otraRed(){
   // La misma red con dos tramos cambiados de sitio: lo que se enlaza por posición iría a otro tramo, así que no se usa.
@@ -104,6 +130,6 @@ async function cabina(){
 }
 try{
   browser=await chromium.launch({executablePath:process.env.VISOR_CHROME||undefined,headless:true,args:['--enable-unsafe-swiftshader']});
-  if(PARTE!=='cabina'){await visor();await red();await otraRed();}
+  if(PARTE!=='cabina'){await visor();await red();await previa();await otraRed();}
   if(PARTE!=='visor')await cabina();
 }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
