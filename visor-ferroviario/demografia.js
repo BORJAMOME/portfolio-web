@@ -2,17 +2,19 @@
 (function(root){
   'use strict';
   const $=s=>document.querySelector(s),n=new Intl.NumberFormat('es-ES'),dec=new Intl.NumberFormat('es-ES',{maximumFractionDigits:1});
-  // Gama Atlas propia; YlGnBu, YlOrRd y BuPu: ColorBrewer, Cynthia Brewer / D3.
+  // Gamas de naturaleza (OKLCH, luminosidad monótona). Los identificadores no cambian: van en los enlaces guardados.
   const palettes={
-    atlas:{name:'Atlas ciruela',colors:['#f2c9d7','#e4a6c0','#d080a6','#b6588b','#8a3a73','#582554']},
-    ylgnbu:{name:'Amarillo, verde y azul',colors:['#ffffcc','#c7e9b4','#7fcdbb','#41b6c4','#2c7fb8','#253494']},
-    ylorrd:{name:'Amarillo, naranja y rojo',colors:['#ffffb2','#fed976','#feb24c','#fd8d3c','#f03b20','#bd0026']},
-    bupu:{name:'Azul y ciruela',colors:['#edf8fb','#bfd3e6','#9ebcda','#8c96c6','#8856a7','#810f7c']}
+    atlas:{name:'Bosque',colors:['#dcd9a7','#afba7c','#7f9d5d','#517e4a','#295f3c','#0f3f2e']},
+    ylgnbu:{name:'Mar',colors:['#b1e2d4','#78c3b9','#44a2a2','#12808a','#005d6e','#003c4e']},
+    ylorrd:{name:'Otoño',colors:['#e9d68d','#d9ab4d','#c58010','#aa5800','#873600','#5e1c0b']},
+    bupu:{name:'Brezo',colors:['#efcad7','#da9ebe','#ba78a8','#945792','#6b3c78','#432657']},
+    terracotta:{name:'Arcilla',colors:['#eed0b4','#dba67d','#c37f52','#a55a32','#823a1d','#5b2012']},
+    amber:{name:'Trigo',colors:['#e8d5a1','#cfae6a','#b4893b','#956615','#734700','#4d2d05']},
+    ink:{name:'Río',colors:['#b4dfe1','#82bfc5','#579ea7','#327d88','#155c68','#063c47']},
+    graphite:{name:'Pizarra',colors:['#d1d8d2','#acb6af','#89958d','#68746e','#4a5550','#2e3834']},
+    green:{name:'Musgo',colors:['#d4dbb2','#adba82','#879a5c','#637b40','#435b2b','#293c1e']},
+    plum:{name:'Lavanda',colors:['#decfea','#c4a6d5','#a87fb8','#8b5d97','#6b3e72','#49254c']}
   };
-  for(const [id,name,ink]of [['terracotta','Terracota','#a64c30'],['amber','Naranja ámbar','#b96813'],['ink','Azul tinta','#305d7e'],['graphite','Grafito','#465351'],['green','Verde salvia','#376a57'],['plum','Ciruela','#785474']]){
-    const rgb=ink.slice(1).match(/../g).map(v=>parseInt(v,16));
-    palettes[id]={name,colors:[.05,.18,.34,.52,.73,1].map(t=>'#'+rgb.map((v,i)=>Math.round([255,250,244][i]*(1-t)+v*t).toString(16).padStart(2,'0')).join(''))};
-  }
   const boundary='#768274',missing='#deded7';
   const validPalette=value=>typeof value==='string'&&Object.hasOwn(palettes,value);
   const defaults=()=>({municipalities:false,density:false,provinces:false,communities:false,opacity:70,palette:'atlas'});

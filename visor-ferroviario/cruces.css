@@ -53,7 +53,7 @@ main:has(#info:not([hidden])) .cross-chart{display:none}
 .cross-bars li.is-worry{color:var(--ink);font-weight:600}
 .cross-bar-track{display:block;height:10px}
 .cross-bar-fill{display:block;height:100%;background:#a1a7b0;border-radius:0 4px 4px 0}
-.is-worry .cross-bar-fill{background:#8c0351}
+.is-worry .cross-bar-fill{background:#812208}
 .cross-bar-value{text-align:right;font-variant-numeric:tabular-nums}
 .cross-focus h3{margin:12px 0 4px;font-size:var(--text-caption);line-height:1.45}
 .cross-focus ol{list-style:none;margin:0;padding:0}

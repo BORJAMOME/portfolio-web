@@ -25,7 +25,7 @@
     if(map.getSource('population'))return;
     map.addSource('population',{type:'geojson',data:collection(),attribution:'Población: INE, Censo anual '+data.meta.reference_date.slice(0,4)+' · Áreas urbanas: MIVAU, Atlas 2025'});
     const before=map.getLayer('rail')?'rail':undefined;
-    // Halo difuminado en #490938 bajo cada círculo: da volumen sin endurecer el borde.
+    // Halo difuminado en #4a2c17 bajo cada círculo: da volumen sin endurecer el borde.
     map.addLayer({id:'population-halo',type:'circle',source:'population',layout:{'circle-sort-key':['-',['get','pop']]},paint:{
       'circle-radius':radiusExpression(1.45),'circle-color':C.color,'circle-opacity':['interpolate',['linear'],['zoom'],5,.10,10,.07],'circle-blur':.85,
       'circle-pitch-alignment':'viewport','circle-pitch-scale':'viewport'}},before);

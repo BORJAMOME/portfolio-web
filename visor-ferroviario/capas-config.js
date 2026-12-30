@@ -90,7 +90,7 @@
   ];
   const population={
     views:[{id:'area',name:'Grandes áreas urbanas',unit:'Gran área urbana'},{id:'capital',name:'Capitales de provincia',unit:'Capital de provincia'}],
-    color:'#490938',fill:'rgba(73,9,56,.16)',stroke:'rgba(73,9,56,.55)',selected:'#490938',
+    color:'#4a2c17',fill:'rgba(74,44,23,.16)',stroke:'rgba(74,44,23,.55)',selected:'#4a2c17',
     // r = k·√habitantes. Un mismo k para las dos vistas; crece con el zoom.
     k:0.0125, minRadius:2.5,
     zoomFactor:[[5,1],[7,1.7],[9,2.6],[12,3.6]],
