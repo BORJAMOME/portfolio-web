@@ -7,8 +7,15 @@
   // El más oscuro y cálido es siempre «situación desfavorable y sin tren».
   const colors=['#fbedd4','#dca286','#812208','#d7d899','#9a9649','#5d651c','#98cdce','#68969a','#165b5b'];
   const NEAR_KM=2,FAR_KM=10;
-  const xFields={income:{worry:'low',name:'Renta neta por persona',unit:'€/persona/año',digits:0,source:'income'},older:{cuts:[20,30],name:'Población de 65 o más años',unit:'%',digits:1,source:'older'},population:{name:'Población',unit:'habitantes',digits:0,source:'population'},density:{name:'Densidad municipal',unit:'hab./km²',digits:1,source:'population'},growth:{worry:'low',name:'Variación anual de población',unit:'%',digits:1,source:'population'}};
-  const yFields={calls:{name:'Paradas programadas',unit:'paradas/día',digits:0},rate:{name:'Paradas por 10.000 habitantes',unit:'paradas/día/10.000 hab.',digits:1},stations:{name:'Estaciones con servicio',unit:'estaciones',digits:0},distance:{reverse:true,cuts:[NEAR_KM,FAR_KM],name:'Distancia desde el centroide a una estación',unit:'km en línea recta',digits:1}};
+  const xFields={income:{worry:'low',name:'Renta neta por persona',unit:'€/persona/año',digits:0,source:'income'},
+    older:{cuts:[20,30],name:'Población de 65 o más años',unit:'%',digits:1,source:'older'},
+    population:{name:'Población',unit:'habitantes',digits:0,source:'population'},
+    density:{name:'Densidad municipal',unit:'hab./km²',digits:1,source:'population'},
+    growth:{worry:'low',name:'Variación anual de población',unit:'%',digits:1,source:'population'}};
+  const yFields={calls:{name:'Paradas programadas',unit:'paradas/día',digits:0},
+    rate:{name:'Paradas por 10.000 habitantes',unit:'paradas/día/10.000 hab.',digits:1},
+    stations:{name:'Estaciones con servicio',unit:'estaciones',digits:0},
+    distance:{reverse:true,cuts:[NEAR_KM,FAR_KM],name:'Distancia desde el centroide a una estación',unit:'km en línea recta',digits:1}};
   const days={weekday:'laborable',saturday:'sábado',sunday:'domingo'};
   const referenceKeys={weekday:'laborable',saturday:'sabado',sunday:'domingo'};
   function normalize(raw={}){
@@ -56,7 +63,11 @@
   }
   function bin(value,s){return !finite(value)||s.kind==='empty'?-1:s.kind==='constant'?1:value<=s.cuts[0]?0:value<=s.cuts[1]?1:2;}
   // Sin cortes con sentido propio se usan terciles (y cero + mediana en la oferta).
-  function classify(rows,state={}){const valid=rows.filter(r=>finite(r.x)&&finite(r.y)),x=scale(valid.map(r=>r.x),false,xFields[state.x]?.cuts),y=scale(valid.map(r=>r.y),true,yFields[state.y]?.cuts);return {x,y,bins:new Map(rows.map(r=>{const a=bin(r.x,x),b=bin(r.y,y);return [r.id,a<0||b<0?-1:b*3+a];}))};}
+  function classify(rows,state={}){
+    const valid=rows.filter(r=>finite(r.x)&&finite(r.y)),x=scale(valid.map(r=>r.x),false,xFields[state.x]?.cuts),
+      y=scale(valid.map(r=>r.y),true,yFields[state.y]?.cuts);
+    return {x,y,bins:new Map(rows.map(r=>{const a=bin(r.x,x),b=bin(r.y,y);return [r.id,a<0||b<0?-1:b*3+a];}))};
+  }
   const worryBin=state=>xFields[state.x]?.worry==='low'?0:2;
   const noServiceBin=state=>yFields[state.y]?.reverse?2:0;
   /* Colores en el orden de las casillas (fila de oferta × 3 + columna del INE) para el indicador elegido. */

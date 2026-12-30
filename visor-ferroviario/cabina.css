@@ -1,6 +1,9 @@
 /* Cabina: cuadro de mando del atlas. Tokens compartidos en railway-design.css.
    Gris para el contexto y el acento del manual para el énfasis; los colores de operador solo en los bloques de operador. */
-:root{--ink:var(--text-body-color);--navy:var(--link-color);--muted:var(--text-secondary-color);--line:var(--border-decorative);--line-strong:var(--border-control);--paper:var(--surface-page);--wash:var(--surface-panel);--focus:var(--focus-color);--ctx:var(--text-secondary-color);--ctx-soft:var(--border-control);--card:var(--surface-card);--fs-xs:var(--text-caption);--fs-s:var(--text-ui);--fs-m:var(--text-ui);--hit:44px;--gap:var(--spacing-24)}
+:root{--ink:var(--text-body-color);--navy:var(--link-color);--muted:var(--text-secondary-color);--line:var(--border-decorative);
+  --line-strong:var(--border-control);--paper:var(--surface-page);--wash:var(--surface-panel);--focus:var(--focus-color);
+  --ctx:var(--text-secondary-color);--ctx-soft:var(--border-control);--card:var(--surface-card);--fs-xs:var(--text-caption);
+  --fs-s:var(--text-ui);--fs-m:var(--text-ui);--hit:44px;--gap:var(--spacing-24)}
 @media(max-width:760px){:root{--hit:44px}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:64px}

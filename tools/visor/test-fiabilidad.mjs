@@ -154,3 +154,9 @@ test('T-05 · red.json, lo que descarga el visor, reproduce datos.json: mismos v
   for(const [que,romper] of Object.entries({versión:r=>{r.version=2;},trazados:r=>{r.puntos.pop();},atributos:r=>{r.forma[1]--;},line:r=>{delete r.columnas.line;},length_m:r=>{r.columnas.length_m.v?.pop();},perf:r=>{r.columnas.perf.r[1]++;}})){
     const r=structuredClone(R);romper(r);assert.throws(()=>decode(r),new RegExp('red\\.json no es válido \\('+que),que);}
 });
+test('T-07 · ninguna línea del código del visor pasa de 300 caracteres',()=>{
+  // Fuera: lo generado (terrain-manifest.js; capas/ y vendor/ son carpetas) y URBAN_CREDIT, que la prueba D-09 lee en una sola línea.
+  const largas=fs.readdirSync(V).filter(f=>/\.(js|mjs|css|html)$/.test(f)&&f!=='terrain-manifest.js').flatMap(f=>
+    fs.readFileSync(path.join(V,f),'utf8').split(/\r?\n/).flatMap((l,i)=>l.length>300&&!l.startsWith(" const URBAN_CREDIT='")?[f+':'+(i+1)+' ('+l.length+')']:[]));
+  assert.deepEqual(largas,[]);
+});

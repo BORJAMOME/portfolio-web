@@ -159,7 +159,12 @@
     box.append(wrap,readout);
     // MDT detallado (~30 m) en Guadarrama, Pajares, Despeñaperros y Contreras; ~470 m en el resto.
     const res=profile.detail>0.9?'unos 30 m entre puntos (MDT detallado de este corredor)':profile.detail>0.05?'unos 30 m entre puntos en los puertos de montaña con MDT detallado y unos 470 m en el resto':'unos 470 m entre puntos del modelo';
-    box.append(el('p','muted profile-note','Relieve del terreno bajo el trazado (MDT del IGN), no la cota de la vía: en túneles y viaductos la vía pasa por debajo o por encima del terreno, y las pendientes del perfil no son las de la línea. El modelo tiene '+res+'. La altitud se lee cada '+nf.format(Math.round(profile.step))+' m de recorrido, también la máxima, y el gráfico dibuja un punto cada '+(profile.drawn<1000?nf.format(Math.round(profile.drawn))+' m':nf1.format(profile.drawn/1000)+' km')+'; no indica precisión altimétrica. Las teselas históricas no distinguen NoData de altitud cero. Escala vertical exagerada.'));
+    box.append(el('p','muted profile-note',
+      'Relieve del terreno bajo el trazado (MDT del IGN), no la cota de la vía: en túneles y viaductos la vía pasa por debajo o por encima del terreno, y las pendientes del perfil no son las de la línea. El modelo tiene '
+        +res+'. La altitud se lee cada '+nf.format(Math.round(profile.step))
+        +' m de recorrido, también la máxima, y el gráfico dibuja un punto cada '
+        +(profile.drawn<1000?nf.format(Math.round(profile.drawn))+' m':nf1.format(profile.drawn/1000)+' km')
+        +'; no indica precisión altimétrica. Las teselas históricas no distinguen NoData de altitud cero. Escala vertical exagerada.'));
 
     let cursor=-1,svgEl,geom,disposed=false;
     function draw(){

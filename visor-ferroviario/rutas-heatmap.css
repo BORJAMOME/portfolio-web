@@ -46,7 +46,10 @@
 .rh-inspector dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0 0 10px}.rh-inspector dt{color:var(--muted)}.rh-inspector dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .rh-inspector details{border-top:1px solid var(--line)}.rh-inspector summary{display:list-item;padding:10px 0;cursor:pointer;font-weight:600}
 .rh-inspector ul{list-style:none;margin:0 0 8px;padding:0}
-.rh-inspector li>*{display:flex;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:6px 4px;border:0;border-radius:4px;background:none;color:var(--navy);font:inherit;text-align:left;text-decoration:none;cursor:pointer;line-height:1.35}.rh-inspector li>*:hover{background:var(--wash)}.rh-inspector li span{flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
+.rh-inspector li>*{display:flex;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:6px 4px;border:0;
+  border-radius:4px;background:none;color:var(--navy);font:inherit;text-align:left;text-decoration:none;cursor:pointer;line-height:1.35}
+.rh-inspector li>*:hover{background:var(--wash)}
+.rh-inspector li span{flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
 .rh-tip{position:absolute;z-index:4;pointer-events:none;display:flex;flex-direction:column;gap:1px;width:max-content;max-width:280px;padding:9px 12px;border-radius:6px;background:#26251e;color:#fff;font-size:.8125rem;line-height:1.4;transform:translateY(-50%)}
 .rh-tip b{font-size:.9375rem;font-weight:600}.rh-tip.is-left{transform:translate(-100%,-50%)}
 .rh-nomap{padding:24px;margin-left:300px}

@@ -111,7 +111,18 @@
     // Una carga anterior puede terminar tras apagar otra capa: se aplica siempre el estado vigente.
     $('#demo-status').textContent=kinds.some(k=>state[k])?'Pulsa un territorio para consultar sus habitantes. Las vías conservan prioridad al pulsar.':'';refresh();
   }
-  function legendItems(){const key=active(),d=definitions[key],labels=d?ranges(key):[];const items=d?colors().map((color,i)=>({color,fill:true,opacity:state.opacity/100,label:labels[i],name:d.title+' · '+palettes[state.palette].name+' · '+labels[i]+' '+d.unit})):[];if(d)items.push({color:missing,fill:true,opacity:state.opacity/100,label:'Sin dato',name:d.title+' · Sin dato'});if(state.municipalities)items.push({color:boundary,fill:false,label:'Límites municipales',name:'Límites municipales · INE 2025 · población 2026'});return items;}
+  function legendItems(){
+    const key=active(),d=definitions[key],labels=d?ranges(key):[];
+    const items=d
+      ?colors().map((color,i)=>
+        ({color,fill:true,opacity:state.opacity/100,label:labels[i],
+          name:d.title+' · '+palettes[state.palette].name+' · '+labels[i]+' '+d.unit}))
+      :[];
+    if(d)items.push({color:missing,fill:true,opacity:state.opacity/100,label:'Sin dato',name:d.title+' · Sin dato'});
+    if(state.municipalities)
+      items.push({color:boundary,fill:false,label:'Límites municipales',name:'Límites municipales · INE 2025 · población 2026'});
+    return items;
+  }
   function legend(){const key=active();return key||state.municipalities?scaleLegend(key):null;}
   root.AtlasDemography={
     async prepare(){await load();ensure();return data;},
@@ -122,7 +133,13 @@
       $('#close')?.addEventListener('click',()=>{selection=null;refreshSelection();});
       $('#demo-opacity').oninput=e=>{state.opacity=Number(e.target.value);refresh();};refresh();},
     state:()=>kinds.some(k=>state[k])?{...state}:undefined,
-    async restore(s){revision++;selection=null;state=defaults();if(s&&typeof s==='object'&&!Array.isArray(s)){state.opacity=Number.isFinite(s.opacity)?Math.max(15,Math.min(85,s.opacity)):70;state.palette=validPalette(s.palette)?s.palette:'atlas';state.municipalities=s.municipalities===true;const key=Object.keys(definitions).find(k=>s[k]===true);if(key)state[key]=true;}
+    async restore(s){
+      revision++;
+      selection=null;
+      state=defaults();
+      if(s&&typeof s==='object'&&!Array.isArray(s)){state.opacity=Number.isFinite(s.opacity)?Math.max(15,Math.min(85,s.opacity)):70;
+        state.palette=validPalette(s.palette)?s.palette:'atlas';state.municipalities=s.municipalities===true;
+        const key=Object.keys(definitions).find(k=>s[k]===true);if(key)state[key]=true;}
       refresh();if(kinds.some(k=>state[k])){try{await load();$('#demo-status').textContent='Pulsa un territorio para consultar sus habitantes.';}catch(e){for(const k of kinds)state[k]=false;$('#demo-status').textContent=e.message;}}refresh();},legend,legendItems
   };
 })(window);
