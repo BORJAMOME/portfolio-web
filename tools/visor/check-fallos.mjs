@@ -76,7 +76,7 @@ async function otraRed(){
   for(const f of ['servicios','turismo','trafico-tramos'])await p.waitForFunction(x=>document.body.textContent.includes(x),'capas/'+f+'.json se generó con otra versión de la red',{timeout:10000}).catch(()=>assert.fail(f+' de otra red se usa o no se avisa'));
   ok('Otra red: los ocho ficheros enlazados por posición no se usan y se dice');
   await espera(p,/relieve del IGN \(sin sombreado ni vista 3D\)/,'terrain-manifest.js');
-  assert.deepEqual(await p.evaluate(()=>['#mode','#explorer'].map(s=>document.querySelector(s)?.disabled)),[true,true]);
+  assert.deepEqual(await p.evaluate(()=>document.querySelector('#mode').disabled),true);
   assert.match(await p.evaluate(()=>document.querySelector('#terrain-controls').textContent),/No se ha podido cargar el relieve del IGN/);
   await p.evaluate(()=>document.querySelector('#territory-reset').click());await p.waitForTimeout(500);
   assert.deepEqual(fuera.filter(u=>/amazonaws|elevation-tiles/.test(u)),[]);

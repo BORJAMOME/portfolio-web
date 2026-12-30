@@ -95,7 +95,7 @@ async function panel(){
   // Contorno del buscador: contraste de 3:1 o más con el fondo del campo y con el de la barra (WCAG 1.4.11).
   for(const tema of ['light','dark'])for(const campo of ['origin','destination']){
     await p.emulateMedia({colorScheme:tema});
-    const c=await p.evaluate(async n=>{const f=[...document.querySelectorAll('.rb-field')][n==='origin'?0:1],i=f.querySelector('input');i.focus();await new Promise(r=>setTimeout(r,400));   // el fondo cambia con una transición
+    const c=await p.evaluate(async n=>{const f=[...document.querySelectorAll('.rb-field')][n==='origin'?0:1],i=f.querySelector('input');i.focus();await new Promise(r=>requestAnimationFrame(r));await Promise.all(f.getAnimations().map(a=>a.finished));   // el fondo cambia con una transición, que con el mapa dibujándose tarda más de lo que dice el CSS
       const rgb=x=>x.match(/[\d.]+/g).slice(0,3).map(Number),L=x=>{const v=rgb(x).map(c=>(c/=255)<=.04045?c/12.92:((c+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];},k=(a,b)=>{const [x,y]=[L(a),L(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05);};
       const s=getComputedStyle(f),fondo=getComputedStyle(document.querySelector('.route-bar')).backgroundColor;
       return {contorno:s.outlineColor,campo:s.backgroundColor,fondo,estilo:s.outlineStyle,ancho:parseFloat(s.outlineWidth),contraste:Math.min(k(s.outlineColor,s.backgroundColor),k(s.outlineColor,fondo))};},campo);
