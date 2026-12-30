@@ -41,7 +41,7 @@
     for(const r of rows){const row=el('tr');for(const c of cols){const td=el('td',cls(c)),v=c.get?c.get(r):r[c.key];td.textContent=v===null||v===undefined?'—':(c.n&&typeof v==='number'?fmt(v):v);row.append(td);}tb.append(row);}
     t.append(tb);wrap.append(t);return wrap;
   }
-  function dataTable(cols,rows,caption){const d=el('details','cb-data');const box=el('div',rows.length>15?'an-scroll':null);box.append(table(cols,rows,{caption}));d.append(el('summary',null,'Ver los datos'),box);return d;}
+  function dataTable(cols,rows,caption){const d=el('details','cb-data');const box=el('div',rows.length>15?'an-scroll':null);if(rows.length>15){box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label',caption||'Datos del gráfico');}box.append(table(cols,rows,{caption}));d.append(el('summary',null,'Ver los datos'),box);return d;}
   function responsive(container,draw,label){
     const host=el('div');host.setAttribute('role','img');host.setAttribute('aria-label',label);container.append(host);
     let w=0;const paint=(force)=>{const nw=Math.max(280,Math.floor(host.clientWidth||container.clientWidth||600));if(nw===w&&!force)return;w=nw;host.replaceChildren(draw(w));};

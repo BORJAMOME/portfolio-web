@@ -528,7 +528,7 @@ function renderLegend() {
   if(pois)points.append(...pois.children);
   if(points.childElementCount)legend.append(points);
   const demography=window.AtlasDemography?.legend();if(demography)legend.append(demography);
-  const cross=window.AtlasCross?.legend();if(cross)legend.append(cross);
+  const cross=window.AtlasCross?.legend();if(cross)legend.prepend(cross);
   const infrastructure=window.AtlasInfrastructure?.legendItems()||[];
   for(const item of infrastructure){const row=document.createElement("div"),sw=document.createElement("i");row.className="infrastructure-legend";sw.className="demo-swatch";sw.style.background=item.color;row.append(sw,document.createTextNode(item.name));legend.append(row);}
   const sizes=window.AtlasPopulation?.legend();
@@ -867,8 +867,8 @@ if(map)map.on("load",async()=>{
     },padding,getSelection:()=>dataset.rail.features.find(f=>f.id===selectedId),getFeatures:()=>filtered,getStations:()=>dataset.stations.features,
       // El explorador 3D reutiliza el estilo del mapa: red filtrada con los colores del tema, trazados del tema y selección.
       // Mismo resultado lógico que el 2D: tramos de Vías filtrados con el color elegido y rutas de Tren encima.
-      getNetwork:()=>{const style=window.AtlasCapas?.scene3d?.()||{};const selected=dataset.rail.features.filter(f=>f.id===selectedId);
-        return {base:filtered.filter(f=>!f.properties.hermes),baseColor:style.baseColor,overlay:style.overlay||[],overlayColor:f=>f.properties.color,selected,state:window.AtlasCapas?.getState?.()};},
+      getNetwork:async()=>{const style=window.AtlasCapas?.scene3d?.()||{},overlay=await window.AtlasCapas?.overlay3d?.().catch(()=>[]);const selected=dataset.rail.features.filter(f=>f.id===selectedId);
+        return {base:filtered.filter(f=>!f.properties.hermes),baseColor:style.baseColor,overlay:overlay||[],overlayColor:f=>f.properties.color,selected,state:window.AtlasCapas?.getState?.()};},
       getFocus:()=>selectedStation?{station:selectedStation.properties.CODIGO}:null,
       getBasemap:()=>basemapController?.state(),getDesign:()=>basemapController.design()});
     stationLabels=window.AtlasStationLabels.create(map,{open:feature=>{markStation(feature);if(feature.properties.urbanSid)AtlasThemes.stationInfo(feature.properties.urbanSid);else if(feature.properties.sid)AtlasCapas.stationInfo(feature.properties.sid);else stationInfo(feature);}});

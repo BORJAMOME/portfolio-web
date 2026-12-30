@@ -4,7 +4,7 @@
   const $=s=>document.querySelector(s),n=new Intl.NumberFormat('es-ES'),dec=new Intl.NumberFormat('es-ES',{maximumFractionDigits:1});
   // Gama Atlas propia; YlGnBu, YlOrRd y BuPu: ColorBrewer, Cynthia Brewer / D3.
   const palettes={
-    atlas:{name:'Atlas multicolor',colors:['#f6efdb','#f2d9a1','#eab070','#d47a58','#9d5262','#5a355b']},
+    atlas:{name:'Atlas ciruela',colors:['#f2c9d7','#e4a6c0','#d080a6','#b6588b','#8a3a73','#582554']},
     ylgnbu:{name:'Amarillo, verde y azul',colors:['#ffffcc','#c7e9b4','#7fcdbb','#41b6c4','#2c7fb8','#253494']},
     ylorrd:{name:'Amarillo, naranja y rojo',colors:['#ffffb2','#fed976','#feb24c','#fd8d3c','#f03b20','#bd0026']},
     bupu:{name:'Azul y ciruela',colors:['#edf8fb','#bfd3e6','#9ebcda','#8c96c6','#8856a7','#810f7c']}

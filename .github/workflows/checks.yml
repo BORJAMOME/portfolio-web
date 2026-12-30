@@ -230,6 +230,9 @@ jobs:
       - name: Visor y Cabina avisan cuando un fichero de datos no carga
         if: ${{ !cancelled() }}
         run: node tools/visor/check-fallos.mjs
+      - name: Capa Tren en segundo plano, sin reaparecer al apagarla, y foco y listas con teclado
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-diseno.mjs && node tools/visor/check-tren.mjs
       - name: Ficha de tramo, filtros de Vías, procedencia en la exportación, perfil y censo de Población
         if: ${{ !cancelled() }}
         run: node tools/visor/check-fichas.mjs
