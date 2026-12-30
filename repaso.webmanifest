@@ -1,0 +1,17 @@
+{
+  "name": "Repaso",
+  "short_name": "Repaso",
+  "description": "Tarjetas para repasar un poco cada día.",
+  "lang": "es",
+  "id": "./repaso",
+  "start_url": "./area-privada.html#/estudio/repaso",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#BDE3F8",
+  "theme_color": "#BDE3F8",
+  "icons": [
+    { "src": "img/apps/repaso-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/apps/repaso-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/apps/repaso-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
