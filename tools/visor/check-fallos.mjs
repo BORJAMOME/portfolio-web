@@ -61,6 +61,8 @@ async function visor(){
 async function red(){
   const p=await abrir('index.html',/\/red\.json$/);await espera(p,/No se ha podido cargar red\.json/,'red.json',60000);
   assert.deepEqual(await p.evaluate(()=>['#count','#km'].map(s=>document.querySelector(s).textContent)),['—','—'],'sin red, los contadores no dan cifras');
+  // Tras el fallo, el panel no dice que siga cargando ni que la consulta dé cero.
+  await p.evaluate(()=>AtlasPanel.sync());assert.deepEqual(await p.evaluate(()=>['Sin datos todavía','Cargando datos…','Cero tramos'].map(t=>[...document.querySelectorAll('#tools *')].some(e=>!e.children.length&&e.textContent.includes(t)))),[true,false,false],'texto del panel sin red');
   assert.deepEqual(p.errores,[]);await p.close();ok('Mapa: sin la red no hay mapa y se dice');
   // Un fichero que llega entero pero no cuadra (un trazado de menos) no se dibuja a medias.
   const q=await abrir('index.html',/\/nada$/),R=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/red.json'),'utf8'));R.xy.pop();

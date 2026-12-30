@@ -79,7 +79,7 @@
       const errs=Object.entries(result.loads||{}).filter(([,v])=>v==='error').map(([k])=>k);
       sm.textContent=!on?'Apagada · conserva sus filtros':layer==='tren'?
         (errs.length?'Error de carga: '+errs.join(', ')+' · reintenta en Tren':(r.ids.length?r.relations.toLocaleString('es-ES')+' relaciones o líneas':'Cero rutas')+(r.reason==='empty-group'?' · un grupo vacío':'')):
-        (r.reason==='loading'?'cargando datos':r.ids.length?r.tramos.toLocaleString('es-ES')+' tramos':'Cero tramos')+(r.reason==='empty-group'?' · un grupo vacío':r.reason==='no-match'?' · combinación sin resultados':'');
+        (r.reason==='loading'?'sin datos todavía':r.ids.length?r.tramos.toLocaleString('es-ES')+' tramos':'Cero tramos')+(r.reason==='empty-group'?' · un grupo vacío':r.reason==='no-match'?' · combinación sin resultados':'');
       text.append(nm,sm);label.append(sw,text);li.append(label);
       const groups=restricted(layer);
       if(groups.length){
@@ -136,7 +136,7 @@
       text.textContent=total?(total===1?'1 capa activa':total+' capas activas'):'Ninguna capa activa';off.hidden=!total;summary.hidden=false;
     }else if(CATS[current].canon){
       const r=root.AtlasCapas?.result?.()?.[current],on=canonOn(current);
-      text.textContent=!on?'Capa apagada · conserva sus filtros':r?.reason==='loading'?'Cargando datos…':current==='tren'?(r?.ids.length?r.relations.toLocaleString('es-ES')+' relaciones o líneas':'Cero rutas con esta selección'):(r?.ids.length?r.tramos.toLocaleString('es-ES')+' tramos':'Cero tramos con estos filtros');
+      text.textContent=!on?'Capa apagada · conserva sus filtros':r?.reason==='loading'?'Sin datos todavía':current==='tren'?(r?.ids.length?r.relations.toLocaleString('es-ES')+' relaciones o líneas':'Cero rutas con esta selección'):(r?.ids.length?r.tramos.toLocaleString('es-ES')+' tramos':'Cero tramos con estos filtros');
       off.hidden=true;summary.hidden=false;
     }else summary.hidden=true;
     for(const l of $$('.layer',tools))l.classList.toggle('is-on',!!l.querySelector('input[role=switch]')?.checked);
