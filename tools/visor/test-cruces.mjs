@@ -79,3 +79,12 @@ test('las brechas ponderan habitantes y no municipios', ()=>{
   assert.equal(total.populationWithout,150);
   assert.deepEqual(C.focus(rows,classes,state).map(r=>r.id),['a']);
 });
+
+test('el titular nombra el territorio, la diferencia no juzga y el eje no redondea a cero', ()=>{
+  assert.equal(C.scopeText({q:'',province:''},'',8132),'');
+  assert.equal(C.scopeText({q:'',province:'44'},'Teruel',236),'En la provincia de Teruel');
+  assert.equal(C.scopeText({q:'madrid',province:''},'',7),'En los 7 municipios filtrados');
+  assert.match(C.gapText('> 1271','≤ 220','habitantes',-64.1),/64,1 puntos menor/);
+  assert.match(C.gapText('> 30','≤ 20','%',39.3),/39,3 puntos mayor/);
+  assert.equal(C.tickText(0.01),'0,01');
+});

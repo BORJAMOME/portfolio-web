@@ -41,7 +41,7 @@ devolvió HTTP 403; no se atribuyeron estados operativos ni capacidades no contr
 
 ## Diseño, estado y actualización
 
-Relleno salvia secuencial (`#edf4f1` a `#12483f`), bajo las vías. Umbrales fijos de
+Relleno secuencial de seis clases bajo las vías; por defecto, la gama Bosque (arena a verde oscuro). Umbrales fijos de
 densidad: 10, 50, 100, 500 y 1.000 hab./km². Opacidad regulable de 15 a 85 %.
 Los límites municipales se combinan con cualquiera de los tres rellenos; se elige
 un único relleno a la vez para evitar que se oculten entre sí. Carreteras ocre y

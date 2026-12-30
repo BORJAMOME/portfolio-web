@@ -16,7 +16,8 @@
     return index===0?'≤ '+num(scale.cuts[0],digits):index===1?'> '+num(scale.cuts[0],digits)+' a '+num(scale.cuts[1],digits):'> '+num(scale.cuts[1],digits);
   }
   function key(){
-    const box=el('div','cross-key'),matrix=el('div','cross-key-matrix');matrix.setAttribute('role','img');matrix.setAttribute('aria-label','Escala de dos variables: el indicador del INE aumenta a la derecha y la oferta aumenta hacia arriba.');
+    const box=el('div','cross-key'),matrix=el('div','cross-key-matrix');
+    matrix.setAttribute('role','img');matrix.setAttribute('aria-label','Escala de dos variables: el indicador del INE aumenta a la derecha y '+(state.y==='distance'?'la distancia a una estación':'la oferta')+' aumenta hacia arriba.');
     for(let y=2;y>=0;y--)for(let x=0;x<3;x++){
       const cell=el('span','cross-key-cell'+(x===C.worryBin(state)&&y===C.noServiceBin(state)?' cross-key-focus':''));
       cell.style.background=C.colorsFor(state)[y*3+x];
@@ -39,7 +40,8 @@
     const box=$('#cross-insight'),list=$('#cross-focus'),data=C.gaps(visible,classes,state);box.replaceChildren();list.replaceChildren();
     if(!data.total.population)return;
     const x=C.xFields[state.x],worry=C.worryBin(state),other=2-worry;
-    box.append(el('p','cross-headline',pct(data.total.share)+' de la población vive en un municipio '+lackText()+' ('+nf.format(data.total.populationWithout)+' habitantes).'));
+    const scope=C.scopeText(state,state.province?$('#cross-province').selectedOptions[0]?.textContent:'',visible.length);
+    box.append(el('p','cross-headline',(scope?scope+', el ':'El ')+pct(data.total.share)+' de la población vive en un municipio '+lackText()+' ('+nf.format(data.total.populationWithout)+' habitantes).'));
     box.append(el('p','cross-bars-title',x.name+' ('+x.unit+'): población '+lackText()));
     const bars=el('ul','cross-bars');
     data.groups.forEach((g,i)=>{
@@ -50,7 +52,7 @@
     });
     box.append(bars);
     const a=data.groups[worry].share,b=data.groups[other].share;
-    if(a!==null&&b!==null)box.append(el('p','cross-note','Diferencia entre el grupo más desfavorable y el opuesto: '+num((a-b)*100,1)+' puntos. Describe una coincidencia territorial, no una causa. No cuenta FGC, Euskotren, FGV, metros ni tranvías.'));
+    if(a!==null&&b!==null)box.append(el('p','cross-note',C.gapText(rangeLabel(classes.x,worry,x.digits),rangeLabel(classes.x,other,x.digits),x.unit,(a-b)*100)+' Describe una coincidencia territorial, no una causa. No cuenta FGC, Euskotren, FGV, metros ni tranvías.'));
     const top=C.focus(visible,classes,state);
     if(!top.length)return;
     list.append(el('h3',null,'Más poblados en la casilla desfavorable y '+lackText()),el('p','cross-note','Algunos pueden tener metro, tranvía o tren autonómico, que no se cuentan.'));
@@ -199,7 +201,7 @@
     const jitter=id=>(Number(id)*2654435761%1000)/1000;
     ctx.strokeStyle=line;ctx.lineWidth=1;
     const ticks=log?Array.from({length:Math.floor(high-low)+1},(_,k)=>10**(low+k)):[0,1,2,3,4].map(k=>ymax*k/4);
-    for(const y of ticks){ctx.beginPath();ctx.moveTo(L,py(y));ctx.lineTo(width-R,py(y));ctx.stroke();ctx.textAlign='right';ctx.fillText(num(y,y<10?1:0),L-7,py(y)+4);}
+    for(const y of ticks){ctx.beginPath();ctx.moveTo(L,py(y));ctx.lineTo(width-R,py(y));ctx.stroke();ctx.textAlign='right';ctx.fillText(C.tickText(y),L-7,py(y)+4);}
     if(band){const top=T+ph+10;ctx.fillStyle=line;ctx.globalAlpha=.35;ctx.fillRect(L,top,w,band);ctx.globalAlpha=1;ctx.fillStyle=muted;ctx.textAlign='right';ctx.fillText('Sin',L-7,top+band/2);ctx.fillText('oferta',L-7,top+band/2+12);}
     ctx.textAlign='center';for(let k=0;k<=4;k++)ctx.fillText(num(lo+(hi-lo)*k/4,C.xFields[state.x].digits),L+w*k/4,T+h+17);
     const set=selected(),palette=C.colorsFor(state);points=data.map(row=>({row,x:px(row.x),y:band&&row.y===0?T+ph+14+jitter(row.id)*(band-8):py(row.y)}));
