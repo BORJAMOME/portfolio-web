@@ -86,11 +86,13 @@ test('lo flojo: pesa más lo fallado con seguridad y menos lo leído mal; se olv
   const f = (i, tipo, seguro, extra = {}) => ({ ...de(`a1-${i}`, '2027-01-01', false, seguro, [tipo]), ...extra }), D = (l, h = '2027-01-02') => debilidades(X, l, h).map((d) => d.tipo);
   assert.deepEqual(D([]), []); assert.deepEqual(D([f(0, 'vecino', false), f(1, 'unidad', true)]), ['unidad', 'vecino']); assert.deepEqual(D([f(0, 'vecino', false), f(1, 'unidad', true, { motivo: 'Leí mal' }), f(3, 'vecino', false)]), ['vecino', 'unidad']);
   assert.deepEqual(D([f(1, 'unidad', false, { motivo: 'Confundí conceptos' })]).sort(), ['unidad', 'vecino']); assert.deepEqual(D([f(1, 'unidad', true)], '2027-01-29'), ['unidad']); assert.deepEqual(D([f(1, 'unidad', true)], '2027-01-30'), []);
+  assert.deepEqual(D([...Array.from({ length: 9 }, () => f(1, 'unidad', true, { dia: '2026-06-01' })), f(1, 'unidad', false), f(0, 'vecino', true)]), ['vecino', 'unidad'], 'los fallos de hace meses no pesan');
   const con = X.filter((t) => trampas(t).has('unidad')).map((t) => t.id).filter((id) => id !== 'a1-1'); assert.deepEqual(D([f(1, 'unidad', true), ...con.slice(0, 5).map((id) => de(id, '2027-01-02'))]), []);
 });
 test('atascadas: tres días distintos fallando, hasta dos aciertos seguros a su tiempo', () => {
   const l = ['01', '02', '02', '03'].map((d) => de('a1-0', '2027-01-' + d, false)); assert.deepEqual(atascadas(X, l.slice(0, 3)), []); assert.deepEqual(atascadas(X, l), [{ id: 'a1-0', dias: 3, subidas: 0 }]);
   assert.equal(atascadas(X, [...l, de('a1-0', '2027-01-04')]).length, 1); assert.equal(atascadas(X, [...l, de('a1-0', '2027-01-04'), de('a1-0', '2027-01-07')]).length, 0);
+  assert.equal(atascadas(X, [...l, de('a1-0', '2027-01-04'), de('a1-0', '2027-01-07'), de('a1-0', '2027-06-01', false)]).length, 0, 'un despiste tras superarla no la atasca');
 });
 test('barajar conserva las opciones y el resumen cuenta solo el primer intento del día', () => {
   assert.deepEqual(baraja([1, 2, 3, 4], () => 0.3).sort(), [1, 2, 3, 4]);

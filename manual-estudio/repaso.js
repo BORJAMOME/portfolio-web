@@ -33,7 +33,7 @@ window.MERepaso = (function () {
 
   /* Sobreviven a salir y volver */
   let datos = null, TARJETAS = [], BLOQUES = {}, APARTADOS = {}, intentos = [];
-  let sesion = null, carta = null, paradas = [], desde = 0, escalon = {};   // escalon = el de cada parte al empezar la sesión
+  let sesion = null, carta = null, paradas = [], desde = 0, escalon = {};   // escalon = nivel de cada parte al empezar la sesión, o al estrenarla
   let EX = null;   // exámenes (repaso-examen.js)
   /* De la página montada */
   let sh = null, app = null, vista = '', modo = () => {}, montada = false;
@@ -77,7 +77,7 @@ window.MERepaso = (function () {
   /* ───────── Portada ───────── */
   function empieza({ filtro, fijas } = {}) {
     sesion = CALC.creaSesion({ tarjetas: filtro ? TARJETAS.filter(filtro) : TARJETAS, todas: TARJETAS, intentos, hoy: hoy(), tamano: TAMANO, fijas });
-    sesion.dia = hoy(); sesion.vista = vista; desde = intentos.length; paradas = []; escalon = CALC.escalones(TARJETAS, intentos); siguiente();
+    sesion.dia = hoy(); sesion.vista = vista; desde = intentos.length; paradas = []; escalon = Object.fromEntries(Object.entries(CALC.escalones(TARJETAS, intentos)).filter(([, e]) => e.tocada).map(([id, e]) => [id, e.nivel])); siguiente();
   }
   function inicio() {
     sesion = null; carta = null;
@@ -88,7 +88,7 @@ window.MERepaso = (function () {
     const prox = TARJETAS.map((t) => sit[t.id].vence).filter(Boolean).sort()[0], abiertos = CALC.errores(TARJETAS, intentos).filter((e) => e.abierto).length;
     const niv = Object.entries(NIVELES).map(([nv, d]) => { const l = TARJETAS.filter((t) => t.nivel === +nv); return { nv, d, l, si: l.filter(sabida).length }; }), aqui = niv.findIndex((x) => x.si < x.l.length);
     const filas = vuelven.length ? vuelven.slice(0, 3).map((t) => [regla(t), bloque(t.bloque).n, ultimo[t.id].dia === h ? 'Hoy' : `Hace ${CALC.dias(ultimo[t.id].dia, h)} d`]) : niv.map(({ d, l }) => [`${d[0]}: ${d[1][0].toLowerCase()}${d[1].slice(1)}`, '', `${l.length} tarjetas`]);
-    const E = CALC.escalones(TARJETAS, intentos), insiste = nuevas ? CALC.debilidades(TARJETAS, intentos, h)[0] : null;
+    const E = CALC.escalones(TARJETAS, intentos), insiste = nuevas && vuelven.length < TAMANO ? CALC.debilidades(TARJETAS, intentos, h)[0] : null;
     const S = EX.situacion(), aprobado = (nv) => !!S && S[nv - 1].estado === 'aprobado', medias = EX.enCurso();
     const partes = Object.entries(BLOQUES).map(([id, b]) => [id, b, TARJETAS.filter((t) => t.bloque === id)]).filter((x) => x[2].length);
     pantalla('v-inicio', `<section class="hero"><div class="lema"><h1 tabindex="-1">${n ? `Hoy tienes ${n}&nbsp;tarjeta${n === 1 ? '' : 's'}.<br>Y nada de excusas.` : 'Por hoy has terminado.'}</h1>
@@ -171,7 +171,7 @@ window.MERepaso = (function () {
     if (!sel.length) { $('.aviso').textContent = 'Elige antes una respuesta.'; return; }
     const r = CALC.corrige(c.ops, sel);
     if (!c.r) {
-      const antes = CALC.escalones(TARJETAS, intentos)[c.bloque].nivel;
+      const antes = CALC.escalones(TARJETAS, intentos)[c.bloque].nivel; escalon[c.bloque] ??= antes;
       c.r = r; c.a = datos.guarda(sesion.responde({ ok: r.ok, seguro: !!seguro, err: r.err, variante: c.variante }));
       const ahora = CALC.escalones(TARJETAS, intentos)[c.bloque].nivel; c.cambio = ahora === antes ? 0 : ahora;
       paradas.find((x) => x.id === c.id).e = r.ok ? 'bien' : 'mal';
@@ -196,7 +196,7 @@ window.MERepaso = (function () {
     sesion = null; carta = null;
     const l = intentos.slice(desde), r = CALC.resumen(l), por = Object.fromEntries(TARJETAS.map((t) => [t.id, t])), primeros = CALC.primeros(l);
     const malas = primeros.filter((a) => !a.ok).sort((a, b) => b.seguro - a.seguro), [peor, veces] = r.errores[0] || [];
-    const E = CALC.escalones(TARJETAS, intentos), cambios = Object.keys(BLOQUES).filter((id) => E[id]?.tocada && escalon[id] && E[id].nivel !== escalon[id].nivel).map((id) => [bloque(id).n, E[id].nivel > escalon[id].nivel ? 'Subes' : 'Bajas', NIVELES[E[id].nivel][0]]);
+    const E = CALC.escalones(TARJETAS, intentos), cambios = Object.keys(BLOQUES).filter((id) => E[id]?.tocada && escalon[id] && E[id].nivel !== escalon[id]).map((id) => [bloque(id).n, E[id].nivel > escalon[id] ? 'Subes' : 'Bajas', NIVELES[E[id].nivel][0]]);
     pantalla('v-final', `<section class="cierre"><div><h1 tabindex="-1">Sesión terminada</h1>
         <p class="gran"><b>${r.bien} de ${r.respondidas}</b> bien a la primera</p><p>${r.seguras ? `Dijiste que estabas seguro en ${r.seguras} y acertaste ${r.segurasBien}.` : 'No estuviste seguro en ninguna.'}${r.dudosasBien ? ` ${r.dudosasBien === 1 ? 'Otra la acertaste con dudas: todavía no cuenta.' : `Otras ${r.dudosasBien} las acertaste con dudas: todavía no cuentan.`}` : ''}</p>
         <div class="fila"><button class="b" id="otra" type="button">Volver a la portada</button><a class="b s" href="${FALLOS}" id="verfallos">Mis fallos</a></div>${sync()}</div>${DIBUJOS.pato(malas.length > r.respondidas / 3 ? 'mal' : 'bien')}</section>

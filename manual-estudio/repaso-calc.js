@@ -87,16 +87,18 @@
      compensarlos con aciertos seguros y con qué frecuencia se cae en esa trampa cuando aparece. */
   function debilidades(tarjetas, intentos, hoy) {
     const pone = new Map(tarjetas.map((t) => [t.id, trampas(t)])), veces = {};
-    primeros(intentos).forEach((a) => { for (const k of pone.get(a.id) || []) veces[k] = (veces[k] || 0) + 1; });
+    const reciente = (a) => dias(a.dia, hoy) <= RECIENTE;
+    primeros(intentos).filter(reciente).forEach((a) => { for (const k of pone.get(a.id) || []) veces[k] = (veces[k] || 0) + 1; });
     return errores(tarjetas, intentos).filter((e) => ERRORES[e.tipo] && dias(e.ultimo, hoy) <= RECIENTE && e.bien < CIERRA)
-      .map((e) => ({ tipo: e.tipo, abierto: !!e.abierto, valor: e.peso * (1 - e.bien / CIERRA) * Math.min(1, e.veces / Math.max(1, veces[e.tipo] || 0)) * (e.abierto ? 2 : 1) }))
+      .map((e) => ({ ...e, fallos: e.fallos.filter(reciente) })).map((e) => ({ tipo: e.tipo, abierto: !!e.abierto, valor: peso(e.fallos) * (1 - e.bien / CIERRA) * Math.min(1, e.fallos.length / Math.max(1, veces[e.tipo] || 0)) * (e.abierto ? 2 : 1) }))
       .sort((a, b) => b.valor - a.valor);
   }
 
-  /* Tarjetas atascadas: falladas a la primera en RESISTE días distintos y sin dos aciertos seguros desde entonces. */
+  /* Tarjetas atascadas: falladas a la primera en RESISTE días distintos. Con dos subidas se da por superada y la cuenta empieza de nuevo. */
   function atascadas(tarjetas, intentos) {
     const m = porTarjeta(primeros(intentos));
-    return tarjetas.map((t) => ({ id: t.id, dias: (m.get(t.id) || []).filter((a) => !a.ok).length, subidas: estado(m.get(t.id) || []).subidas })).filter((x) => x.dias >= RESISTE && x.subidas < 2).sort((a, b) => b.dias - a.dias);
+    const cuenta = (id) => { const l = m.get(id) || []; let n = 0, subidas = 0; l.forEach((a, i) => { subidas = estado(l.slice(0, i + 1)).subidas; if (!a.ok) n++; else if (subidas >= 2) n = 0; }); return { id, dias: n, subidas }; };
+    return tarjetas.map((t) => cuenta(t.id)).filter((x) => x.dias >= RESISTE).sort((a, b) => b.dias - a.dias);
   }
 
   /* Una sesión: primero lo vencido (lo fallado, delante) y después tarjetas nuevas, solo si ya se ha acertado su base. Las nuevas se alternan:
@@ -203,6 +205,7 @@
   /* Errores que se repiten. Se abre uno con ABRE tarjetas distintas falladas por lo mismo en VENTANA días. Se cierra con CIERRA
      tarjetas de esa trampa acertadas con seguridad desde el último fallo y, pasados ESPERA días de ese fallo, otra más.
      Un fallo del mismo tipo vuelve a empezar la cuenta. */
+  const peso = (fallos) => fallos.reduce((s, f) => s + (f.seguro ? 2 : 1) * (f.motivo === LEIDO ? 0.5 : 1), 0);   // fallar estando seguro pesa el doble; leer mal, la mitad
   function errores(tarjetas, intentos) {
     const pone = new Map(tarjetas.map((t) => [t.id, trampas(t)])), E = {}, limpio = new Set(primeros(intentos));
     for (const a of intentos) {
@@ -219,11 +222,10 @@
         }
       }
     }
-    const peso = (e) => e.fallos.reduce((s, f) => s + (f.seguro ? 2 : 1) * (f.motivo === LEIDO ? 0.5 : 1), 0);   // fallar estando seguro pesa el doble; leer mal, la mitad
     return Object.values(E).filter((e) => e.fallos.length).map((e) => ({
       tipo: e.tipo, abierto: e.abierto, ultimo: e.ultimo, veces: e.fallos.length, seguros: e.fallos.filter((f) => f.seguro).length,
       tarjetas: [...new Set(e.fallos.map((f) => f.id).reverse())], bien: Math.min(CIERRA, e.bien.size), faltan: Math.max(0, CIERRA - e.bien.size),
-      comprueba: e.abierto && e.bien.size >= CIERRA ? suma(e.ultimo, ESPERA) : null, peso: peso(e),
+      comprueba: e.abierto && e.bien.size >= CIERRA ? suma(e.ultimo, ESPERA) : null, peso: peso(e.fallos), fallos: e.fallos,
     })).sort((a, b) => !!b.abierto - !!a.abierto || b.peso - a.peso);
   }
 
