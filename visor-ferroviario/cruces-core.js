@@ -3,8 +3,9 @@
   'use strict';
   const finite=x=>typeof x==='number'&&Number.isFinite(x);
   // Filas: nivel de oferta (sin tren, intermedia, alta). Columnas: situación del INE de menos a más desfavorable.
-  // El color más intenso es siempre «situación desfavorable y sin tren»; ni el azul ni el naranja de las vías se repiten.
-  const colors=['#fee1fa','#c27fc0','#8c0351','#dfce9e','#b9a87a','#8f8053','#a1afb1','#698c8d','#2f686f'];
+  // Tonos de naturaleza: arena y arcilla (sin tren), musgo (oferta intermedia), agua y bosque (oferta alta).
+  // El más oscuro y cálido es siempre «situación desfavorable y sin tren».
+  const colors=['#fbedd4','#dca286','#812208','#d7d899','#9a9649','#5d651c','#98cdce','#68969a','#165b5b'];
   const NEAR_KM=2,FAR_KM=10;
   const xFields={income:{worry:'low',name:'Renta neta por persona',unit:'€/persona/año',digits:0,source:'income'},older:{cuts:[20,30],name:'Población de 65 o más años',unit:'%',digits:1,source:'older'},population:{name:'Población',unit:'habitantes',digits:0,source:'population'},density:{name:'Densidad municipal',unit:'hab./km²',digits:1,source:'population'},growth:{worry:'low',name:'Variación anual de población',unit:'%',digits:1,source:'population'}};
   const yFields={calls:{name:'Paradas programadas',unit:'paradas/día',digits:0},rate:{name:'Paradas por 10.000 habitantes',unit:'paradas/día/10.000 hab.',digits:1},stations:{name:'Estaciones con servicio',unit:'estaciones',digits:0},distance:{reverse:true,cuts:[NEAR_KM,FAR_KM],name:'Distancia desde el centroide a una estación',unit:'km en línea recta',digits:1}};

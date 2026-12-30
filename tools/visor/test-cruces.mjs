@@ -64,9 +64,9 @@ test('La oferta coincide con las referencias semanales y conserva sin dato los t
 
 test('el color más intenso cae en la situación desfavorable sin tren', ()=>{
   const at=(x,y,a,b)=>C.colorsFor({x,y})[b*3+a];
-  assert.equal(at('older','calls',2,0),'#8c0351');
-  assert.equal(at('income','calls',0,0),'#8c0351');
-  assert.equal(at('older','distance',2,2),'#8c0351');
+  assert.equal(at('older','calls',2,0),'#812208');
+  assert.equal(at('income','calls',0,0),'#812208');
+  assert.equal(at('older','distance',2,2),'#812208');
 });
 
 test('las brechas ponderan habitantes y no municipios', ()=>{
