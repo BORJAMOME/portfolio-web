@@ -41,7 +41,7 @@ window.MERepaso = (function () {
   let datos = null, TARJETAS = [], BLOQUES = {}, APARTADOS = {}, intentos = [];
   let sesion = null, carta = null, paradas = [], desde = 0, escalon = {};   // escalon = nivel de cada parte al empezar la sesión, o al estrenarla
   let EX = null;   // exámenes (repaso-examen.js)
-  let dentro = false, ruta = '', altura = 0, saliendo = false, deHoy = false;   // navegación: ver entra() y pulsa()
+  let dentro = false, ruta = '', altura = 0, saliendo = false, deHoy = false, luego = '';   // navegación: ver entra() y pulsa()
   let instalar = null; window.addEventListener('beforeinstallprompt', (e) => { if (montada) { e.preventDefault(); instalar = e; } });
   /* De la página montada */
   let sh = null, app = null, vista = '', modo = () => {}, montada = false;
@@ -59,7 +59,7 @@ window.MERepaso = (function () {
   const regla = (t) => t.regla || (t.caras && t.caras[0].regla) || '';   // las que tienen variantes la llevan en cada una
   const segura = (u) => (/^https:\/\//.test(u || '') ? u : '');
   const arriba = (y = 0) => { window.scrollTo({ top: y, behavior: 'instant' }); $('h1').focus({ preventScroll: true }); };
-  const pantalla = (clase, html) => { modo(/^v-tarjeta/.test(clase)); app.className = clase; app.innerHTML = html + (/^v-(tarjeta|aviso)/.test(clase) ? '' : `<button class="opc" id="opciones" type="button" aria-label="Opciones">${trazo('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>')}</button>${pestanas()}`); tinte(); };
+  const pantalla = (clase, html) => { modo(/^v-tarjeta/.test(clase)); app.className = clase; app.innerHTML = html + (/^v-tarjeta/.test(clase) ? '' : `<button class="opc" id="opciones" type="button" aria-label="Opciones">${trazo('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>')}</button>${pestanas()}`); tinte(); };
   /* Barra inferior del móvil (en pantallas anchas se oculta: está el menú del Manual). */
   function pestanas() {
     const n = CALC.errores(TARJETAS, intentos).filter((e) => e.abierto).length;
@@ -75,9 +75,10 @@ window.MERepaso = (function () {
     if (e.target.closest('#opciones')) return abreOpciones();
     const a = e.target.closest('.pest a'); if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const h = a.getAttribute('href'); e.preventDefault();
-    if (h === location.hash && dentro) { altura = 0; sale(); } else if (h === location.hash) { sesion = carta = null; EX.olvida(); pintaVista(); arriba(); } else irA(h);
+    if (h === location.hash && !TARJETAS.length) muestra(); else if (h === location.hash && dentro) { altura = 0; sale(); } else if (h === location.hash) { sesion = carta = null; EX.olvida(); pintaVista(); arriba(); } else irA(h);
   }
   function irA(h) {
+    if (dentro && history.state?.rpDentro) { luego = h; return sale(); }   // primero se sale de lo abierto; cierra() sigue hasta h
     if (!vista) { deHoy = true; location.hash = h; } else if (h === INICIO && history.state?.rpHoy) history.back(); else { deHoy = !!history.state?.rpHoy; location.replace(h); }
   }
   /* Abrir una tarjeta, un examen o una corrección añade un paso al historial: «Atrás» (o el gesto del teléfono) sale de ella, no del Repaso. */
@@ -88,7 +89,7 @@ window.MERepaso = (function () {
     dentro = true;
   }
   function sale() { if (saliendo) return; if (dentro && history.state?.rpDentro) { saliendo = true; history.back(); } else cierra(); }
-  function cierra() { const y = altura; dentro = saliendo = false; altura = 0; sesion = carta = null; EX.olvida(); pintaVista(); arriba(y); }
+  function cierra() { const y = altura, h = luego; dentro = saliendo = false; altura = 0; luego = ''; sesion = carta = null; EX.olvida(); if (h && h !== location.hash) return irA(h); pintaVista(); arriba(y); }
   function atras() { if (montada && dentro && !history.state?.rpDentro && location.hash === ruta) cierra(); }
 
   /* ───────── Hojas, instalación y barra del sistema ───────── */
@@ -270,14 +271,14 @@ window.MERepaso = (function () {
       <section class="partes dosf"><div><h2>${malas.length ? 'Apréndete esto antes de mañana' : 'Ningún fallo a la primera'}</h2>${malas.length ? `<ul class="fallos">${malas.map((a) => `<li><strong>${esc(regla(por[a.id]))}</strong><span>${esc(bloque(por[a.id].bloque).n)}${a.seguro ? '. Fallada estando seguro' : ''}</span></li>`).join('')}</ul>` : '<p>Las que has acertado seguro vuelven dentro de unos días. Ahí se ve si te las sabes.</p>'}</div>
       <div>${cambios.length ? `<section class="sala f-salvia"><h2>Tu dificultad</h2><ul class="reglas">${cambios.map(([n, v, nv]) => `<li>${v} a <strong>${nv}</strong> en ${esc(n)}</li>`).join('')}</ul></section>` : ''}${peor ? `<section class="sala f-rosa"><h2>Tu fallo más repetido</h2><p><strong>${err(peor)}${veces > 1 ? `, ${veces} veces` : ''}.</strong> ${REMEDIO[peor] || ''}</p></section>` : ''}<section class="sala f-cielo"><h2>Por partes</h2>${tabla({ cab: ['Parte', 'A la primera'], filas: porPartes(primeros, 1).map((x) => [x.n, `${x.si} de ${x.de}`]) })}</section></div></section>`);
     $('#otra').addEventListener('click', portada);
-    $('#verfallos').addEventListener('click', (e) => { if (vista === 'fallos') { e.preventDefault(); sale(); } });   // ya está en esa dirección: el enlace no haría nada
+    $('#verfallos').addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (vista === 'fallos') sale(); else irA(FALLOS); });
     arriba();
   }
   const porPartes = (primeros, minimo) => {
     const por = Object.fromEntries(TARJETAS.map((t) => [t.id, t.bloque]));
     return Object.entries(BLOQUES).map(([id, b]) => { const p = primeros.filter((a) => por[a.id] === id); return { id, n: b.n, si: p.filter((a) => a.ok).length, de: p.length }; }).filter((x) => x.de >= minimo).sort((a, b) => a.si / a.de - b.si / b.de);
   };
-  function portada() { if (vista === 'fallos') { location.hash = INICIO; return; } sale(); }
+  function portada() { if (vista === 'fallos') irA(INICIO); else sale(); }
 
   /* ───────── Mis fallos ───────── */
   function fallos() {
@@ -349,7 +350,7 @@ window.MERepaso = (function () {
     datos.envia(); datos.refresca().then((nuevo) => { if (nuevo && montada && !carta && !EX.activa() && /v-inicio|v-fallos|v-examenes/.test(app.className)) pintaVista(); }, () => {});
   }
   /* Al girar el teléfono o cambiar el ancho de la ventana. Una pregunta a medias no se repinta: se perdería lo marcado. */
-  function gira() { if (!montada || !TARJETAS.length || EX.activa()) return; if (carta) { if (carta.fase === 'fin') pinta(); } else if (/v-inicio|v-fallos|v-examenes/.test(app.className)) pintaVista(); }
+  function gira() { if (!montada || !TARJETAS.length || EX.activa()) return; if (carta) { if (carta.fase === 'fin' && !$('#leccion').open) pinta(); } else if (/v-inicio|v-fallos|v-examenes/.test(app.className)) pintaVista(); }
   const contesta = (seguro) => (carta ? responde(seguro) : EX.responde(seguro));
   const enLinea = () => datos.envia();
 
@@ -357,7 +358,7 @@ window.MERepaso = (function () {
     if (!datos) datos = window.MERepasoDatos.crear({ api: (...x) => o.api(...x), almacen: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, alEstado: pintaSync });
     if (!EX) EX = window.MERepasoExamen.crear({ $, $$, C: CALC, esc, pantalla, datos: () => datos, tarjetas: () => TARJETAS, intentos: () => intentos, hoy, cuando, arriba, sync, NIVELES, TONOS, DIBUJOS, INICIO, figura, tabla, dib, bloque, enlace, porPartes, entra, sale, plegable, SALIR, apartado: (r) => APARTADOS[r] || 'el apartado' });
     const cual = (v) => (['temas', 'fallos', 'examenes'].includes(v) ? v : ''), quita = comoApp();
-    vista = cual(o.vista); modo = o.modo; dentro = !!history.state?.rpDentro; ruta = location.hash; saliendo = deHoy = false;
+    vista = cual(o.vista); modo = o.modo; dentro = !!history.state?.rpDentro; ruta = location.hash; saliendo = deHoy = false; luego = '';
     const host = document.createElement('div'), css = document.createElement('link'), estrecha = matchMedia('(max-width: 640px)'); host.className = 'rp-host'; host.hidden = true;
     sh = host.attachShadow({ mode: 'open' }); app = document.createElement('div'); app.id = 'app';
     css.rel = 'stylesheet'; css.href = o.css; css.onload = css.onerror = () => { host.hidden = false; tinte(); };

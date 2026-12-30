@@ -144,7 +144,7 @@ if (src && process.argv.includes('--examenes')) {
       assert.ok(++n < 40, 'no termina'); const falla = n === 2 || n === 5;
       const id = await contesta(p, T, { falla, tecla, repite: n === 2, seguro: n !== 3, mira: async (c, t) => { if (!vistas.has(t.nivel + c + falla)) { vistas.add(t.nivel + c + falla); await revisa(p, `${t.id} ${c}`); await foto(p, `${aparato === MOVIL ? 'm' : 'e'}-${t.nivel}-${c}${falla ? '-fallo' : ''}`); } } });
       if (falla) { falladas.add(id); const m = p.locator('#motivo button').nth(1); if (await m.count()) { await m.click(); assert.equal(await m.getAttribute('aria-pressed'), 'true'); } }
-      if (n === 1) { await p.click('#mas'); await p.locator('#leccion[open]').waitFor(); await revisa(p, 'saber más'); await foto(p, `${aparato === MOVIL ? 'm' : 'e'}-saber-mas`); assert.equal(await p.locator('#leccion .datos a').getAttribute('href'), '#/estudio/tema/demo/s1'); await p.click('#cierra'); }
+      if (n === 1) { await p.click('#mas'); await p.locator('#leccion[open]').waitFor(); await revisa(p, 'saber más'); await foto(p, `${aparato === MOVIL ? 'm' : 'e'}-saber-mas`); assert.equal(await p.locator('#leccion .datos a').getAttribute('href'), '#/estudio/tema/demo/s1'); if (tecla) { await p.setViewportSize({ width: 800, height: 700 }); await p.setViewportSize(ESCRITORIO.viewport); assert.equal(await p.locator('#leccion .datos a').count(), 1, 'cambiar el ancho vacía «Saber más»'); } await p.click('#cierra'); }
       if (tecla) await p.locator('#app h1').focus(); await sigue(p, tecla);
     }
     assert.equal(await h1(p), 'Sesión terminada'); assert.equal(n, 14); assert.equal(await p.locator('.fallos li strong', { hasText: /^Regla \d+/ }).count(), 2); assert.equal(await p.locator('.gran b').textContent(), '10 de 12'); await revisa(p, 'final'); await foto(p, `${aparato === MOVIL ? 'm' : 'e'}-final`);
@@ -276,7 +276,13 @@ if (src && process.argv.includes('--examenes')) {
     await p.locator('#opc .ltit button').click();
     /* Al acabar una sesión, tocar su sección sale de ella: no queda un «Atrás» sin efecto */
     await p.locator('.tarj').first().click(); for (let i = 0; i < 40 && !(await p.locator('.v-final').count()); i++) { await contesta(p, T); await p.click('#sig'); }
-    await p.locator('.v-final').waitFor(); await pest.nth(1).click(); await p.locator('.v-temas').waitFor(); assert.equal(await p.evaluate(() => !!history.state.rpDentro), false); await p.click('#opciones');
+    await p.locator('.v-final').waitFor(); await pest.nth(1).click(); await p.locator('.v-temas').waitFor(); assert.equal(await p.evaluate(() => !!history.state.rpDentro), false);
+    /* ...y pasar a otra tampoco: un solo «Atrás» lleva a Hoy */
+    await p.locator('.tarj').nth(1).click(); for (let i = 0; i < 40 && !(await p.locator('.v-final').count()); i++) { await contesta(p, T); await p.click('#sig'); }
+    await p.locator('.v-final').waitFor(); await pest.nth(3).click(); await p.locator('.v-examenes').waitFor(); await p.goBack(); await p.locator('.hoy').waitFor(); assert.equal(await p.evaluate(() => !!history.state.rpDentro), false);
+    /* Sin conexión con la base, o si falla un archivo, se puede salir de ahí */
+    base.caida = true; await p.reload(); await p.locator('#reintenta').waitFor(); await pest.nth(0).click(); await p.locator('#reintenta').waitFor(); assert.equal(await pest.nth(1).isVisible(), true); await foto(p, 'm-aviso'); await revisa(p, 'aviso'); base.caida = false;
+    await p.route(/repaso-calc\.js/, (r) => r.abort()); await p.reload(); await p.locator('[data-rep-retry]').waitFor(); assert.equal(await p.locator('.appbar').isVisible(), true, 'sin el Repaso, la cabecera del Manual tiene que verse'); await p.unroute(/repaso-calc\.js/); await p.click('[data-rep-retry]'); await p.locator('.hoy').waitFor(); assert.equal(await p.locator('.appbar').isVisible(), false); await va(1, '.v-temas'); await p.click('#opciones');
     /* Instalable solo desde el Repaso */
     const cabeza = () => p.evaluate(() => [document.querySelector('link[rel=manifest]')?.getAttribute('href'), document.querySelector('link[rel=apple-touch-icon]').getAttribute('href'), document.querySelector('meta[name=theme-color]').content, /viewport-fit/.test(document.querySelector('meta[name=viewport]').content)]);
     assert.deepEqual(await cabeza(), ['./repaso.webmanifest', './img/apps/repaso-180.png', 'rgb(255, 207, 63)', true]);

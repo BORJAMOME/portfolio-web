@@ -217,7 +217,7 @@ button,a,.op label{touch-action:manipulation}.op label,.b{-webkit-user-select:no
   .cuadro{order:3;flex:1 1 130px;min-height:130px;overflow:hidden}.hero .paisaje{position:absolute;right:0;bottom:0;height:max(100%,320px);margin:0}.grande{height:min(78%,270px);bottom:6px}
   .lema .fila{order:4;position:relative;z-index:2;padding:18px 16px 19px;background:var(--k);border-top:4px solid #fff}.lema .fila .b{flex:1;justify-content:center;min-height:60px;font-size:1.25rem;box-shadow:0 5px 0 #7A4D81}.lema .fila .b:active{box-shadow:none}#empezar~#elegir,#fallos,#verfallos,.volver{display:none}
   .vuelven{position:static;width:auto;margin:0;padding:12px 16px 26px;border:0;border-radius:0;outline:0}.vuelven h2{font-size:1.2rem}
-  .v-inicio:not(.v-temas)>:is(.niveles,.partes){display:none}
+  .v-inicio:not(.v-temas)>:is(.niveles,.partes){display:none}#app.v-aviso>.partes{flex:1 0 auto}.v-aviso .partes{min-height:0;margin:0;padding-top:calc(26px + env(safe-area-inset-top,0px));border-radius:0}.v-aviso h1{padding-right:56px}
 
   /* Temas: la línea de los cuatro niveles y las partes */
   .cab{padding:calc(22px + env(safe-area-inset-top,0px)) 16px 0;border:0;border-radius:0}.cab h1{font-size:2.1rem;min-height:46px}
