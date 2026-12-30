@@ -45,6 +45,17 @@ export function validateGtfs(g){
   }
   return g;
 }
+/* Coordenadas y horas posibles: trenes de España y sus enlaces con Portugal y Francia, y hasta un día después de la salida.
+   Un GTFS bien formado pero falso o corrupto no sustituye a la copia anterior (Q-08). Solo se mira al aceptar una descarga
+   que tiene esa copia de respaldo: en las tareas que no la tienen (retrasos.mjs), un dato suelto no debe costar el día.
+   Los nodos genéricos y las zonas de embarque (location_type 3 y 4) pueden ir sin coordenadas. */
+function plausible(g){
+  const dentro=(v,min,max)=>String(v??'').trim()!==''&&+v>=min&&+v<=max;
+  const vacia=s=>['3','4'].includes(String(s.location_type??'').trim())&&!String(s.stop_lat??'').trim()&&!String(s.stop_lon??'').trim();
+  const fuera=g.stops.find(s=>!vacia(s)&&(!dentro(s.stop_lat,27,52)||!dentro(s.stop_lon,-19,10)));
+  if(fuera)throw new Error('GTFS con coordenadas imposibles: parada '+fuera.stop_id);
+  for(const k of ['arrival_time','departure_time'])for(const h of g.stop_times[k])if(parseInt(h,10)>=48)throw new Error('Hora GTFS imposible: '+h);
+}
 
 export function cachedGtfs(file){
   const bytes=fs.readFileSync(file),hash=sha(bytes),format=parser(),cache=file+'.parsed';
@@ -104,7 +115,7 @@ export async function updateSources(sources,directory,{fetcher=fetch,now=()=>new
       if(fs.existsSync(file)&&hash===previous.sha256&&sha(fs.readFileSync(file))===hash){
         validOld();
       }else{
-        const data=inspect(bytes,source);
+        const data=inspect(bytes,source);if(data)plausible(data);
         entries.push([file,bytes]);
         if(data)entries.push([file+'.parsed',serialize({sha256:hash,parser:parser(),data})]);
       }

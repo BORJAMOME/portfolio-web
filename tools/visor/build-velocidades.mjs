@@ -19,6 +19,7 @@
 import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {comprobarRed, huella} from "../rutas/huella-red.mjs";
 import {casador, dist, indiceOsm} from "./velocidades/casar.mjs";
 
 const AQUI = dirname(fileURLToPath(import.meta.url)), V = join(AQUI, "..", "..", "visor-ferroviario");
@@ -41,7 +42,7 @@ if (process.argv.includes("--check")) {
       vistos.add(fid); suma[fuente] += rail[fid]?.properties.length_m || 0;
     }
   }
-  if (j.red !== rail.length) mal.push(`hecho con ${j.red} tramos IGN y ahora hay ${rail.length}: regenerar`);
+  try { comprobarRed(j, rail, "velocidades.json"); } catch (e) { mal.push(e.message); }
   if (j.fuentes.rinf.consultado !== rinf.consultado) mal.push("el RINF guardado es más reciente: regenerar");
   for (const f of ["rinf", "osm"]) if (km(suma[f]) !== j.cobertura[f + "_km"]) mal.push(`cobertura ${f}: ${km(suma[f])} ≠ ${j.cobertura[f + "_km"]} km`);
   if (mal.length) { console.error(mal.slice(0, 20).join("\n")); process.exit(1); }
@@ -101,7 +102,7 @@ rail.forEach((f, fid) => {
 });
 for (const g of Object.values(tramos)) for (const v in g) g[v] = g[v].map((x, i, a) => i ? x - a[i - 1] : x);
 const salida = {
-  version: 1, generado_con: "tools/visor/build-velocidades.mjs", red: rail.length,
+  version: 1, generado_con: "tools/visor/build-velocidades.mjs", red: rail.length, network: huella(rail),
   unidad: "km/h, velocidad máxima de la vía (no la del tren ni la media del viaje)",
   fuentes: {
     rinf: {nombre: "RINF · Agencia Ferroviaria de la UE (ERA), declarado por Adif", url: "https://rinf.era.europa.eu/", licencia: "sin licencia abierta expresa; los valores son de Adif, que los declara (ver tools/visor/procedencia.json)", propiedad: rinf.propiedad, consultado: rinf.consultado},

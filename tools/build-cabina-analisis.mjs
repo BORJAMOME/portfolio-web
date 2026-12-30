@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadRed} from './rutas/red.mjs';
+import {comprobarRed, huella} from './rutas/huella-red.mjs';
 import {trenesParadas, cargaPorFranja, demanda, FRANJAS, GRUPOS} from './analisis/trenes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,6 +32,7 @@ const metres = (a, b) => { const r = Math.PI / 180, la = (b[1] - a[1]) * r, lo =
 const R = read('capas/rutas.json'), A = read('capas/rutas-actividad.json'), OF = read('capas/oferta.json');
 const CB = read('capas/cabina.json'), POB = read('capas/poblacion.json'), DEMO = read('capas/demografia.json');
 const {datos, rail, F, CFG} = loadRed(V);
+comprobarRed(A, datos.rail.features, 'rutas-actividad.json');
 const E = R.estaciones, WD = R.referencia.laborable;
 if (A.referencia[2] !== WD || OF.referencia?.laborable && OF.referencia.laborable !== WD) throw new Error('rutas.json, rutas-actividad.json y oferta.json no son de la misma semana: node tools/build-rutas.mjs');
 const FAMS = ['Alta velocidad', 'Avant', 'Intercity', 'Regional', 'Cercanías'];
@@ -326,7 +328,7 @@ for (const row of new Set(tramoLines.map(L => L.row))) { const red = new Map(), 
       for (const [y, e] of red.get(x) || []) { const d = dist.get(x) + e.m; if (d < (dist.get(y) ?? Infinity)) { dist.set(y, d); prev.set(y, [x, e]); pend.add(y); } } }
     if (!prev.has(b)) { pasosFuera.push([row, E[a].n, E[b].n, n[2]]); continue; }
     for (let y = b; y !== a;) { const [x, e] = prev.get(y); n.forEach((c, d) => { e.n[d] += c; }); y = x; } } }
-const rutasTramos = {version: 1, generado_con: 'tools/build-cabina-analisis.mjs', referencia: R.referencia.semana, lineas: tramoLines.map(L => ({id: L.row, est: L.est, trenes: L.trenes})), tramos,
+const rutasTramos = {version: 1, generado_con: 'tools/build-cabina-analisis.mjs', network: huella(FEAT), referencia: R.referencia.semana, lineas: tramoLines.map(L => ({id: L.row, est: L.est, trenes: L.trenes})), tramos,
   sueltos: sueltos.map(([li, leg, pts]) => [li, leg, pts.map(q5)]), parciales, ejes: Object.fromEntries(faltan.map(k => [k, FEAT[k].geometry.coordinates.map(q5)]))};
 
 const DIA = 2, trenesEn = ([li, leg]) => rutasTramos.lineas[li].trenes[leg][DIA];   // miércoles

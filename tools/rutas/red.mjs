@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import {comprobarRed} from './huella-red.mjs';
 
 export function visorModules(V) {
   const ctx = {console};
@@ -29,7 +30,7 @@ export function loadRed(V, {electrificacion = true} = {}) {
   const elec = new Map();
   if (electrificacion) {
     const j = read('capas/electrificacion.json');
-    if (j.red !== datos.rail.features.length) throw new Error('capas/electrificacion.json es de otra red: node tools/visor/build-electrificacion.mjs');
+    comprobarRed(j, datos.rail.features, 'electrificacion.json');
     for (const v of ['yes', 'no']) { let i = 0; for (const d of j.tramos[v]) elec.set(i += d, v === 'yes'); }
   }
   for (const [fid, f] of datos.rail.features.entries()) {
@@ -44,7 +45,7 @@ export function loadRed(V, {electrificacion = true} = {}) {
   }
   // Toda España, islas incluidas: peninsular() solo sirve para rótulos y encuadres (v3, MAP 09).
   const obras = read('capas/en-obras.json'), sinAbrir = new Set();
-  if (obras.red !== datos.rail.features.length) throw new Error('capas/en-obras.json es de otra red: node tools/visor/build-en-obras.mjs');
+  comprobarRed(obras, datos.rail.features, 'en-obras.json');
   for (const l of [obras.hermes, ...obras.obras]) { let i = 0; for (const d of l.tramos) sinAbrir.add(i += d); }
   const rail = datos.rail.features.filter((f, i) => !sinAbrir.has(i));
   return {datos, rail, obras, ancho, F, C, CFG};

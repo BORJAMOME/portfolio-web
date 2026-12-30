@@ -13,7 +13,7 @@ Rediseño del 24–25 de noviembre de 2026. Motores sin cambiar de versión: **M
 ## Mapa (MapLibre)
 
 - **Jerarquía de la red.** Contorno claro bajo la vía desde z6 (separa el trazo del sombreado, de los rellenos y de la ortofoto), halo de estado con puntero (`feature-state` `hover`) y selección, y trazo con el color y el ancho del tema (`capas.js`).
-- **Ancho desconocido.** En «Ancho de vía» se distingue por color y, además, por forma (guiones claros superpuestos). `line-dasharray` con expresión por dato rompe la fuente en 5.24.1 sin avisar (la capa deja de cargar), por eso va en una capa aparte (`rail-unknown`).
+- **Ancho desconocido.** En «Ancho de vía» se distingue por color y, además, por forma (guiones claros superpuestos). Va en una capa aparte (`rail-unknown`) porque los guiones se superponen al trazo gris. `line-dasharray` admite expresiones por dato desde MapLibre 5.8, con las listas dentro de `literal`: en 5.24.1 se comprobó sobre la red completa, sin errores (diciembre de 2026).
 - **Estaciones por escala.** La importancia sale de los trenes en día laborable de `capas/estaciones-oferta.json`:
   - Símbolo: z7 ≥ 120 trenes; z8 ≥ 40; z9 ≥ 8; desde z10, todas.
   - Rótulo: z8–9 ≥ 150; z10 ≥ 40; desde z11, todas, y ceden el sitio por prioridad (`symbol-sort-key`).

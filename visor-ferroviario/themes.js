@@ -1,15 +1,13 @@
-/* Temas heredados: corredores TEN-T (Hermes) y Cercanías/redes urbanas (GTFS), con las estaciones de
+/* Redes urbanas (GTFS), con las estaciones de
    Metro de Madrid y Metro Ligero (CRTM). Solo España peninsular. */
 (function(root){
  'use strict';
  let managedBands=false;
- const catalog={};let current='gauge',selected=[];let context;let revision=0;let legendItems=[];let optionInputs=[];
+ const catalog={};let current='gauge',selected=[];let context;let legendItems=[];
  const number=new Intl.NumberFormat('es-ES');
  const definitions={
-  corridors:{file:'tramos-ten-t.geojson',name:'Corredores TEN-T · Hermes 2024'},
   transit:{file:'transit-catalog.json',name:'Redes urbanas'}
  };
- const tent={'ten-t-atlantico':{name:'Atlántico',color:'#0072B2'},'ten-t-mediterraneo':{name:'Mediterráneo',color:'#AA4499'}};
  // Crédito de las redes urbanas en la atribución del mapa: todas las fuentes de transit-catalog.json (lo comprueba test-fiabilidad.mjs).
  const URBAN_CREDIT='Redes urbanas: <a href="https://www.crtm.es/">Powered by CRTM</a> · <a href="https://www.transportes.gob.es/">Powered by MITRAMS</a> · <a href="https://www.tram.cat/">Powered by TRAM Barcelona</a> · FGC, Euskotren, Metro Bilbao (Open Data Euskadi) y Consorcio de Transportes de Mallorca, CC BY 4.0 · Metropolitano de Tenerife, CC BY · FGV · Metro de Málaga · TMB';
  const modeName={metro:'Metro','metro-ligero':'Metro Ligero',cercanias:'Cercanías','tram-train':'Tren-tranvía',tram:'Tranvía',regional:'Regional'};
@@ -23,11 +21,10 @@
  const lineById=id=>catalog.transit?.lines.find(l=>l.id===id);
  const lineLabel=l=>l.mode==='metro'?'L'+l.code:l.code;
  function options(mode,data){
-  if(mode==='corridors')return Object.entries(tent).map(([id,t])=>({id,name:'TEN-T '+t.name,color:t.color}));
   // Redes urbanas: sin las líneas de Renfe, que se dibujan en «Servicios» desde cercanias.json.
   return (catalog.transit?.lines||[]).filter(l=>l.operator!=='Renfe'&&data.features.some(f=>f.properties.line_id===l.id)).map(l=>({id:l.id,name:[l.network||l.network_id,l.code,l.name!==l.code?l.name:null].filter(Boolean).join(' · '),color:l.color||'#727C8B'}));
  }
- function matches(f){if(!selected.length)return false;const p=f.properties;return current==='corridors'?(p.corridor_ids||[]).some(id=>selected.includes(id)):selected.includes(p.line_id);}
+ function matches(f){if(!selected.length)return false;const p=f.properties;return selected.includes(p.line_id);}
 
  /* ── estaciones urbanas (Metro de Madrid y Metro Ligero, CRTM) ── */
  let urban,urbanData=null;
@@ -101,40 +98,10 @@
      chips:[{label:lineLabel(l),color:l.color||'#536071'},{label:modeName[l.mode]||l.mode},...(expired?[{label:'Calendario vencido'}]:[])],
      facts:info?[{value:String(info.stations),label:'estaciones'},...(info.municipalities?[{value:String(info.municipalities.length),label:info.municipalities.length===1?'municipio':'municipios'}]:[]),{value:String(transfers.length),label:'correspondencias'}]:undefined});
  }
- function tentCard(p,at){
-  const ids=p.corridor_ids||[];
-  const title=(p.name||(p.origin&&p.destination&&p.origin+' – '+p.destination)||'Tramo ferroviario').replace(/\s*<-->\s*/g,' – ');
-  const km=p.pk_start!=null&&p.pk_end!=null?Math.abs(p.pk_end-p.pk_start):null;
-  const facts=[...(km?[{value:number.format(Math.round(km*10)/10)+' km',label:'según los PK'}]:[]),{value:String(ids.length),label:ids.length===1?'corredor europeo':'corredores europeos'}];
-  const fields={
-   'Origen y destino':p.origin&&p.destination?p.origin+' – '+p.destination:undefined,
-   'Tipo de infraestructura':p.rail_type,
-   'Tráfico':p.activity,
-   'Estado de explotación':p.status,
-   'Titular':p.owner,
-   'Línea':p.line_code,
-   'Puntos kilométricos':p.pk_start!=null&&p.pk_end!=null?'PK '+number.format(p.pk_start)+' – '+number.format(p.pk_end):undefined
-  };
-  const opts={subtitle:ids.map(id=>'Corredor '+tent[id]?.name).join(' · '),chips:[...ids.map(id=>({label:tent[id]?.name,color:tent[id]?.color})),...(p.status?[{label:p.status}]:[])],facts};
-  context.showInfo('Corredor TEN-T',title,fields,opts);
-  // Trenes al día por el tramo IGN más próximo al punto pulsado (≤ 150 m): la misma cifra que el grosor del mapa.
-  const D=context.dataset;if(!at||!D||!root.AtlasOffer||!root.AtlasCapas?.trafficFor)return;
-  const fid=root.AtlasOffer.nearestEdge(D.rail.features,at,150);if(fid===null)return;
-  root.AtlasCapas.trafficFor(fid).then(x=>{
-   if(!x||document.querySelector('#info').hidden||document.querySelector('#name').textContent!==title)return;
-   context.showInfo('Corredor TEN-T',title,{'Trenes de viajeros por aquí':x.by.map(([n,c])=>n+' '+number.format(c)).join(' · ')+' ('+x.scope+'; sin mercancías).',...fields},
-    {...opts,keepFocus:true,facts:[{value:number.format(x.trains),label:'trenes de viajeros al día'},...facts].slice(0,3)});
-  }).catch(e=>console.warn(e));
- }
-
- const statusFilter={service:['==',['get','status'],'En servicio'],construction:['==',['get','status'],'En construcción'],project:['==',['get','status'],'Planificado']};
  function ensureLayers(map){
   if(map.getLayer('theme'))return;
   const before=map.getLayer('cx-halo')?'cx-halo':'stations';
-  // line-dasharray no admite expresiones de datos en MapLibre 5.6: una capa por estado.
-  map.addLayer({id:'theme',type:'line',source:'theme',filter:['!',['in',['get','status'],['literal',['En construcción','Planificado']]]],paint:{'line-width':['interpolate',['linear'],['zoom'],5,1.5,10,3,15,5],'line-color':'#0072B2'}},before);
-  map.addLayer({id:'theme-construction',type:'line',source:'theme',filter:statusFilter.construction,paint:{'line-width':['interpolate',['linear'],['zoom'],5,1.5,10,3,15,5],'line-color':'#0072B2','line-dasharray':[4,2]}},before);
-  map.addLayer({id:'theme-project',type:'line',source:'theme',filter:statusFilter.project,layout:{'line-cap':'round'},paint:{'line-width':['interpolate',['linear'],['zoom'],5,1.5,10,3,15,5],'line-color':'#0072B2','line-dasharray':[0.6,2.2]}},before);
+  map.addLayer({id:'theme',type:'line',source:'theme',paint:{'line-width':['interpolate',['linear'],['zoom'],5,1.5,10,3,15,5],'line-color':'#0072B2'}},before);
   map.addLayer({id:'theme-hit',type:'line',source:'theme',paint:{'line-width':12,'line-opacity':0}},before);
   // Estaciones urbanas encima de todas las líneas: aparecen al acercarse a la ciudad.
   map.addSource('urban-stations',{type:'geojson',data:{type:'FeatureCollection',features:[]},attribution:URBAN_CREDIT});
@@ -158,9 +125,7 @@
    if(root.AtlasInfrastructure?.hit(event.point)||root.AtlasTransport?.hit(event.point))return;
    if(map.queryRenderedFeatures(event.point,{layers:['stations','urban-stations'].filter(id=>map.getLayer(id)&&map.getLayoutProperty(id,'visibility')!=='none')}).length)return;
    const p=event.features[0].properties;
-   // MapLibre devuelve los arrays de propiedades como texto.
-   if(typeof p.corridor_ids==='string')try{p.corridor_ids=JSON.parse(p.corridor_ids);}catch{p.corridor_ids=[];}
-   if(current==='transit')lineCard(p);else tentCard(p,[event.lngLat.lng,event.lngLat.lat]);
+   lineCard(p);
   });
  }
  function show(){
@@ -168,42 +133,15 @@
   const features=data.features.filter(f=>pen(f)&&matches(f));const collection={type:'FeatureCollection',features};
   if(map.getSource('theme'))map.getSource('theme').setData(collection);else map.addSource('theme',{type:'geojson',data:collection,attribution:'Hermes · Ministerio de Transportes | Renfe | '+URBAN_CREDIT});
   ensureLayers(map);
-  const color=current==='corridors'?(selected.length===1?tent[selected[0]].color:['case',['in','ten-t-atlantico',['get','corridor_ids']],'#0072B2','#AA4499']):['coalesce',['get','color'],'#727C8B'];
-  for(const id of ['theme','theme-construction','theme-project']){map.setLayoutProperty(id,'visibility',managedBands&&current==='transit'?'none':'visible');map.setPaintProperty(id,'line-color',color);}
+  map.setLayoutProperty('theme','visibility',managedBands&&current==='transit'?'none':'visible');
+  map.setPaintProperty('theme','line-color',['coalesce',['get','color'],'#727C8B']);
   map.setLayoutProperty('theme-hit','visibility',managedBands&&current==='transit'?'none':'visible');
   map.getSource('urban-stations').setData({type:'FeatureCollection',features:stationFeatures()});
   for(const id of ['urban-stations','urban-station-labels'])map.setLayoutProperty(id,'visibility',current==='transit'?'visible':'none');
   onMetrics?.(features,current);legendItems=options(current,data).filter(o=>selected.includes(o.id));onLegend?.(legendItems);
-  themeNote(current==='corridors'?'Continuo en servicio, discontinuo en construcción, punteado planificado.':'Acércate a la ciudad para ver las paradas de metro y metro ligero.');
+  themeNote('Acércate a la ciudad para ver las paradas de metro y metro ligero.');
  }
- function hide(){const map=context.map;for(const id of ['theme','theme-construction','theme-project','theme-hit','urban-stations','urban-station-labels'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none');}
- async function change(mode,{silent=false}={}){
-  const token=++revision;current=mode;selected=[];optionInputs=[];hide();
-  const box=document.querySelector('#theme-options');box.replaceChildren();
-  if(mode==='gauge'){legendItems=[];document.querySelector('#theme-note').textContent='';return;}
-  try{
-   document.querySelector('#theme-note').textContent='Cargando catálogo…';
-   if(!catalog[mode]){const response=await fetch(definitions[mode].file);if(!response.ok)throw new Error('Catálogo no disponible');catalog[mode]=await response.json();}
-   if(mode==='transit'&&!urbanData)urbanData=await loadUrban().catch(()=>null);
-   if(token!==revision)return;
-   const data=catalog[mode].geometry||catalog[mode];
-   selected=options(mode,data).map(item=>item.id);
-   for(const item of options(mode,data)){const row=document.createElement('label'),input=document.createElement('input'),sw=document.createElement('i');row.className='row';input.type='checkbox';input.value=item.id;input.checked=true;optionInputs.push(input);
-    input.onchange=()=>{selected=input.checked?[...selected,item.id]:selected.filter(x=>x!==item.id);show();context.onChange?.();};
-    sw.className='swatch';sw.style.setProperty('--c',item.color);row.append(input,sw,document.createTextNode(item.name));box.append(row);}
-   show();if(!silent)context.onChange?.();
-  }catch(error){if(token===revision)document.querySelector('#theme-note').textContent=error.message+'. Reintenta más tarde.';}
- }
- // Missing legacy selection means all (old URLs); an explicit [] means none.
- function restore(raw,{silent=false}={}){
-  const data=catalog[current]?.geometry||catalog[current];
-  if(!data||!['corridors','transit'].includes(current))return;
-  const allowed=options(current,data).map(item=>item.id);
-  const requested=Array.isArray(raw)?new Set(raw.slice(0,5000).filter(id=>typeof id==='string')):null;
-  selected=requested?allowed.filter(id=>requested.has(id)):allowed;
-  for(const input of optionInputs)input.checked=selected.includes(input.value);
-  show();if(!silent)context.onChange?.();
- }
+ function hide(){const map=context.map;for(const id of ['theme','theme-hit','urban-stations','urban-station-labels'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility','none');}
  // Las fichas de estación Renfe usan las estaciones urbanas para las conexiones.
  async function prepareConnections(){
   try{
@@ -234,5 +172,5 @@
   return [...seen.values()];
  }
  function init(config){context=config;}
- root.AtlasThemes={URBAN_CREDIT,init,calendarExpired,change,setTransit,loadTransit,nearLines,urbanStations:()=>urbanData?.stations.features||[],state:()=>selected.slice(),restore,legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,prepareConnections,stationInfo,lineCard,tentCard};
+ root.AtlasThemes={URBAN_CREDIT,init,calendarExpired,setTransit,loadTransit,nearLines,urbanStations:()=>urbanData?.stations.features||[],state:()=>selected.slice(),legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,prepareConnections,stationInfo,lineCard};
 })(window);

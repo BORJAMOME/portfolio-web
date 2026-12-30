@@ -4,6 +4,7 @@
   function create(map,options={}) {
     const host=typeof options.container==='string'?document.querySelector(options.container):options.container;
     const manifest=root.IGN_TERRAIN_MANIFEST;
+    if(!manifest?.tiles?.length)return null; // sin teselas del IGN no hay relieve (atlas.js lo avisa)
     let enabled=false, exaggeration=1, shade=true;
     let lighting='day',reliefStyle='soft',strength=0.45,palette='cartographic',activeArea=0,disposed=false;
     const D=root.AtlasTerritoryDesign;
@@ -27,8 +28,8 @@
     };
     // Sombreados: «multidireccional» se retiró por agresivo (tres luces suman contraste en cada ladera).
     const RELIEF={soft:{method:'igor'},crisp:{method:'standard'},slope:{method:'combined'},zenith:{method:'igor',altitude:70,gain:1.25}};
-    let source='terrain';
-    if(manifest?.tiles?.length) {
+    const source='ign-terrain';
+    {
       const available=new Set(manifest.tiles);
       if(!protocolRegistered) {
         // Cache decoded numeric heights, not interpolated RGB channels.
@@ -133,11 +134,11 @@
       // maxzoom del manifiesto: z12 en los corredores (MDT25) y z14 en las zonas piloto (MDT05);
       // fuera de ellas el protocolo amplía la tesela antecesora, sin inventar detalle.
       const config={type:'raster-dem',tiles:['ign-dem://local/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:manifest.maxzoom??12,attribution:manifest.attribution+((manifest.detail_zones||[]).length?' · MDT05 IGN (PNOA LiDAR) en zonas piloto':'')};
-      map.addSource('ign-terrain',config);map.addSource('ign-shading',{...config});source='ign-terrain';
+      map.addSource('ign-terrain',config);map.addSource('ign-shading',{...config});
       if(map.getLayer('hillshade'))map.removeLayer('hillshade');
       map.addLayer({id:'hillshade',type:'hillshade',source:'ign-shading',paint:{'hillshade-exaggeration':0.45,'hillshade-shadow-color':'#4a628e','hillshade-highlight-color':'#fbfbfb','hillshade-accent-color':'#b9c5d6','hillshade-illumination-direction':315,'hillshade-illumination-anchor':'map'}},map.getLayer('outside')?'outside':undefined);
     }
-    map.addLayer({id:'terrain-altitude',type:'color-relief',source:source==='ign-terrain'?'ign-shading':source,
+    map.addLayer({id:'terrain-altitude',type:'color-relief',source:'ign-shading',
       layout:{visibility:'none'},paint:{'color-relief-opacity':PALETTES.natural.opacity,'color-relief-color':['interpolate',['linear'],['elevation'],...PALETTES.natural.stops]}},
       map.getLayer('hillshade')?'hillshade':undefined);
     const sliders={};
@@ -190,7 +191,7 @@
     function getState(){remember();return {enabled,exaggeration,shade,lighting,reliefStyle,strength,palette,lastPitch,profiles:D.profiles(profiles),pitch:map.getPitch(),bearing:map.getBearing(),source};}
     function changed(){options.onChange?.(getState());}
     function updateSummary(){
-      let text=manifest?.tiles?.length?'MDT IGN':'Relieve Mapzen · fuente alternativa';
+      let text='MDT IGN';
       if(tileKeys.size){
         const centre=map.getCenter(),lat=Math.max(-85.051129,Math.min(85.051129,centre.lat));
         // MapLibre's camera zoom uses 512 px tiles; this raster-dem uses 256 px.

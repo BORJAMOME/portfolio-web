@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
+import {huella} from '../rutas/huella-red.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const V = path.join(ROOT, 'visor-ferroviario');
@@ -58,7 +59,7 @@ export function buildEjes(rail, adif) {
     return f[i].properties.net === 'lfp' ? 'noreste' : null;
   });
   const km = (pred) => Math.round(f.reduce((s, x, i) => s + (pred(i) ? x.properties.length_m || 0 : 0), 0) / 1000);
-  const meta = {version: 1, generado_con: 'tools/visor/build-ejes.mjs', fuente: adif.meta?.cita || 'lineas-adif.json',
+  const meta = {version: 1, generado_con: 'tools/visor/build-ejes.mjs', network: huella(f), fuente: adif.meta?.cita || 'lineas-adif.json',
     metodo: `Línea de Adif del tramo (lineas-adif.json) o, si no la tiene, la del tramo de Adif con línea más cercano por la red (hasta ${MAX_KM} km; trozos aislados, el extremo con línea más cercano a menos de 3 km; deducción [D]). LFP → noreste.`,
     cobertura: {tramos: n, km_adif_directo: km(i => metodo[i] === 'adif' && ADIF.has(f[i].properties.net)), adif: metodo.filter(m => m === 'adif').length, propagado: metodo.filter(m => m === 'propagado').length,
       km_adif_con_eje: km(i => lectura[i] && ADIF.has(f[i].properties.net)), km_adif_sin_eje: km(i => !lectura[i] && ADIF.has(f[i].properties.net))}};

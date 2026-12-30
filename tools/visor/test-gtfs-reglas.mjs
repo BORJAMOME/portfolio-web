@@ -2,7 +2,7 @@
    y Node (tools/rutas/gtfs.mjs) sobre el MISMO fichero, más comprobaciones sobre los derivados publicados.
    Los GTFS sintéticos solo existen en una carpeta temporal y nunca se publican.
        node --test tools/visor/test-gtfs-reglas.mjs
-   Opcional: FERRO_GTFS=<carpeta con renfe-avld.zip> para la regresión real del 02075. */
+   La regresión del 02075 usa un extracto real versionado; con FERRO_GTFS=<carpeta con renfe-avld.zip>, además el GTFS entero. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -85,8 +85,10 @@ test('G03 Permisos comerciales: 1/1 paso, 1/0 solo bajada, 0/1 solo subida; cone
   assert.equal(direct(n.calls, idx('D'), idx('E')), true);
 });
 const REAL = process.env.FERRO_GTFS || path.resolve(ROOT, '../manual-ferrocarriles/mapa/gtfs/2026-11-28');
-test('G03 Regresión real 02075: Puertollano y Ciudad Real son pasos sin parada en Python, Node y servicios.json', {skip: !fs.existsSync(path.join(REAL, 'renfe-avld.zip')) && 'sin el GTFS real'}, () => {
-  const file = path.join(REAL, 'renfe-avld.zip');
+const EXTRACTO = path.join(TMP, '02075.zip');
+fs.writeFileSync(path.join(TMP, '02075.json'), JSON.stringify(JSON.parse(fs.readFileSync(path.join(SVC, 'fuentes/gtfs-02075.json'), 'utf8')).gtfs));
+execFileSync(PY, ['-X', 'utf8', path.join(SVC, 'reglas_helper.py'), 'build', path.join(TMP, '02075.json'), EXTRACTO], {cwd: SVC});
+for (const file of [EXTRACTO, path.join(REAL, 'renfe-avld.zip')].filter(f => fs.existsSync(f))) test('G03 Regresión real 02075 (' + path.basename(file) + '): Puertollano y Ciudad Real son pasos sin parada en Python y en Node', () => {
   const pr = py('rules', file, '02075');
   const g = readGtfs(file), st = g.stop_times, trips = new Set(g.trips.filter(t => t.trip_short_name.trim() === '02075').map(t => t.trip_id));
   assert.ok(trips.size > 0);
@@ -98,11 +100,18 @@ test('G03 Regresión real 02075: Puertollano y Ciudad Real son pasos sin parada 
     assert.deepEqual(c.via.map(x => x.stop).sort(), ['37200', '37300']);
     assert.deepEqual(c.calls.map(x => [x.stop, x.board, x.alight]), pr.trips[tid].calls);
   }
-  const s = JSON.parse(fs.readFileSync(path.join(ROOT, 'visor-ferroviario/capas/servicios.json'), 'utf8'));
-  for (const v of s.variants.filter(v => v.numbers?.includes('02075'))) {
-    assert.ok(!v.calls.some(c => /:(37200|37300)$/.test(c.s)), 'no figuran como paradas');
-    assert.deepEqual([...(v.via || [])].sort(), ['renfe-national:37200', 'renfe-national:37300']);
-  }
+});
+/* Contra el GTFS del que sale servicios.json, no contra el extracto: las paradas del 02075 pueden cambiar con los horarios.
+   Ese GTFS solo está en la tarea semanal (.cache/rutas) o en un equipo con la misma descarga. */
+const ACTUAL = path.join(ROOT, '.cache/rutas/renfe.zip'), CAPAS = path.join(ROOT, 'visor-ferroviario/capas');
+const ENTRADA = JSON.parse(fs.readFileSync(path.join(CAPAS, 'servicios.manifest.json'), 'utf8')).inputs['renfe-national'].sha256;
+test('G03 servicios.json tiene las paradas y los pasos del 02075 del GTFS del que sale', {skip: !(fs.existsSync(ACTUAL) && sha(ACTUAL) === ENTRADA) && 'sin el GTFS de esta edición (se comprueba en la tarea semanal)'}, () => {
+  const g = readGtfs(ACTUAL), st = g.stop_times, porTren = new Map(g.trips.filter(t => t.trip_short_name.trim() === '02075').map(t => [t.trip_id, []]));
+  for (let i = 0; i < st.trip_id.length; i++) porTren.get(st.trip_id[i])?.push({stop: st.stop_id[i].trim(), seq: +st.stop_sequence[i], pickup: st.pickup_type[i], dropoff: st.drop_off_type[i]});
+  const clave = (paradas, pasos) => paradas.join() + '|' + [...pasos].sort().join(), id = s => s.split(':').pop();
+  const deRenfe = new Set([...porTren.values()].map(rows => { const c = commercial(rows.sort((a, b) => a.seq - b.seq)); return clave(c.calls.map(x => x.stop), c.via.map(x => x.stop)); }));
+  const s = JSON.parse(fs.readFileSync(path.join(CAPAS, 'servicios.json'), 'utf8'));
+  for (const v of s.variants.filter(v => v.source === 'renfe-national' && v.numbers?.includes('02075'))) assert.ok(deRenfe.has(clave(v.calls.map(c => id(c.s)), (v.via || []).map(id))), v.id);
 });
 test('G04 Huella y edición: cambiar los bytes de la entrada cambia la huella y la procedencia del derivado', () => {
   const zip2 = path.join(TMP, 'prueba2.zip');

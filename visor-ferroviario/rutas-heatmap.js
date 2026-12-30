@@ -361,7 +361,7 @@
   function loadFlow(){
     $('rh-status').classList.remove('visually-hidden');$('rh-status').textContent='Cargando los trenes por tramo…';
     flowRequest??=fetch('capas/rutas-tramos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('rutas-tramos.json');return r.json();})
-      .then(f=>{if(f.referencia!==activity.referencia[0])throw Error('Los tramos y las rutas son de semanas distintas');flow=f;$('rh-status').classList.add('visually-hidden');if(mode()==='routes')draw();})
+      .then(f=>{if(f.referencia!==activity.referencia[0])throw Error('Los tramos y las rutas son de semanas distintas');if(f.network&&activity.network&&f.network.order_sha256!==activity.network.order_sha256)throw Error('Los tramos y las rutas son de redes distintas');flow=f;$('rh-status').classList.add('visually-hidden');if(mode()==='routes')draw();})
       .catch(e=>{console.error(e);flowRequest=null;$('rh-status').textContent='No se han podido cargar los trenes por tramo. Vuelve a elegir la lectura para reintentarlo.';});
   }
   function draw(){
@@ -401,8 +401,8 @@
   $('rh-search').addEventListener('input',filterTable);
   $('rh-more').onclick=()=>{pageStart+=PAGE;renderTable(false);};$('rh-prev').onclick=()=>{pageStart=Math.max(0,pageStart-PAGE);renderTable(false);};
   $('rh-csv').onclick=()=>{
-    const escape=v=>'"'+String(v??'Sin dato').replaceAll('"','""')+'"',value=v=>typeof v==='number'?number(v).replace(/\./g,''):v,ref=activity.referencia[day()];
-    const content=[columns.map(c=>escape(c.label)).join(';'),...tableRows.map(item=>columns.map(c=>escape(value(item[c.key]))).join(';')),'Día;'+ref,'Método;'+methods[currentMode]].join('\r\n');
+    /* El texto que empieza como una fórmula lleva un apóstrofo delante; los números negativos, no. */const escape=(v,n)=>'"'+String(v??'Sin dato').replace(n?/^$/:/^(?=[=+\-@\t\r])/,n?'':"'").replaceAll('"','""')+'"',value=v=>typeof v==='number'?number(v).replace(/\./g,''):v,ref=activity.referencia[day()];
+    const content=[columns.map(c=>escape(c.label)).join(';'),...tableRows.map(item=>columns.map(c=>escape(value(item[c.key]),typeof item[c.key]==='number')).join(';')),'Día;'+ref,'Método;'+methods[currentMode]].join('\r\n');
     const url=URL.createObjectURL(new Blob(['\ufeff'+content],{type:'text/csv;charset=utf-8'})),a=node('a');a.href=url;a.download='mapa-'+currentMode+'-'+ref+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   for(const id of ['rh-modes','rh-days','rh-radius'])$(id).addEventListener('change',draw);

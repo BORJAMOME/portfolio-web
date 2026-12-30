@@ -14,6 +14,8 @@
     ['obr', 'Obras y autobús', /obra|autob[uú]s|plan alternativo|servicio alternativo|lanak|trabajos|sin servicio|suspend|cerrad|itxita|tramo|circulaci[oó]n ferroviaria|servicio ferroviario/i]
   ];
   const OTROS = ['otr', 'Información y otros'];
+  // Las direcciones vienen del JSON: solo se enlazan las https.
+  const href = (a, url) => { if (/^https:\/\//i.test(url)) a.href = url; };
   const tipoDe = text => TIPOS.find(([, , re]) => re.test(text)) || OTROS;
   // Núcleo: prefijo del código de línea del GTFS (10 = Madrid…) o código de estación (capas/analisis.json · nucleos).
   const nucleosDe = (r, N) => N ? [...new Set([...r.routes.map(x => N.prefijos[String(x).slice(0, 2)]), ...r.stops.map(x => N.estaciones[x])].filter(Boolean))] : [];
@@ -115,8 +117,8 @@
         listing.append(el('p', '«Presente» se refiere a la última consulta guardada, no al estado actual. «No observado» no confirma su resolución. Las incidencias que aparezcan y desaparezcan entre consultas semanales pueden no registrarse.', 'cb-note'));
       }
       yearSelect.addEventListener('change', () => { pageIndex = 0; paint(); }); search.addEventListener('input', () => { pageIndex = 0; paint(); }); paint();
-      const source = el('p', undefined, 'cb-note'), link = el('a', 'Origen de los datos: Renfe Operadora'); link.href = data.source.catalog;
-      const license = el('a', 'Condiciones de reutilización'); license.href = data.source.license;
+      const source = el('p', undefined, 'cb-note'), link = el('a', 'Origen de los datos: Renfe Operadora'); href(link, data.source.catalog);
+      const license = el('a', 'Condiciones de reutilización'); href(license, data.source.license);
       source.append(link, ' · ', license); host.append(source);
     } catch (error) {
       console.error('Incidencias:', error);

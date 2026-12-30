@@ -86,7 +86,6 @@ footer{height:30px;display:flex;align-items:center;justify-content:space-between
 .maplibregl-ctrl-attrib{margin-top:0!important;padding-top:0!important;border-top:0!important}.maplibregl-ctrl-attrib summary{margin:0;padding:0;min-height:44px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin:14px 0 8px}.kpis strong{display:block;font:400 26px var(--font-brand);color:var(--navy)}.kpis span{font-size:var(--fs-xs);line-height:1.4;display:block;color:var(--muted)}
 #export-title{width:100%;min-width:0;border:1px solid var(--line-strong);padding:6px}#export-map{background:var(--navy);color:var(--surface-page);width:100%}button:disabled{opacity:.5;cursor:wait}
-#theme-options{max-height:220px;overflow:auto}
 .terrain-control{flex-wrap:wrap}.terrain-control input[type=range]{flex:1;min-width:120px;height:24px}
 @media(max-width:760px){
   .atlas-header{height:auto;min-height:92px;padding:10px 14px 8px}h1{font-size:21px}

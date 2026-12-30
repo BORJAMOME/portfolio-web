@@ -158,7 +158,13 @@ if(map) {
 }
 // Archivos de datos que no han llegado: el visor sigue, pero lo dice con lo que cambia. Sin aviso, un trazado sin abrir pasaría por vía existente.
 const missing=new Set();
-const optional=(file,effect)=>fetch(file).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).catch(e=>{console.warn(file,e);missing.add(effect);return null;});
+const optional=(file,effect)=>Object.assign(fetch(file).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).catch(e=>{console.warn(file,e);missing.add(effect);return null;}),{file,effect});
+// Los que señalan tramos por su posición solo valen con la red con la que se hicieron: si no es esta, cuentan como no cargados.
+async function sameNetwork(pending){
+  const json=await pending;if(!json)return null;
+  try{await AtlasCapas.checkNetwork(json,pending.file,dataset.rail.features);return json;}
+  catch(e){console.warn(e.message);missing.add(pending.effect);return null;}
+}
 const missingData=()=>[...missing,...(window.AtlasCapas?.loadState?.("cuts")==="error"?["cortes de vía (no se avisa de los tramos sin trenes)"]:[])];
 const baseStatus=()=>dataset&&missingData().length?"Datos sin cargar: "+missingData().join("; ")+". Recarga la página.":mapStatus();
 const mapStatus=()=>failedMapSources.size?"Una capa del mapa no ha podido cargarse. Las demás capas siguen disponibles.":terrainWarning?"Relieve incompleto: parte del terreno no ha cargado. La red sigue disponible en Plano.":dataset?number.format(dataset.rail.features.length)+" tramos IGN de toda España · "+(dataset.meta?.retrieved?"IGN consultado el "+dataset.meta.retrieved.split("-").reverse().join("-"):"")+(window.AtlasCapas?.loadState?.("services")==="error"?" · horarios no disponibles: reintenta en Tren":""):"Cargando datos…";
@@ -731,12 +737,12 @@ if(map)map.on("load",async()=>{
     applyGauge(dataset.rail.features,await gaugePromise);
     applyPlaces(dataset.stations.features,await placesPromise);
     const adif=await adifPromise;adifLines=adif?.lineas||null;adifMeta=adif?.meta||null;
-    AtlasCapas.setEjes(await ejesPromise);
-    AtlasCapas.setVelocidades(await velocidadesPromise,dataset.rail.features.length);
-    AtlasCapas.setObras(await obrasPromise,dataset.rail.features.length);
+    AtlasCapas.setEjes(await sameNetwork(ejesPromise));
+    AtlasCapas.setVelocidades(await sameNetwork(velocidadesPromise),dataset.rail.features.length);
+    AtlasCapas.setObras(await sameNetwork(obrasPromise),dataset.rail.features.length);
     // Toda España: ningún tramo ni estación se descarta por estar fuera de la península (v3, MAP 09).
     dataset.rail.features.forEach(f=>fillFromLine(f.properties,adif?.relleno));
-    applyElectric(dataset.rail.features,await electricPromise);
+    applyElectric(dataset.rail.features,await sameNetwork(electricPromise));
     dataset.rail.features.forEach((f,i)=>{AtlasFilters.prepare(f);AtlasCapas.prepareSegment(f,i);});
     map.addSource("land",{type:"geojson",data:dataset.boundary});
     map.addLayer({id:"land",type:"fill",source:"land",paint:{"fill-color":"#f5f7fa"}});
@@ -750,10 +756,12 @@ if(map)map.on("load",async()=>{
     map.addLayer({id:"outside",type:"fill",source:"outside",paint:{"fill-color":"#FBFBFB"}});
     map.addSource("regions",{type:"geojson",data:dataset.regions,attribution:'Límites © EuroGeographics · Eurostat/GISCO 2021'});
     map.addLayer({id:"region-lines",type:"line",source:"regions",paint:{"line-color":"#b9c5d6","line-width":.7,"line-dasharray":[3,3]}});
-    if(!window.IGN_TERRAIN_MANIFEST?.tiles?.length){
-      map.addSource("terrain",{type:"raster-dem",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],encoding:"terrarium",tileSize:256,maxzoom:15,
-        attribution:'Relieve <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen y colaboradores</a>'});
-      map.addLayer({id:"hillshade",type:"hillshade",source:"terrain",maxzoom:14,paint:{"hillshade-exaggeration":.2,"hillshade-shadow-color":"#526a8e","hillshade-highlight-color":"#fbfbfb"}},"outside");
+    // Sin el manifiesto del IGN no hay relieve: se dice y se apagan sus botones. No se pide a un servidor ajeno.
+    const relief=Boolean(window.IGN_TERRAIN_MANIFEST?.tiles?.length);
+    if(!relief){
+      missing.add("relieve del IGN (sin sombreado ni vista 3D)");
+      for(const b of [$("#mode"),$("#explorer")])if(b)b.disabled=true;
+      $("#terrain-controls").textContent="No se ha podido cargar el relieve del IGN. El mapa plano sigue disponible.";
     }
     map.addSource("rail",{type:"geojson",data:dataset.rail,tolerance:.2,attribution:'Obra derivada IGR-RT · IGN/SCNE · CC BY 4.0 · Catálogo de líneas y parte del ancho: © Administrador de infraestructuras ferroviarias · Atributos de línea: Adif vía <a href="https://atlas.eltercioviejo.com/ficha/ferrocarril/">Atlas Estratégico de España</a> · CC BY 4.0 · Velocidad máxima y parte de la electrificación: <a href="https://rinf.era.europa.eu/">RINF (ERA)</a> y © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
     window.AtlasBaseRailColor=["case",["boolean",["feature-state","selected"],false],"#101e36",
@@ -776,7 +784,7 @@ if(map)map.on("load",async()=>{
       "line-color":window.AtlasBaseRailColor,"line-width":["interpolate",["linear"],["zoom"],10,.9,13,1.2,16,1.8],"line-gap-width":["interpolate",["linear"],["zoom"],10,1.4,13,2.6,16,4.5],"line-opacity":.95}});
     map.addLayer({id:"rail-electric",type:"line",source:"rail",minzoom:11,filter:["all",["all"],["==",["get","filter_electric"],"yes"]],layout:{visibility:"none"},paint:{
       "line-color":window.AtlasBaseRailColor,"line-width":["interpolate",["linear"],["zoom"],11,5.5,14,8,16,11],"line-dasharray":[.16,4.5],"line-opacity":["interpolate",["linear"],["zoom"],11,0,11.6,.85]}});
-    // Ancho desconocido: guiones claros sobre el trazo gris (MapLibre 5.24 no admite line-dasharray por dato).
+    // Ancho desconocido: guiones claros sobre el trazo gris (capa aparte: se superpone al trazo, no lo sustituye).
     map.addLayer({id:"rail-unknown",type:"line",source:"rail",minzoom:7,filter:["all",["all"],UNKNOWN_GAUGE],layout:{visibility:"none"},paint:{
       "line-color":"#fbfbfb","line-width":["interpolate",["linear"],["zoom"],7,.7,12,1.4,16,2],"line-dasharray":[1.2,1.8]}});
     map.addLayer({id:"rail-hit",type:"line",source:"rail",filter:["all"],paint:{"line-color":"#273a5f","line-width":10,"line-opacity":0}});
@@ -859,7 +867,7 @@ if(map)map.on("load",async()=>{
     applyFilters();
     map.on("moveend",updateStationCount);
     map.on("idle",updateStationCount);
-    terrainController=window.AtlasTerrain?.create(map,{container:$("#terrain-controls"),onToggle:enabled=>{
+    terrainController=!relief?null:window.AtlasTerrain?.create(map,{container:$("#terrain-controls"),onToggle:enabled=>{
       terrainEnabled=enabled;$("#mode").setAttribute("aria-pressed",String(enabled));$("#flat").setAttribute("aria-pressed",String(!enabled));syncTerrainLegend();writeHash();
     },onChange:writeHash,onSummary:(text,warning)=>{
       terrainSummary=text;terrainWarning=warning;syncTerrainLegend();
@@ -873,7 +881,7 @@ if(map)map.on("load",async()=>{
       getBasemap:()=>basemapController?.state(),getDesign:()=>basemapController.design()});
     stationLabels=window.AtlasStationLabels.create(map,{open:feature=>{markStation(feature);if(feature.properties.urbanSid)AtlasThemes.stationInfo(feature.properties.urbanSid);else if(feature.properties.sid)AtlasCapas.stationInfo(feature.properties.sid);else stationInfo(feature);}});
     window.AtlasSelectStation=markStation;
-    $("#territory-reset").onclick=async()=>{basemapController.resetContext();await basemapController.set('terracotta');terrainController.resetAll();writeHash();};
+    $("#territory-reset").onclick=async()=>{basemapController.resetContext();await basemapController.set('terracotta');if(terrainController)terrainController.resetAll();writeHash();};
     // Ganchos de solo lectura para las pruebas de aceptación (tools/visor/test-visor-v3.mjs).
     window.AtlasDataset=dataset;
     window.AtlasTerrainNetworkForTest=()=>{const st=window.AtlasCapas.scene3d();return {base:filtered.filter(f=>!f.properties.hermes).length,overlay:st.overlay.length,vias:window.AtlasCapas.result().vias.ids.length};};

@@ -9,6 +9,7 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {loadRed} from '../rutas/red.mjs';
 import {festivosNacionales} from '../build-rutas.mjs';
+import {POR_POSICION,comprobarRed,huella} from '../rutas/huella-red.mjs';
 const V=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../visor-ferroviario'),J=f=>JSON.parse(fs.readFileSync(path.join(V,f),'utf8'));
 const {datos,rail,obras}=loadRed(V),R=datos.rail.features;
 const fids=l=>{let i=0;return l.tramos.map(d=>i+=d);},km=l=>l.reduce((t,f)=>t+f.properties.length_m,0)/1000;
@@ -126,4 +127,17 @@ test('Calendarios urbanos · el que no se puede renovar dice por qué, y líneas
 });
 test('Q-04 · el GTFS del TRAM de Alacant se cita con su dominio actual',()=>{
   for(const f of ['transit-catalog.json','../tools/estaciones/sources.json','../tools/estaciones/download.py'])assert(!fs.readFileSync(path.join(V,f),'utf8').includes('tramalicante.es'),f);
+});
+test('T-04 · los ficheros que señalan tramos por su posición llevan la huella de esta red, y una reordenada se rechaza',()=>{
+  const girada=[R[1],R[0],...R.slice(2)];assert.notEqual(huella(girada).order_sha256,huella(R).order_sha256);
+  for(const f of Object.keys(POR_POSICION)){const j=J('capas/'+f);comprobarRed(j,R,f);assert.throws(()=>comprobarRed(j,girada,f),/otra red/,f);}
+  assert.throws(()=>comprobarRed({meta:{}},R,'ejes.json'),/no lleva la huella/);
+});
+test('T-04 · los trenes turísticos van por vías unidas entre sí en esta red (su generador no comprueba la huella)',()=>{
+  // Con la red desplazada una posición, menos de la mitad de los tramos toca a otro del mismo tren.
+  const punto=c=>c[0].toFixed(5)+','+c[1].toFixed(5),unidos=d=>{let si=0,total=0;
+    for(const e of J('capas/turismo.json').experiences){const cabos=(e.edges||[]).map(i=>{const g=R[(i+d)%R.length].geometry.coordinates;return [punto(g[0]),punto(g.at(-1))];}),n=new Map();
+      for(const p of cabos.flat())n.set(p,(n.get(p)||0)+1);total+=cabos.length;si+=cabos.filter(([a,b])=>n.get(a)>1||n.get(b)>1).length;}
+    return si/total;};
+  assert(unidos(0)>.99,'unidos: '+unidos(0));assert(unidos(1)<.5,'desplazados: '+unidos(1));
 });

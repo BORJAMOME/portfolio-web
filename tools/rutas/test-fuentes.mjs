@@ -52,6 +52,22 @@ test('HTML, ZIP truncado y GTFS incompleto no sustituyen una copia válida',asyn
     assert.equal(r.status[0].status,'fallback');assert(fs.readFileSync(path.join(dir,'tren.zip')).equals(gtfsFixture()));
   }
 });
+test('un GTFS bien formado con coordenadas u horas imposibles no sustituye una copia válida',async t=>{
+  const dir=temp(t);await updateSources(source,dir,{fetcher:async()=>response(),now});
+  const stops=c=>'stop_id,stop_name,stop_lat,stop_lon,parent_station\nO,Origen,'+c+',\nX,Paso,40,1,\nD,Destino,40,2,P\nP,Estacion,40,2,\n';
+  const horas=h=>'trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\nt,08:00:00,08:00:00,O,1,0,1\nt,'+h+','+h+',D,3,1,0\n';
+  for(const [cambio,motivo] of [[{'stops.txt':stops('999,0')},/coordenadas/],[{'stops.txt':stops('0,0')},/coordenadas/],[{'stops.txt':stops(',')},/coordenadas/],[{'stop_times.txt':horas('999:59:00')},/imposible/]]){
+    const r=await updateSources(source,dir,{fetcher:async()=>new Response(gtfsFixture(cambio)),now});
+    assert.equal(r.status[0].status,'fallback');assert.match(r.status[0].error,motivo);assert(fs.readFileSync(path.join(dir,'tren.zip')).equals(gtfsFixture()));
+  }
+  // Fuera de las descargas con copia de respaldo, una hora suelta no detiene la tarea.
+  fs.writeFileSync(path.join(dir,'dia.zip'),gtfsFixture({'stop_times.txt':horas('48:10:00')}));assert.equal(cachedGtfs(path.join(dir,'dia.zip')).trips.length,1);
+  // Un nodo genérico (location_type 3) puede ir sin coordenadas; una parada, no.
+  const nodo=t=>'stop_id,stop_name,stop_lat,stop_lon,parent_station,location_type\nO,Origen,40,0,,0\nX,Paso,40,1,,0\nD,Destino,40,2,P,0\nP,Estacion,40,2,,1\nN,Nodo,,,P,'+t+'\n';
+  for(const [t,estado] of [['3','updated'],['0','fallback']])assert.equal((await updateSources(source,dir,{fetcher:async()=>new Response(gtfsFixture({'stops.txt':nodo(t)})),now})).status[0].status,estado);
+  // Un tren que llega de madrugada sí vale.
+  assert.equal((await updateSources(source,dir,{fetcher:async()=>new Response(gtfsFixture({'stop_times.txt':horas('25:40:00')})),now})).status[0].status,'updated');
+});
 test('sin copia válida un fallo es explícito y no deja una descarga parcial',async t=>{
   const dir=temp(t);
   await assert.rejects(updateSources(source,dir,{fetcher:async()=>new Response('<html>Error</html>'),now}),/no hay copia válida/);

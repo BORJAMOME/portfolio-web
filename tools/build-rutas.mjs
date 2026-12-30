@@ -22,6 +22,7 @@ import {commercial,serviceDays,minutes,unzip,columns} from './rutas/gtfs.mjs';
 import {atomicFiles,cachedGtfs as readGtfs,updateSources} from './rutas/fuentes.mjs';
 import {timetableFiles} from './visor/actualizar-horarios.mjs';
 import {loadRed} from './rutas/red.mjs';
+import {huella} from './rutas/huella-red.mjs';
 // Diccionario común de clasificación (mismas reglas que el visor y los generadores Python).
 const TAX=createRequire(import.meta.url)('../visor-ferroviario/taxonomia.js');
 import {routeActivity} from './rutas/heatmap.mjs';
@@ -297,7 +298,7 @@ function build(today){
   const traces=viaPorRuta(out,rows,stOut,RED,catalog,path.join(CACHE,SOURCES.cercanias.file),W);
   // iryo tren a tren, con sus paradas y horas: es la única fuente de media y larga distancia que no está en horarios.json
   // (lo usan los simuladores de Análisis, tools/analisis/trenes.mjs).
-  const activity = {version:1, referencia:W, rutas:{}, traces, tiempos, esperas, iryo:trenesDeLaSemana(all.filter(t=>t.src==='iryo'),W)};
+  const activity = {version:1, network:huella(RED.datos.rail.features), referencia:W, rutas:{}, traces, tiempos, esperas, iryo:trenesDeLaSemana(all.filter(t=>t.src==='iryo'),W)};
   for(const row of out) activity.rutas[row.id] = routeActivity(rows.get(row.id).trains, stIdx, W, row.fam === 'Cercanías');
 
   const oferta=stationOffer(all,stIdx,stOut.length,W,sources);
