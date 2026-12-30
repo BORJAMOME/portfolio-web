@@ -16,6 +16,7 @@ svg text{fill:var(--k);font-family:'Manual Inter',sans-serif}svg text.disp{font-
 .b:active{transform:translateY(5px);box-shadow:none}.b.s{background:#fff}@media(hover:hover){.b:hover{background:#FFE08A}.b.s:hover{background:var(--cielo)}}
 
 /* Portada */
+.hoy{position:relative}
 .hero{position:relative;overflow:hidden;height:min(100vh - 64px,860px);min-height:710px;background:var(--cielo);border-radius:0 0 44px 44px;border-bottom:var(--borde)}
 .hero .paisaje{position:absolute;right:0;bottom:0;height:100%;width:auto;max-width:none;overflow:visible}
 .lema{position:relative;padding:clamp(28px,5.4vh,64px) 0 0 clamp(24px,5.3vw,88px);max-width:960px;z-index:1}
@@ -166,20 +167,30 @@ progress{flex:1;max-width:520px;height:18px;margin:0 auto;appearance:none;border
 
 /* ═══ Móvil como app: arriba el progreso, en medio la pregunta y abajo, fijos y al alcance del pulgar, los botones ═══
    También en horizontal (poca altura). El veredicto del Pato (.vere) y la barra de secciones (.pest) solo salen aquí. */
-.vere,.pest{display:none}
+.vere,.pest,.opc,.otras,#salir svg{display:none}
+.pasitos{margin:10px 0 0 22px;list-style:decimal}.pasitos li{padding:3px 0}#opc h3+p{margin-top:8px}#opc .sala .fila{margin-top:16px}#opc>.b{justify-content:center}
+.cab{padding:44px clamp(24px,5.3vw,88px) 34px;background:var(--trigo);border-radius:0 0 44px 44px;border-bottom:var(--borde)}.cab h1{font-size:clamp(2.2rem,4vw,3.4rem)}
 button,a,.op label{touch-action:manipulation}.op label,.b{-webkit-user-select:none;user-select:none}
 @media(max-width:900px),(max-height:500px){
   #app{overflow-x:clip}
   .v-tarjeta{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;background:#fff}
-  div.barra{position:sticky;top:0;z-index:5;height:52px;flex:none}.barra .t{min-width:44px;text-align:left}.rep{display:none}
-  .banda,.tribu .banda{height:70px;min-height:0;flex:none;align-items:center;padding:0 16px 8px;gap:12px;background:var(--f)}.banda::after{height:8px;background:var(--trigo)}
+  div.barra{position:sticky;top:0;z-index:5;height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0 6px;flex:none;background:var(--f);border-bottom:0;gap:8px}.rep{display:none}
+  #salir{display:grid;place-items:center;width:48px;height:48px;text-decoration:none}#salir svg{display:block}#salir span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  div.barra ol,progress{max-width:none;margin:0}.barra li{height:12px;border-width:2px;border-radius:99px}.barra .aqui{outline-width:2px;outline-offset:1px}progress{height:14px}.barra>span{min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
+  .banda,.tribu .banda{height:62px;min-height:0;flex:none;align-items:center;padding:0 16px 8px;gap:12px;background:var(--f)}.banda::after{height:8px;background:var(--trigo)}
   .lugar{position:static;margin:0;line-height:1.25}.lugar strong{display:block;margin:0;font-size:1.15rem}
   .profe{flex:none;gap:12px;padding:0;margin-left:auto;align-items:center}.profe .pato,.profe .mesa .pato{height:66px;margin-bottom:-6px}.profe .mesa .pato+.pato{margin-left:-34px}.calla .dice,.v-tarjeta:not(.pregunta) .profe{display:none}
-  .banda:has(.profe:not(.calla)) .lugar{display:none}.profe:not(.calla){flex:1}.profe .dice{margin:0;padding:7px 13px;font-size:15px}.v-tarjeta:not(.pregunta) .banda{height:44px}.v-tarjeta:not(.pregunta) .lugar{display:block}.v-tarjeta:not(.pregunta) .lugar strong{display:inline;margin-right:9px;font-size:1.05rem}
+  .banda:has(.profe:not(.calla)) .lugar{display:none}.profe:not(.calla){flex:1}.profe .dice{margin:0;padding:7px 13px;font-size:15px}.v-tarjeta:not(.pregunta) .banda{height:38px}.v-tarjeta:not(.pregunta) .lugar{display:block}.v-tarjeta:not(.pregunta) .lugar strong{display:inline;margin-right:9px;font-size:1.05rem}
   .reloj{margin:0;min-width:84px;padding:7px 10px;border-radius:14px;font-size:1.5rem}
   #hoja{flex:1;display:flex;flex-direction:column;gap:18px;min-height:0;padding:16px 16px 0;border-radius:0}.dos,.acc{display:contents}
   #hoja>*,.enun,.ops,.acc>*{width:100%;max-width:640px;margin-inline:auto}.enun h1{font-size:clamp(1.3rem,6vw,1.6rem)}.enun p{margin-top:8px}.lam{margin-top:14px}
-  .acc>.nota,.acc>.sala{order:4;margin-top:0}.salas{order:5;margin-top:0;padding-bottom:22px}.acc>.sync{order:8;margin-top:0}.sync:empty{display:none}
+  .acc>.nota{order:4;margin-top:0}.salas{order:5;margin-top:0;padding-bottom:22px}
+  /* Lo que sigue a la corrección se pasa de lado, con la siguiente asomando */
+  #hoja>.tira{display:flex;align-items:flex-start;gap:12px;width:auto;max-width:none;margin:0 -16px;padding:4px 16px 24px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 16px;scrollbar-width:none}.tira::-webkit-scrollbar{display:none}.tira:focus-visible{outline-offset:-4px}
+  .tira .sala{flex:0 0 min(calc(100% - 34px),420px);min-width:0;scroll-snap-align:start}.una .sala{flex-basis:100%}.tira .flujo{flex-direction:column;align-items:stretch;padding:4px 0}.tira .flujo span{white-space:normal;text-align:center}.tira .flujo em{margin:0;padding:9px 0 13px calc(50% + 16px);text-align:left}.tira .flujo em::before{left:50%;right:auto;top:3px;bottom:4px;border:0;border-left:2px solid var(--ac)}.tira .flujo em::after{left:calc(50% - 3px);right:auto;top:auto;bottom:4px;transform:rotate(135deg)}.tira .pasos div{flex-wrap:wrap;min-width:0}.tira .pasos :is(dt,dd){min-width:0;overflow-wrap:anywhere}.tira .chips div{display:grid;grid-template-columns:1fr 1fr}.tira .chips button{padding:4px 6px;font-size:14px;line-height:1.2}
+  /* Las respuestas que ni eran ni has marcado se piden aparte */
+  .fin .ops:not(.todas) .op:not(.ok,.ko){display:none}.otras{display:block;justify-self:start;padding:0 2px}
+.acc>.sync{order:8;margin-top:0}.sync:empty{display:none}
   .ops{gap:14px;padding-right:6px}.op::before{inset:5px -6px -6px 5px}.op label{min-height:62px;padding:12px 58px 12px 18px;border-radius:20px}.op::before{border-radius:20px}.op:has(:checked:enabled) label{transform:translate(5px,5px)}.op:not(.ab) label:active{transform:translate(5px,5px)}
   .punto{font-size:0}:checked~.punto::after{content:"✓";font-size:17px}.cifras{gap:14px 18px}.cifras .op:not(.ab) label{min-height:92px}
   /* Corregida: primero la correcta y tu fallo. */
@@ -191,22 +202,59 @@ button,a,.op label{touch-action:manipulation}.op label,.b{-webkit-user-select:no
   .v-tarjeta :is(button,a,input){scroll-margin:70px 0 200px}
   dialog{width:100%;max-width:none;max-height:88vh;max-height:88dvh;margin:auto 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom,0px));border-width:3px 0 0;border-radius:30px 30px 0 0}.ltit{position:sticky;top:-18px;z-index:1;margin:-18px -18px 0;padding:16px 18px 10px;background:#fff}
 
-  .pest{position:sticky;bottom:0;z-index:5;display:flex;background:#fff;border-top:var(--borde);padding:0 8px env(safe-area-inset-bottom,0px)}
-  .pest a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;font-size:14px;font-weight:600;line-height:1.2;text-decoration:none;color:var(--k)}
-  .pest svg{box-sizing:content-box;padding:2px 15px;border-radius:99px}.pest [aria-current] svg{background:var(--trigo)}.pest .cuenta{position:absolute;top:3px;left:calc(50% + 8px);min-width:22px;height:22px;margin:0;padding:0 5px;font-size:13px}
-  #fallos,.volver{display:none}.lema .fila .b{flex:1;justify-content:center;white-space:nowrap}.hero .paisaje{height:320px}.grande{height:210px}:is(.v-fallos,.v-examenes) .cierre .pato{height:140px;margin-top:-34px}
+  dialog{touch-action:pan-y}.ltit{touch-action:none;cursor:grab}.ltit::before{content:"";position:absolute;top:8px;left:calc(50% - 22px);width:44px;height:5px;border-radius:9px;background:var(--st)}.ltit{padding-top:26px}
+
+  .pest{position:sticky;bottom:0;z-index:5;display:flex;background:#fff;border-top:var(--borde);padding:0 6px env(safe-area-inset-bottom,0px)}
+  .pest a{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;font-size:14px;font-weight:600;line-height:1.2;text-decoration:none;color:var(--k);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .pest svg{box-sizing:content-box;padding:2px 14px;border-radius:99px;transition:transform .12s}.pest [aria-current] svg{background:var(--trigo)}.pest a:active svg{transform:scale(.9)}.pest .cuenta{position:absolute;top:3px;left:calc(50% + 8px);min-width:22px;height:22px;margin:0;padding:0 5px;font-size:13px}
+  .opc{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top,0px));right:12px;display:grid;place-items:center;width:46px;height:46px;border:var(--borde);border-radius:50%;background:#fff}.opc:active{background:var(--trigo)}
+  #app{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}#app:not(.v-tarjeta)>*{flex:none}#app>.pest{margin-top:auto}#app:is(.v-temas,.v-final)>:nth-last-child(3){flex:1 0 auto}
+
+  /* Hoy: una sola pantalla. Arriba, el andén; abajo, el panel de salidas con el botón al alcance del pulgar y lo que vuelve */
+  .hoy{display:flex;flex-direction:column;flex:1 0 auto;background:var(--k)}
+  .hero{height:auto;min-height:calc(100vh - 65px - 58px - env(safe-area-inset-bottom,0px));min-height:calc(100dvh - 65px - 58px - env(safe-area-inset-bottom,0px));padding:0;border:0;border-radius:0;background:var(--cielo);display:flex;flex-direction:column}.lema{display:contents}
+  .lema h1,.lema>p{margin-inline:16px}.lema h1{order:1;margin-top:calc(26px + env(safe-area-inset-top,0px));padding-right:56px;font-size:clamp(1.9rem,min(10vw,5.6vh),2.6rem)}.lema>p{order:2;margin-top:10px;margin-bottom:0;font-size:1.15rem}.lema>.sync{font-size:15px}
+  .cuadro{order:3;flex:1 1 130px;min-height:130px;overflow:hidden}.hero .paisaje{position:absolute;right:0;bottom:0;height:max(100%,320px);margin:0}.grande{height:min(78%,270px);bottom:6px}
+  .lema .fila{order:4;position:relative;z-index:2;padding:18px 16px 19px;background:var(--k);border-top:4px solid #fff}.lema .fila .b{flex:1;justify-content:center;min-height:60px;font-size:1.25rem;box-shadow:0 5px 0 #7A4D81}.lema .fila .b:active{box-shadow:none}#empezar~#elegir,#fallos,#verfallos,.volver{display:none}
+  .vuelven{position:static;width:auto;margin:0;padding:12px 16px 26px;border:0;border-radius:0;outline:0}.vuelven h2{font-size:1.2rem}
+  .v-inicio:not(.v-temas)>:is(.niveles,.partes){display:none}#app.v-aviso>.partes{flex:1 0 auto}.v-aviso .partes{min-height:0;margin:0;padding-top:calc(26px + env(safe-area-inset-top,0px));border-radius:0}.v-aviso h1{padding-right:56px}
+
+  /* Temas: la línea de los cuatro niveles y las partes */
+  .cab{padding:calc(22px + env(safe-area-inset-top,0px)) 16px 0;border:0;border-radius:0}.cab h1{font-size:2.1rem;min-height:46px}
+  .v-temas .niveles{margin:0;padding:14px 12px 24px;border-radius:0}.v-temas .niveles h2,.v-temas .niveles .fila,.v-temas .niveles button>span:not(.cu){display:none}
+  .v-temas .niveles ol{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}.v-temas .niveles li{padding:0}.v-temas .niveles li::before{top:13px;left:50%;right:auto;width:100%;height:6px}.v-temas .niveles li:last-child::before{display:none}
+  .v-temas .niveles li::after{top:4px;left:calc(50% - 12px);width:24px;height:24px;border-width:4px;pointer-events:none}.v-temas .niveles .aqui::after{top:0;left:calc(50% - 16px);width:32px;height:32px}
+  .v-temas .niveles button{position:relative;z-index:1;width:100%;padding:38px 0 4px;text-align:center}.v-temas .niveles strong{font-size:min(1rem,4vw)}#app.v-temas{background:var(--trigo)}.v-temas .niveles .cu{margin-top:3px;font-size:14px}
+  .v-temas .partes{padding:22px 16px 30px;border-radius:30px 30px 0 0;border-top:var(--borde);margin-top:-1px}.v-temas .partes h2{font-size:1.4rem}.v-temas .partes ul{gap:20px 18px;margin:16px 0 0}
+  .tarj{padding:10px 12px 12px;gap:2px 8px;align-content:start}.tarj .dib{margin-bottom:4px}.tarj .dib svg{height:62px}.nom{font-size:1.02rem;min-height:2.12em;display:flex;align-items:flex-end}.esc{font-size:14px;margin-bottom:4px;font-weight:500}.tarj .asientos{flex-wrap:nowrap;gap:0;height:12px;overflow:hidden;border:2px solid var(--k);border-radius:99px;background:#fff}.tarj .asientos i{flex:1;width:auto;height:100%;border:0;border-radius:0}.tarj .cu{font-size:14px}.tarj::before{inset:5px -6px -6px 5px}.tarj:enabled:active{transform:translate(5px,5px)}
+
+  /* Cabeceras de Mis fallos, Exámenes y final: el dato y el Pato, en la misma franja */
+  .cierre{flex-direction:row;align-items:flex-end;gap:6px;min-height:156px;padding:calc(22px + env(safe-area-inset-top,0px)) 0 0 16px;border-radius:0;border-bottom:var(--borde)}.cierre>div:first-child{flex:1;padding-bottom:20px}.cierre h1{font-size:2.1rem;padding-right:52px}.cierre .gran{margin:10px 0 6px;line-height:1.35}.gran b{font-size:2.5rem;margin-bottom:2px}
+  .cierre .pato,.v-fallos .cierre .pato,.v-examenes .cierre .pato{height:112px;margin:0 6px -4px 4px;align-self:flex-end}.v-examenes .cierre p{font-size:1rem;margin-top:8px}.cierre .fila{margin-top:16px}
+  .v-final .partes{margin:0;padding:26px 16px 30px;border-radius:0}.v-final .partes+.partes{border-top:var(--borde)}.partes h2{font-size:1.5rem}.partes .errores{gap:14px;margin:16px 0 0;padding:0}.errores .sala{padding:14px 16px;border-radius:22px;gap:8px}.errores h3{font-size:1.2rem}.errores .cerrado p:first-of-type{display:none}.errores .cerrado p{font-size:15px}.errores .fila:empty{display:none}
+  .tribunal{margin:0;padding:26px 20px 0;border-radius:0;border-top:var(--borde)}
+
+  /* Fallos plegados */
+  summary{display:flex;align-items:center;gap:10px;min-height:44px;list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}summary h3{flex:1}summary svg{flex:none;transition:transform .2s}[open]>summary svg{transform:rotate(180deg)}summary .asientos{flex-wrap:nowrap;gap:2px}summary .asientos i{width:9px;height:14px;border-width:2px;border-radius:3px}
+  details>*+*,.partes details>.reglas{margin-top:12px}.partes :is(.reglas,.fallos){padding-right:0}[open]>summary .asientos{display:none}
 }
+@media(max-width:640px) and (min-height:501px){.pregunta :is(.ops,.tapa){margin-top:auto}.pregunta #hoja:has(>.dos>:is(.ops,.tapa)) .pie{margin-top:0}}
 @media(max-width:480px){.tribu .mesa .pato+.pato{display:none}.lema .fila .b{padding:0 14px}}
 @media(max-width:340px){.pie .b{font-size:1rem}.cifras .txt{font-size:1.3rem}.partes ul{gap:20px 16px}}
 /* En horizontal: la pregunta a la izquierda y las respuestas a la derecha */
 @media(max-height:500px) and (orientation:landscape){
   div.barra{height:44px}.v-tarjeta .banda{display:none}.v-tarjeta.tribu .banda{display:flex;height:48px}.tribu .mesa,.tribu .lugar strong{display:none}.reloj{font-size:1.2rem;padding:4px 10px}
-  #hoja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px 26px;padding-top:12px}#hoja>*,.enun,.ops,.acc>*{max-width:none;margin:0}#hoja>.salas,.acc>.sala,.acc>.sync{grid-column:1/-1}.enun{grid-column:1;align-self:start}:is(.ops,.tapa){grid-column:2;grid-row:1/3;align-self:start}.acc>.nota{grid-column:1;grid-row:2}
+  #hoja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px 26px;padding-top:12px}#hoja>*,.enun,.ops,.acc>*{max-width:none;margin:0}#hoja>.tira{margin:0 -16px;min-width:0}#hoja>.salas,.acc>.sala,.acc>.sync{grid-column:1/-1}.enun{grid-column:1;align-self:start}:is(.ops,.tapa){grid-column:2;grid-row:1/3;align-self:start}.acc>.nota{grid-column:1;grid-row:2}
   .ops{gap:10px}.op label{min-height:52px;padding-block:8px}.enun h1{font-size:1.3rem}
   #hoja .pie{grid-column:1/-1;align-self:end;flex-direction:row;align-items:center;padding-block:8px 13px;margin-top:0}.pie .fila,.vere{flex:1;max-width:none;margin:0}.pie .b{min-height:46px}.vere .pato{height:64px;margin:-22px 0 -4px}
-  .pest a{flex-direction:row;gap:8px;min-height:48px}.pest .cuenta{position:static}
+  .pest a{flex-direction:row;gap:4px;min-height:48px}.pest .cuenta{position:static}.pest svg{padding:2px 8px}
+  .hero{min-height:calc(100vh - 51px)}.lema h1{font-size:1.7rem;margin-top:14px}.lema .fila{padding:10px 16px 14px}.lema .fila .b{min-height:48px}.cuadro{flex-basis:90px;min-height:90px}.pest .cuenta{margin-left:4px}
 }
 @media(prefers-reduced-motion:no-preference) and (max-width:900px){
   .pregunta .enun,.pregunta .ops{animation:entra .24s cubic-bezier(.2,.8,.3,1)}@keyframes entra{from{transform:translateX(28px);opacity:0}}
+  /* La tarjeta se da la vuelta al corregirla; las secciones se funden y las hojas suben */
+  .fin :is(.enun,.op.ok,.op.ko){animation:gira .34s cubic-bezier(.2,.8,.3,1);transform-origin:50% 0}@keyframes gira{from{transform:perspective(900px) rotateX(-62deg);opacity:0}}
+  :is(.v-inicio,.v-final)>:not(.pest,.opc){animation:funde .18s ease-out}@keyframes funde{from{opacity:.25}}
+  dialog{transition:transform .22s cubic-bezier(.2,.8,.3,1)}dialog[open]::backdrop{animation:funde .2s ease-out}
   .vere{animation:sube .28s cubic-bezier(.2,.9,.3,1)}@keyframes sube{from{transform:translateY(22px);opacity:0}}dialog[open]{animation:hojea .26s cubic-bezier(.2,.8,.3,1)}@keyframes hojea{from{transform:translateY(60px);opacity:0}}
 }
