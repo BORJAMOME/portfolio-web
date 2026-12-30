@@ -41,7 +41,14 @@
     for(const r of rows){const row=el('tr');for(const c of cols){const td=el('td',cls(c)),v=c.get?c.get(r):r[c.key];td.textContent=v===null||v===undefined?'—':(c.n&&typeof v==='number'?fmt(v):v);row.append(td);}tb.append(row);}
     t.append(tb);wrap.append(t);return wrap;
   }
-  function dataTable(cols,rows,caption){const d=el('details','cb-data');const box=el('div',rows.length>15?'an-scroll':null);if(rows.length>15){box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label',caption||'Datos del gráfico');}box.append(table(cols,rows,{caption}));d.append(el('summary',null,'Ver los datos'),box);return d;}
+  function dataTable(cols,rows,caption){
+    const d=el('details','cb-data');
+    const box=el('div',rows.length>15?'an-scroll':null);
+    if(rows.length>15){box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label',caption||'Datos del gráfico');}
+    box.append(table(cols,rows,{caption}));
+    d.append(el('summary',null,'Ver los datos'),box);
+    return d;
+  }
   function responsive(container,draw,label){
     const host=el('div');host.setAttribute('role','img');host.setAttribute('aria-label',label);container.append(host);
     let w=0;const paint=(force)=>{const nw=Math.max(280,Math.floor(host.clientWidth||container.clientWidth||600));if(nw===w&&!force)return;w=nw;host.replaceChildren(draw(w));};
@@ -120,7 +127,11 @@
     const c=$('#s1-chart'),out=el('div'),res=el('p','visually-hidden');res.setAttribute('aria-live','polite');
     const sin=C.filter(x=>!con.includes(x));
     c.replaceChildren(out,res,note('Cuentan los trenes directos de un miércoles. La velocidad se mide en línea recta: los km que separan las dos ciudades entre lo que tarda el tren más rápido.'+(sin.length?' Sin tren directo: '+sin.map(x=>ciudad(x.n)).join(', ')+'.':'')),
-      dataTable([{label:'Capital',get:r=>ciudad(r.n)},{label:'Trenes desde Madrid',key:'trenes',n:true},{label:'El más rápido',get:r=>dur(r.min)},{label:'Km en recta',key:'recta',n:true,opt:true},{label:'Km/h en recta',key:'kmh_recta',n:true},{label:'Población',key:'pob',n:true,opt:true}],C,'Trenes directos del miércoles entre Madrid y cada capital'));
+      dataTable(
+        [{label:'Capital',get:r=>ciudad(r.n)},{label:'Trenes desde Madrid',key:'trenes',n:true},{label:'El más rápido',get:r=>dur(r.min)},
+          {label:'Km en recta',key:'recta',n:true,opt:true},{label:'Km/h en recta',key:'kmh_recta',n:true},
+          {label:'Población',key:'pob',n:true,opt:true}],
+        C,'Trenes directos del miércoles entre Madrid y cada capital'));
     const draw=()=>{
       const n=+r1.inp.value,v=+r2.inp.value,g=x=>(x.trenes>=n?0:2)+(x.kmh_recta>=v?0:1);
       const by=G.map(([cls,t],i)=>{const x=con.filter(q=>g(q)===i).sort((a,b)=>b.trenes-a.trenes||b.kmh_recta-a.kmh_recta);return {cls,t,x,pob:x.reduce((a,q)=>a+q.pob,0),_cls:'an-fila-'+cls};});
@@ -140,11 +151,21 @@
     const V=D.velocidad,TODAS=V.rutas,DEF=120,vmax=Math.ceil(Math.max(...TODAS.map(r=>r.kmh))/10)*10+5,vmin=Math.floor(Math.min(...TODAS.map(r=>r.kmh))/10)*10;
     let goal=DEF,fam='',R=TODAS,sel=TODAS.find(r=>/^Madrid.*A Coruña$/.test(r.n))||TODAS.find(r=>/^Madrid.*Barcelona-Sants$/.test(r.n))||TODAS[0],puntos=[];
     const r=range('s2-v',{label:'Tu tren va a',min:Math.max(40,vmin),max:210,step:5,value:DEF,unit:'km/h',scale:[Math.max(40,vmin)+' km/h','210 km/h']});
-    const fs=lista('s2-f','Servicio',[['','Todos'],...SERV.map(f=>[f,f])],''),ops=()=>SERV.filter(f=>!fam||f===fam).map(f=>({grupo:f,ops:TODAS.map((x,i)=>[i,x]).filter(([,x])=>x.fam===f).sort((a,b)=>a[1].n.localeCompare(b[1].n,'es')).map(([i,x])=>[i,rutaCorta(x.n)+' · '+x.marca])})).filter(g=>g.ops.length);
+    const fs=lista('s2-f','Servicio',[['','Todos'],...SERV.map(f=>[f,f])],''),
+      ops=()=>
+        SERV.filter(f=>!fam||f===fam).map(f=>
+          ({grupo:f,
+            ops:TODAS.map((x,i)=>[i,x]).filter(([,x])=>x.fam===f).sort((a,b)=>a[1].n.localeCompare(b[1].n,'es')).map(([i,x])=>
+              [i,rutaCorta(x.n)+' · '+x.marca])})).filter(g=>
+          g.ops.length);
     const rs=lista('s2-r','Ruta para la carrera',ops(),TODAS.indexOf(sel));
     $('#s2-panel').replaceChildren(r.box,fs.box,rs.box);
     const c=$('#s2-chart'),carrera=el('div','an-carrera'),caja=el('div','an-rel'),res=el('p','an-read');res.setAttribute('aria-live','polite');
-    c.replaceChildren(el('h3',null,'La carrera: tu tren contra uno de verdad'),carrera,el('h3','an-sep','Todas las rutas, de la más lenta a la más rápida'),el('p','sub','Cada punto es una ruta. A la derecha de la raya, las que ganan a tu tren. Pasa el ratón para ver cuál es y pulsa para ponerla en la carrera.'),caja,res);
+    c.replaceChildren(el('h3',null,'La carrera: tu tren contra uno de verdad'),carrera,
+      el('h3','an-sep','Todas las rutas, de la más lenta a la más rápida'),
+      el('p','sub',
+        'Cada punto es una ruta. A la derecha de la raya, las que ganan a tu tren. Pasa el ratón para ver cuál es y pulsa para ponerla en la carrera.'),
+      caja,res);
     const TT=[['Alta velocidad','Vía de alta velocidad'],['Mixta','Vía mixta: un trozo de cada una'],['Convencional','Vía convencional']];
     const chart=responsive(caja,w=>{
       const L=8,Rm=10,rad=w<520?3:4,X=v=>L+(w-L-Rm)*(v-vmin)/(vmax-vmin),paso=2*rad+1,filas=[];puntos=[];let y=22;
@@ -155,7 +176,13 @@
       const H=y+20,s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart an-pts','aria-hidden':'true'});
       s.append(svg('rect',{x:X(goal),y:14,width:Math.max(0,w-Rm-X(goal)),height:H-36,class:'gana'}));
       for(let t=Math.ceil(vmin/20)*20;t<=vmax;t+=w<520?40:20)s.append(svg('text',{x:X(t),y:H-4,'text-anchor':'middle'},t+(t+20>vmax||w>=520&&t+20>vmax?' km/h':'')));
-      for(const f of filas){const g=f.rows.filter(x=>x.kmh>goal).length;s.append(svg('text',{x:L,y:f.y+12,class:'lab an-halo'},f.nom),svg('text',{x:L,y:f.y+28,class:'an-halo'},`Ganan ${g} de ${f.rows.length} · la típica va a ${fmt(AN_MODELO.med(f.rows.map(x=>x.kmh)))} km/h`),svg('line',{x1:L,x2:w-Rm,y1:f.y+f.alto-10+rad+2,y2:f.y+f.alto-10+rad+2,class:'axis'}));}
+      for(const f of filas){
+        const g=f.rows.filter(x=>x.kmh>goal).length;
+        s.append(svg('text',{x:L,y:f.y+12,class:'lab an-halo'},f.nom),
+          svg('text',{x:L,y:f.y+28,class:'an-halo'},
+            `Ganan ${g} de ${f.rows.length} · la típica va a ${fmt(AN_MODELO.med(f.rows.map(x=>x.kmh)))} km/h`),
+          svg('line',{x1:L,x2:w-Rm,y1:f.y+f.alto-10+rad+2,y2:f.y+f.alto-10+rad+2,class:'axis'}));
+      }
       for(const q of puntos)s.append(svg('circle',{cx:q.x.toFixed(1),cy:q.y.toFixed(1),r:q.p===sel?rad+2.5:rad,class:'pt-'+TIPO[q.p.tipo]+(q.p.kmh>goal?'':' out')+(q.p===sel?' sel':'')}));
       s.append(svg('line',{x1:X(goal),x2:X(goal),y1:14,y2:H-20,class:'goal'}),svg('text',{x:Math.min(w-58,Math.max(58,X(goal))),y:10,'text-anchor':'middle',class:'v'},'Tu tren: '+goal+' km/h'));
       return s;
@@ -175,7 +202,11 @@
     fs.sel.addEventListener('change',()=>{fam=fs.valor;R=TODAS.filter(x=>!fam||x.fam===fam);if(!R.includes(sel))sel=[...R].sort((a,b)=>b.trenes-a.trenes)[0];rs.pon(ops(),TODAS.indexOf(sel));draw();});
     draw();
     c.append(note('Es la velocidad media de una estación a otra, con las paradas incluidas: km de vía entre lo que tarda el tren. Es de alta velocidad la ruta que hace por esa vía el 80 % de sus km o más; convencional, menos del 20 %.'),
-      dataTable([{label:'Ruta',key:'n'},{label:'Marca',key:'marca',opt:true},{label:'Vía',key:'tipo'},{label:'Km',key:'km',n:true},{label:'Duración',get:x=>dur(x.min),opt:true},{label:'Km/h',key:'kmh',n:true},{label:'Trenes al día',key:'trenes',n:true,opt:true}],TODAS,'Velocidad media de cada ruta (un sentido)'));
+      dataTable(
+        [{label:'Ruta',key:'n'},{label:'Marca',key:'marca',opt:true},{label:'Vía',key:'tipo'},{label:'Km',key:'km',n:true},
+          {label:'Duración',get:x=>dur(x.min),opt:true},{label:'Km/h',key:'kmh',n:true},
+          {label:'Trenes al día',key:'trenes',n:true,opt:true}],
+        TODAS,'Velocidad media de cada ruta (un sentido)'));
   }
 
   /* ══ 3 · Rodeos ══ */
@@ -201,7 +232,9 @@
     const tools=el('div','an-tools');tools.append(...[f1s,f2,f3,f4,f5,f6].map(x=>x.box));
     c.replaceChildren(tools,cab,tb);
     const elige=x=>{sel=x;ch.repaint();const extra=x.km-x.recta;
-      txt.replaceChildren('Entre ',el('strong',null,rutaCorta(x.n).replace(' → ',' y ')),' hay ',el('strong',null,fmt(x.recta)+' km'),' en línea recta. El tren hace ',el('strong',null,fmt(x.km)+' km'),`: por cada 100 km de pájaro, ${fmt(100*x.km/x.recta)} de tren.`,...(x.mas&&extra>0?[' Ese rodeo le cuesta unos ',el('strong',null,dur(x.mas)),'.']:[]));
+      txt.replaceChildren('Entre ',el('strong',null,rutaCorta(x.n).replace(' → ',' y ')),' hay ',el('strong',null,fmt(x.recta)+' km'),
+        ' en línea recta. El tren hace ',el('strong',null,fmt(x.km)+' km'),`: por cada 100 km de pájaro, ${fmt(100*x.km/x.recta)} de tren.`,
+        ...(x.mas&&extra>0?[' Ese rodeo le cuesta unos ',el('strong',null,dur(x.mas)),'.']:[]));
       tb.querySelectorAll('tr').forEach(t=>t.classList.toggle('an-sel',t.dataset&&t.dataset.i===String(L.indexOf(x))));};
     const draw=()=>{
       const [a,b]=F.dist?F.dist.split('-').map(Number):[0,1e9],q=sin(F.q.trim());
@@ -237,8 +270,27 @@
     const read=el('p','an-read'),two=el('div','an-two');read.setAttribute('aria-live','polite');
     c.replaceChildren(tools,read,two);
     const barras=(titulo,k,media,f,rows)=>{const box=el('div','an-white an-dens'),M=Math.max(media,...rows.map(r=>r[k]))*1.02||1,u=el('ul','an-rank');
-      const cab=el('li','an-media'),tr0=el('span','an-barra'),m0=el('span','an-raya');m0.style.left=(100*media/M)+'%';const et=el('span','an-raya-t','Media: '+f(media));et.style.left=(100*media/M)+'%';if(media/M>.6)et.classList.add('izq');tr0.append(m0,et);cab.append(el('span'),tr0,el('span'));u.append(cab);
-      for(const r of [...rows].sort((a,b)=>b[k]-a[k])){const li=el('li'),t=barra([[r[k]>=media?'c-navy':'c-ctx',r[k]]],M),m=el('span','an-raya');m.style.left=(100*media/M)+'%';t.append(m);li.append(el('span','nm',r.n.replace('Comunidad de Madrid','Madrid').replace('Principado de ','').replace('/Euskadi','').replace('/Catalunya','').replace('Región de ','').replace('Comunidad Foral de ','').replace('Comunitat Valenciana','C. Valenciana')),t,el('span','v',f(r[k])));u.append(li);}
+      const cab=el('li','an-media'),tr0=el('span','an-barra'),m0=el('span','an-raya');
+      m0.style.left=(100*media/M)+'%';
+      const et=el('span','an-raya-t','Media: '+f(media));
+      et.style.left=(100*media/M)+'%';
+      if(media/M>.6)et.classList.add('izq');
+      tr0.append(m0,et);
+      cab.append(el('span'),tr0,el('span'));
+      u.append(cab);
+      for(const r of [...rows].sort((a,b)=>b[k]-a[k])){
+        const li=el('li'),t=barra([[r[k]>=media?'c-navy':'c-ctx',r[k]]],M),m=el('span','an-raya');
+        m.style.left=(100*media/M)+'%';
+        t.append(m);
+        li.append(
+          el('span','nm',
+            r.n.replace('Comunidad de Madrid','Madrid').replace('Principado de ','').replace('/Euskadi','').replace('/Catalunya','')
+              .replace('Región de ','')
+              .replace('Comunidad Foral de ','')
+              .replace('Comunitat Valenciana','C. Valenciana')),
+          t,el('span','v',f(r[k])));
+        u.append(li);
+      }
       box.append(el('h3',null,titulo),u);return box;};
     const draw=()=>{const [a1,a2]=fa.v,[p1,p2]=fp.v,rows=R.filter(r=>r.area>=a1&&r.area<=a2&&r.pob>=p1&&r.pob<=p2);
       const km=rows.reduce((s,r)=>s+r.km,0),ar=rows.reduce((s,r)=>s+r.area,0),po=rows.reduce((s,r)=>s+r.pob,0);
@@ -247,7 +299,11 @@
       read.replaceChildren(el('strong',null,plural(rows.length,'comunidad','comunidades')),`: ${fmt(km)} km de vía. La media ${todas?'peninsular':'de las que ves'} es de `,el('strong',null,fmt(m1)+' m por km²'),' y de ',el('strong',null,f1(m2)+' km por cada 100.000 habitantes'),'.');
       two.replaceChildren(barras('Metros de vía por km²','m_km2',m1,v=>fmt(v)+' m',rows),barras('Km de vía por cada 100.000 habitantes','km_100k',m2,v=>f1(v)+' km',rows));};
     draw();
-    c.append(dataTable([{label:'Comunidad',key:'n'},{label:'Km de vía',key:'km',n:true},{label:'Km²',key:'area',n:true,opt:true},{label:'Habitantes',key:'pob',n:true,opt:true},{label:'M por km²',key:'m_km2',n:true},{label:'Km por 100.000 hab.',get:r=>f1(r.km_100k)}],R,'Densidad de red por comunidad (península)'));
+    c.append(dataTable(
+      [{label:'Comunidad',key:'n'},{label:'Km de vía',key:'km',n:true},{label:'Km²',key:'area',n:true,opt:true},
+        {label:'Habitantes',key:'pob',n:true,opt:true},{label:'M por km²',key:'m_km2',n:true},
+        {label:'Km por 100.000 hab.',get:r=>f1(r.km_100k)}],
+      R,'Densidad de red por comunidad (península)'));
   }
 
   /* Lo que comparten los otros archivos de la página */

@@ -198,7 +198,11 @@
     const box=section('Horario');
     const deps=day.trips.map(t=>hm(t.t0));
     const dur=day.trips.map(t=>t.prof.at(-1)).sort((a,b)=>a-b),mid=dur[Math.floor(dur.length/2)];
-    box.append(el('p','offer-lead',nf.format(day.trips.length)+(day.trips.length===1?' tren hace':' trenes hacen')+' exactamente estas paradas el '+label(day.iso)+'. Salidas: '+deps.join(', ')+'.'+(v.variant_count>1?' Hay más trenes entre el mismo origen y destino con otras paradas: elígelos en la ficha de una estación.':'')));
+    box.append(el('p','offer-lead',
+      nf.format(day.trips.length)+(day.trips.length===1?' tren hace':' trenes hacen')+' exactamente estas paradas el '+label(day.iso)
+        +'. Salidas: '+deps.join(', ')+'.'
+        +(v.variant_count>1?' Hay más trenes entre el mismo origen y destino con otras paradas: elígelos en la ficha de una estación.'
+          :'')));
     // Tren tipo: el primero del día, con hora en cada parada.
     const t=day.trips[0],n=v.calls.length,ol=el('ol','offer-stops');
     v.calls.forEach((c,i)=>{const x=at(t.prof,t.t0,i,n),time=x.dep??x.arr;const li=el('li');
@@ -236,7 +240,10 @@
     const box=section('Tren');
     if(!list.length){box.append(el('p','offer-lead','Ninguna estación con trenes a menos de '+nf.format(radius/1000)+' km de '+place+'.'),note(SCOPE+refNote(F)));return {block:box,facts:[]};}
     const stops=list.reduce((a,g)=>a+g.day.trains,0),best=list.reduce((a,g)=>g.day.dests>a.day.dests?g:a);
-    box.append(el('p','offer-lead',nf.format(list.length)+(list.length===1?' estación':' estaciones')+' con servicio a menos de '+nf.format(radius/1000)+' km de '+place+': '+nf.format(stops)+' paradas de tren el '+day+'. La mejor conectada, '+best.name+', tiene '+nf.format(best.day.dests)+' destinos sin transbordo.'));
+    box.append(el('p','offer-lead',
+      nf.format(list.length)+(list.length===1?' estación':' estaciones')+' con servicio a menos de '+nf.format(radius/1000)+' km de '+place
+        +': '+nf.format(stops)+' paradas de tren el '+day+'. La mejor conectada, '+best.name+', tiene '+nf.format(best.day.dests)
+        +' destinos sin transbordo.'));
     const dl=el('dl','offer-list');
     for(const g of list.slice(0,6)){dl.append(el('dt',null,g.name+' · a '+(g.m<1000?nf.format(Math.round(g.m/10)*10)+' m':nf.format(Math.round(g.m/100)/10)+' km')),el('dd',null,nf.format(g.day.trains)+' trenes'+(g.day.first!==null?' · '+hm(g.day.first)+'–'+hm(g.day.last):'')));}
     box.append(dl,note(SCOPE+' Distancias en línea recta. Un tren que para en dos estaciones de la zona cuenta dos paradas.'+refNote(F)));

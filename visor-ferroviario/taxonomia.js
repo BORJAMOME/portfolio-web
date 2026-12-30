@@ -189,7 +189,10 @@
      (rodalies.gencat.cat devolvía 404 el 28-11-2026). Ver «P» = prensa o terceros, no verificado. */
   const regionalCatalunya = {nucleo: '51', lineas: ['R11', 'R13', 'R14', 'R15', 'R16', 'R17'], ver: 'P',
     fuente: 'https://rodalies.gencat.cat/es/linies_estacions_i_trens/', consulta: '2026-11-28',
-    nota: 'Contraste parcial: Rodalies de Catalunya publica R1–R8 como «servicio de cercanías de Barcelona» y R11, R13–R17, RG1, RT1, RT2, RL3 y RL4 en «servicios regionales y de cercanías del Camp de Tarragona, Girona y Lleida» (rutas /servei_regionals/). Confirma que R11–R17 no son Cercanías de Barcelona; la separación entre regionales (R11–R17) y cercanías territoriales (RG1, RT, RL) dentro de ese grupo no está explícita en la página.'};
+    nota: 'Contraste parcial: Rodalies de Catalunya publica R1–R8 como «servicio de cercanías de Barcelona» y R11, R13–R17, RG1, '
+      +'RT1, RT2, RL3 y RL4 en «servicios regionales y de cercanías del Camp de Tarragona, Girona y Lleida» (rutas /servei_regionals/). '
+      +'Confirma que R11–R17 no son Cercanías de Barcelona; la separación entre regionales (R11–R17) y cercanías territoriales '
+      +'(RG1, RT, RL) dentro de ese grupo no está explícita en la página.'};
   const familiaTren = (nucleo, linea) => String(nucleo) === regionalCatalunya.nucleo && regionalCatalunya.lineas.includes(String(linea).trim()) ? 'regional' : 'cercanias';
   const api = {version: 2, normalize, fuentes, regionalCatalunya, familiaTren, ...dims, ejeLineas, ospRelaciones, legado, get, has, familiaDe, regimenDe, ejeRfigDe};
   if (typeof module !== 'undefined') module.exports = api;

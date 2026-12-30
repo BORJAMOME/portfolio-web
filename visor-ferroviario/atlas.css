@@ -193,8 +193,12 @@ footer{height:30px;display:flex;align-items:center;justify-content:space-between
 .type-list .count{margin-left:auto;color:var(--muted);font-size:var(--fs-xs);white-space:nowrap}
 .swatch.thick{border-top-width:7px}
 .poi-key{flex:none;display:inline-block;width:18px;height:18px;background:center/contain no-repeat;vertical-align:middle}
-.poi-key.port{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14.5' fill='%230B4F6C' stroke='%23fbfbfb' stroke-width='2.2'/%3E%3Cg transform='translate(4 4)' fill='%23fbfbfb'%3E%3Cpath d='M3.6 13.4h16.8l-2.5 4.9a1.8 1.8 0 0 1-1.6 1H7.7a1.8 1.8 0 0 1-1.6-1z'/%3E%3Cpath d='M7 12.4V9.3h10v3.1z'/%3E%3Cpath d='M10.6 8.3V5.4h2.8v2.9z'/%3E%3C/g%3E%3C/svg%3E")}
-.poi-key.airport{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14.5' fill='%233D3A8C' stroke='%23fbfbfb' stroke-width='2.2'/%3E%3Cg transform='translate(4 4)' fill='%23fbfbfb'%3E%3Cpath d='M12 2.6c.8 0 1.4.8 1.4 1.8v4.7l7.4 4.5v2.1l-7.4-2.2v4.3l2.1 1.6v1.7L12 20.2l-3.5 1v-1.7l2.1-1.6v-4.3l-7.4 2.2v-2.1l7.4-4.5V4.4c0-1 .6-1.8 1.4-1.8z'/%3E%3C/g%3E%3C/svg%3E")}
+.poi-key.port{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14.5' fill='%230B4F6C' stroke='%23fbfbfb' stroke-width='2.2'/%3E\
+%3Cg transform='translate(4 4)' fill='%23fbfbfb'%3E%3Cpath d='M3.6 13.4h16.8l-2.5 4.9a1.8 1.8 0 0 1-1.6 1H7.7a1.8 1.8 0 0 1-1.6-1z'/%3E%3Cpath d='M7 12.4V9.3h10v3.1z'/%3E%3Cpath d='M10.6 8.3V5.4h2.8v2.9z'/%3E%3C/g%3E%3C/svg%3E")}
+.poi-key.airport{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14.5' fill='%233D3A8C' stroke='%23fbfbfb' stroke-width='2.2'/%3E\
+%3Cg transform='translate(4 4)' fill='%23fbfbfb'%3E%3Cpath d='M12 2.6c.8 0 1.4.8 1.4 1.8v4.7l7.4 4.5v2.1l-7.4-2.2v4.3l2.1 1.6v1.7L12 20.2l-3.5 1v-1.7l2.1-1.6v-4.3l-7.4 2.2v-2.1l7.4-4.5V4.4c0-1 .6-1.8 1.4-1.8z'/%3E%3C/g%3E%3C/svg%3E")}
 .overlays .row .poi-key{margin-right:-2px}
 .legend-pois{margin-top:6px;border-top:1px solid var(--line);padding-top:6px;display:grid;gap:4px}
 @media(max-height:520px) and (orientation:landscape){.nav-link{min-height:36px;padding:4px 10px}}
@@ -207,7 +211,10 @@ footer{height:30px;display:flex;align-items:center;justify-content:space-between
 .type-list li.empty{opacity:.55}
 
 /* ── Símbolo de estación (capa «Estaciones Renfe», leyenda y sugerencias) ── */
-.poi-key.station,.rb-ico{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14.5' fill='%231d2638' stroke='%23fbfbfb' stroke-width='2.2'/%3E%3Cg transform='translate(4 4)' fill='%23fbfbfb'%3E%3Cpath d='M8 2.8h8a3.4 3.4 0 0 1 3.4 3.4v8.6a3.4 3.4 0 0 1-3.4 3.4H8a3.4 3.4 0 0 1-3.4-3.4V6.2A3.4 3.4 0 0 1 8 2.8z'/%3E%3Cpath d='M8.6 18.6 6.6 21.4h2.2l1.4-1.9h3.6l1.4 1.9h2.2l-2-2.8z'/%3E%3Crect x='7' y='5.4' width='10' height='4.8' rx='1.2' fill='%231d2638'/%3E%3Ccircle cx='8.9' cy='14.3' r='1.2' fill='%231d2638'/%3E%3Ccircle cx='15.1' cy='14.3' r='1.2' fill='%231d2638'/%3E%3C/g%3E%3C/svg%3E")}
+.poi-key.station,.rb-ico{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14.5' fill='%231d2638' stroke='%23fbfbfb' stroke-width='2.2'/%3E\
+%3Cg transform='translate(4 4)' fill='%23fbfbfb'%3E%3Cpath d='M8 2.8h8a3.4 3.4 0 0 1 3.4 3.4v8.6a3.4 3.4 0 0 1-3.4 3.4H8a3.4 3.4 0 0 1-3.4-3.4V6.2A3.4 3.4 0 0 1 8 2.8z'/%3E%3Cpath d='M8.6 18.6 6.6 21.4h2.2l1.4-1.9h3.6l1.4 1.9h2.2l-2-2.8z'/%3E\
+%3Crect x='7' y='5.4' width='10' height='4.8' rx='1.2' fill='%231d2638'/%3E%3Ccircle cx='8.9' cy='14.3' r='1.2' fill='%231d2638'/%3E%3Ccircle cx='15.1' cy='14.3' r='1.2' fill='%231d2638'/%3E%3C/g%3E%3C/svg%3E")}
 #legend .poi-key.station{margin:0 2px 0 0}
 
 /* ── Botón del panel: icono de capas ── */
@@ -634,7 +641,9 @@ main{--chips-bottom:36px;--chips-height:52px}
 .basemap-ctrl-panel[hidden]{display:none}
 .basemap-ctrl-title{margin:0 2px 8px;font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .basemap-ctrl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.basemap-ctrl .basemap-ctrl-grid button{width:auto;height:auto;display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:44px;padding:3px 3px 5px;border:1px solid transparent!important;border-radius:4px;background:none;color:var(--ink);font-size:var(--fs-xs);line-height:1.2;text-align:center}
+.basemap-ctrl .basemap-ctrl-grid button{width:auto;height:auto;display:flex;flex-direction:column;align-items:stretch;gap:4px;
+  min-height:44px;padding:3px 3px 5px;border:1px solid transparent!important;border-radius:4px;background:none;color:var(--ink);
+  font-size:var(--fs-xs);line-height:1.2;text-align:center}
 .basemap-ctrl .basemap-ctrl-grid button:hover{background:var(--wash)}
 .basemap-ctrl-grid img{display:block;width:100%;height:auto;aspect-ratio:88/60;object-fit:cover;border-radius:4px;box-shadow:none;background:var(--wash)}
 .basemap-ctrl .basemap-ctrl-grid button[aria-pressed="true"]{border-color:var(--navy)!important;background:var(--surface-card);font-weight:600}

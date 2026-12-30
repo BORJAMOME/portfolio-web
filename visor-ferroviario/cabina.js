@@ -221,7 +221,15 @@
   function kpi({label,value,unit,info,href,extra}){
     const k=el('div','kpi'),id='kpi-i-'+(++kpiN);
     const head=el('div','kpi-head');head.append(el('span','kpi-label',label));
-    const b=el('button','kpi-i'),icon=svg('svg',{viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':1.5,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'});icon.append(svg('circle',{cx:12,cy:12,r:9}),svg('path',{d:'M12 11v6M12 7h.01'}));b.append(icon);b.type='button';b.setAttribute('aria-label','Qué mide y fuente: '+label);b.setAttribute('aria-describedby',id);
+    const b=el('button','kpi-i'),
+      icon=svg('svg',
+        {viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':1.5,'stroke-linecap':'round',
+          'stroke-linejoin':'round','aria-hidden':'true',focusable:'false'});
+    icon.append(svg('circle',{cx:12,cy:12,r:9}),svg('path',{d:'M12 11v6M12 7h.01'}));
+    b.append(icon);
+    b.type='button';
+    b.setAttribute('aria-label','Qué mide y fuente: '+label);
+    b.setAttribute('aria-describedby',id);
     const pop=el('span','kpi-pop');pop.id=id;pop.setAttribute('role','tooltip');for(const [t,c] of info)pop.append(el('span',c||null,t));
     const wrap=el('span','kpi-iw');wrap.append(b,pop);head.append(wrap);
     b.addEventListener('click',()=>wrap.classList.toggle('open'));b.addEventListener('blur',()=>wrap.classList.remove('open'));
@@ -279,7 +287,12 @@
     function toggle(n){picked.has(n)?picked.delete(n):picked.add(n);sync();}
     function sync(){chipB.forEach((b,i)=>b.setAttribute('aria-pressed',String(picked.has(NS[i]))));host.repaint();
       const rows=NS.filter(n=>picked.has(n)).map(n=>{const i=NS.indexOf(n);return {n:'≥ '+n,...Object.fromEntries(D.flatMap((d,k)=>[['p'+k,pf.format(C.curva[k][i])+' %'],['h'+k,C.curva_pob[k][i]]]))};});
-      out.replaceChildren(rows.length?table([{label:'Trenes al día',key:'n',nw:1},...D.flatMap((d,k)=>[{label:'≤ '+d+' km',key:'p'+k,n:1},{label:'Habitantes',key:'h'+k,n:1,opt:1}])],rows,{caption:'Población servida en los umbrales elegidos ('+rows.length+')'}):note('Pulsa en el gráfico o en los botones de umbral para elegir uno o varios.'));
+      out.replaceChildren(rows.length
+        ?table(
+          [{label:'Trenes al día',key:'n',nw:1},
+            ...D.flatMap((d,k)=>[{label:'≤ '+d+' km',key:'p'+k,n:1},{label:'Habitantes',key:'h'+k,n:1,opt:1}])],
+          rows,{caption:'Población servida en los umbrales elegidos ('+rows.length+')'})
+        :note('Pulsa en el gráfico o en los botones de umbral para elegir uno o varios.'));
       if(rows.length&&!box.open)box.open=true;}
     const more=el('button','btn-ghost','Tabla completa de población servida');more.type='button';
     more.addEventListener('click',()=>dialog('Población servida: todos los umbrales',[
@@ -437,8 +450,15 @@
       if(p.length>10){const b=el('button','btn-ghost',st.all?'Ver solo las 10 más rápidas':'Ver las '+p.length);b.type='button';b.addEventListener('click',()=>{st.all=!st.all;draw();});out.append(b);}
     }
     refill();draw();
-    c.append(note('Cada sentido usa su tiempo programado más corto, paradas incluidas. La distancia es la mediana de hasta cinco recorridos inferidos entre esas estaciones; puede diferir del trazado del tren elegido. La velocidad resultante es estimada. Solo se muestran recorridos medibles. Pulsa una barra para verla arriba.'),
-      dataTable([{label:'Relación',key:'rel',nw:1},{label:'Desde',key:'de',muted:1,opt:1},{label:'Hasta',key:'a',muted:1,opt:1},{label:'Servicio',key:'marca'},{label:'Km estimados',key:'km',n:1},{label:'Minutos',key:'min',n:1},{label:'Km/h estimados',key:'kmh',n:1}],V,'Las '+V.length+' relaciones directas por sentido entre capitales'));
+    c.append(
+      note('Cada sentido usa su tiempo programado más corto, paradas incluidas. La distancia es la mediana de hasta cinco recorridos '
+        +'inferidos entre esas estaciones; puede diferir del trazado del tren elegido. La velocidad resultante es estimada. '
+        +'Solo se muestran recorridos medibles. Pulsa una barra para verla arriba.'),
+      dataTable(
+        [{label:'Relación',key:'rel',nw:1},{label:'Desde',key:'de',muted:1,opt:1},{label:'Hasta',key:'a',muted:1,opt:1},
+          {label:'Servicio',key:'marca'},{label:'Km estimados',key:'km',n:1},{label:'Minutos',key:'min',n:1},
+          {label:'Km/h estimados',key:'kmh',n:1}],
+        V,'Las '+V.length+' relaciones directas por sentido entre capitales'));
   }
 
   /* ════════ 3 · Uso: viajeros por tipo de servicio (INE), mes a mes y año contra año ════════ */
@@ -477,11 +497,17 @@
       // Tabla de lectura con todos los meses.
       const rows=[...m.keys()].reverse().map(d=>{const y=+d.slice(0,4),mo=+d.slice(5,7),v=m.get(d),p=val(y-1,mo),r=val(2019,mo);
         return {d:month(d),v,p:p??null,y:p?signed(100*(v/p-1)):'—',r:r&&y>2019?signed(100*(v/r-1)):'—'};});
-      tbl.replaceChildren(dataTable([{label:'Mes',key:'d',nw:1},{label:'Viajeros (miles)',key:'v',n:1},{label:'Mismo mes, año anterior',key:'p',n:1,opt:1},{label:'Interanual',key:'y',n:1},{label:'Frente a 2019',key:'r',n:1,opt:1}],rows,NAME[k]+': todos los meses desde '+month([...m.keys()][0]),{cls:'compact',summary:'Ver los datos: todos los meses ('+rows.length+')'}));
+      tbl.replaceChildren(dataTable(
+        [{label:'Mes',key:'d',nw:1},{label:'Viajeros (miles)',key:'v',n:1},{label:'Mismo mes, año anterior',key:'p',n:1,opt:1},
+          {label:'Interanual',key:'y',n:1},{label:'Frente a 2019',key:'r',n:1,opt:1}],
+        rows,NAME[k]+': todos los meses desde '+month([...m.keys()][0]),
+        {cls:'compact',summary:'Ver los datos: todos los meses ('+rows.length+')'}));
     }
     draw();
     const ch=V.choque_av;
-    c.append(note(`La alta velocidad ya es el ${pf.format(V.av_peso_ld.ultimos12)} % de los viajeros de larga distancia (${pf.format(V.av_peso_ld['2017'])} % en 2017). En enero y febrero de 2026 cayó un ${pf.format(-ch.ene_feb_2026)} % frente a 2025 y de mayo a ${month(ch.hasta)} sigue un ${pf.format(-ch.may_ult_2026)} % por debajo.`));
+    c.append(note(`La alta velocidad ya es el ${pf.format(V.av_peso_ld.ultimos12)} % de los viajeros de larga distancia (${pf.format(V.av_peso_ld['2017'])} `
+      +`% en 2017). En enero y febrero de 2026 cayó un ${pf.format(-ch.ene_feb_2026)} % frente a 2025 y de mayo a ${month(ch.hasta)} `
+      +`sigue un ${pf.format(-ch.may_ult_2026)} % por debajo.`));
     if(ch.corredores_1t&&ch.evento){
       const p=note(`Por corredor, en el primer trimestre de 2026 frente al de 2025 (CNMC): ${ch.corredores_1t.map(x=>x.corredor+' '+signed(x.var)).join(', ')}. La caída se concentra en Andalucía y coincide con el ${ch.evento.nombre} del ${date(ch.evento.fecha)}, ${ch.evento.consecuencia} (`);
       p.append(anchor(ch.evento.fuente,ch.evento.url),'). Ni el INE ni la CNMC atribuyen la caída a una causa.');
@@ -548,7 +574,10 @@
       'Ocupación por corredor y operador en 2025');
     grid.append(tiles,det);c.append(grid);
     const mb=C.corredores.find(x=>x.corredor==='Madrid-Barcelona');
-    c.append(note('Dividir viajeros entre plazas da cifras falsas por los trayectos intermedios: por eso se usan viajeros-km y plazas-km. Más ocupación no es más viajeros: OUIGO llena más sus trenes, pero Renfe lleva '+pf.format(100*tot('Renfe')/all)+' de cada 100 viajeros.'+(mb?' Solo Madrid–Barcelona: '+ord.map(k=>k+' '+pc(mb.op[k]?.ocupacion)).join(', ')+'.':'')),
+    c.append(
+      note('Dividir viajeros entre plazas da cifras falsas por los trayectos intermedios: por eso se usan viajeros-km y plazas-km. Más ocupación no es más viajeros: OUIGO llena más sus trenes, pero Renfe lleva '
+        +pf.format(100*tot('Renfe')/all)+' de cada 100 viajeros.'
+        +(mb?' Solo Madrid–Barcelona: '+ord.map(k=>k+' '+pc(mb.op[k]?.ocupacion)).join(', ')+'.':'')),
       dataTable([{label:'Operador',key:'k'},{label:'Cinco corredores (%)',key:'a',n:1},...C.corredores.map(x=>({label:x.corredor.replace('Madrid-',''),key:x.corredor,n:1}))],
         OPS.map(([k])=>({k,a:pf.format(O5[k]),...Object.fromEntries(C.corredores.map(x=>[x.corredor,pc(x.op[k]?.ocupacion)]))})),'Ocupación por operador y corredor, 2025',{cls:'compact'}));
   }
@@ -577,7 +606,10 @@
     const c=card('c-seguridad','Accidentes significativos por millón de tren-km: '+f3(l.tasa)+' en '+l.anio,'Viajeros y mercancías · media 2014–2019: '+f3(S.ref_2014_2019)+' · INE');
     responsive(c,columns(A.map(x=>({label:String(x.anio),value:x.tasa,tick:"'"+String(x.anio).slice(2),x})),{hi:[A.length-1],h:140,format:f3,top:Math.max(...A.map(x=>x.tasa)),
       tip:d=>[d.label,'Tasa: '+f3(d.value),fmt(d.x.accidentes)+' accidentes · '+pf.format(d.x.trenkm_mill)+' M tren-km']}),'Accidentes significativos por millón de tren-km por año, de '+f3(A[0].tasa)+' en '+A[0].anio+' a '+f3(l.tasa)+' en '+l.anio);
-    c.append(note(`${l.anio}: ${fmt(l.accidentes)} accidentes significativos en ${pf.format(l.trenkm_mill)} millones de tren-km; ${fmt(l.tipos.arrollamientos)} fueron arrollamientos de personas y ${fmt(l.tipos.pasos_a_nivel)}, en pasos a nivel. Con tan pocos casos al año, un año aislado no marca tendencia. ${l.anio<2026?'El accidente de Adamuz (enero de 2026) entrará en la serie de '+(l.anio+1)+'.':''}`),
+    c.append(
+      note(`${l.anio}: ${fmt(l.accidentes)} accidentes significativos en ${pf.format(l.trenkm_mill)} millones de tren-km; ${fmt(l.tipos.arrollamientos)} `
+        +`fueron arrollamientos de personas y ${fmt(l.tipos.pasos_a_nivel)}, en pasos a nivel. Con tan pocos casos al año, `
+        +`un año aislado no marca tendencia. ${l.anio<2026?'El accidente de Adamuz (enero de 2026) entrará en la serie de '+(l.anio+1)+'.':''}`),
       dataTable([{label:'Año',key:'a'},{label:'Accidentes',key:'n',n:1},{label:'Tren-km (millones)',key:'t',n:1},{label:'Por millón de tren-km',key:'r',n:1}],A.map(x=>({a:String(x.anio),n:x.accidentes,t:pf.format(x.trenkm_mill),r:f3(x.tasa)})),'Accidentes ferroviarios significativos'));
   }
 
@@ -597,7 +629,9 @@
     c.append(el('p','cb-sub2','De dónde sale el ancho de cada km'),
       hbars(R.ancho_origen.filter(o=>o.km).map(o=>({label:ORIGIN[o.id]||o.id,values:[o.km],hi:o.id==='ign',extra:pct(o.km,R.km)}))),
       note('El IGN solo publica el ancho de una parte de la red; el resto se completa con Adif y, donde falta, se infiere por la red métrica o por los tramos vecinos (capas/ancho.json).'),
-      note('Conciliación con Vías: '+fmt(R.km)+' km de base IGN + '+fmt(R.visor.km_adicionales)+' km de '+fmt(R.visor.tramos_adicionales)+' geometrías de obras y proyectos (Hermes y anuncios oficiales) = '+fmt(R.visor.km)+' km con todos los filtros abiertos. Los porcentajes de esta sección usan la base IGN. La suma de inventarios no equivale a longitud de red operativa y puede contener solapes físicos.'));
+      note('Conciliación con Vías: '+fmt(R.km)+' km de base IGN + '+fmt(R.visor.km_adicionales)+' km de '+fmt(R.visor.tramos_adicionales)
+        +' geometrías de obras y proyectos (Hermes y anuncios oficiales) = '+fmt(R.visor.km)
+        +' km con todos los filtros abiertos. Los porcentajes de esta sección usan la base IGN. La suma de inventarios no equivale a longitud de red operativa y puede contener solapes físicos.'));
     c.append(link(visor({v:2,vi:{on:1},col:'ancho'}),'Ver los anchos en el mapa'));
     c=card('c-electrica','Electrificación y tipo de línea','Km de la red; electrificación del IGN, completada con la línea de Adif y corregida donde coinciden RINF y OpenStreetMap');
     const EL={yes:'Electrificada',no:'Sin electrificar',unknown:'Sin dato'},TR={'1':'Vía única','2':'Vía doble','3':'Tres vías','4':'Cuatro vías',unknown:'Sin dato'};
@@ -612,7 +646,10 @@
     c.append(legend([['c-navy','En servicio'],['c-ctx','En construcción'],['c-soft','En proyecto']]),
       hbars(cor.map(x=>({label:x.nombre,values:[x.service,x.construction,x.project],shown:x.service,href:visor({v:2,vi:{on:1,g:{corredor:[x.id]}},col:'corredor'})})),{classes:['c-navy','c-ctx','c-soft'],extra:()=>'km en servicio',
         tip:it=>[it.label,['c-navy','En servicio',fmt(it.values[0])+' km'],['c-ctx','En construcción',fmt(it.values[1])+' km'],['c-soft','En proyecto',fmt(it.values[2])+' km']]}),
-      note('La cifra es el tramo en servicio; la barra incluye las obras y los proyectos. Total: '+fmt(T.service)+' km en servicio, '+fmt(T.construction)+' en construcción y '+fmt(T.project)+' en proyecto. '+(VF?'Datos de Hermes de febrero de 2024, contrastados el '+date(VF.fecha)+': '+VF.nota:'Datos de febrero de 2024: pueden haber cambiado.')),
+      note('La cifra es el tramo en servicio; la barra incluye las obras y los proyectos. Total: '+fmt(T.service)+' km en servicio, '
+        +fmt(T.construction)+' en construcción y '+fmt(T.project)+' en proyecto. '
+        +(VF?'Datos de Hermes de febrero de 2024, contrastados el '+date(VF.fecha)+': '+VF.nota
+          :'Datos de febrero de 2024: pueden haber cambiado.')),
       link(visor({v:2,vi:{on:1,g:{corredor:CFG.corridors.map(x=>x.id)}},col:'corredor'}),'Ver los corredores en el mapa'));
     // Detalle plegado
     const b=body('c-red-mas'),netName=id=>(CFG.viasColor.entidad.items.find(i=>i.id===id)||CFG.classifications.net.items.find(i=>i.id===id))?.name||id;
@@ -626,7 +663,14 @@
       note('Referencia estadística de Hermes de 2024. Incluye red convencional; un tramo de los dos corredores cuenta en cada uno. El visor no dispone de un filtro TEN-T equivalente.'),
       link(visor({v:2,vi:{on:1}}),'Abrir Vías sin filtro TEN-T'));
     const ST=J.corredores.servicio_sin_trenes,agg=new Map();
-    for(const x of ST){const name=x.nombre.replace(/\s*\(high speed\)/i,' (alta velocidad)').replace(/\bhigh speed\b/i,'alta velocidad'),k=name+'|'+x.corredor;const a=agg.get(k)||{nombre:name,corredor:CFG.corridors.find(c=>c.id===x.corredor)?.name||x.corredor,km:0,n:0};a.km+=x.km;a.n++;agg.set(k,a);}
+    for(const x of ST){
+      const name=x.nombre.replace(/\s*\(high speed\)/i,' (alta velocidad)').replace(/\bhigh speed\b/i,'alta velocidad'),
+        k=name+'|'+x.corredor;
+      const a=agg.get(k)||{nombre:name,corredor:CFG.corridors.find(c=>c.id===x.corredor)?.name||x.corredor,km:0,n:0};
+      a.km+=x.km;
+      a.n++;
+      agg.set(k,a);
+    }
     b.append(el('p','cb-sub2','Tramos «en servicio» sin trenes de alta velocidad en los horarios'),table([{label:'Tramo',key:'nombre'},{label:'Corredor',key:'corredor',muted:1},{label:'Km',get:r=>pf.format(r.km),n:1}],[...agg.values()].sort((a,b)=>b.km-a.km)),
       note('Suelen ser enlaces o accesos. No significa vía sin uso: puede haber trenes a Francia o de mercancías que no están en los horarios integrados.'));
   }
@@ -637,19 +681,40 @@
     let c=body('c-glosario');
     const dl=el('dl','src'),row=(k,v)=>dl.append(el('dt',null,k),el('dd',null,v));
     row('Universo de la oferta',O.universo+' Las fichas de estación del visor usan los mismos datos y el mismo día. El mapa incorpora iryo y Cercanías; los recorridos sobre la red pueden ser inferidos y no constituyen un trazado oficial del operador.');
-    row('Tren',' Cada circulación programada del día, contada una vez en cada estación donde para. Los viajes de Renfe con el mismo número que son un trozo o una copia de otro tren cuentan con él. OUIGO se reconstruye uniendo los trayectos de su PDF (mismo tren si coincide estación, hora y sentido).');
-    row('Día de referencia','Miércoles de la primera semana completa (lunes a domingo) que cubren todas las fuentes'+((O.referencia.festivos||[]).length?'. Tiene festivos nacionales porque los horarios publicados no llegan a otra sin ellos: ':' y no tiene festivos nacionales: ')+longDate(O.referencia.laborable)+'. Los horarios se regeneran cada lunes'+(O.actualizacion?' (próxima: '+longDate(O.actualizacion.proxima)+')':'')+'.');
+    row('Tren',
+      ' Cada circulación programada del día, contada una vez en cada estación donde para. Los viajes de Renfe con el mismo número que son un trozo o una copia de otro tren cuentan con él. OUIGO se reconstruye uniendo los trayectos de su PDF (mismo tren si coincide estación, hora y sentido).');
+    row('Día de referencia',
+      'Miércoles de la primera semana completa (lunes a domingo) que cubren todas las fuentes'
+        +((O.referencia.festivos||[]).length?'. Tiene festivos nacionales porque los horarios publicados no llegan a otra sin ellos: '
+          :' y no tiene festivos nacionales: ')
+        +longDate(O.referencia.laborable)+'. Los horarios se regeneran cada lunes'
+        +(O.actualizacion?' (próxima: '+longDate(O.actualizacion.proxima)+')':'')+'.');
     row('Km de alta velocidad',fmt(G.km_av.prestaciones)+' km (tipo de línea, clasificación del atlas sobre el IGN). No confundir con '+fmt(G.km_av.corredores)+' km de corredores Hermes en servicio ni con '+fmt(G.km_av.adifav)+' km gestionados por Adif AV.');
     row('Alta velocidad (trenes)','AVE, AVE Euromed, Avlo, iryo y OUIGO: '+fmt(G.av.comercial)+' trenes un laborable. Avant ('+fmt(G.av.avant)+') es media distancia por vía de alta velocidad y va aparte.');
-    row('Estaciones',fmt(G.estaciones.con_tren)+' con tren el día de referencia, de '+fmt(G.estaciones.horario)+' en los horarios. El catálogo de Renfe tiene '+fmt(G.estaciones.catalogo)+' (no incluye todas las de Cercanías) y el catálogo de servicios del visor, '+fmt(G.estaciones.variantes)+'. Municipio del punto GTFS según el INE. Si el polígono simplificado lo deja fuera, se usa una consulta documentada al límite original del INE; Bordils-Juià se asigna a Juià para su coordenada publicada.');
-    row('Red',fmt(J.red.km)+' km de ejes IGN con atributos en toda España, islas incluidas, con las redes autonómicas y metropolitanas y todos los estados del inventario. Se excluyen '+fmt(J.red.tramos_sin_atributos)+' tramos sin atributos (vías y ramales de los que el IGN no publica ancho, electrificación ni número de vías). Tampoco cuentan '+fmt(J.red.sin_abrir_km)+' km que el IGN dibuja como vía y aún no están abiertos. Vías suma además '+fmt(J.red.visor.km_adicionales)+' km de geometrías de obras y proyectos: '+fmt(J.red.visor.km)+' km en total. Son longitudes representadas, no kilómetros certificados de red en servicio.');
+    row('Estaciones',
+      fmt(G.estaciones.con_tren)+' con tren el día de referencia, de '+fmt(G.estaciones.horario)
+        +' en los horarios. El catálogo de Renfe tiene '+fmt(G.estaciones.catalogo)
+        +' (no incluye todas las de Cercanías) y el catálogo de servicios del visor, '+fmt(G.estaciones.variantes)
+        +'. Municipio del punto GTFS según el INE. Si el polígono simplificado lo deja fuera, se usa una consulta documentada al límite original del INE; Bordils-Juià se asigna a Juià para su coordenada publicada.');
+    row('Red',
+      fmt(J.red.km)
+        +' km de ejes IGN con atributos en toda España, islas incluidas, con las redes autonómicas y metropolitanas y todos los estados del inventario. Se excluyen '
+        +fmt(J.red.tramos_sin_atributos)
+        +' tramos sin atributos (vías y ramales de los que el IGN no publica ancho, electrificación ni número de vías). Tampoco cuentan '
+        +fmt(J.red.sin_abrir_km)+' km que el IGN dibuja como vía y aún no están abiertos. Vías suma además '+fmt(J.red.visor.km_adicionales)
+        +' km de geometrías de obras y proyectos: '+fmt(J.red.visor.km)
+        +' km en total. Son longitudes representadas, no kilómetros certificados de red en servicio.');
     row('Cobertura municipal estimada','Población municipal peninsular (INE, '+date(J.cobertura.fecha)+'). '+J.cobertura.metodo+' '+J.cobertura.ambito);
     row('Logos','Wikimedia Commons (dominio público). Solo identifican la marca de cada servicio.');
     c.append(dl);
     c=body('c-no');
     const ul=el('ul','plain');
-    for(const t of ['Viajeros por estación, por línea o por tren: el INE solo da totales nacionales por tipo de servicio, y la CNMC, los cinco corredores de alta velocidad con competencia.','Puntualidad y retrasos: los horarios son oferta programada, no circulaciones reales. Los avisos de Cercanías se consultan una vez por semana en su capítulo, sin cubrir toda la red.',
-      'Ingresos por operador y plazas por tren: la CNMC no publica los ingresos de cada empresa.','Operadores autonómicos (FGC, Euskotren, FGV): sus horarios están en el Punto de Acceso Nacional, con registro.','Mercancías por tramo o por terminal, obras y cortes de vía: las mercancías solo llegan como total nacional por operador.',
+    for(const t of [
+      'Viajeros por estación, por línea o por tren: el INE solo da totales nacionales por tipo de servicio, y la CNMC, los cinco corredores de alta velocidad con competencia.',
+      'Puntualidad y retrasos: los horarios son oferta programada, no circulaciones reales. Los avisos de Cercanías se consultan una vez por semana en su capítulo, sin cubrir toda la red.',
+      'Ingresos por operador y plazas por tren: la CNMC no publica los ingresos de cada empresa.',
+        'Operadores autonómicos (FGC, Euskotren, FGV): sus horarios están en el Punto de Acceso Nacional, con registro.',
+        'Mercancías por tramo o por terminal, obras y cortes de vía: las mercancías solo llegan como total nacional por operador.',
       'Acceso real a la estación: las distancias son en línea recta.'])ul.append(el('li',null,t));
     c.append(ul,note('Por eso no hay ratios de trenes por habitante ni comparaciones de calidad entre territorios más allá de la oferta programada.'));
     c=body('c-fuentes');
@@ -659,15 +724,25 @@
     if(J.mercado){const F=J.mercado.fuentes;
       fl.append(el('dt',null,'Viajeros'),el('dd',null,F.ine.label+', hasta '+month(F.ine.hasta)+'. Se descarga cada semana; el INE publica un mes nuevo cada mes.'));}
     const lic=u=>{const d=el('span');d.append(u.licencia?anchor(u.licencia,u.licencia_url):u.nota);if(u.licencia&&u.nota)d.append('. '+u.nota);return d;};
-    c.append(fl,el('p','cb-sub2','Redes urbanas y autonómicas del mapa ('+fmt(J.urbano.fuentes.length)+' fuentes)'),table([{label:'Red',key:'nombre'},{label:'Atribución',get:u=>anchor(u.atribucion,u.atribucion_url)},{label:'Licencia',get:lic},{label:'Descargado',get:u=>date(u.descargado),muted:1,opt:1},{label:'Horario hasta',get:u=>date(u.hasta),muted:1,opt:1}],J.urbano.fuentes,{cls:'wrap'}),
+    c.append(fl,el('p','cb-sub2','Redes urbanas y autonómicas del mapa ('+fmt(J.urbano.fuentes.length)+' fuentes)'),
+      table(
+        [{label:'Red',key:'nombre'},{label:'Atribución',get:u=>anchor(u.atribucion,u.atribucion_url)},{label:'Licencia',get:lic},
+          {label:'Descargado',get:u=>date(u.descargado),muted:1,opt:1},{label:'Horario hasta',get:u=>date(u.hasta),muted:1,opt:1}],
+        J.urbano.fuentes,{cls:'wrap'}),
       note('Recorridos, paradas y calendarios tratados para el mapa, no los archivos originales. Licencias consultadas el '+date(J.urbano.licencias_consultadas)+'.'));
-    c.append(note('Todo se regenera cada lunes con «node tools/build-rutas.mjs --download», «node tools/build-cabina-mercado.mjs» y «node tools/build-cabina.mjs» (.github/workflows/rutas-semanal.yml). Origen de los datos de horarios: Renfe Operadora (CC BY 4.0); iryo: Clément Desouche (CC BY 4.0).'));
+    c.append(note('Todo se regenera cada lunes con «node tools/build-rutas.mjs --download», «node tools/build-cabina-mercado.mjs» y «node '
+      +'tools/build-cabina.mjs» (.github/workflows/rutas-semanal.yml). Origen de los datos de horarios: Renfe Operadora (CC '
+      +'BY 4.0); iryo: Clément Desouche (CC BY 4.0).'));
   }
 
   /* ════════ Anexo ════════ */
   function renderAnexo(J){
     const I=J.intermodal;let b=body('a-intermodal');
-    const inter=(list,name)=>shortTable([{label:'Nombre',get:r=>anchor(name(r),visor({...cam(r.coord,11.5),tp:r.iata?'a':'p'}))},{label:'Estación con tren más cercana',get:r=>r.cerca?r.cerca.n:'Ninguna a ≤ 15 km',muted:1},{label:'Distancia',get:r=>r.cerca?km(r.cerca.m):'—',n:1},{label:'Trenes',get:r=>r.cerca?r.cerca.lab:0,n:1}],
+    const inter=(list,name)=>
+      shortTable(
+        [{label:'Nombre',get:r=>anchor(name(r),visor({...cam(r.coord,11.5),tp:r.iata?'a':'p'}))},
+          {label:'Estación con tren más cercana',get:r=>r.cerca?r.cerca.n:'Ninguna a ≤ 15 km',muted:1},
+          {label:'Distancia',get:r=>r.cerca?km(r.cerca.m):'—',n:1},{label:'Trenes',get:r=>r.cerca?r.cerca.lab:0,n:1}],
       [...list].sort((a,b)=>(b.cerca?.m??1e9)-(a.cerca?.m??1e9)));
     b.append(el('p','cb-sub2','Puertos de interés general · '+list15(I.puertos)),inter(I.puertos,r=>r.nombre),el('p','cb-sub2','Aeropuertos de interés general · '+list15(I.aeropuertos)),inter(I.aeropuertos,r=>r.nombre+(r.iata?' ('+r.iata+')':'')),
       note('Los peor conectados primero. Distancia en línea recta; trenes que paran en esa estación un laborable.'));
@@ -714,7 +789,10 @@
     c.append(el('p','cb-sub2','Más lecturas en el análisis de la oferta'));
     const ul=el('ul','plain');
     for(const [href,t,d] of [['#capitales','Simulador de capitales','qué capitales tienen trenes frecuentes y rápidos con Madrid'],['#velocidad','Carrera de velocidad','qué trenes ganarían a uno que nunca frena'],
-      ['#rodeo','Rodeos','las rutas más y menos directas frente a la línea recta'],['#paradas','Simulador de paradas','lo que tarda un tren si le pones o le quitas paradas'],['#mapa','Trenes por tramo','el mapa de la carga de la red, por tipo de tren y hora'],['#demanda','Precio y demanda','qué hacen los viajeros si cambian el precio, el tiempo o la frecuencia']]){
+      ['#rodeo','Rodeos','las rutas más y menos directas frente a la línea recta'],
+        ['#paradas','Simulador de paradas','lo que tarda un tren si le pones o le quitas paradas'],
+        ['#mapa','Trenes por tramo','el mapa de la carga de la red, por tipo de tren y hora'],
+        ['#demanda','Precio y demanda','qué hacen los viajeros si cambian el precio, el tiempo o la frecuencia']]){
       const li=el('li');const a=el('a',null,t);a.href='cabina-analisis.html'+href;li.append(a,': '+d+'.');ul.append(li);}
     c.append(ul);
   }
@@ -732,14 +810,23 @@
     if(A){
       const T=Object.fromEntries(A.velocidad.tipos.map(t=>[t.tipo,t]));
       if(T['Alta velocidad']&&T.Convencional)items.push({t:`La ruta típica va a ${fmt(T['Alta velocidad'].mediana)} km/h por vía de alta velocidad y a ${fmt(T.Convencional.mediana)} por vía convencional: ${f1(T['Alta velocidad'].mediana/T.Convencional.mediana)} veces más deprisa.`,
-        i:T.Convencional.p90<T['Alta velocidad'].p10?`Apenas se cruzan: el 90 % de las rutas convencionales va a ${fmt(T.Convencional.p90)} km/h o menos, y el 90 % de las de alta velocidad, a ${fmt(T['Alta velocidad'].p10)} o más.`:'Hay rutas convencionales tan rápidas como muchas de alta velocidad: el tipo de vía no lo explica todo.',href:'cabina-analisis.html#velocidad',l:'Simular la velocidad por tipo de vía'});
+        i:T.Convencional.p90<T['Alta velocidad'].p10
+          ?`Apenas se cruzan: el 90 % de las rutas convencionales va a ${fmt(T.Convencional.p90)} km/h o menos, y el 90 % de las de alta velocidad, a ${fmt(T['Alta velocidad'].p10)} o más.`
+          :'Hay rutas convencionales tan rápidas como muchas de alta velocidad: el tipo de vía no lo explica todo.',
+          href:'cabina-analisis.html#velocidad',l:'Simular la velocidad por tipo de vía'});
       const L=A.espera.lineas,by=new Map();for(const l of L)if(Number.isFinite(l.punta.espera))(by.get(l.nuc)||by.set(l.nuc,[]).get(l.nuc)).push(l.punta.espera);
       const nucs=[...by].filter(([,v])=>v.length>=3).map(([n,v])=>({n,v:median(v)})).sort((a,b)=>a.v-b.v);
       if(nucs.length>=2){const lo=nucs[0],hi=nucs.at(-1);items.push({t:`En una línea típica de Cercanías se esperan ${f1(median(L.map(l=>l.punta.espera)))} minutos en hora punta, pero va de ${f1(lo.v)} en ${lo.n} a ${f1(hi.v)} en ${hi.n} (núcleos con tres líneas o más).`,
         i:'La calidad del servicio depende mucho del núcleo: la frecuencia en punta no es homogénea entre ciudades.',href:'#c-q-espera',l:'Ver la espera por núcleo'});}
       const ET=A.electrificacion.total,reg=A.electrificacion.familias.find(f=>f.fam==='Regional');
       if(ET)items.push({t:`El ${fmt(100*km(R.electrificacion,'no')/R.km)} % de la red no tiene catenaria, pero por ella pasa solo el ${f1(ET.no)} % de los trenes·km de media y larga distancia${reg?`; en los regionales, el ${f1(reg.no)} %`:''}.`,
-        i:(()=>{const F=Object.fromEntries(A.electrificacion.familias.map(f=>[f.fam,f.no]));return F['Alta velocidad']<1&&F.Avant<1?'Lo que circula sin catenaria es sobre todo regional e Intercity: la alta velocidad y Avant ya van electrificados casi por completo.':'Ver por servicio qué parte circula sin catenaria.';})(),href:'#c-electrica',l:'Ver la red electrificada'});
+        i:(()=>{
+          const F=Object.fromEntries(A.electrificacion.familias.map(f=>[f.fam,f.no]));
+          return F['Alta velocidad']<1&&F.Avant<1
+            ?'Lo que circula sin catenaria es sobre todo regional e Intercity: la alta velocidad y Avant ya van electrificados casi por completo.'
+            :'Ver por servicio qué parte circula sin catenaria.';
+        })(),
+          href:'#c-electrica',l:'Ver la red electrificada'});
     }
     const ol=$('#hallazgos');if(!ol)return;
     ol.replaceChildren(...items.map(x=>{const li=el('li');li.append(el('h3',null,x.t),el('p',null,x.i),link(x.href,x.l));return li;}));
@@ -759,7 +846,9 @@
     if(A){try{renderCalidad(A);}catch(e){console.error('calidad',e);}}else for(const id of ['c-q-espera','c-q-horas']){const x=$('#'+id);if(x)x.hidden=true;}
     if(!A){const a=$('#alert');a.hidden=false;a.textContent='No se ha podido cargar el análisis de la oferta: faltan la calidad del servicio y parte de los titulares. Recarga la página.';}
     try{renderHallazgos(J,A);}catch(e){console.error('hallazgos',e);const x=$('#esencial');if(x)x.hidden=true;}
-    for(const [name,fn] of [['indicadores',renderKpis],['cobertura',renderCobertura],['servicio',renderServicio],['uso',renderUso],['alta velocidad · viajeros',renderViajerosAV],['competencia',renderCompetencia],['red',J=>renderRed(J,A)],['seguridad',renderSeguridad],['método',renderMetodo],['anexo',renderAnexo]]){
+    for(const [name,fn] of [['indicadores',renderKpis],['cobertura',renderCobertura],['servicio',renderServicio],['uso',renderUso],
+      ['alta velocidad · viajeros',renderViajerosAV],['competencia',renderCompetencia],['red',J=>renderRed(J,A)],
+      ['seguridad',renderSeguridad],['método',renderMetodo],['anexo',renderAnexo]]){
       try{fn(J);}catch(e){console.error(name,e);const a=$('#alert');a.hidden=false;a.textContent='No se ha podido pintar el bloque «'+name+'». El resto de la página sigue disponible.';}
     }
     document.querySelectorAll('.cb-card .svgchart').forEach(svg=>{

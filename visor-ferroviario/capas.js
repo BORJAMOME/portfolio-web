@@ -182,12 +182,23 @@
     map.addLayer({id:'sin-tren-base',type:'line',source:'sin-tren',layout:{'line-join':'round',visibility:'none'},paint:{'line-color':'#fbfbfb','line-width':['interpolate',['linear'],['zoom'],5,3.4,10,6,14,8]}},before);
     map.addLayer({id:'sin-tren',type:'line',source:'sin-tren',layout:{'line-join':'round',visibility:'none'},paint:{'line-color':CUT_COLOR,'line-width':['interpolate',['linear'],['zoom'],5,2,10,3.4,14,4.6],'line-dasharray':[1.6,1.6]}},before);
     map.addSource('sin-tren-label',{type:'geojson',data:empty});
-    map.addLayer({id:'sin-tren-label',type:'symbol',source:'sin-tren-label',minzoom:6.5,layout:{visibility:'none','text-field':'Sin trenes · por carretera','text-font':['Noto Sans Regular'],'text-size':12,'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':.9,'text-justify':'auto','text-padding':24},paint:{'text-color':CUT_COLOR,'text-halo-color':'#fbfbfb','text-halo-width':2}});
+    map.addLayer({id:'sin-tren-label',type:'symbol',source:'sin-tren-label',minzoom:6.5,
+      layout:{visibility:'none','text-field':'Sin trenes · por carretera','text-font':['Noto Sans Regular'],'text-size':12,
+        'text-variable-anchor':['left','right','top','bottom'],'text-radial-offset':.9,'text-justify':'auto','text-padding':24},
+      paint:{'text-color':CUT_COLOR,'text-halo-color':'#fbfbfb','text-halo-width':2}});
     map.addLayer({id:'cx-hit',type:'line',source:'cx-lines',paint:{'line-color':'#000','line-width':14,'line-opacity':0}},before);
-    map.addLayer({id:'cx-codes',type:'symbol',source:'cx-lines',minzoom:11.5,filter:['!=',['get','code'],''],layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['get','code'],'text-font':['Noto Sans Regular'],'text-size':11,'text-padding':6},paint:{'text-color':'#304639','text-halo-color':'#fffef9','text-halo-width':2}},before);
+    map.addLayer(
+      {id:'cx-codes',type:'symbol',source:'cx-lines',minzoom:11.5,filter:['!=',['get','code'],''],
+        layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['get','code'],'text-font':['Noto Sans Regular'],'text-size':11,
+          'text-padding':6},
+        paint:{'text-color':'#304639','text-halo-color':'#fffef9','text-halo-width':2}},
+      before);
     map.addLayer({id:'vias-extra-hit',type:'line',source:'vias-extra',paint:{'line-color':'#000','line-width':12,'line-opacity':0}},before);
     map.addSource('cx-border',{type:'geojson',data:empty});
-    map.addLayer({id:'cx-border',type:'symbol',source:'cx-border',minzoom:6.2,layout:{'text-field':['get','label'],'text-font':['Noto Sans Regular'],'text-size':12,'text-anchor':['get','anchor'],'text-max-width':12,'text-allow-overlap':true},paint:{'text-color':'#273a5f','text-halo-color':'#fbfbfb','text-halo-width':2}});
+    map.addLayer({id:'cx-border',type:'symbol',source:'cx-border',minzoom:6.2,
+      layout:{'text-field':['get','label'],'text-font':['Noto Sans Regular'],'text-size':12,'text-anchor':['get','anchor'],
+        'text-max-width':12,'text-allow-overlap':true},
+      paint:{'text-color':'#273a5f','text-halo-color':'#fbfbfb','text-halo-width':2}});
     map.addLayer({id:'cx-stops',type:'circle',source:'cx-stops',minzoom:6.5,paint:{
       'circle-radius':['interpolate',['linear'],['zoom'],5,['case',['==',['get','sel'],1],4.5,2.6],10,['case',['==',['get','sel'],1],7,4.8]],
       'circle-color':'#fbfbfb','circle-stroke-color':['get','color'],'circle-stroke-width':['case',['==',['get','sel'],1],2.6,1.6],
@@ -419,9 +430,16 @@
     if(extra)return extra;
     if(!data.corridors)return [];
     extra=data.corridors.features.filter(f=>f.properties.status!=='service').map(f=>({type:'Feature',geometry:f.geometry,
-      properties:{id:f.properties.id,f_g:'unknown',f_e:'none',f_t:'rail',f_p:'unknown',f_c:','+f.properties.corridor+',',cor1:f.properties.corridor,f_s:f.properties.status,f_v:'unknown',f_el:'unknown',f_vm:'unknown',attr:1,length_m:(f.properties.km||0)*1000,hermes:1,obra:'hermes',name:f.properties.name,branch:f.properties.branch,line_code:f.properties.line_code,status_source:f.properties.status_source,source_url:f.properties.source_url,source_date:f.properties.source_date}}));
+      properties:{id:f.properties.id,f_g:'unknown',f_e:'none',f_t:'rail',f_p:'unknown',f_c:','+f.properties.corridor+',',
+        cor1:f.properties.corridor,f_s:f.properties.status,f_v:'unknown',f_el:'unknown',f_vm:'unknown',attr:1,
+        length_m:(f.properties.km||0)*1000,hermes:1,obra:'hermes',name:f.properties.name,branch:f.properties.branch,
+        line_code:f.properties.line_code,status_source:f.properties.status_source,source_url:f.properties.source_url,
+        source_date:f.properties.source_date}}));
     for(const o of obras||[])extra.push({type:'Feature',geometry:{type:'MultiLineString',coordinates:o.fids.map(i=>rail(i).geometry.coordinates)},
-      properties:{id:o.id,f_g:'unknown',f_e:'none',f_t:'rail',f_p:'unknown',f_c:'',f_s:o.estado,f_v:'unknown',f_el:'unknown',f_vm:'unknown',attr:1,length_m:o.km*1000,hermes:1,obra:'ign',name:o.nombre,branch:o.linea,status_source:'trazado dibujado por el IGN, sin trenes en ningún horario publicado',source_url:o.url,source_date:o.fecha,source_label:o.fuente,checked:o.comprobado}});
+      properties:{id:o.id,f_g:'unknown',f_e:'none',f_t:'rail',f_p:'unknown',f_c:'',f_s:o.estado,f_v:'unknown',f_el:'unknown',f_vm:'unknown',
+        attr:1,length_m:o.km*1000,hermes:1,obra:'ign',name:o.nombre,branch:o.linea,
+        status_source:'trazado dibujado por el IGN, sin trenes en ningún horario publicado',source_url:o.url,source_date:o.fecha,
+        source_label:o.fuente,checked:o.comprobado}});
     segIndex=null;
     return extra;
   }
@@ -460,10 +478,16 @@
       'Esta variante':siblings.length>1?'Una de '+siblings.length+' variantes con el mismo origen y destino; cada una tiene sus propias paradas.':'Única variante vigente de esta relación.',
       'Vigencia':val?(val.note?val.note+' ':'')+'Del '+fmtDate(val.from)+' al '+fmtDate(val.to)+(v.trips?' · '+number.format(v.trips)+' circulaciones en el calendario publicado':'')+(v.calendar_note?' · '+v.calendar_note:''):'Sin calendario',
       'Recorrido':v.trace==='gtfs'?'Forma publicada en el GTFS del operador.':
-        'Trazado inferido sobre la red IGN entre paradas consecutivas (no es dato del operador). Tipo de línea de los tramos: '+number.format(Math.round(km.hs/1000))+' km de alta velocidad, '+number.format(Math.round(km.conv/1000))+' km convencionales y '+number.format(Math.round(km.unknown/1000))+' km sin determinar. La marca comercial no determina ancho ni prestaciones.'+
+        'Trazado inferido sobre la red IGN entre paradas consecutivas (no es dato del operador). Tipo de línea de los tramos: '
+          +number.format(Math.round(km.hs/1000))+' km de alta velocidad, '+number.format(Math.round(km.conv/1000))+' km convencionales y '
+          +number.format(Math.round(km.unknown/1000))+' km sin determinar. La marca comercial no determina ancho ni prestaciones.'+
         (v.legs_ext?.some(x=>x&&x.src==='sncf-rfn')?' Etapas en Francia sobre la red de SNCF Réseau (edición de 2022): '+v.legs_ext.filter(x=>x&&x.src==='sncf-rfn').reduce((a,x)=>a+x.km,0).toFixed(0)+' km'+(v.legs_ext.some(x=>x?.exceptions)?', con un empalme registrado en Sète':'')+'.':'')+
         (v.legs_ext?.some(x=>x?.comunitario)?' '+v.legs_ext.filter(x=>x?.comunitario).reduce((a,x)=>a+x.km,0).toFixed(0)+' km con geometría COMUNITARIA de OpenStreetMap, donde no hay geometría oficial abierta: sección francesa de LFP Perthus o Portugal.':'')+
-        (v.pending_segments?' '+v.pending_segments+' de '+v.segments+' etapas sin trazado verificable en ninguna fuente integrada (IGN, SNCF Réseau u OpenStreetMap): no se dibujan y la ruta no se presenta como completa.':'')+(v.international?' Paradas fuera de España: '+v.international.join(', ')+'.':''),
+        (v.pending_segments
+          ?' '+v.pending_segments+' de '+v.segments
+            +' etapas sin trazado verificable en ninguna fuente integrada (IGN, SNCF Réseau u OpenStreetMap): no se dibujan y la ruta no se presenta como completa.'
+          :'')
+          +(v.international?' Paradas fuera de España: '+v.international.join(', ')+'.':''),
       ...(v.madrid_assumed&&{'Estación de Madrid':'El horario oficial solo dice «Madrid»; la estación se asigna por corredor (Atocha o Chamartín) y no está confirmada para esta relación.'}),
       ...(v.notice&&{'Aviso':v.notice.text+' · '+v.notice.source+' (consulta '+fmtDate(v.notice.consulted)+')'}),
       ...(v.verification?.level==='comunitario'&&{'Fuente':'GTFS comunitario, no oficial. '+v.verification.note}),
@@ -491,7 +515,13 @@
   function selectVariant(id){ui.variant=id;ui.experience=null;ui.corridor=null;renderHighlight();const v=variantById(id);variantInfo(v);
     fit(v.calls.map(c=>services().stations[c.s].coordinates));onChange?.();}
   function fit(points){if(!points.length)return;const lons=points.map(p=>p[0]),lats=points.map(p=>p[1]);
-    map.fitBounds([[Math.min(...lons),Math.min(...lats)],[Math.max(...lons),Math.max(...lats)]],{padding:CFG.phoneLandscape()?{top:20,bottom:20,left:20,right:Math.round(Math.min(360,window.innerWidth*.48))}:CFG.compact()?{top:40,bottom:Math.round(window.innerHeight*.5),left:24,right:24}:{top:60,bottom:60,left:340,right:340},maxZoom:11,duration:reduced()?0:700});}
+    map.fitBounds([[Math.min(...lons),Math.min(...lats)],[Math.max(...lons),Math.max(...lats)]],
+      {
+        padding:CFG.phoneLandscape()?{top:20,bottom:20,left:20,right:Math.round(Math.min(360,window.innerWidth*.48))}
+          :CFG.compact()?{top:40,bottom:Math.round(window.innerHeight*.5),left:24,right:24}
+          :{top:60,bottom:60,left:340,right:340},
+        maxZoom:11,duration:reduced()?0:700});
+  }
   function relationButtons(variants){
     const groups=new Map();
     for(const v of variants){if(!groups.has(v.relation))groups.set(v.relation,[]);groups.get(v.relation).push(v);}
@@ -502,7 +532,12 @@
     });
   }
   function stationInfo(sid){
-    if(String(sid).startsWith('t:')){const name=sid.slice(2),list=(data.tourism?.experiences||[]).filter(x=>x.status==='current'&&x.stops.some(s=>s.name===name));showInfo('Estación · trenes turísticos',name,{'Experiencias con salida o parada aquí':list.map(x=>x.name).join(' · ')},{actionsLabel:'Experiencias',actions:list.map(x=>({label:x.name,action:()=>experienceInfo(x)}))});return;}
+    if(String(sid).startsWith('t:')){
+      const name=sid.slice(2),list=(data.tourism?.experiences||[]).filter(x=>x.status==='current'&&x.stops.some(s=>s.name===name));
+      showInfo('Estación · trenes turísticos',name,{'Experiencias con salida o parada aquí':list.map(x=>x.name).join(' · ')},
+        {actionsLabel:'Experiencias',actions:list.map(x=>({label:x.name,action:()=>experienceInfo(x)}))});
+      return;
+    }
     const s=services(),st=s?.stations[sid];if(!st)return;ui.station=sid;
     root.AtlasSelectStation?.({type:'Feature',geometry:{type:'Point',coordinates:st.coordinates},properties:{sid,label:st.name}});
     const calling=s.variants.filter(v=>variantStatus(v)==='current'&&v.calls.some(c=>c.s===sid&&!c.x));
@@ -706,9 +741,24 @@
       if(key==='corredor')fs.append(note('Gran eje de alta velocidad al que pertenece el tramo, con sus obras y proyectos. Un tramo puede estar en varios. No es el eje de Adif, que agrupa las líneas por su código.'));
       if(key==='prestaciones')fs.append(note('Alta velocidad o convencional según el catálogo de Adif. No es la velocidad del tramo, que va en «Velocidad máxima».'));
       if(key==='velocidad')fs.append(note(velocidadNote()));
-      if(key==='electrificacion'&&electrificacion)fs.append(note('Dato del IGN, completado con la línea de Adif. En '+number.format(Math.round(electrificacion.tramos_yes_km+electrificacion.tramos_no_km))+' km se usa el registro europeo RINF, porque OpenStreetMap coincide con él. En otros '+number.format(Math.round(electrificacion.discrepan_yes_km+electrificacion.discrepan_no_km))+' km el RINF declara otra cosa sin que OpenStreetMap lo confirme: se deja el valor anterior y la ficha del tramo lo dice.'));
-      if(key==='eje')fs.append(note(ejesState==='ok'?'Agrupa las líneas de Adif por su código. Solo '+number.format(ejes.meta.cobertura.km_adif_directo)+' de '+number.format(ejes.meta.cobertura.km_adif_con_eje)+' km tienen línea conocida: en el resto, el eje se deduce de la línea más próxima siguiendo la vía, y la ficha lo dice. Las redes que no son de Adif quedan «Sin eje».':ejesState==='error'?'No se han podido cargar los ejes: todos los tramos cuentan como «Sin eje».':'Cargando los ejes de Adif…'));
-      if(key==='estado')fs.append(note('Describe la infraestructura, no si hoy pasan trenes: eso lo dicen la ficha del tramo y la capa Tren. Vía existente: tramo del catálogo de Adif o de una red con horario vigente. En construcción y en proyecto: Hermes 2024 y, si no lo recoge, un anuncio oficial que cita la ficha. Los trazados que el IGN dibuja como vía sin estar abiertos no cuentan como red existente. Los tramos sin dato no entran al elegir un estado.'));
+      if(key==='electrificacion'&&electrificacion)
+        fs.append(note('Dato del IGN, completado con la línea de Adif. En '
+          +number.format(Math.round(electrificacion.tramos_yes_km+electrificacion.tramos_no_km))
+          +' km se usa el registro europeo RINF, porque OpenStreetMap coincide con él. En otros '
+          +number.format(Math.round(electrificacion.discrepan_yes_km+electrificacion.discrepan_no_km))
+          +' km el RINF declara otra cosa sin que OpenStreetMap lo confirme: se deja el valor anterior y la ficha del tramo lo dice.'));
+      if(key==='eje')
+        fs.append(note(ejesState==='ok'
+          ?'Agrupa las líneas de Adif por su código. Solo '+number.format(ejes.meta.cobertura.km_adif_directo)+' de '
+            +number.format(ejes.meta.cobertura.km_adif_con_eje)
+            +' km tienen línea conocida: en el resto, el eje se deduce de la línea más próxima siguiendo la vía, y la ficha lo dice. Las redes que no son de Adif quedan «Sin eje».'
+          :ejesState==='error'?'No se han podido cargar los ejes: todos los tramos cuentan como «Sin eje».'
+          :'Cargando los ejes de Adif…'));
+      if(key==='estado')
+        fs.append(note('Describe la infraestructura, no si hoy pasan trenes: eso lo dicen la ficha del tramo y la capa Tren. Vía existente: '
+          +'tramo del catálogo de Adif o de una red con horario vigente. En construcción y en proyecto: Hermes 2024 y, si '
+          +'no lo recoge, un anuncio oficial que cita la ficha. Los trazados que el IGN dibuja como vía sin estar abiertos '
+          +'no cuentan como red existente. Los tramos sin dato no entran al elegir un estado.'));
       box.append(fs);
     }
   }
@@ -735,18 +785,42 @@
     if(cutsShown())out.push({name:'Sin trenes: servicio por carretera',color:CUT_COLOR,dash:true});
     return out;
   }
-  function transitLegend(){return lastTransit.map(id=>{const l=transitLines().find(l=>l.id===id);if(!l)return null;const key=lineFamily(l)==='urbano'?'urban:'+id:lineFamily(l),st=trenStyle(key);return {name:(l.network||'Red')+' · '+l.code,color:st.color,outline:root.AtlasServiceBands.casing(st.color)==='#657365'};}).filter(Boolean);}
+  function transitLegend(){
+    return lastTransit.map(id=>{
+      const l=transitLines().find(l=>l.id===id);
+      if(!l)return null;
+      const key=lineFamily(l)==='urbano'?'urban:'+id:lineFamily(l),st=trenStyle(key);
+      return {name:(l.network||'Red')+' · '+l.code,color:st.color,outline:root.AtlasServiceBands.casing(st.color)==='#657365'};
+    }).filter(Boolean);
+  }
   function legend(container){
     const items=legendItems().filter(item=>item.group!=='urban');
     const h=document.createElement('strong');h.textContent=[S.tren.on&&'Tren',S.vias.on&&'Vías coloreadas por '+colorDim().name.toLowerCase()].filter(Boolean).join(' · ')||'Sin capas ferroviarias';container.append(h);
     const ul=document.createElement('ul'),row=document.createElement('ul');ul.className='legend-cols';row.className='legend-row';
-    for(const item of items){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+(item.pattern==='project'?' dotted':item.dash?' dashed':'');sw.style.setProperty('--c',item.color);li.append(sw,document.createTextNode(S.color==='velocidad'&&!S.tren.on?item.name.replace(/^Vías · [^:]+: /,''):item.name));ul.append(li);}   // el título ya dice «velocidad máxima»
+    // el título ya dice «velocidad máxima»
+    for(const item of items){
+      const li=document.createElement('li'),sw=document.createElement('i');
+      sw.className='swatch'+(item.pattern==='project'?' dotted':item.dash?' dashed':'');
+      sw.style.setProperty('--c',item.color);
+      li.append(sw,document.createTextNode(S.color==='velocidad'&&!S.tren.on?item.name.replace(/^Vías · [^:]+: /,''):item.name));
+      ul.append(li);
+    }
     if(S.vias.on){
-      if(S.color!=='estado')for(const [name,cls] of [['En obras (color de su corredor)',' dashed'],['En proyecto (color de su corredor)',' dotted']]){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
-      if(S.grosor!=='traffic')for(const [name,cls] of [['Vía doble (trazo grueso)',' thick'],['Electrificada (marcas al acercar)',' ticks']]){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
+      if(S.color!=='estado')
+        for(const [name,cls] of [['En obras (color de su corredor)',' dashed'],['En proyecto (color de su corredor)',' dotted']]){
+          const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;
+          sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
+      if(S.grosor!=='traffic')
+        for(const [name,cls] of [['Vía doble (trazo grueso)',' thick'],['Electrificada (marcas al acercar)',' ticks']]){
+          const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;
+          sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
     }
     if(S.tren.on){const li=document.createElement('li'),sw=document.createElement('i');sw.className='stop-key';li.append(sw,document.createTextNode('Parada comercial'));row.append(li);}
-    if(ui.variant||ui.experience)for(const [name,cls] of [['Recorrido elegido · alta velocidad documentada',''],['Recorrido elegido · convencional documentada',' dashed'],['Recorrido elegido · prestaciones sin determinar',' dotted']]){const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;sw.style.setProperty('--c','#1d2638');li.append(sw,document.createTextNode(name));row.append(li);}
+    if(ui.variant||ui.experience)
+      for(const [name,cls] of [['Recorrido elegido · alta velocidad documentada',''],
+        ['Recorrido elegido · convencional documentada',' dashed'],['Recorrido elegido · prestaciones sin determinar',' dotted']]){
+        const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;
+        sw.style.setProperty('--c','#1d2638');li.append(sw,document.createTextNode(name));row.append(li);}
     container.append(ul);if(row.childElementCount)container.append(row);return true;
   }
 
@@ -768,7 +842,11 @@
     for(const [id,show] of [['rail-double',!flow],['rail-electric',!flow]])if(map.getLayer(id)){
       map.setPaintProperty(id,'line-color',color);map.setLayoutProperty(id,'visibility',show&&railOn()&&S.vias.on?'visible':'none');}
     if(map.getLayer('rail-unknown'))map.setLayoutProperty('rail-unknown','visibility',S.color==='ancho'&&S.vias.on&&railOn()?'visible':'none');
-    for(const id of ['vias-extra-construction','vias-extra-project'])if(map.getLayer(id))map.setPaintProperty(id,'line-color',S.color==='estado'?colorDim().items.find(i=>i.id===(id.endsWith('project')?'project':'construction')).color:['match',['get','cor1'],...CFG.corridors.flatMap(c=>[c.id,c.color]),'#586278']);
+    for(const id of ['vias-extra-construction','vias-extra-project'])
+      if(map.getLayer(id))
+        map.setPaintProperty(id,'line-color',
+          S.color==='estado'?colorDim().items.find(i=>i.id===(id.endsWith('project')?'project':'construction')).color
+            :['match',['get','cor1'],...CFG.corridors.flatMap(c=>[c.id,c.color]),'#586278']);
   }
   async function loadTraffic(){
     if(traffic)return traffic;
@@ -787,7 +865,12 @@
     if(S.grosor==='traffic'){
       if(n){n.hidden=false;n.textContent='Cargando trenes por tramo…';}
       try{await loadTraffic();}catch(e){if(n){n.textContent=e.message+' Se mantiene el grosor por vías.';}S=E.setGrosor(S,'tracks');applyRailStyle();return;}
-      if(n){const c=traffic.cobertura;n.textContent=`Trenes de viajeros en un día laborable, en los dos sentidos (horario del ${traffic.referencia?.laborable?new Date(traffic.referencia.laborable+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'semana tipo'}). Incluye el ${Math.round(c.trazados/c.trenes*100)} % de los trenes con GTFS público de Renfe, iryo y OUIGO; sin mercancías.`;}
+      if(n){
+        const c=traffic.cobertura;
+        n.textContent=`Trenes de viajeros en un día laborable, en los dos sentidos (horario del ${traffic.referencia?.laborable?new Date(traffic.referencia.laborable+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'semana tipo'}). `
+          +`Incluye el ${Math.round(c.trazados/c.trenes*100)} % de los trenes con GTFS público de Renfe, iryo y OUIGO; sin `
+          +`mercancías.`;
+      }
     }else if(n)n.hidden=true;
     applyRailStyle();if(!silent)onChange?.();
   }

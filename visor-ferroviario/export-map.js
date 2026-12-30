@@ -80,7 +80,15 @@
    const previous=files;files=blobs.map(f=>({...f,url:URL.createObjectURL(f.blob)}));
    // Enlaces duraderos para navegadores que bloquean descargas automáticas después de una operación asíncrona.
    const host=$('export-files');host.replaceChildren();host.hidden=false;
-   for(const f of files){const a=document.createElement('a'),mb=f.blob.size>=1024*1024;a.href=f.url;a.download=f.name;a.className='export-file';a.textContent='Descargar '+f.name+' · '+new Intl.NumberFormat('es-ES',{maximumFractionDigits:mb?1:0}).format(f.blob.size/(mb?1024*1024:1024))+(mb?' MB':' KB');host.append(a);}
+   for(const f of files){
+     const a=document.createElement('a'),mb=f.blob.size>=1024*1024;
+     a.href=f.url;
+     a.download=f.name;
+     a.className='export-file';
+     a.textContent='Descargar '+f.name+' · '
+       +new Intl.NumberFormat('es-ES',{maximumFractionDigits:mb?1:0}).format(f.blob.size/(mb?1024*1024:1024))+(mb?' MB':' KB');
+     host.append(a);
+   }
    if(files.length)host.querySelector('a').click();
    setTimeout(()=>previous.forEach(f=>URL.revokeObjectURL(f.url)),60000);
  }
@@ -129,7 +137,17 @@
    if(cell.bubble){const cy=y+row.height/2-2;ctx.save();ctx.fillStyle='#dbcfD8';ctx.strokeStyle='#99768f';ctx.lineWidth=.25;ctx.beginPath();ctx.arc(x+cell.markW/2-2,cy,cell.r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();paintText(ctx,cell.lines,x+cell.markW,cy+1);}
    else{legendMark(ctx,cell,x,y);paintText(ctx,cell.lines,x+10,y);}
  });return y+row.height;}
- function sheet(dim){const canvas=document.createElement('canvas');canvas.width=dim.W;canvas.height=dim.H;const ctx=canvas.getContext('2d');if(!ctx)throw new Error('No hay memoria para crear la hoja. Utiliza calidad estándar.');ctx.scale(dim.dpi/25.4,dim.dpi/25.4);ctx.fillStyle=PAPER;ctx.fillRect(0,0,dim.mmW,dim.mmH);return {canvas,ctx};}
+ function sheet(dim){
+   const canvas=document.createElement('canvas');
+   canvas.width=dim.W;
+   canvas.height=dim.H;
+   const ctx=canvas.getContext('2d');
+   if(!ctx)throw new Error('No hay memoria para crear la hoja. Utiliza calidad estándar.');
+   ctx.scale(dim.dpi/25.4,dim.dpi/25.4);
+   ctx.fillStyle=PAPER;
+   ctx.fillRect(0,0,dim.mmW,dim.mmH);
+   return {canvas,ctx};
+ }
  function composition(dim,snapshot,options,ratio){
    const measure=document.createElement('canvas').getContext('2d'),width=dim.mmW-24;
    const title=lines(measure,options.title,width,fonts.title,true),titleBottom=12+title.length*fonts.title*1.4;
@@ -178,7 +196,10 @@
  }
  async function run({map,dataset,snapshot,ready=()=>true}){
    if(currentJob)return;const controller=new AbortController(),signal=controller.signal;currentJob=controller;
-   const message=$('action-message'),options={format:$('export-format').value,paper:$('export-paper').value,orientation:$('export-orientation').value,dpi:Number($('export-quality').value),title:$('export-title').value.trim()||'Red ferroviaria de España',legend:$('export-legend').checked,metrics:$('export-metrics').checked};
+   const message=$('action-message'),
+     options={format:$('export-format').value,paper:$('export-paper').value,orientation:$('export-orientation').value,
+       dpi:Number($('export-quality').value),title:$('export-title').value.trim()||'Red ferroviaria de España',
+       legend:$('export-legend').checked,metrics:$('export-metrics').checked};
    setBusy(true);let originalRatio,frame;
    try{
      if(!map?.getStyle()?.layers?.length)throw new Error('Espera a que se abra el mapa.');
@@ -200,7 +221,12 @@
      if(mismatches)throw new Error('La selección ferroviaria ha cambiado durante la captura. Reintenta la descarga.');
      message.textContent='Creando '+options.format+' · '+total+' '+(total===1?'hoja':'hojas')+'…';checkAbort(signal);
      const name=filename(options.title),blobs=[];let pdf;
-     if(options.format==='PDF'){const Pdf=await abortable(loadPdf(),signal);checkAbort(signal);pdf=new Pdf({orientation:options.orientation,unit:'mm',format:options.paper.toLowerCase(),compress:true});pdf.setProperties({title:options.title,subject:shot.query,creator:'Visor del Manual de Ferrocarriles'});}
+     if(options.format==='PDF'){
+       const Pdf=await abortable(loadPdf(),signal);
+       checkAbort(signal);
+       pdf=new Pdf({orientation:options.orientation,unit:'mm',format:options.paper.toLowerCase(),compress:true});
+       pdf.setProperties({title:options.title,subject:shot.query,creator:'Visor del Manual de Ferrocarriles'});
+     }
      for(let i=0;i<total;i++){
        checkAbort(signal);const canvas=i===0?drawMap(dim,layout,frame,shot):drawAnnex(dim,pages[i-1],i+1,total);
        if(pdf){if(i)pdf.addPage();pdf.addImage(canvas,'PNG',0,0,dim.mmW,dim.mmH,undefined,'FAST');}

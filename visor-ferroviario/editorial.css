@@ -1,6 +1,8 @@
 /* La cartografía conserva sus colores; la interfaz comparte los roles editoriales. */
 .atlas-header,.rail{--navy:var(--text-heading-color);--focus:var(--text-heading-color);--focus-color:var(--text-heading-color)}
-:root{--ink:var(--text-body-color);--navy:var(--link-color);--muted:var(--text-muted-color);--line:var(--border-decorative);--line-strong:var(--border-control);--paper:var(--surface-page);--wash:var(--surface-panel);--focus:var(--focus-color);--hit:44px;--fs-xs:var(--text-caption);--fs-s:var(--text-ui);--fs-m:var(--text-ui)}
+:root{--ink:var(--text-body-color);--navy:var(--link-color);--muted:var(--text-muted-color);--line:var(--border-decorative);
+  --line-strong:var(--border-control);--paper:var(--surface-page);--wash:var(--surface-panel);--focus:var(--focus-color);--hit:44px;
+  --fs-xs:var(--text-caption);--fs-s:var(--text-ui);--fs-m:var(--text-ui)}
 body{font-family:var(--font-brand);font-weight:400;line-height:1.5}
 h1,h2,h3{color:var(--text-heading-color);font-weight:400}
 button,input[type=search],input[type=text],select{border-radius:var(--radius-control);border-color:var(--border-control)}

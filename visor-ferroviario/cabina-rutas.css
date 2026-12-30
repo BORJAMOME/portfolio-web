@@ -112,7 +112,18 @@ html:has(.rt-page){scroll-padding-top:calc(var(--bar-h,190px) + 12px)}
 /* Al estrechar se retiran columnas por orden de importancia; todo sigue en el detalle, la comparación y el CSV. */
 @media(max-width:1180px){.rt-c-anio,.rt-c-km,.rt-c-pre{display:none}}
 @media(max-width:980px){.rt-c-cmp,.rt-c-par,.rt-c-ocu,.rt-c-sem{display:none}}
-@media(max-width:760px){.rt-c-horas,.rt-c-via,.rt-c-canc,.rt-c-dur{display:none}.rt-table>tbody>tr>:is(td,th),.rt-axis7{margin-right:0}.rt-table>tbody>tr>:is(td,th){padding-inline:8px}.rt-table>thead :is(button,span){padding-inline:8px}.rt-c-lab{width:78px}.rt-c-dias{width:128px}.rt-c-vel,.rt-c-ret{width:118px}.rt-ends{font-size:.9375rem}.rt-table>tbody>.rt-detail>td{padding:8px 12px 20px}.rt-count{flex:1 1 60%}}
+@media(max-width:760px){
+  .rt-c-horas,.rt-c-via,.rt-c-canc,.rt-c-dur{display:none}
+  .rt-table>tbody>tr>:is(td,th),.rt-axis7{margin-right:0}
+  .rt-table>tbody>tr>:is(td,th){padding-inline:8px}
+  .rt-table>thead :is(button,span){padding-inline:8px}
+  .rt-c-lab{width:78px}
+  .rt-c-dias{width:128px}
+  .rt-c-vel,.rt-c-ret{width:118px}
+  .rt-ends{font-size:.9375rem}
+  .rt-table>tbody>.rt-detail>td{padding:8px 12px 20px}
+  .rt-count{flex:1 1 60%}
+}
 @media(max-width:420px){.rt-c-dias{display:none}}
 
 /* comparación: barra fija abajo */

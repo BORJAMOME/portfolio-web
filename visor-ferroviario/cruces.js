@@ -18,7 +18,12 @@
   function key(){
     const box=el('div','cross-key'),matrix=el('div','cross-key-matrix');matrix.setAttribute('role','img');matrix.setAttribute('aria-label','Escala de dos variables: el indicador del INE aumenta a la derecha y la oferta aumenta hacia arriba.');
     for(let y=2;y>=0;y--)for(let x=0;x<3;x++){
-      const cell=el('span','cross-key-cell'+(x===C.worryBin(state)&&y===C.noServiceBin(state)?' cross-key-focus':''));cell.style.background=C.colorsFor(state)[y*3+x];cell.title=C.xFields[state.x].name+': '+rangeLabel(classes.x,x,C.xFields[state.x].digits)+' · '+C.yFields[state.y].name+': '+rangeLabel(classes.y,y,C.yFields[state.y].digits)+' · '+nf.format(visible.filter(r=>classes.bins.get(r.id)===y*3+x).length)+' municipios';matrix.append(cell);
+      const cell=el('span','cross-key-cell'+(x===C.worryBin(state)&&y===C.noServiceBin(state)?' cross-key-focus':''));
+      cell.style.background=C.colorsFor(state)[y*3+x];
+      cell.title=C.xFields[state.x].name+': '+rangeLabel(classes.x,x,C.xFields[state.x].digits)+' · '+C.yFields[state.y].name+': '
+        +rangeLabel(classes.y,y,C.yFields[state.y].digits)+' · '+nf.format(visible.filter(r=>classes.bins.get(r.id)===y*3+x).length)
+        +' municipios';
+      matrix.append(cell);
     }
     box.append(matrix,el('div','cross-key-axis','↑ '+C.yFields[state.y].name),el('div','cross-key-axis',C.xFields[state.x].name+' →'));
     box.append(el('div','cross-key-ranges','INE: '+[0,1,2].map(i=>rangeLabel(classes.x,i,C.xFields[state.x].digits)).join(' · ')+' '+C.xFields[state.x].unit));
@@ -62,7 +67,14 @@
     if(map.getLayer('cross-fill'))return;
     const before=map.getStyle().layers.find(l=>/^(rail(?:-|$)|theme(?:-|$)|cx-|population-)/.test(l.id))?.id;
     map.addLayer({id:'cross-fill',type:'fill',source:'demo-municipalities',layout:{visibility:'none'},paint:{'fill-color':fillColor(),'fill-opacity':['case',['boolean',['feature-state','crossShow'],false],OPACITY,0]}},before);
-    map.addLayer({id:'cross-outline',type:'line',source:'demo-municipalities',layout:{visibility:'none'},paint:{'line-color':'#263854','line-width':['case',['boolean',['feature-state','crossSelected'],false],2.7,1.8],'line-opacity':['case',['all',['boolean',['feature-state','crossShow'],false],['any',['boolean',['feature-state','crossSelected'],false],['boolean',['feature-state','crossHover'],false]]],1,0]}},before);
+    map.addLayer(
+      {id:'cross-outline',type:'line',source:'demo-municipalities',layout:{visibility:'none'},
+        paint:{'line-color':'#263854','line-width':['case',['boolean',['feature-state','crossSelected'],false],2.7,1.8],
+          'line-opacity':['case',
+            ['all',['boolean',['feature-state','crossShow'],false],
+              ['any',['boolean',['feature-state','crossSelected'],false],['boolean',['feature-state','crossHover'],false]]],
+            1,0]}},
+      before);
     map.on('click',event=>{
       if(!state.on||!resources)return;
       const feature=map.queryRenderedFeatures(event.point,{layers:['cross-fill']})[0];
@@ -79,7 +91,9 @@
     scheduleDraw();
   }
   async function load(){
-    return promise??=Promise.all([root.AtlasDemography.prepare(),fetch('capas/cruces-ine.json').then(r=>{if(!r.ok)throw Error('Indicadores del INE no disponibles');return r.json();}),fetch('capas/cruces-oferta.json').then(r=>{if(!r.ok)throw Error('Oferta municipal no disponible');return r.json();})])
+    return promise??=Promise.all([root.AtlasDemography.prepare(),
+      fetch('capas/cruces-ine.json').then(r=>{if(!r.ok)throw Error('Indicadores del INE no disponibles');return r.json();}),
+      fetch('capas/cruces-oferta.json').then(r=>{if(!r.ok)throw Error('Oferta municipal no disponible');return r.json();})])
       .then(([demo,ine,rail])=>{if(ine.meta?.municipalities!==demo.municipalities.features.length||!rail.rows)throw Error('Las ediciones municipales no coinciden');resources={demo,ine,rail};ensureLayers();return resources;})
       .catch(error=>{promise=null;throw error;});
   }
@@ -94,9 +108,32 @@
   }
   function showSources(){
     const content=$('#cross-source-content');content.replaceChildren();
-    const s=source(),p=el('p');p.append(document.createTextNode(C.xFields[state.x].name+' · '+state.year+'. '));const a=el('a',null,state.x==='income'?'INE · Atlas de renta de los hogares':'INE · Censo anual de población');a.href=s.url;a.target='_blank';a.rel='noopener';p.append(a);content.append(p);
-    content.append(el('p',null,'Unidad: '+C.xFields[state.x].unit+'. '+(state.x==='income'?'Renta nominal. Los valores no publicados se muestran sin dato.':state.x==='older'?resources.ine.meta.older.method:state.x==='growth'?'Variación respecto al año anterior del mismo municipio.':state.x==='density'?resources.demo.meta.densityMethod:'Población residente a 1 de enero del año elegido.')));
-    content.append(el('p',null,resources.rail.meta.scope),el('p',null,resources.rail.meta.method),el('p',null,'La oferta corresponde a '+date()+' y se mantiene al cambiar el año del INE: el visor no dispone de una serie histórica ferroviaria. Los filtros de Vías y Tren no modifican esta muestra de horarios.'),el('p',null,'Cada punto es un municipio. Las barras y el titular ponderan por habitantes del año elegido. Mayores de 65 y distancia usan cortes fijos (20 y 30 %; '+2+' y '+C.FAR_KM+' km); el resto, terciles de municipios. Los cortes de color se calculan sobre los municipios con ambos indicadores disponibles en España; los filtros territoriales no cambian esos cortes.'),el('p',null,'Cartografía municipal INE 2025; códigos contrastados con el Censo 2026. Consulta del INE: '+resources.ine.meta.consulted+'. Fuera de la muestra de horarios se conserva sin dato.'));
+    const s=source(),p=el('p');
+    p.append(document.createTextNode(C.xFields[state.x].name+' · '+state.year+'. '));
+    const a=el('a',null,state.x==='income'?'INE · Atlas de renta de los hogares':'INE · Censo anual de población');
+    a.href=s.url;
+    a.target='_blank';
+    a.rel='noopener';
+    p.append(a);
+    content.append(p);
+    content.append(el('p',null,
+      'Unidad: '+C.xFields[state.x].unit+'. '
+        +(state.x==='income'?'Renta nominal. Los valores no publicados se muestran sin dato.'
+          :state.x==='older'?resources.ine.meta.older.method
+          :state.x==='growth'?'Variación respecto al año anterior del mismo municipio.'
+          :state.x==='density'?resources.demo.meta.densityMethod
+          :'Población residente a 1 de enero del año elegido.')));
+    content.append(el('p',null,resources.rail.meta.scope),el('p',null,resources.rail.meta.method),
+      el('p',null,
+        'La oferta corresponde a '+date()
+          +' y se mantiene al cambiar el año del INE: el visor no dispone de una serie histórica ferroviaria. Los filtros de Vías y Tren no modifican esta muestra de horarios.'),
+      el('p',null,
+        'Cada punto es un municipio. Las barras y el titular ponderan por habitantes del año elegido. Mayores de 65 y distancia usan cortes fijos (20 y 30 %; '
+          +2+' y '+C.FAR_KM
+          +' km); el resto, terciles de municipios. Los cortes de color se calculan sobre los municipios con ambos indicadores disponibles en España; los filtros territoriales no cambian esos cortes.'),
+      el('p',null,
+        'Cartografía municipal INE 2025; códigos contrastados con el Censo 2026. Consulta del INE: '+resources.ine.meta.consulted
+          +'. Fuera de la muestra de horarios se conserva sin dato.'));
   }
   function renderTable(){
     const size=25,total=Math.max(1,Math.ceil(visible.length/size));page=Math.min(Math.max(0,page),total-1);
@@ -166,7 +203,19 @@
     if(band){const top=T+ph+10;ctx.fillStyle=line;ctx.globalAlpha=.35;ctx.fillRect(L,top,w,band);ctx.globalAlpha=1;ctx.fillStyle=muted;ctx.textAlign='right';ctx.fillText('Sin',L-7,top+band/2);ctx.fillText('oferta',L-7,top+band/2+12);}
     ctx.textAlign='center';for(let k=0;k<=4;k++)ctx.fillText(num(lo+(hi-lo)*k/4,C.xFields[state.x].digits),L+w*k/4,T+h+17);
     const set=selected(),palette=C.colorsFor(state);points=data.map(row=>({row,x:px(row.x),y:band&&row.y===0?T+ph+14+jitter(row.id)*(band-8):py(row.y)}));
-    for(const selectedPass of [false,true])for(const point of points){const chosen=set.has(point.row.id);if(chosen!==selectedPass)continue;ctx.globalAlpha=set.size&&!chosen ? .24 : .8;ctx.fillStyle=palette[classes.bins.get(point.row.id)];ctx.beginPath();ctx.arc(point.x,point.y,chosen?4:2.6,0,Math.PI*2);ctx.fill();ctx.strokeStyle=chosen?ink:'#6b7480';ctx.lineWidth=chosen?1:.4;ctx.stroke();}
+    for(const selectedPass of [false,true])
+      for(const point of points){
+        const chosen=set.has(point.row.id);
+        if(chosen!==selectedPass)continue;
+        ctx.globalAlpha=set.size&&!chosen ? .24 : .8;
+        ctx.fillStyle=palette[classes.bins.get(point.row.id)];
+        ctx.beginPath();
+        ctx.arc(point.x,point.y,chosen?4:2.6,0,Math.PI*2);
+        ctx.fill();
+        ctx.strokeStyle=chosen?ink:'#6b7480';
+        ctx.lineWidth=chosen?1:.4;
+        ctx.stroke();
+      }
     ctx.globalAlpha=1;const point=points.find(p=>p.row.id===hover);if(point){ctx.fillStyle='#fff';ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.arc(point.x,point.y,5,0,Math.PI*2);ctx.fill();ctx.stroke();}
     ctx.fillStyle=muted;ctx.textAlign='center';ctx.font='10px "Plus Jakarta Sans",sans-serif';ctx.fillText(C.xFields[state.x].name+' ('+C.xFields[state.x].unit+')',L+w/2,height-7);
     ctx.save();ctx.translate(11,T+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText(C.yFields[state.y].unit+(log?' · log':''),0,0);ctx.restore();
@@ -174,10 +223,29 @@
   }
   function nearest(x,y){let best=null,distance=14**2;for(const p of points){const d=(p.x-x)**2+(p.y-y)**2;if(d<distance){best=p;distance=d;}}return best;}
   function pointer(event){const r=$('#cross-canvas').getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};}
-  function tooltip(point){const tip=$('#cross-tooltip');tip.hidden=!point;if(point)tip.textContent=point.row.name+' · '+point.row.province+'\n'+C.xFields[state.x].name+': '+num(point.row.x,C.xFields[state.x].digits)+' '+C.xFields[state.x].unit+'\n'+C.yFields[state.y].name+': '+num(point.row.y,C.yFields[state.y].digits)+' '+C.yFields[state.y].unit;}
+  function tooltip(point){
+    const tip=$('#cross-tooltip');
+    tip.hidden=!point;
+    if(point)
+      tip.textContent=point.row.name+' · '+point.row.province+'\n'+C.xFields[state.x].name+': '+num(point.row.x,C.xFields[state.x].digits)
+        +' '+C.xFields[state.x].unit+'\n'+C.yFields[state.y].name+': '+num(point.row.y,C.yFields[state.y].digits)+' '
+        +C.yFields[state.y].unit;
+  }
   function fit(){
     const set=selected(),features=resources.demo.municipalities.features.filter(f=>set.has(f.properties.id));if(!features.length)return;
-    const b=[Infinity,Infinity,-Infinity,-Infinity];for(const f of features){const scan=coords=>{if(typeof coords[0]==='number'){b[0]=Math.min(b[0],coords[0]);b[1]=Math.min(b[1],coords[1]);b[2]=Math.max(b[2],coords[0]);b[3]=Math.max(b[3],coords[1]);}else coords.forEach(scan);};scan(f.geometry.coordinates);}
+    const b=[Infinity,Infinity,-Infinity,-Infinity];
+    for(const f of features){
+      const scan=coords=>{
+        if(typeof coords[0]==='number'){
+          b[0]=Math.min(b[0],coords[0]);
+          b[1]=Math.min(b[1],coords[1]);
+          b[2]=Math.max(b[2],coords[0]);
+          b[3]=Math.max(b[3],coords[1]);
+        }
+        else coords.forEach(scan);
+      };
+      scan(f.geometry.coordinates);
+    }
     const container=map.getContainer(),width=container.clientWidth,height=container.clientHeight;
     const pad=compact()?(innerWidth>innerHeight?{top:70,bottom:24,left:24,right:Math.min(390,width*.45)}:{top:80,bottom:height*.5,left:24,right:24}):{top:105,bottom:80,left:Math.min($('#tools').hidden?24:$('#tools').offsetWidth+24,width*.32),right:Math.min(480,width*.37)};
     map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad,maxZoom:11,duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:600});
@@ -205,14 +273,29 @@
       if(canvas.hasPointerCapture(event.pointerId))canvas.releasePointerCapture(event.pointerId);scheduleDraw();});
     canvas.addEventListener('pointercancel',()=>{brush=null;scheduleDraw();});canvas.addEventListener('pointerleave',()=>{if(!brush){setHover(null);tooltip(null);}});
     canvas.addEventListener('keydown',event=>{if(!points.length)return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)){
-      event.preventDefault();const index=points.findIndex(p=>p.row.id===hover),step=['ArrowLeft','ArrowDown'].includes(event.key)?-1:1,next=event.key==='Home'?0:event.key==='End'?points.length-1:Math.max(0,Math.min(points.length-1,index+step));setHover(points[next].row.id);tooltip(points[next]);canvas.setAttribute('aria-label',points[next].row.name+': '+num(points[next].row.x)+' '+C.xFields[state.x].unit+', '+num(points[next].row.y)+' '+C.yFields[state.y].unit+'. Enter para seleccionar.');
+      event.preventDefault();
+      const index=points.findIndex(p=>p.row.id===hover),step=['ArrowLeft','ArrowDown'].includes(event.key)?-1:1,
+        next=event.key==='Home'?0:event.key==='End'?points.length-1:Math.max(0,Math.min(points.length-1,index+step));
+      setHover(points[next].row.id);
+      tooltip(points[next]);
+      canvas.setAttribute('aria-label',
+        points[next].row.name+': '+num(points[next].row.x)+' '+C.xFields[state.x].unit+', '+num(points[next].row.y)+' '
+          +C.yFields[state.y].unit+'. Enter para seleccionar.');
     }else if(event.key==='Enter'||event.key===' '){event.preventDefault();if(hover)choose([hover],event.shiftKey);}else if(event.key==='Escape'){brush=null;tooltip(null);setHover(null);scheduleDraw();}});
     new ResizeObserver(scheduleDraw).observe(canvas);syncControls();
   }
   root.AtlasCross={init,ready:()=>!state.on||Boolean(resources),state:()=>state.on?{...state,selected:[...state.selected]}:undefined,
     async restore(raw){state=C.normalize(raw);page=0;await setOn(state.on);},deactivate:()=>setOn(false),
     legend(){if(!state.on||!resources||!classes)return null;const box=el('div'),title=el('strong','cross-legend-title','Cruce municipal · '+state.year);box.append(title,key());return box;},
-    legendItems(){if(!state.on||!resources||!classes)return [];return C.colorsFor(state).map((color,i)=>({color,fill:true,opacity:OPACITY,name:'Cruce '+state.year+' · '+C.xFields[state.x].name+' '+rangeLabel(classes.x,i%3,C.xFields[state.x].digits)+' '+C.xFields[state.x].unit+' × '+C.yFields[state.y].name+' '+rangeLabel(classes.y,Math.floor(i/3),C.yFields[state.y].digits)+' '+C.yFields[state.y].unit+' · oferta '+date()})).concat({color:MISSING,fill:true,name:'Cruce municipal · sin datos cruzables'});},
+    legendItems(){
+      if(!state.on||!resources||!classes)return [];
+      return C.colorsFor(state).map((color,i)=>
+        ({color,fill:true,opacity:OPACITY,
+          name:'Cruce '+state.year+' · '+C.xFields[state.x].name+' '+rangeLabel(classes.x,i%3,C.xFields[state.x].digits)+' '
+            +C.xFields[state.x].unit+' × '+C.yFields[state.y].name+' '+rangeLabel(classes.y,Math.floor(i/3),C.yFields[state.y].digits)+' '
+            +C.yFields[state.y].unit+' · oferta '+date()})).concat({
+        color:MISSING,fill:true,name:'Cruce municipal · sin datos cruzables'});
+    },
     summary:()=>state.on&&resources?C.xFields[state.x].name+' '+state.year+' × '+C.yFields[state.y].name+' · oferta '+date()+' · '+nf.format(state.selected.length)+' municipios seleccionados':'',
     rows:()=>visible.map(r=>({...r})),selection:()=>[...state.selected],exportCSV:()=>resources?csv():null,
     plotPoints:()=>points.map(p=>({id:p.row.id,x:p.x,y:p.y})),select:ids=>choose(ids),showChart};
