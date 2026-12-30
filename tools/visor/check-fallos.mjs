@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {encode} from './build-red.mjs';
 
 const {chromium}=await import(process.env.VISOR_PLAYWRIGHT_MODULE||'playwright');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),PARTE=process.argv[2];
@@ -57,16 +58,21 @@ async function visor(){
   assert.deepEqual(p.errores,[]);await p.close();
 }
 async function red(){
-  const p=await abrir('index.html',/\/datos\.json$/);await espera(p,/No se ha podido cargar datos\.json/,'datos.json',60000);
+  const p=await abrir('index.html',/\/red\.json$/);await espera(p,/No se ha podido cargar red\.json/,'red.json',60000);
   assert.deepEqual(await p.evaluate(()=>['#count','#km'].map(s=>document.querySelector(s).textContent)),['—','—'],'sin red, los contadores no dan cifras');
   assert.deepEqual(p.errores,[]);await p.close();ok('Mapa: sin la red no hay mapa y se dice');
+  // Un fichero que llega entero pero no cuadra (un trazado de menos) no se dibuja a medias.
+  const q=await abrir('index.html',/\/nada$/),R=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/red.json'),'utf8'));R.xy.pop();
+  await q.route(u=>u.pathname.endsWith('/red.json'),r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(R)}));await q.reload({waitUntil:'domcontentloaded'});
+  await espera(q,/red\.json no es válido \(trazados\)/,'red.json dañado',60000);assert.equal(await q.evaluate(()=>document.querySelector('#count').textContent),'—');
+  assert.deepEqual(q.errores,[]);await q.close();ok('Mapa: una red dañada no se dibuja y se dice');
 }
 async function otraRed(){
   // La misma red con dos tramos cambiados de sitio: lo que se enlaza por posición iría a otro tramo, así que no se usa.
   const p=await abrir('index.html',/\/terrain-manifest\.js$/),fuera=[];p.on('request',r=>{if(!r.url().startsWith(base))fuera.push(r.url());});
-  await p.unrouteAll();const D=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/datos.json'),'utf8')),F=D.rail.features;[F[0],F[1]]=[F[1],F[0]];const body=JSON.stringify(D);
+  await p.unrouteAll();const D=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/datos.json'),'utf8')),F=D.rail.features;[F[0],F[1]]=[F[1],F[0]];const body=JSON.stringify(encode(D));
   await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
-  await p.route(u=>u.pathname.endsWith('/datos.json'),r=>r.fulfill({status:200,contentType:'application/json',body}));
+  await p.route(u=>u.pathname.endsWith('/red.json'),r=>r.fulfill({status:200,contentType:'application/json',body}));
   await p.route(u=>u.pathname.endsWith('/terrain-manifest.js'),r=>r.fulfill({status:404,body:''}));
   await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs,null,{timeout:120000});
   for(const [f,re] of Object.entries({ejes:/ejes de Adif/,velocidades:/velocidad máxima;/,electrificacion:/electrificación corregida/,'en-obras':/salen como vía existente/,'sin-tren':/no se avisa de los tramos sin trenes/}))await espera(p,re,f+' de otra red');
