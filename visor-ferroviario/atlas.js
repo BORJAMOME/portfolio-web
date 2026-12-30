@@ -100,6 +100,7 @@ function writeHash() {
   window.AtlasPanel?.sync();renderChips();
   clearTimeout(hashTimer);
   if(!ready||restoringView)return;
+  if(!previaFuera&&(terrainEnabled||!consultaInicial(AtlasCapas.getCanonical())))quitarPrevia();
   hashTimer = setTimeout(persistHash,150);
 }
 try { savedQueries = JSON.parse(localStorage.getItem("ferro_atlas_queries") || "[]"); if(!Array.isArray(savedQueries))savedQueries=[]; } catch {}
@@ -669,6 +670,7 @@ function exportSnapshot(){
 }
 $("#export-map").onclick=()=>{
   if(!ready||!dataset){$("#action-message").textContent="El visor está cargando. Descarga el mapa cuando termine de dibujarse.";return;}
+  quitarPrevia();
   return AtlasExport.run({map,dataset,snapshot:exportSnapshot,
     ready:()=>AtlasCapas.bandsReady()&&Object.values(AtlasCapas.result().loads).every(s=>s!=='loading')&&AtlasDemography.ready()&&(window.AtlasCross?.ready()??true)&&AtlasInfrastructure.ready()&&AtlasPopulation.ready()});
 };
@@ -708,6 +710,23 @@ const ejesPromise=optional("capas/ejes.json","ejes de Adif");
 const velocidadesPromise=optional("capas/velocidades.json","velocidad máxima");
 // Electrificación en la que RINF y OpenStreetMap contradicen o completan al IGN. Sin el archivo, se muestra la del IGN.
 const electricPromise=optional("capas/electrificacion.json","electrificación corregida (se ve la del IGN)");
+/* Vista previa (previa.json): un dibujo aproximado de las vías mientras llega y se prepara la red. No se puede pulsar, no
+   entra en filtros, recuentos ni exportación, y se quita en cuanto la red está dibujada. Solo con la consulta inicial: con
+   filtros, otro color o el 3D en el enlace enseñaría algo distinto de lo pedido. Si el fichero falta, no pasa nada. */
+const consultaInicial=state=>JSON.stringify(AtlasEstado.serialize(state))===JSON.stringify(AtlasEstado.serialize(AtlasEstado.initial()));
+const previaPromise=map&&!pendingHash.m&&consultaInicial(AtlasEstado.migrate(pendingHash).state)?fetch("previa.json").then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+let previaFuera=!map;
+function quitarPrevia(){
+  previaFuera=true;if(!map)return;
+  if(map.getLayer("previa"))map.removeLayer("previa");if(map.getSource("previa"))map.removeSource("previa");
+}
+if(map)map.on("load",async()=>{
+  const data=await previaPromise;if(!data||previaFuera||map.getSource("rail"))return;
+  map.addSource("previa",{type:"geojson",data,attribution:'Obra derivada IGR-RT · IGN/SCNE · CC BY 4.0'});
+  // Más cerca, la simplificación se notaría: desde el zoom 9 no se dibuja.
+  map.addLayer({id:"previa",type:"line",source:"previa",maxzoom:9,layout:{"line-join":"round","line-cap":"round"},paint:{
+    "line-color":["match",["get","tipo"],...CFG.viasColor.prestaciones.items.flatMap(i=>[i.id,i.color]),"#A0A7B2"],"line-width":["interpolate",["linear"],["zoom"],5,1,9,2],"line-opacity":.9}});
+});
 // Estaciones que el catálogo de Renfe sitúa en otra provincia o país, o lejos de su sitio. Sin el archivo, se muestra lo que publica Renfe.
 const placesPromise=optional("capas/correcciones-estaciones.json","ubicaciones corregidas de estaciones (se ven las de Renfe)");
 // Trazados del IGN sin abrir: hacen falta antes de preparar los tramos. Sin el archivo, se ven como antes.
@@ -788,6 +807,10 @@ if(map)map.on("load",async()=>{
     // Ancho desconocido: guiones claros sobre el trazo gris (capa aparte: se superpone al trazo, no lo sustituye).
     map.addLayer({id:"rail-unknown",type:"line",source:"rail",minzoom:7,filter:["all",["all"],UNKNOWN_GAUGE],layout:{visibility:"none"},paint:{
       "line-color":"#fbfbfb","line-width":["interpolate",["linear"],["zoom"],7,.7,12,1.4,16,2],"line-dasharray":[1.2,1.8]}});
+    // La vista previa, encima del fondo recién añadido y debajo de las vías, hasta que estas se dibujen.
+    if(map.getLayer("previa"))map.moveLayer("previa","rail-casing");else quitarPrevia();
+    const railDibujada=()=>{if(!previaFuera&&!map.isSourceLoaded("rail"))return;quitarPrevia();map.off("sourcedata",railDibujada);map.off("idle",railDibujada);};
+    map.on("sourcedata",railDibujada);map.on("idle",railDibujada);
     map.addLayer({id:"rail-hit",type:"line",source:"rail",filter:["all"],paint:{"line-color":"#273a5f","line-width":10,"line-opacity":0}});
     const placeFeatures=[
       ...regions.filter(([name])=>!["Islas Baleares","Canarias"].includes(name)).map(([name,lat,lng])=>({type:"Feature",geometry:{type:"Point",coordinates:[lng,lat]},properties:{name,kind:"region",rank:6}})),
@@ -921,7 +944,7 @@ if(map)map.on("load",async()=>{
     document.querySelector("#map").dataset.readyMs=String(Math.round(performance.now()-loadStarted));
     renderLegend();finishLoading();
   } catch(error) {
-    console.error(error);loading.textContent="Error al preparar el mapa: "+error.message;
+    quitarPrevia();console.error(error);loading.textContent="Error al preparar el mapa: "+error.message;
   }
 });
-dataPromise.catch(error=>{loading.textContent=error.message+". Recarga la página para reintentarlo.";});
+dataPromise.catch(error=>{quitarPrevia();loading.textContent=error.message+". Recarga la página para reintentarlo.";});
