@@ -1,11 +1,13 @@
 /* ═══════════════════════════════════════════════
-   manual-estudio/repaso.js: Repaso del Manual con tarjetas (#/estudio/repaso, /fallos y /examenes)
+   manual-estudio/repaso.js: Repaso del Manual con tarjetas (#/estudio/repaso, /temas, /fallos y /examenes)
    ─────────────────────────────────────────────────
    Solo el motor es público: las preguntas y los títulos vienen de Supabase (fc_tarjetas) y todo su texto se escapa.
-   · window.MERepaso.mount(view, { api, vista, modo, css }) → { destroy }. vista = '' | 'fallos' | 'examenes'; modo(true) mientras hay una
+   · window.MERepaso.mount(view, { api, vista, modo, css }) → { ve(vista), destroy }. vista = '' | 'temas' | 'fallos' | 'examenes'; modo(true) mientras hay una
      tarjeta en pantalla (el Manual esconde su cabecera); css = dirección de la hoja de estilos.
    · Se pinta en un Shadow DOM propio con css/manual-estudio-repaso.css. CSP estricta: sin estilos en línea.
    · La sesión vive en el módulo: si se abre un apartado del Manual y se vuelve, sigue la misma tarjeta.
+   · En el móvil se usa como una app: barra de secciones abajo, hojas que se arrastran, «Atrás» sale de la tarjeta (entra/sale) y se puede
+     instalar (repaso.webmanifest, enlazado solo mientras el Repaso está abierto).
    · Los exámenes están en repaso-examen.js; aquí se montan, se les presta lo común y se les pasa el teclado.
    · Lógica: repaso-calc.js. Lectura, guardado y cola sin conexión: repaso-datos.js. Dibujos y figuras: repaso-dibujos.js y repaso-figuras.js.
    ═══════════════════════════════════════════════ */
@@ -27,14 +29,20 @@ window.MERepaso = (function () {
     margen: 'Has mirado solo un lado de la cuenta. Apunta lo que se gana y lo que se pierde.',
     incompleta: 'Te has parado en la primera correcta. Comprueba cada opción por separado.',
   };
-  const TAMANO = 12, MANUAL = '#/estudio/', INICIO = '#/estudio/repaso', FALLOS = INICIO + '/fallos', EXAMENES = INICIO + '/examenes';
+  const TAMANO = 12, MANUAL = '#/estudio/', INICIO = '#/estudio/repaso', TEMAS = INICIO + '/temas', FALLOS = INICIO + '/fallos', EXAMENES = INICIO + '/examenes';
   const SEGURAS = 10; // y para juzgar si te puedes fiar de tu seguridad
   const MINIMO = 4;   // respuestas necesarias para enseñar el acierto de una parte
+
+  const ESTRECHA = matchMedia('(max-width: 900px), (max-height: 500px)'), movil = () => ESTRECHA.matches;   // el mismo corte que la hoja de estilos
+  const trazo = (d, n = 26) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const SALIR = `<button class="t" id="salir" type="button">${trazo('<path d="M6 6l12 12M18 6 6 18"/>')}<span>Salir</span></button>`;
 
   /* Sobreviven a salir y volver */
   let datos = null, TARJETAS = [], BLOQUES = {}, APARTADOS = {}, intentos = [];
   let sesion = null, carta = null, paradas = [], desde = 0, escalon = {};   // escalon = nivel de cada parte al empezar la sesión, o al estrenarla
   let EX = null;   // exámenes (repaso-examen.js)
+  let dentro = false, ruta = '', altura = 0, saliendo = false, deHoy = false;   // navegación: ver entra() y pulsa()
+  let instalar = null; window.addEventListener('beforeinstallprompt', (e) => { if (montada) { e.preventDefault(); instalar = e; } });
   /* De la página montada */
   let sh = null, app = null, vista = '', modo = () => {}, montada = false;
 
@@ -50,19 +58,71 @@ window.MERepaso = (function () {
   const enlace = (ref) => MANUAL + (ref === 'incidencias' ? ref : 'tema/' + ref);
   const regla = (t) => t.regla || (t.caras && t.caras[0].regla) || '';   // las que tienen variantes la llevan en cada una
   const segura = (u) => (/^https:\/\//.test(u || '') ? u : '');
-  const arriba = () => { window.scrollTo({ top: 0, behavior: 'instant' }); $('h1').focus({ preventScroll: true }); };
-  const pantalla = (clase, html) => { modo(/^v-tarjeta/.test(clase)); app.className = clase; app.innerHTML = html + (/^v-(tarjeta|aviso)/.test(clase) ? '' : pestanas()); };
+  const arriba = (y = 0) => { window.scrollTo({ top: y, behavior: 'instant' }); $('h1').focus({ preventScroll: true }); };
+  const pantalla = (clase, html) => { modo(/^v-tarjeta/.test(clase)); app.className = clase; app.innerHTML = html + (/^v-(tarjeta|aviso)/.test(clase) ? '' : `<button class="opc" id="opciones" type="button" aria-label="Opciones">${trazo('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>')}</button>${pestanas()}`); tinte(); };
   /* Barra inferior del móvil (en pantallas anchas se oculta: está el menú del Manual). */
   function pestanas() {
-    const ic = (d) => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`, n = CALC.errores(TARJETAS, intentos).filter((e) => e.abierto).length;
+    const n = CALC.errores(TARJETAS, intentos).filter((e) => e.abierto).length;
     return `<nav class="pest" aria-label="Repaso">${[
       ['', INICIO, 'Hoy', '<path d="M4 8.5C4 5 6 3.5 12 3.5S20 5 20 8.5V16c0 1.5-1 2.5-2.5 2.500h-11C5 18.5 4 17.5 4 16ZM4 12h16M8.5 15.300h.01M15.5 15.300h.01M8 18.5 6.5 21M16 18.500l1.5 2.5"/>'],
+      ['temas', TEMAS, 'Temas', '<path d="M4 4h7v7H4ZM13.5 4h6.500v7h-6.500ZM4 13.500h7V20H4ZM13.500 13.500H20V20h-6.500Z"/>'],
       ['fallos', FALLOS, `Mis fallos${n ? `<b class="cuenta">${n}<span class="sr"> ${n === 1 ? 'abierto' : 'abiertos'}</span></b>` : ''}`, '<path d="M5 21V4M5 4.500c4-2 7 2 14 0v9c-7 2-10-2-14 0"/>'],
       ['examenes', EXAMENES, 'Exámenes', '<path d="M6 3.500h12v17H6ZM9.5 8.500h5M9.5 12h5M9.5 15.500H12"/>'],
-    ].map(([v, h, t, d]) => `<a href="${h}" ${v === vista ? 'aria-current="page"' : ''}>${ic(d)}<span>${t}</span></a>`).join('')}</nav>`;
+    ].map(([v, h, t, d]) => `<a href="${h}" ${v === vista ? 'aria-current="page"' : ''}>${trazo(d)}<span>${t}</span></a>`).join('')}</nav>`;
   }
-  /* En la sección en la que ya se está, el enlace no cambia la dirección: se vuelve a su principio. */
-  function pulsa(e) { const a = e.target.closest('.pest a'); if (!a || a.getAttribute('href') !== location.hash) return; e.preventDefault(); sesion = carta = null; EX.olvida(); pintaVista(); arriba(); }
+  /* Como en una app, las secciones no se apilan: desde cualquiera, «Atrás» vuelve a Hoy. En la sección en la que ya se está se vuelve a su principio. */
+  function pulsa(e) {
+    if (e.target.closest('#opciones')) return abreOpciones();
+    const a = e.target.closest('.pest a'); if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const h = a.getAttribute('href'); e.preventDefault();
+    if (h === location.hash && dentro) { altura = 0; sale(); } else if (h === location.hash) { sesion = carta = null; EX.olvida(); pintaVista(); arriba(); } else irA(h);
+  }
+  function irA(h) {
+    if (!vista) { deHoy = true; location.hash = h; } else if (h === INICIO && history.state?.rpHoy) history.back(); else { deHoy = !!history.state?.rpHoy; location.replace(h); }
+  }
+  /* Abrir una tarjeta, un examen o una corrección añade un paso al historial: «Atrás» (o el gesto del teléfono) sale de ella, no del Repaso. */
+  function entra() {
+    if (!dentro) altura = window.scrollY;
+    saliendo = false; ruta = location.hash;
+    if (!history.state?.rpDentro) try { history.pushState({ ...history.state, rpDentro: true, rpHoy: false, k: Date.now().toString(36) + 'd' }, ''); } catch { /* sin historial: se sale con el botón */ }
+    dentro = true;
+  }
+  function sale() { if (saliendo) return; if (dentro && history.state?.rpDentro) { saliendo = true; history.back(); } else cierra(); }
+  function cierra() { const y = altura; dentro = saliendo = false; altura = 0; sesion = carta = null; EX.olvida(); pintaVista(); arriba(y); }
+  function atras() { if (montada && dentro && !history.state?.rpDentro && location.hash === ruta) cierra(); }
+
+  /* ───────── Hojas, instalación y barra del sistema ───────── */
+  /* Una hoja se cierra con su botón, tocando fuera, con Esc o, en el móvil, arrastrándola hacia abajo por la cabecera. */
+  function hoja(d) {
+    const t = $('.ltit', d); let y0 = null, y = 0;
+    $('.b', t).addEventListener('click', () => d.close());
+    d.onclick = (e) => { const c = d.getBoundingClientRect(); if (e.target === d && (e.clientY < c.top || e.clientY > c.bottom || e.clientX < c.left || e.clientX > c.right)) d.close(); };
+    t.onpointerdown = (e) => { if (!movil() || e.target.closest('button')) return; y0 = e.clientY; y = 0; d.style.transition = 'none'; t.setPointerCapture(e.pointerId); };
+    t.onpointermove = (e) => { if (y0 === null) return; y = Math.max(0, e.clientY - y0); d.style.transform = `translateY(${y}px)`; };
+    t.onpointerup = t.onpointercancel = (e) => { if (y0 === null) return; y0 = null; d.style.transition = d.style.transform = ''; if (e.type === 'pointerup' && y > 80) d.close(); };
+    d.showModal(); d.scrollTop = 0;
+  }
+  function abreOpciones() {
+    const d = $('#opc'), puesta = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    d.innerHTML = `<div class="ltit"><h2 id="ot">Opciones</h2><button class="b s" type="button">Cerrar</button></div>
+      ${puesta ? '' : `<section class="sala f-cielo"><h3>Úsalo como una app</h3><p>Se abre a pantalla completa y con su icono. La primera vez te pedirá entrar.</p>${instalar ? '<div class="fila"><button class="b" id="instala" type="button">Instalar</button></div>' : `<ol class="pasitos"><li>${ios ? 'En Safari, toca Compartir.' : 'Abre el menú del navegador.'}</li><li>Elige «${ios ? 'Añadir a pantalla de inicio' : 'Instalar aplicación» o «Añadir a pantalla de inicio'}».</li></ol>`}</section>`}
+      <a class="b s" href="${MANUAL.slice(0, -1)}">Ir al Manual</a>`;
+    $('#instala')?.addEventListener('click', () => { const i = instalar; instalar = null; d.close(); i.prompt(); });
+    hoja(d);
+  }
+  /* La barra del teléfono, del color de lo que hay arriba. */
+  function tinte() { const m = document.querySelector('meta[name=theme-color]'), c = montada && movil() && app.firstElementChild && getComputedStyle(app.firstElementChild).backgroundColor; if (m && c && !/, 0\)$/.test(c)) m.content = c; }
+  /* Solo mientras el Repaso está abierto: el área privada no se instala con su nombre ni con su icono. Al salir a otra pestaña del área no se llama a destroy: lo deshace el cambio de dirección. */
+  function comoApp() {
+    const v = document.querySelector('meta[name=viewport]'), t = document.querySelector('meta[name=theme-color]'), i = document.querySelector('link[rel=apple-touch-icon]'), m = document.createElement('link'), antes = [v?.content, t?.content, i?.getAttribute('href')];
+    m.rel = 'manifest'; m.href = './repaso.webmanifest'; document.head.append(m); if (v) v.content += ', viewport-fit=cover'; if (i) i.href = './img/apps/repaso-180.png';
+    const fuera = () => { if (!location.hash.startsWith(INICIO)) quita(); };
+    function quita() { if (!m.isConnected) return; m.remove(); window.removeEventListener('hashchange', fuera); if (v) v.content = antes[0]; if (t) t.content = antes[1]; if (i) i.setAttribute('href', antes[2]); }
+    window.addEventListener('hashchange', fuera); return quita;
+  }
+  const vibra = (bien) => { if (navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(bien ? 15 : [35, 45, 35]); };
+  /* Lista larga en el móvil: solo la primera sale desplegada. */
+  const plegable = (titulo, resto, i, extra = '') => (movil() ? `<details name="plegable" ${i ? '' : 'open'}><summary><h3>${titulo}</h3>${extra}${trazo('<path d="m6 9 6 6 6-6"/>', 24)}</summary>${resto}</details>` : `<h3>${titulo}</h3>${resto}`);
   /* Como mucho 18 asientos por vagón: con más tarjetas, cada uno representa varias. */
   const butacas = (total, si, max = 18) => { const n = Math.min(max, total), k = si ? Math.max(1, Math.floor(si / total * n)) : 0; return Array.from({ length: n }, (_, i) => `<i class="${i < k ? 'si' : ''}"></i>`).join(''); };
 
@@ -77,9 +137,10 @@ window.MERepaso = (function () {
   /* ───────── Portada ───────── */
   function empieza({ filtro, fijas } = {}) {
     sesion = CALC.creaSesion({ tarjetas: filtro ? TARJETAS.filter(filtro) : TARJETAS, todas: TARJETAS, intentos, hoy: hoy(), tamano: TAMANO, fijas });
-    sesion.dia = hoy(); sesion.vista = vista; desde = intentos.length; paradas = []; escalon = Object.fromEntries(Object.entries(CALC.escalones(TARJETAS, intentos)).filter(([, e]) => e.tocada).map(([id, e]) => [id, e.nivel])); siguiente();
+    sesion.dia = hoy(); sesion.vista = vista; desde = intentos.length; paradas = []; escalon = Object.fromEntries(Object.entries(CALC.escalones(TARJETAS, intentos)).filter(([, e]) => e.tocada).map(([id, e]) => [id, e.nivel])); entra(); siguiente();
   }
-  function inicio() {
+  /* En el ordenador, Hoy y los temas van en la misma página. En el móvil son dos secciones (.v-temas). */
+  function inicio(temas = false) {
     sesion = null; carta = null;
     const sit = CALC.situacion(TARJETAS, intentos), h = hoy(), ultimo = {};
     intentos.forEach((a) => { ultimo[a.id] = a; });
@@ -91,15 +152,15 @@ window.MERepaso = (function () {
     const E = CALC.escalones(TARJETAS, intentos), insiste = nuevas && vuelven.length < TAMANO ? CALC.debilidades(TARJETAS, intentos, h)[0] : null;
     const S = EX.situacion(), aprobado = (nv) => !!S && S[nv - 1].estado === 'aprobado', medias = EX.enCurso();
     const partes = Object.entries(BLOQUES).map(([id, b]) => [id, b, TARJETAS.filter((t) => t.bloque === id)]).filter((x) => x[2].length);
-    pantalla('v-inicio', `<section class="hero"><div class="lema"><h1 tabindex="-1">${n ? `Hoy tienes ${n}&nbsp;tarjeta${n === 1 ? '' : 's'}.<br>Y nada de excusas.` : 'Por hoy has terminado.'}</h1>
+    pantalla(`v-inicio${temas ? ' v-temas' : ''}`, `${temas ? '<section class="cab"><h1 tabindex="-1">Temas</h1></section>' : `<div class="hoy"><section class="hero"><div class="lema"><h1 tabindex="-1">${n ? `Hoy tienes ${n}&nbsp;tarjeta${n === 1 ? '' : 's'}.<br>Y nada de excusas.` : 'Por hoy has terminado.'}</h1>
         <p>${n ? (malas ? `${malas === 1 ? 'Una ya la fallaste' : `${malas} ya las fallaste`}. ` : '') + (insiste ? `El Pato insiste hoy en: ${err(insiste.tipo).toLowerCase()}.` : malas ? 'El Pato se acuerda.' : 'Responde, di si estás seguro y mira por qué.') : `La próxima vuelve ${cuando(prox)}.`}</p>
         <div class="fila">${n ? '<button class="b" id="empezar" type="button">Empezar</button>' : ''}<button class="b s" id="elegir" type="button">Elegir un tema</button>${intentos.length ? `<a class="b s" id="fallos" href="${FALLOS}">Mis fallos${abiertos ? `<span class="cuenta">${abiertos}<span class="sr"> ${abiertos === 1 ? 'abierto' : 'abiertos'}</span></span>` : ''}</a>` : ''}</div>${sync()}</div>
-      <div class="cuadro">${DIBUJOS.portada()}${DIBUJOS.pato('serio', 'grande')}</div>
-      <div class="vuelven"><h2>${vuelven.length ? 'Vuelven hoy' : 'Lo que te espera'}</h2><ul>${filas.map(([q, t, c]) => `<li><span class="q">${esc(q)}</span>${t ? `<span class="te">${esc(t)}</span>` : ''}<span class="cu">${esc(c)}</span></li>`).join('')}</ul></div></section>
+      <div class="cuadro">${DIBUJOS.portada()}${DIBUJOS.pato('serio', 'grande')}</div></section>
+      <div class="vuelven"><h2>${vuelven.length ? 'Vuelven hoy' : 'Lo que te espera'}</h2><ul>${filas.map(([q, t, c]) => `<li><span class="q">${esc(q)}</span>${t ? `<span class="te">${esc(t)}</span>` : ''}<span class="cu">${esc(c)}</span></li>`).join('')}</ul></div></div>`}
     <section class="niveles" aria-labelledby="hn"><h2 id="hn">Del andén a la dirección</h2><ol>${niv.map(({ nv, d, l, si }, i) => `<li class="${si === l.length || aprobado(nv) ? 'hecho' : i === aqui ? 'aqui' : ''}">${i === aqui ? `<svg class="trenecito" viewBox="0 0 310 98" aria-hidden="true">${DIBUJOS.coche(0, 0)}${DIBUJOS.coche(70, 2)}${DIBUJOS.cabeza(140, 0)}</svg>` : ''}<button type="button" data-n="${nv}" ${l.some(toca) ? '' : 'disabled'}><strong>${d[0]}</strong><span>${d[1]}</span><span class="cu">${si} de ${l.length}<span class="sr"> acertadas</span></span>${aprobado(nv) ? '<span class="cu">Examen aprobado</span>' : ''}</button></li>`).join('')}</ol><div class="fila"><a class="b s" id="examenes" href="${EXAMENES}">${medias ? 'Seguir el examen' : 'Exámenes'}</a></div></section>
     <section class="partes" id="partes" aria-labelledby="hp"><h2 id="hp" tabindex="-1">Todo el Manual, en ${CUANTOS[partes.length] || partes.length} ${partes.length === 1 ? 'vagón' : 'vagones'}</h2><ul>${partes.map(([id, b, l]) => { const si = l.filter(sabida).length; return `<li><button type="button" class="tarj f-${b.color}" data-b="${esc(id)}" ${l.some(toca) ? '' : 'disabled'}><span class="dib">${dib(id)}</span><span class="nom">${esc(b.n)}</span><span class="esc">${E[id].tocada ? `Vas por ${NIVELES[E[id].nivel][0]}` : 'Sin empezar'}</span><span class="asientos" aria-hidden="true">${butacas(l.length, si)}</span><span class="cu">${si} de ${l.length}<span class="sr"> acertadas</span></span></button></li>`; }).join('')}</ul></section>`);
     $('#empezar')?.addEventListener('click', () => empieza());
-    $('#elegir').addEventListener('click', () => { const t = $('#hp'); $('#partes').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); t.focus({ preventScroll: true }); });
+    $('#elegir')?.addEventListener('click', () => { if (movil()) return irA(TEMAS); const t = $('#hp'); $('#partes').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); t.focus({ preventScroll: true }); });
     $$('[data-b]').forEach((b) => b.addEventListener('click', () => empieza({ filtro: (t) => t.bloque === b.dataset.b })));
     $$('[data-n]').forEach((b) => b.addEventListener('click', () => empieza({ filtro: (t) => t.nivel === +b.dataset.n })));
   }
@@ -131,32 +192,39 @@ window.MERepaso = (function () {
     const veces = (k) => intentos.filter((x) => (x.err || []).includes(k)).length, k = r.err.find((x) => veces(x) > 1);
     return `${c.tipo === 'm' ? 'No están bien todas.' : c.sola ? 'Ahora sí, pero cuenta como fallo.' : 'Era esta.'} Vuelve en esta sesión.${c.cambio ? ` Bajas a ${parte}` : k ? ` ${err(k)}: ya van ${veces(k)}.` : ''}`;
   }
-  function opciones() {
+  function opciones(otras) {
     const c = carta, fin = c.fase === 'fin', multi = c.tipo === 'm', corta = c.ops.every((o) => /^[−×\d]/.test(o.t) && o.t.length < 12);
     return `<fieldset class="ops ${corta ? 'cifras' : ''} ${multi ? 'multi' : ''}"><legend class="${multi && !fin ? '' : 'sr'}">${multi ? 'Puede haber varias correctas' : 'Elige una respuesta'}</legend>${c.ops.map((o, i) => {
       const e = c.r?.estados[i], mala = c.malas.includes(i) || (fin && e === 'falsa'), abre = fin || mala, bien = fin && o.ok;
       const sello = bien ? (multi && e === 'olvidada' ? 'Te faltaba' : 'Correcta') : mala ? (multi ? 'Sobra' : 'Tu fallo') : '';
       return `<div class="op f-${TONOS[i % 4]} ${bien ? 'ok' : mala ? 'ko' : ''} ${abre ? 'ab' : ''}"><label><input type="${multi ? 'checkbox' : 'radio'}" name="o" value="${i}" ${abre ? 'disabled' : ''}><span class="txt">${esc(o.t)}</span>${sello ? `<span class="sello">${sello}</span>` : abre ? '' : `<span class="punto" aria-hidden="true">${i + 1}</span>`}</label>${abre ? `<p class="por">${esc(o.por)}</p>` : ''}</div>`;
-    }).join('')}</fieldset>`;
+    }).join('')}${fin && otras ? `<button class="t otras" type="button">${otras === 1 ? 'Por qué no la otra respuesta' : `Por qué no las otras ${CUANTOS[otras]}`}</button>` : ''}</fieldset>`;
   }
   function pinta() {
     const c = carta, fin = c.fase === 'fin', L = c.leccion || {}, b = bloque(c.bloque), sol = !c.caras && c.tipo === 'u' ? c.ops.find((o) => o.ok).t : '';
     const p = sesion.progreso(), total = Math.max(p.tamano, paradas.length), i = paradas.findIndex((x) => x.id === c.id);
     const humor = c.fase === 'pregunta' ? 'serio' : c.fase === 'fallo' || (!c.r.ok && !c.sola) ? 'mal' : 'bien';
-    const tapa = c.tapada && c.fase === 'pregunta';
+    const tapa = c.tapada && c.fase === 'pregunta', otras = c.ops.length - c.ops.filter((o, k) => o.ok || c.malas.includes(k) || c.r?.estados[k] === 'falsa').length;
+    /* Lo que sigue a la corrección. En el móvil, tarjetas que se pasan de lado; en el ordenador, en dos columnas. */
+    const S = !fin ? {} : {
+      dilo: L.dilo ? `<section class="sala f-lila"><h2>Dilo así en la reunión</h2><blockquote>«${esc(L.dilo)}»</blockquote></section>` : '',
+      mira: c.fig2 || c.pasos?.length ? `<section class="sala f-trigo"><h2>${c.fig2 ? 'Míralo' : esCuenta(c.pasos, sol) ? 'La cuenta' : 'En corto'}</h2>${c.fig2 ? '<div id="lam2"></div>' : pasos(c.pasos, sol)}</section>` : '',
+      evita: c.r.err.length ? `<section class="sala f-rosa"><h2>Para no repetirlo</h2>${c.r.err.map((k) => `<p><strong>${err(k)}.</strong> ${REMEDIO[k] || ''}</p>`).join('')}<fieldset class="chips" id="motivo"><legend>¿Por qué has fallado?</legend><div>${MOTIVOS.map((t) => `<button type="button" aria-pressed="${c.a.motivo === t}">${t}</button>`).join('')}</div></fieldset></section>` : '',
+      informe: L.trabajo ? `<section class="sala f-salvia"><h2>${L.cod ? 'Cómo se hace en SQL' : 'En tu informe'}</h2><p>${esc(L.trabajo)}</p>${L.cod ? `<pre tabindex="0" role="region" aria-label="Código">${colorea(L.cod)}</pre>` : ''}</section>` : '',
+    };
+    const lado = fin && movil(), tira = lado ? [S.evita, S.mira, S.dilo, S.informe].filter(Boolean) : [];
     const botones = tapa ? '<button class="b" id="destapa" type="button">Ya tengo el resultado</button>' : fin ? '<button class="b" id="sig" type="button">Siguiente</button><button class="b s" id="mas" type="button">Saber más</button>'
       : c.fase === 'fallo' ? '<button class="b" data-s="1" type="button">Responder</button><button class="b s" id="rinde" type="button">Ver la solución</button>'
         : '<button class="b" data-s="1" type="button">Estoy seguro</button><button class="b s" data-s="0" type="button">Tengo dudas</button>';
-    pantalla(`v-tarjeta ${c.fase}`, `<div class="barra"><button class="t" id="salir" type="button">Salir</button><ol aria-hidden="true">${Array.from({ length: total }, (_, k) => `<li class="${[paradas[k]?.e, k === i && 'aqui'].filter(Boolean).join(' ')}"></li>`).join('')}</ol><span>${i + 1} de ${total}${p.porRepetir ? `<span class="rep">, ${p.porRepetir} por repetir</span>` : ''}</span></div>
+    pantalla(`v-tarjeta ${c.fase}`, `<div class="barra f-${b.color}">${SALIR}<ol aria-hidden="true">${Array.from({ length: total }, (_, k) => `<li class="${[paradas[k]?.e, k === i && 'aqui'].filter(Boolean).join(' ')}"></li>`).join('')}</ol><span>${i + 1} de ${total}${p.porRepetir ? `<span class="rep">, ${p.porRepetir} por repetir</span>` : ''}</span></div>
     <section class="banda f-${b.color}"><span class="dib">${dib(c.bloque)}</span><p class="lugar"><strong>${esc(b.n)}</strong>${NIVELES[c.nivel][0]}</p><div class="profe ${c.repite ? '' : 'calla'}"><p class="dice" role="status">${esc(voz())}</p>${DIBUJOS.pato(humor)}</div></section>
-    <section id="hoja"><div class="dos"><div class="enun">${fin ? `<h1 tabindex="-1">${esc(c.regla)}</h1><p>${esc(c.exp)}</p>` : `<h1 tabindex="-1">${esc(c.q)}</h1>${c.ctx ? `<p class="ctx">${esc(c.ctx)}</p>` : ''}${c.fig ? '<div class="lam" id="lam"></div>' : ''}`}</div>${tapa ? '<p class="tapa">Haz la cuenta y quédate con el resultado. Luego búscalo entre las respuestas.</p>' : opciones()}
+    <section id="hoja"><div class="dos"><div class="enun">${fin ? `<h1 tabindex="-1">${esc(c.regla)}</h1><p>${esc(c.exp)}</p>` : `<h1 tabindex="-1">${esc(c.q)}</h1>${c.ctx ? `<p class="ctx">${esc(c.ctx)}</p>` : ''}${c.fig ? '<div class="lam" id="lam"></div>' : ''}`}</div>${tapa ? '<p class="tapa">Haz la cuenta y quédate con el resultado. Luego búscalo entre las respuestas.</p>' : opciones(otras)}
       <div class="acc"><div class="pie ${humor}">${c.fase === 'pregunta' ? '' : `<div class="vere">${DIBUJOS.pato(humor)}<p role="status">${esc(voz())}</p></div>`}<div class="fila">${botones}</div><p class="aviso" role="alert"></p></div>${!fin && c.nota ? `<p class="nota">${esc(c.nota)}</p>` : ''}
-        ${fin && L.dilo ? `<section class="sala f-lila"><h2>Dilo así en la reunión</h2><blockquote>«${esc(L.dilo)}»</blockquote></section>` : ''}${sync()}</div></div>
-    ${fin ? `<div class="salas">${c.fig2 || c.pasos?.length ? `<section class="sala f-trigo"><h2>${c.fig2 ? 'Míralo' : esCuenta(c.pasos, sol) ? 'La cuenta' : 'En corto'}</h2>${c.fig2 ? '<div id="lam2"></div>' : pasos(c.pasos, sol)}</section>` : ''}
-      <div>${c.r.err.length ? `<section class="sala f-rosa"><h2>Para no repetirlo</h2>${c.r.err.map((k) => `<p><strong>${err(k)}.</strong> ${REMEDIO[k] || ''}</p>`).join('')}<fieldset class="chips" id="motivo"><legend>¿Por qué has fallado?</legend><div>${MOTIVOS.map((t) => `<button type="button" aria-pressed="${c.a.motivo === t}">${t}</button>`).join('')}</div></fieldset></section>` : ''}
-      ${L.trabajo ? `<section class="sala f-salvia"><h2>${L.cod ? 'Cómo se hace en SQL' : 'En tu informe'}</h2><p>${esc(L.trabajo)}</p>${L.cod ? `<pre tabindex="0" role="region" aria-label="Código">${colorea(L.cod)}</pre>` : ''}</section>` : ''}</div></div>` : ''}</section><dialog id="leccion" aria-labelledby="lt"></dialog>`);
+        ${lado ? '' : S.dilo || ''}${sync()}</div></div>
+    ${lado ? (tira.length ? `<div class="salas tira${tira.length > 1 ? '' : ' una'}" ${tira.length > 1 ? 'tabindex="0" role="region" aria-label="Para fijarlo, pasa de lado"' : ''}>${tira.join('')}</div>` : '') : fin ? `<div class="salas">${S.mira}<div>${S.evita}${S.informe}</div></div>` : ''}</section><dialog id="leccion" aria-labelledby="lt"></dialog>`);
     dibuja();
-    $('#salir').addEventListener('click', () => { sesion = carta = null; if (vista === 'fallos') { fallos(); arriba(); } else portada(); });
+    $('#salir').addEventListener('click', sale);
+    $('.otras')?.addEventListener('click', (ev) => { const l = $('.ops'); l.classList.add('todas'); ev.target.remove(); $('.op:not(.ok,.ko)').scrollIntoView({ block: 'nearest' }); $('h1').focus({ preventScroll: true }); });
     $('#destapa')?.addEventListener('click', destapa);
     $$('[data-s]').forEach((x) => x.addEventListener('click', () => responde(+x.dataset.s)));
     $('#rinde')?.addEventListener('click', () => { c.fase = 'fin'; pinta(); arriba(); });
@@ -176,6 +244,7 @@ window.MERepaso = (function () {
       const ahora = CALC.escalones(TARJETAS, intentos)[c.bloque].nivel; c.cambio = ahora === antes ? 0 : ahora;
       paradas.find((x) => x.id === c.id).e = r.ok ? 'bien' : 'mal';
     } else c.sola = r.ok;
+    vibra(r.ok);
     if (c.tipo === 'u' && !r.ok) c.malas.push(sel[0]);
     c.fase = r.ok || c.tipo === 'm' || c.malas.length === c.ops.length - 1 ? 'fin' : 'fallo';
     pinta(); arriba();
@@ -186,9 +255,7 @@ window.MERepaso = (function () {
       ${L.cifra ? `<section class="sala f-trigo"><p class="cifra">${esc(L.cifra)}</p><p>${esc(L.que)}</p>${F ? `<p class="nota">${segura(F.u) ? `<a href="${esc(segura(F.u))}" target="_blank" rel="noopener noreferrer">${esc(F.t)}</a>` : esc(F.t)}</p>` : ''}</section>` : ''}
       ${c.fecha ? `<p>${esc(c.fecha)}</p>` : ''}
       <dl class="datos"><dt>Vuelves a verla</dt><dd>${c.r.ok ? mayus(cuando(e.vence)) : 'En esta sesión y mañana'}</dd><dt>En el Manual</dt><dd>${(c.refs || []).map((x) => `<a href="${esc(enlace(x))}">${esc(APARTADOS[x] || x)}</a>`).join('<br>')}</dd></dl>`;
-    $('#cierra').addEventListener('click', () => d.close());
-    d.onclick = (ev) => { if (ev.target === d) d.close(); };
-    d.showModal(); d.scrollTop = 0;
+    hoja(d);
   }
 
   /* ───────── Final de la sesión ───────── */
@@ -203,26 +270,26 @@ window.MERepaso = (function () {
       <section class="partes dosf"><div><h2>${malas.length ? 'Apréndete esto antes de mañana' : 'Ningún fallo a la primera'}</h2>${malas.length ? `<ul class="fallos">${malas.map((a) => `<li><strong>${esc(regla(por[a.id]))}</strong><span>${esc(bloque(por[a.id].bloque).n)}${a.seguro ? '. Fallada estando seguro' : ''}</span></li>`).join('')}</ul>` : '<p>Las que has acertado seguro vuelven dentro de unos días. Ahí se ve si te las sabes.</p>'}</div>
       <div>${cambios.length ? `<section class="sala f-salvia"><h2>Tu dificultad</h2><ul class="reglas">${cambios.map(([n, v, nv]) => `<li>${v} a <strong>${nv}</strong> en ${esc(n)}</li>`).join('')}</ul></section>` : ''}${peor ? `<section class="sala f-rosa"><h2>Tu fallo más repetido</h2><p><strong>${err(peor)}${veces > 1 ? `, ${veces} veces` : ''}.</strong> ${REMEDIO[peor] || ''}</p></section>` : ''}<section class="sala f-cielo"><h2>Por partes</h2>${tabla({ cab: ['Parte', 'A la primera'], filas: porPartes(primeros, 1).map((x) => [x.n, `${x.si} de ${x.de}`]) })}</section></div></section>`);
     $('#otra').addEventListener('click', portada);
-    $('#verfallos').addEventListener('click', (e) => { if (vista === 'fallos') { e.preventDefault(); fallos(); arriba(); } });   // ya está en esa dirección: el enlace no haría nada
+    $('#verfallos').addEventListener('click', (e) => { if (vista === 'fallos') { e.preventDefault(); sale(); } });   // ya está en esa dirección: el enlace no haría nada
     arriba();
   }
   const porPartes = (primeros, minimo) => {
     const por = Object.fromEntries(TARJETAS.map((t) => [t.id, t.bloque]));
     return Object.entries(BLOQUES).map(([id, b]) => { const p = primeros.filter((a) => por[a.id] === id); return { id, n: b.n, si: p.filter((a) => a.ok).length, de: p.length }; }).filter((x) => x.de >= minimo).sort((a, b) => a.si / a.de - b.si / b.de);
   };
-  function portada() { if (vista === 'fallos') { location.hash = INICIO; return; } inicio(); arriba(); }
+  function portada() { if (vista === 'fallos') { location.hash = INICIO; return; } sale(); }
 
   /* ───────── Mis fallos ───────── */
   function fallos() {
     const h = hoy(), E = CALC.errores(TARJETAS, intentos), abiertos = E.filter((e) => e.abierto), vigilados = E.filter((e) => !e.abierto), por = Object.fromEntries(TARJETAS.map((t) => [t.id, t]));
     const duras = CALC.atascadas(TARJETAS, intentos).slice(0, TAMANO);
     const r = CALC.resumen(intentos), partes = porPartes(CALC.primeros(intentos), MINIMO), pct = (a, b) => Math.round(100 * a / b);
-    const tarjeta = (e) => {
+    const tarjeta = (e, i) => {
       const lista = CALC.refuerzo(TARJETAS, intentos, h, e.tipo, e.comprueba ? 3 : CALC.CIERRA), espera = e.comprueba && e.comprueba > h, ult = e.tarjetas.map((id) => por[id]).filter(Boolean), ref = ult[0]?.refs?.[0];
-      return `<li class="sala f-rosa"><h3>${err(e.tipo)}</h3><p>${e.veces} fallos${e.seguros ? `, ${e.seguros === 1 ? 'uno' : e.seguros} estando seguro` : ''}. ${REMEDIO[e.tipo] || ''}</p>
+      return `<li class="sala f-rosa">${plegable(err(e.tipo), `<p>${e.veces} fallos${e.seguros ? `, ${e.seguros === 1 ? 'uno' : e.seguros} estando seguro` : ''}. ${REMEDIO[e.tipo] || ''}</p>
         <ul class="reglas">${ult.slice(0, 3).map((t) => `<li>${esc(regla(t))}</li>`).join('')}</ul>
         <p class="cierra"><span class="asientos" aria-hidden="true">${butacas(CALC.CIERRA, e.bien, CALC.CIERRA)}</span><span>${e.comprueba ? (espera ? `Falta la comprobación, ${cuando(e.comprueba)}.` : 'Toca la comprobación: una bien y seguro, y queda cerrado.') : `${e.bien} de ${CALC.CIERRA} aciertos seguros para cerrarlo.`}</span></p>
-        <div class="fila">${espera ? '' : lista.length ? `<button class="b" type="button" data-ref="${esc(e.tipo)}">${e.comprueba ? 'Hacer la comprobación' : `Reforzar con ${lista.length} tarjeta${lista.length === 1 ? '' : 's'}`}</button>` : '<p>Hoy ya no quedan tarjetas de este error. Mañana sigues.</p>'}${ref ? `<a class="t" href="${esc(enlace(ref))}">Releer: ${esc(APARTADOS[ref] || 'el apartado')}</a>` : ''}</div></li>`;
+        <div class="fila">${espera ? '' : lista.length ? `<button class="b" type="button" data-ref="${esc(e.tipo)}">${e.comprueba ? 'Hacer la comprobación' : `Reforzar con ${lista.length} tarjeta${lista.length === 1 ? '' : 's'}`}</button>` : '<p>Hoy ya no quedan tarjetas de este error. Mañana sigues.</p>'}${ref ? `<a class="t" href="${esc(enlace(ref))}">Releer: ${esc(APARTADOS[ref] || 'el apartado')}</a>` : ''}</div>`, i, `<span class="asientos" aria-hidden="true">${butacas(CALC.CIERRA, e.bien, CALC.CIERRA)}</span>`)}</li>`;
     };
     pantalla('v-final v-fallos', `<section class="cierre"><div><h1 tabindex="-1">Mis fallos</h1>
         <p class="gran">${intentos.length ? `<b>${r.bien} de ${r.respondidas}</b> bien a la primera, desde que empezaste` : 'Todavía no has contestado ninguna tarjeta.'}</p>
@@ -248,7 +315,7 @@ window.MERepaso = (function () {
   function pintaVista() {
     if (vista !== 'examenes') EX.olvida(); else { sesion = carta = null; return EX.muestra(); }
     if (carta && sesion.dia === hoy() && sesion.vista === vista) return pinta();   // la sesión de ayer, o la de la otra página, ya no vale
-    sesion = carta = null; if (vista === 'fallos') fallos(); else inicio();
+    sesion = carta = null; if (vista === 'fallos') fallos(); else inicio(vista === 'temas');
   }
   function muestra() {
     const yo = sh;
@@ -267,7 +334,7 @@ window.MERepaso = (function () {
   function tecla(e) {
     const o = e.composedPath()[0];
     const c = carta || (montada && EX && EX.carta());
-    if (!c || !montada || $('#leccion')?.open || e.ctrlKey || e.metaKey || e.altKey || (o !== document.body && !app.contains(o)) || (o.closest && o.closest('button, a, textarea'))) return;
+    if (!c || !montada || $('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey || (o !== document.body && !app.contains(o)) || (o.closest && o.closest('button, a, textarea'))) return;
     const k = e.key.toLowerCase();
     if (c.fase === 'fin') { if (k === 'enter' && !e.repeat) { e.preventDefault(); siguiente(); } return; }
     const x = /^[1-9]$/.test(k) && $$('[name=o]')[k - 1];
@@ -281,24 +348,33 @@ window.MERepaso = (function () {
     if (document.hidden || !montada || !TARJETAS.length) return;
     datos.envia(); datos.refresca().then((nuevo) => { if (nuevo && montada && !carta && !EX.activa() && /v-inicio|v-fallos|v-examenes/.test(app.className)) pintaVista(); }, () => {});
   }
+  /* Al girar el teléfono o cambiar el ancho de la ventana. Una pregunta a medias no se repinta: se perdería lo marcado. */
+  function gira() { if (!montada || !TARJETAS.length || EX.activa()) return; if (carta) { if (carta.fase === 'fin') pinta(); } else if (/v-inicio|v-fallos|v-examenes/.test(app.className)) pintaVista(); }
   const contesta = (seguro) => (carta ? responde(seguro) : EX.responde(seguro));
   const enLinea = () => datos.envia();
 
   function mount(view, o) {
     if (!datos) datos = window.MERepasoDatos.crear({ api: (...x) => o.api(...x), almacen: { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }, alEstado: pintaSync });
-    if (!EX) EX = window.MERepasoExamen.crear({ $, $$, C: CALC, esc, pantalla, datos: () => datos, tarjetas: () => TARJETAS, intentos: () => intentos, hoy, cuando, arriba, sync, NIVELES, TONOS, DIBUJOS, INICIO, figura, tabla, dib, bloque, enlace, porPartes, apartado: (r) => APARTADOS[r] || 'el apartado' });
-    vista = ['fallos', 'examenes'].includes(o.vista) ? o.vista : ''; modo = o.modo;
+    if (!EX) EX = window.MERepasoExamen.crear({ $, $$, C: CALC, esc, pantalla, datos: () => datos, tarjetas: () => TARJETAS, intentos: () => intentos, hoy, cuando, arriba, sync, NIVELES, TONOS, DIBUJOS, INICIO, figura, tabla, dib, bloque, enlace, porPartes, entra, sale, plegable, SALIR, apartado: (r) => APARTADOS[r] || 'el apartado' });
+    const cual = (v) => (['temas', 'fallos', 'examenes'].includes(v) ? v : ''), quita = comoApp();
+    vista = cual(o.vista); modo = o.modo; dentro = !!history.state?.rpDentro; ruta = location.hash; saliendo = deHoy = false;
     const host = document.createElement('div'), css = document.createElement('link'), estrecha = matchMedia('(max-width: 640px)'); host.className = 'rp-host'; host.hidden = true;
     sh = host.attachShadow({ mode: 'open' }); app = document.createElement('div'); app.id = 'app';
-    css.rel = 'stylesheet'; css.href = o.css; css.onload = css.onerror = () => { host.hidden = false; };
-    sh.append(css, app); app.addEventListener('click', pulsa); app.insertAdjacentHTML('afterend', DIBUJOS.DEFS);
+    css.rel = 'stylesheet'; css.href = o.css; css.onload = css.onerror = () => { host.hidden = false; tinte(); };
+    sh.append(css, app); app.addEventListener('click', pulsa); app.insertAdjacentHTML('afterend', `${DIBUJOS.DEFS}<dialog id="opc" aria-labelledby="ot"></dialog>`);
     view.textContent = ''; view.append(host); montada = true;
     const reloj = setInterval(() => { if (datos.estado().pendientes) datos.envia(); }, 30e3);
-    document.addEventListener('keydown', tecla); document.addEventListener('pointermove', mira); document.addEventListener('visibilitychange', vuelve); window.addEventListener('online', enLinea); estrecha.addEventListener('change', dibuja);
+    document.addEventListener('keydown', tecla); document.addEventListener('pointermove', mira); document.addEventListener('visibilitychange', vuelve); window.addEventListener('online', enLinea); estrecha.addEventListener('change', dibuja); ESTRECHA.addEventListener('change', gira); window.addEventListener('popstate', atras);
     muestra();
-    return { destroy() {
-      montada = false; EX.para(); modo(false); clearInterval(reloj);
-      document.removeEventListener('keydown', tecla); document.removeEventListener('pointermove', mira); document.removeEventListener('visibilitychange', vuelve); window.removeEventListener('online', enLinea); estrecha.removeEventListener('change', dibuja);
+    return { ve(v) {   // cambio de sección sin volver a montar la página
+      vista = cual(v); dentro = !!history.state?.rpDentro; ruta = location.hash;
+      if (deHoy) { deHoy = false; try { history.replaceState({ ...history.state, rpHoy: true }, ''); } catch { /* sin historial */ } }
+      if ($('#opc').open) $('#opc').close();
+      if (TARJETAS.length) pintaVista(); else muestra();
+      if ($('h1')) arriba();
+    }, destroy() {
+      montada = false; EX.para(); modo(false); clearInterval(reloj); quita();
+      document.removeEventListener('keydown', tecla); document.removeEventListener('pointermove', mira); document.removeEventListener('visibilitychange', vuelve); window.removeEventListener('online', enLinea); estrecha.removeEventListener('change', dibuja); ESTRECHA.removeEventListener('change', gira); window.removeEventListener('popstate', atras);
     } };
   }
   return { mount };

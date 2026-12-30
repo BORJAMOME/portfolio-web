@@ -16,7 +16,7 @@ window.APEstudio = (function () {
 
   var P = 'bm_me_', TTL = 5 * 60 * 1000;
   var ctx = null, cache = null, D = null;
-  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null, estTable = null, estP = null, incPage = null, incD = {}, repPage = null;
+  var host = null, root = null, lastArg = null, ferroHome = null, ferroHomeP = null, estTable = null, estP = null, incPage = null, incD = {}, repPage = null, yendo = false;   // yendo: hay otra página del Manual en camino
   var PROG = {};
   var temasState = { q: '' }, glosState = { q: '', f: '' }, indState = { q: '', f: '', m: 'fichas' };
   var tocObs = null, qk = null, qkSel = 0, qkRes = [], qkPrev = null, listening = false;
@@ -940,7 +940,7 @@ window.APEstudio = (function () {
     ]).then(function () { return prepara(c); });
   }
   function prepara(c) {
-    ctx = c;
+    ctx = c; yendo = true;
     PROG = lsGet('prog', {});
     /* Inicio del manual de ferrocarriles: solo necesita la ficha meta (unos bytes), no los ~2,4 MB del manual.
        Se pinta con ella y el manual completo se descarga en segundo plano para el resto de vistas y la búsqueda. */
@@ -977,7 +977,7 @@ window.APEstudio = (function () {
   function menuBase(m) { return { manual: R(''), visor: './visor-ferroviario/', solo: isRailManual(m) ? null : ['temas', 'indicadores', 'glosario'] }; }
   function menuOpc() {
     var base = menuBase(D.M), ps = (ctx.arg || '').split('/'), v = INC_OLD[ps[0]] ? 'incidencias' : ps[0] || 'home';
-    return { manual: base.manual, visor: base.visor, pagina: v === 'tema' ? 'temas' : v, sub: (v === 'estaciones' && ps[1] === 'hoja') || (v === 'repaso' && (ps[1] === 'fallos' || ps[1] === 'examenes')) ? ps[1] : '', tema: v === 'tema' ? ps[1] : '', temas: menuTemas(), solo: base.solo };
+    return { manual: base.manual, visor: base.visor, pagina: v === 'tema' ? 'temas' : v, sub: (v === 'estaciones' && ps[1] === 'hoja') || (v === 'repaso' && (ps[1] === 'temas' || ps[1] === 'fallos' || ps[1] === 'examenes')) ? ps[1] : '', tema: v === 'tema' ? ps[1] : '', temas: menuTemas(), solo: base.solo };
   }
   function shell() {
     var title = esc(D.M.title || 'Manual de estudio');
@@ -992,7 +992,7 @@ window.APEstudio = (function () {
   }
 
   function paint() {
-    if (suelta) suelta();
+    yendo = false; if (suelta) suelta();
     guardaFiltros(); vuelta = recupera();
     if (ferroHome) { ferroHome.destroy(); ferroHome = null; }
     if (estTable) { estTable.destroy(); estTable = null; }
@@ -1281,7 +1281,16 @@ window.APEstudio = (function () {
   /* ══ REPASO (solo Manual de ferrocarriles) ══ */
   /* Tarjetas con repaso espaciado: manual-estudio/repaso.js (página), repaso-calc.js (intervalos y errores), repaso-datos.js (tablas
      fc_tarjetas y fc_intentos, con cola sin conexión), repaso-examen.js (exámenes), repaso-dibujos.js y repaso-figuras.js. Con una tarjeta delante, el Manual
-     esconde su cabecera (data-repaso="carta"). */
+     esconde su cabecera (data-repaso="carta"); en el móvil, siempre. De una sección a otra no se vuelve a montar nada (veRepaso, desde onRoute). */
+  function veRepaso() {
+    var sub = location.hash.split('/')[3] || '', st = history.state || {}, mm = $('.mm');
+    ctx.arg = lastArg = 'repaso' + (sub ? '/' + sub : ''); gmBase = location.hash;
+    if (!st.k) try { history.replaceState(Object.assign({}, st, { k: Date.now().toString(36) + 'r' }), ''); } catch (e) { /* sin historial: la página funciona igual */ }
+    pintada = clave(); document.title = titulo(false);
+    mm.outerHTML = window.MEMenu.html(MENU = menuOpc()); window.MEMenu.bind($('.mm'), MENU);
+    repPage.ve(sub);
+    return true;
+  }
   function renderRepaso(v, vista) {
     var h = host; h.setAttribute('data-repaso', '');
     v.innerHTML = '<p role="status" class="lead">Cargando el repaso…</p>';
@@ -1532,6 +1541,7 @@ window.APEstudio = (function () {
      cierra o se abre la ventana. Si no, el shell repintaría la página entera y se perdería el punto de lectura. El shell
      pregunta aquí antes de repintar: true = ya está atendido. */
   function onRoute() {
+    if (repPage && !yendo && !gm && host && host.isConnected && /^#\/estudio\/repaso(\/|$)/.test(location.hash)) return veRepaso();
     if (!host || !host.isConnected || !gmBase) return false;
     var id = entryOf(location.hash), st = history.state;
     if (gm && location.hash === gmBase && clave() === pintada) closeEntry(true);   // si debajo se pintó otra entrada, se repinta con su lectura y sus filtros
