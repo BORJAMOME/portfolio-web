@@ -68,7 +68,7 @@
 .legend-points .poi-key.station::before,.legend-points .poi-key.station::after{display:none}
 
 /* Atlas municipal: la tinta del dato es independiente del diseño del fondo. */
-.demo-style-options{--demo-ink:#5a355b;margin:14px 0 10px;padding:12px;border:1px solid #dce1d8;border-radius:8px;background:var(--surface-card);min-width:0}
+.demo-style-options{--demo-ink:#124230;margin:14px 0 10px;padding:12px;border:1px solid #dce1d8;border-radius:8px;background:var(--surface-card);min-width:0}
 .demo-style-options>label{display:block;font-size:var(--text-caption);font-weight:600;margin-bottom:7px}
 #demo-palette{width:100%;min-width:0;max-width:100%;min-height:40px;background:var(--surface-card);color:var(--text-body-color);border-color:#cbd3c8}
 .demo-ramp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));height:12px;border-radius:4px;overflow:hidden;margin-top:10px}

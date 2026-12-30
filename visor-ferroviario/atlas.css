@@ -615,6 +615,7 @@ main{--chips-bottom:36px;--chips-height:52px}
 /* Vista aérea: leyenda y fichas un punto más opacas para leer sobre la imagen. */
 [data-basemap=pnoa] #legend{background:var(--surface-card)}
 [data-basemap=pnoa] .active-chips{--chip-surface:#fbfbfbe6}
+[data-theme=dark] .active-chips{--chip-surface:var(--surface-card)}
 
 /* Transiciones de orientación al cambiar de vista o selección (sin movimiento si se pide). */
 @media(prefers-reduced-motion:no-preference){

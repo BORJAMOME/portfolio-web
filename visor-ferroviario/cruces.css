@@ -62,3 +62,4 @@ main:has(#info:not([hidden])) .cross-chart{display:none}
 .cross-focus button[aria-pressed=true]{font-weight:600}
 @media(max-width:760px),(max-height:520px){.cross-focus button{min-height:44px}}
 #legend .cross-key-ranges:last-child{display:none}
+[data-theme=dark] .is-worry .cross-bar-fill{background:#d9774f}

@@ -101,10 +101,10 @@ límites discretos y clases fijas: < 10, 10–< 100, 100–< 500, 500–< 2.000,
 2.000–< 10.000 y ≥ 10.000 habitantes/km². Cero es un valor válido; los datos
 ausentes, no numéricos o negativos reciben el color «Sin dato».
 
-«Tinta de población» ofrece Atlas multicolor (arena → naranja → ciruela),
-YlGnBu, YlOrRd, BuPu y seis gamas monocromáticas. Las tres gamas de ColorBrewer
-proceden de Cynthia Brewer y se documentan en
-https://d3js.org/d3-scale-chromatic/sequential. No se incorpora ninguna biblioteca.
+«Tinta de población» ofrece cuatro gamas de varios tonos (Bosque, Mar, Otoño y Brezo)
+y seis de un color (Arcilla, Trigo, Río, Pizarra, Musgo y Lavanda), propias, generadas
+en OKLCH con luminosidad monótona. Los identificadores antiguos se mantienen para que
+los enlaces guardados sigan valiendo. No se incorpora ninguna biblioteca.
 La tinta y la intensidad se conservan en consultas y enlaces, y se reproducen
 en las leyendas y exportaciones. Los enlaces anteriores sin tinta usan Atlas.
 

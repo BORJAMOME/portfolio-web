@@ -75,6 +75,17 @@
     return {groups,total};
   }
   function focus(rows,classes,state,limit=8){const a=worryBin(state);return rows.filter(r=>classes.bins.get(r.id)>=0&&classes.bins.get(r.id)%3===a&&lacksService(r,state)&&finite(r.population)).sort((p,q)=>q.population-p.population).slice(0,limit);}
+  function scopeText(state,provinceName,count){
+    const n=new Intl.NumberFormat('es-ES').format(count);
+    if(state.q)return 'En '+(count===1?'el municipio filtrado':'los '+n+' municipios filtrados');
+    return state.province&&provinceName?'En la provincia de '+provinceName:'';
+  }
+  function gapText(worryLabel,otherLabel,unit,points){
+    const value=new Intl.NumberFormat('es-ES',{maximumFractionDigits:1}).format(Math.abs(points));
+    if(value==='0')return 'Los grupos «'+worryLabel+'» y «'+otherLabel+'» ('+unit+') quedan igualados.';
+    return 'En el grupo «'+worryLabel+'» ('+unit+') el porcentaje es '+value+' puntos '+(points>0?'mayor':'menor')+' que en «'+otherLabel+'».';
+  }
+  const tickText=y=>new Intl.NumberFormat('es-ES',{maximumFractionDigits:y<1?3:y<10?1:0}).format(y);
   function yearsFor(key,ine){return ine.meta.years.filter((year,i)=>Object.values(ine.rows).some(r=>finite(xValue(key,r,i,1)))) ;}
   function summary(rows){
     const valid=rows.filter(r=>finite(r.x)&&finite(r.y));if(!valid.length)return {n:0,r:null,medianX:null,medianY:null};
@@ -91,6 +102,6 @@
     return '\ufeff'+[header,...rows.map(r=>[r.id,r.name,r.province,xFields[state.x].name,r.x,xFields[state.x].unit,state.year,yFields[state.y].name,r.y,yFields[state.y].unit,date,sourceURL(r),'Horarios integrados del visor: Renfe, OUIGO e iryo',
       'Oferta de la semana publicada; no es una serie histórica ferroviaria. Paradas sumadas por estación; un tren puede parar en varias. Sin dato se exporta vacío.'])].map(row=>row.map(cell).join(';')).join('\r\n')+'\r\n';
   }
-  const api={finite,colors,colorsFor,gaps,focus,lacksService,worryBin,noServiceBin,FAR_KM,xFields,yFields,days,normalize,xValue,yValue,rows,filter,quantile,scale,bin,classify,yearsFor,summary,csv};
+  const api={finite,scopeText,gapText,tickText,colors,colorsFor,gaps,focus,lacksService,worryBin,noServiceBin,FAR_KM,xFields,yFields,days,normalize,xValue,yValue,rows,filter,quantile,scale,bin,classify,yearsFor,summary,csv};
   if(typeof module!=='undefined')module.exports=api;root.AtlasCrossCore=api;
 })(typeof window==='undefined'?globalThis:window);
