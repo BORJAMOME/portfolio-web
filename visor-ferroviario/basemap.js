@@ -66,7 +66,17 @@
       for(const listener of listeners)listener(mode);
     }
     const activeSources=()=>new Set(mode==='topographic'?['topography']:(installed[key(mode)]||[]).map(layer=>layer.source).filter(Boolean));
-    function settled(){const broken=[...activeSources()].some(id=>failed.has(id));message(broken?'El fondo puede estar incompleto. Comprueba la conexión o usa el fondo local.':MODES[mode].photo?'De cerca, ortofoto PNOA Máxima Actualidad; de lejos (escalas menores de 1:70.000), satélite Sentinel-2. IGN: las imágenes son de fechas distintas según la zona. Ajusta el sombreado adicional desde Relieve.':mode==='topographic'?'Topografía IGN como mapa de referencia, con su rotulación integrada.':D.isStyle(mode)?MODES[mode].label+' · cartografía OpenFreeMap / OpenMapTiles / OpenStreetMap.':'Cartografía de referencia · '+MODES[mode].label,broken);}
+    function settled(){
+      const broken=[...activeSources()].some(id=>failed.has(id));
+      message(
+        broken?'El fondo puede estar incompleto. Comprueba la conexión o usa el fondo local.'
+          :MODES[mode].photo
+            ?'De cerca, ortofoto PNOA Máxima Actualidad; de lejos (escalas menores de 1:70.000), satélite Sentinel-2. IGN: las imágenes son de fechas distintas según la zona. Ajusta el sombreado adicional desde Relieve.'
+          :mode==='topographic'?'Topografía IGN como mapa de referencia, con su rotulación integrada.'
+          :D.isStyle(mode)?MODES[mode].label+' · cartografía OpenFreeMap / OpenMapTiles / OpenStreetMap.'
+          :'Cartografía de referencia · '+MODES[mode].label,
+        broken);
+    }
     async function set(value){
       const request=++revision;mode=valid(value);if(D.isStyle(mode))designId=mode;
       try{await install(mode);}catch(error){if(disposed||request!==revision)return;mode='simple';sync();message('No se pudo cargar el diseño. Se muestra el fondo local; puedes volver a intentarlo.',true);onChange(mode);return;}
@@ -112,7 +122,12 @@
         const span=document.createElement('span');span.textContent=D.styles[id].name;option.append(img,span);option.onclick=()=>{controller.set(id);close(true);};grid.append(option);}
       const more=document.createElement('button');more.type='button';more.className='basemap-more';more.textContent='Referencias y contexto';more.onclick=()=>{close();root.AtlasPanel?.show('territorio',{focus:true});};panel.append(grid,more);container.append(button,panel);
       button.onclick=()=>{if(!panel.hidden)return close();panel.hidden=false;button.setAttribute('aria-expanded','true');(grid.querySelector('[aria-pressed="true"]')||grid.firstElementChild).focus();};
-      panel.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close(true);return;}const items=[...panel.querySelectorAll('button')],index=items.indexOf(document.activeElement),next={ArrowRight:index+1,ArrowDown:index+3,ArrowLeft:index-1,ArrowUp:index-3,Home:0,End:items.length-1}[e.key];if(next!==undefined){e.preventDefault();items[Math.max(0,Math.min(items.length-1,next))].focus();}};
+      panel.onkeydown=e=>{
+        if(e.key==='Escape'){e.stopPropagation();close(true);return;}
+        const items=[...panel.querySelectorAll('button')],index=items.indexOf(document.activeElement),
+          next={ArrowRight:index+1,ArrowDown:index+3,ArrowLeft:index-1,ArrowUp:index-3,Home:0,End:items.length-1}[e.key];
+        if(next!==undefined){e.preventDefault();items[Math.max(0,Math.min(items.length-1,next))].focus();}
+      };
       outside=e=>{if(!container.contains(e.target))close();};document.addEventListener('pointerdown',outside);
       const mark=()=>{for(const item of grid.children)item.setAttribute('aria-pressed',String(item.dataset.design===controller.state()));};detach=controller.onSync(mark);mark();return container;
     },onRemove(){detach?.();document.removeEventListener('pointerdown',outside);container?.remove();}};

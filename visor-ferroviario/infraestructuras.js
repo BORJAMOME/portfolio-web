@@ -22,9 +22,21 @@
     if(map.getSource('infrastructure-freight'))return;
     map.addSource('infrastructure-freight',{type:'geojson',data,attribution:'Instalaciones de mercancías: IGN, IGR-RT · consulta 20/11/2026'});
     map.addLayer({id:'infrastructure-freight',type:'circle',source:'infrastructure-freight',paint:{'circle-color':FREIGHT,'circle-radius':['interpolate',['linear'],['zoom'],5,3.5,10,6],'circle-stroke-width':1.4,'circle-stroke-color':'#fbfbfb'}});
-    map.addLayer({id:'infrastructure-freight-labels',type:'symbol',source:'infrastructure-freight',minzoom:10,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11,'text-variable-anchor':['top','bottom'],'text-radial-offset':1,'text-optional':true},paint:{'text-color':FREIGHT,'text-halo-color':'#fbfbfb','text-halo-width':1.5}});
+    map.addLayer({id:'infrastructure-freight-labels',type:'symbol',source:'infrastructure-freight',minzoom:10,
+      layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11,'text-variable-anchor':['top','bottom'],
+        'text-radial-offset':1,'text-optional':true},
+      paint:{'text-color':FREIGHT,'text-halo-color':'#fbfbfb','text-halo-width':1.5}});
     map.on('mouseenter','infrastructure-freight',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','infrastructure-freight',()=>map.getCanvas().style.cursor='');
-    map.on('click','infrastructure-freight',e=>{if(root.AtlasCross?.state()?.on)return;const p=e.features[0].properties;showInfo('Instalación de mercancías',p.name,{'Código de estación':p.code||'No publicado','Uso en el IGN':p.use==='cargo'?'Mercancías':'Mixto: viajeros y mercancías','Inventario':'IGN · IGR-RT, consultado el 20 de noviembre de 2026','Alcance':'Incluye terminales, estaciones y apartaderos. La clasificación no acredita actividad actual ni gestión por Adif.'},{subtitle:p.use==='cargo'?'Mercancías · inventario IGN':'Uso mixto · inventario IGN'});});
+    map.on('click','infrastructure-freight',
+      e=>{
+        if(root.AtlasCross?.state()?.on)return;
+        const p=e.features[0].properties;
+        showInfo('Instalación de mercancías',p.name,
+          {'Código de estación':p.code||'No publicado','Uso en el IGN':p.use==='cargo'?'Mercancías':'Mixto: viajeros y mercancías',
+            'Inventario':'IGN · IGR-RT, consultado el 20 de noviembre de 2026',
+            'Alcance':'Incluye terminales, estaciones y apartaderos. La clasificación no acredita actividad actual ni gestión por Adif.'},
+          {subtitle:p.use==='cargo'?'Mercancías · inventario IGN':'Uso mixto · inventario IGN'});
+      });
   }
   function refresh(){
     $('#roads-toggle').checked=state.roads;$('#freight-toggle').checked=state.freight;
@@ -34,10 +46,30 @@
       const count=data.features.filter(f=>state.freightUse==='all'||f.properties.use===state.freightUse).length;$('#freight-count').textContent=count.toLocaleString('es-ES')+' instalaciones en la península';}
     onChange?.();
   }
-  async function setFreight(value){const rev=++revision;state.freight=Boolean(value);refresh();if(value&&!data){$('#infrastructure-status').textContent='Cargando instalaciones…';try{await load();}catch(e){if(rev!==revision)return;state.freight=false;$('#infrastructure-status').textContent=e.message;refresh();return;}}if(rev!==revision)return;$('#infrastructure-status').textContent='';refresh();}
+  async function setFreight(value){
+    const rev=++revision;
+    state.freight=Boolean(value);
+    refresh();
+    if(value&&!data){$('#infrastructure-status').textContent='Cargando instalaciones…';
+      try{
+        await load();
+      }catch(e){if(rev!==revision)return;state.freight=false;$('#infrastructure-status').textContent=e.message;refresh();return;}
+      }
+    if(rev!==revision)return;
+    $('#infrastructure-status').textContent='';
+    refresh();
+  }
   function hit(point){return Boolean(state.freight&&map.getLayer('infrastructure-freight')&&map.queryRenderedFeatures([[point.x-6,point.y-6],[point.x+6,point.y+6]],{layers:['infrastructure-freight']}).length);}
   function legendItems(){return [...(state.roads?[{name:state.roadClass==='motorways'?'Autopistas y autovías · IGN':'Carreteras · IGN',color:ROAD}]:[]),...(state.freight?[{name:'Instalaciones de mercancías · IGN',color:FREIGHT}]:[])];}
-  root.AtlasInfrastructure={init(options){({map,showInfo,onChange}=options);$('#roads-toggle').onchange=e=>{state.roads=e.target.checked;roads();refresh();};$('#freight-toggle').onchange=e=>setFreight(e.target.checked);$('#road-class').onchange=e=>{state.roadClass=e.target.value;roads();refresh();};$('#freight-use').onchange=e=>{state.freightUse=e.target.value;refresh();};refresh();},
+  root.AtlasInfrastructure={
+    init(options){
+      ({map,showInfo,onChange}=options);
+      $('#roads-toggle').onchange=e=>{state.roads=e.target.checked;roads();refresh();};
+      $('#freight-toggle').onchange=e=>setFreight(e.target.checked);
+      $('#road-class').onchange=e=>{state.roadClass=e.target.value;roads();refresh();};
+      $('#freight-use').onchange=e=>{state.freightUse=e.target.value;refresh();};
+      refresh();
+    },
     state:()=>state.roads||state.freight?{...state}:undefined,
     async restore(s){state.roads=s?.roads===true;state.roadClass=s?.roadClass==='motorways'?'motorways':'all';state.freightUse=['cargo','mixed'].includes(s?.freightUse)?s.freightUse:'all';roads();await setFreight(s?.freight===true);},
     ready:()=>!state.freight||Boolean(data),hit,legendItems

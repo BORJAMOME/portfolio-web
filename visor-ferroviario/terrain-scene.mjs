@@ -78,7 +78,14 @@ function createUI(area){
   for(const [key,label] of [['positron','Positron · mapa'],['natural','Relieve natural'],...(orthoFor(area)?[['pnoa','Ortofoto PNOA']]:[])]){const option=document.createElement('option');option.value=key;option.textContent=label;basemap.append(option);}surface.append(basemap);
   const scale=element('label','terrain-studio-scale terrain-studio-group');
   const scaleLabel=element('span','terrain-studio-label','Escala vertical');
-  const exaggeration=document.createElement('input');exaggeration.type='range';exaggeration.min='1';exaggeration.max='3';exaggeration.step='.1';exaggeration.value='1';exaggeration.setAttribute('aria-label','Escala vertical del estudio 3D');exaggeration.setAttribute('aria-valuetext','1 vez la altura del terreno');
+  const exaggeration=document.createElement('input');
+  exaggeration.type='range';
+  exaggeration.min='1';
+  exaggeration.max='3';
+  exaggeration.step='.1';
+  exaggeration.value='1';
+  exaggeration.setAttribute('aria-label','Escala vertical del estudio 3D');
+  exaggeration.setAttribute('aria-valuetext','1 vez la altura del terreno');
   const output=element('output','','1×');output.id='terrain-studio-scale';scale.append(scaleLabel,exaggeration,output);
   const layers=element('div','terrain-studio-toggles terrain-studio-group');
   const contourLabel=document.createElement('label'),contours=document.createElement('input');contours.type='checkbox';contours.checked=true;contourLabel.append(contours,document.createTextNode('Curvas de nivel · 200 m'));
@@ -96,7 +103,9 @@ function createUI(area){
   const footer=element('footer','terrain-studio-footer');
   const stats=element('p','terrain-studio-stats','Preparando el modelo de elevaciones…');
   const detail=orthoFor(area)?.zone;
-  const source=element('p','terrain-studio-source',(detail?'Relieve: obra derivada de MDT05 (PNOA LiDAR) y MDT25 del IGN · CC BY 4.0. ':'Obra derivada de MDT IGN · CC BY 4.0. ')+'Estaciones: catálogo Renfe. Vista inicial a escala vertical 1×; el corte lateral delimita la escena. Ejes y estaciones se apoyan sobre el terreno: no representan cotas ferroviarias, túneles ni viaductos.');
+  const source=element('p','terrain-studio-source',
+    (detail?'Relieve: obra derivada de MDT05 (PNOA LiDAR) y MDT25 del IGN · CC BY 4.0. ':'Obra derivada de MDT IGN · CC BY 4.0. ')
+      +'Estaciones: catálogo Renfe. Vista inicial a escala vertical 1×; el corte lateral delimita la escena. Ejes y estaciones se apoyan sobre el terreno: no representan cotas ferroviarias, túneles ni viaductos.');
   const mapCredit=element('p','terrain-studio-map-credit');
   footer.append(stats,source,mapCredit);dialog.append(header,stage,controls,footer);document.body.append(dialog);
   return {dialog,stage,overlay,progress,status,retry,close,cameras,light,basemap,mapStatus,mapRetry,mapCredit,exaggeration,output,contours,rail,railLabel,stations,stationLabel,stationSelect,stationInfo,stationName,stationCode,stationFocus,exportButton,stats,instruction};
@@ -120,8 +129,11 @@ function terrainMaterial({scale=1000,offset=0}={}){
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying float vTerrainHeight;\nuniform float uHeightScale;\nuniform float uHeightOffset;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvTerrainHeight=position.y*uHeightScale+uHeightOffset;');
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTerrainHeight;\nuniform float uContours;\nuniform float uCartography;\nuniform vec3 uCartographyLight;')
-      .replace('#include <color_fragment>','#include <color_fragment>\nfloat contourHeight=vTerrainHeight/200.0;\nfloat contourWidth=max(fwidth(contourHeight)*0.9,0.003);\nfloat contourDistance=abs(fract(contourHeight+0.5)-0.5);\nfloat contourInk=(1.0-smoothstep(0.0,contourWidth,contourDistance))*uContours;\ndiffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.72,contourInk*0.30);')
-      .replace('#include <opaque_fragment>','vec3 atlasLight=normalize(mat3(viewMatrix)*uCartographyLight);\nfloat atlasIncidence=max(dot(normal,atlasLight),0.0);\nfloat atlasShade=0.65+0.39*sqrt(atlasIncidence);\noutgoingLight=mix(outgoingLight,diffuseColor.rgb*atlasShade,uCartography);\n#include <opaque_fragment>');
+      .replace('#include <color_fragment>',
+        '#include <color_fragment>\nfloat contourHeight=vTerrainHeight/200.0;\nfloat contourWidth=max(fwidth(contourHeight)*0.9,0.003);\nfloat '
+          +'contourDistance=abs(fract(contourHeight+0.5)-0.5);\nfloat contourInk=(1.0-smoothstep(0.0,contourWidth,contourDistance))*uContours;\ndiffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*0.72,contourInk*0.30);')
+      .replace('#include <opaque_fragment>',
+        'vec3 atlasLight=normalize(mat3(viewMatrix)*uCartographyLight);\nfloat atlasIncidence=max(dot(normal,atlasLight),0.0);\nfloat atlasShade=0.65+0.39*sqrt(atlasIncidence);\noutgoingLight=mix(outgoingLight,diffuseColor.rgb*atlasShade,uCartography);\n#include <opaque_fragment>');
   };
   material.userData.terrainUniforms=uniforms;
   material.customProgramCacheKey=()=>`atlas-terrain-context-${scale}-${offset}`;
@@ -475,7 +487,16 @@ async function buildScene(session,data,network,stations){
     if(session.presetKey)render();
   };
   session.observer=new ResizeObserver(resize);session.observer.observe(ui.stage);resize();preset('perspective');
-  const setLighting=()=>{const light=LIGHTS[ui.light.value]||LIGHTS.day;sun.color.set(light.color);sun.intensity=light.intensity;ambient.intensity=light.ambient;sun.position.set(...light.position.map(value=>value*span));session.lightDirection=new THREE.Vector3(...light.position).normalize();applySurface(session);requestRender();};
+  const setLighting=()=>{
+    const light=LIGHTS[ui.light.value]||LIGHTS.day;
+    sun.color.set(light.color);
+    sun.intensity=light.intensity;
+    ambient.intensity=light.ambient;
+    sun.position.set(...light.position.map(value=>value*span));
+    session.lightDirection=new THREE.Vector3(...light.position).normalize();
+    applySurface(session);
+    requestRender();
+  };
   setLighting();ui.light.onchange=setLighting;
   ui.exaggeration.oninput=applyVerticalScale;
   ui.contours.onchange=()=>{session.contourUniforms.forEach(uniforms=>{uniforms.contours.value=ui.contours.checked?1:0;});requestRender();};

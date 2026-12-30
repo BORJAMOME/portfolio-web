@@ -32,7 +32,10 @@
 .terrain-altitude-ramp{height:12px;border:1px solid #bdc8b8;border-radius:4px;margin:8px 0 2px}
 .terrain-altitude-ticks{display:flex;justify-content:space-between;font-size:var(--text-caption)}
 .station-cartelas{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
-.station-cartela{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;min-height:29px;max-width:210px;padding:5px 9px;border:1px solid #637269;border-radius:4px;background:var(--surface-card);color:var(--text-body-color);font:600 var(--text-caption)/1.28 system-ui,sans-serif;letter-spacing:0;text-align:left;box-shadow:none;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.station-cartela{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;min-height:29px;max-width:210px;
+  padding:5px 9px;border:1px solid #637269;border-radius:4px;background:var(--surface-card);color:var(--text-body-color);
+  font:600 var(--text-caption)/1.28 system-ui,sans-serif;letter-spacing:0;text-align:left;box-shadow:none;cursor:pointer;white-space:normal;
+  overflow-wrap:anywhere}
 .station-cartela::before{content:'';position:absolute;height:1px;width:10px;background:var(--surface-card);top:50%;left:-10px;pointer-events:none}
 .station-cartela[data-side=left]::before{left:auto;right:-10px}
 .station-cartela[aria-current=true]{max-width:260px;min-height:36px;font-size:var(--text-caption);border:2px solid #204b35;box-shadow:none;z-index:2;background:var(--surface-card)}

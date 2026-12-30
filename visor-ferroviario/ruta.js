@@ -786,8 +786,12 @@
     box.append(slot,ol);
     profileFor(r,slot);
     box.append(el('p','muted route-note',timed
-      ?'Las opciones se ordenan por hora de llegada y número de cambios. Horas de los GTFS oficiales de Renfe ('+Object.values(tt.h.meta.sources).join('; ')+'). Se aplican los tiempos y restricciones de conexión publicados; cuando faltan, el margen se indica como estimado. Los cambios de estación por la ciudad son estimados. '+
-        (r.exact?'Kilómetros sobre el trazado inferido en la red IGN.':'Parte de los kilómetros se aproxima en línea recta.')+' OUIGO: horario del PDF oficial 2026-2027 (válido hasta el 14-06-2027), por trayecto y con sus días. No incluye iryo, Cercanías de ancho ibérico ni redes autonómicas. Consulta el horario del operador antes de viajar.'
+      ?'Las opciones se ordenan por hora de llegada y número de cambios. Horas de los GTFS oficiales de Renfe ('
+        +Object.values(tt.h.meta.sources).join('; ')
+        +'). Se aplican los tiempos y restricciones de conexión publicados; cuando faltan, el margen se indica como estimado. Los cambios de estación por la ciudad son estimados. '
+        +
+        (r.exact?'Kilómetros sobre el trazado inferido en la red IGN.':'Parte de los kilómetros se aproxima en línea recta.')
+          +' OUIGO: horario del PDF oficial 2026-2027 (válido hasta el 14-06-2027), por trayecto y con sus días. No incluye iryo, Cercanías de ancho ibérico ni redes autonómicas. Consulta el horario del operador antes de viajar.'
       :'Mejor combinación con los servicios vigentes integrados en el atlas: Renfe (alta velocidad, larga y media distancia), Cercanías de ancho métrico y OUIGO. '+
         'La duración es una estimación por distancia y tipo de vía, con '+TRANSFER+' min de margen por transbordo. '+
         (r.exact?'Los kilómetros se miden sobre el trazado inferido en la red IGN.':'Parte de los kilómetros se aproxima en línea recta.')+' No incluye Cercanías de ancho ibérico, iryo ni redes autonómicas.'));

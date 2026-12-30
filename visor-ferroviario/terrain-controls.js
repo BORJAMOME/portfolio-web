@@ -136,7 +136,11 @@
       const config={type:'raster-dem',tiles:['ign-dem://local/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:manifest.maxzoom??12,attribution:manifest.attribution+((manifest.detail_zones||[]).length?' · MDT05 IGN (PNOA LiDAR) en zonas piloto':'')};
       map.addSource('ign-terrain',config);map.addSource('ign-shading',{...config});
       if(map.getLayer('hillshade'))map.removeLayer('hillshade');
-      map.addLayer({id:'hillshade',type:'hillshade',source:'ign-shading',paint:{'hillshade-exaggeration':0.45,'hillshade-shadow-color':'#4a628e','hillshade-highlight-color':'#fbfbfb','hillshade-accent-color':'#b9c5d6','hillshade-illumination-direction':315,'hillshade-illumination-anchor':'map'}},map.getLayer('outside')?'outside':undefined);
+      map.addLayer(
+        {id:'hillshade',type:'hillshade',source:'ign-shading',
+          paint:{'hillshade-exaggeration':0.45,'hillshade-shadow-color':'#4a628e','hillshade-highlight-color':'#fbfbfb',
+            'hillshade-accent-color':'#b9c5d6','hillshade-illumination-direction':315,'hillshade-illumination-anchor':'map'}},
+        map.getLayer('outside')?'outside':undefined);
     }
     map.addLayer({id:'terrain-altitude',type:'color-relief',source:'ign-shading',
       layout:{visibility:'none'},paint:{'color-relief-opacity':PALETTES.natural.opacity,'color-relief-color':['interpolate',['linear'],['elevation'],...PALETTES.natural.stops]}},
@@ -283,7 +287,7 @@
       const button=sliders.scene;button.disabled=true;button.textContent='Preparando escena…';
       sliders.sceneStatus.textContent='';
       try{
-        await import('./terrain-scene.mjs?v=9cee6b4f');
+        await import('./terrain-scene.mjs?v=ee6c462d');
         if(disposed||request!==sceneRequest)return;
         button.disabled=false;opener?.focus?.({preventScroll:true});
         const network=(await options.getNetwork?.())||{base:options.getFeatures?.()||[]};
@@ -367,7 +371,16 @@
     }
     map.on('moveend',sync);map.on('error',onError);map.on('sourcedata',onSourceData);
     updateSummary();
-    return {setEnabled,getState,setDesign,resetStyle,resetAll,openExplorer,refresh:appearance,getSummary:()=>summary.textContent,restoreState,destroy:()=>{disposed=true;sceneRequest++;root.AtlasTerrainScene?.close();map.off('moveend',sync);map.off('error',onError);map.off('sourcedata',onSourceData);}};
+    return {setEnabled,getState,setDesign,resetStyle,resetAll,openExplorer,refresh:appearance,getSummary:()=>summary.textContent,
+      restoreState,
+      destroy:()=>{
+        disposed=true;
+        sceneRequest++;
+        root.AtlasTerrainScene?.close();
+        map.off('moveend',sync);
+        map.off('error',onError);
+        map.off('sourcedata',onSourceData);
+      }};
   }
   root.AtlasTerrain={create};
 })(typeof window!=='undefined'?window:globalThis);

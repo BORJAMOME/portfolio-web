@@ -40,7 +40,12 @@
     if (cuenta[0]) cuenta[0].hi = true;
     byType.replaceChildren(el('h3', 'Avisos activos por tipo'), el('p', act.length + ' avisos presentes en la consulta del ' + date(latest.collectedAt).replace(/,.*/, '') + ' · clasificados por palabras clave del texto', 'sub'),
       bars(cuenta.map(x => ({...x, extra: Math.round(100 * x.value / act.length) + ' %'}))),
-      el('p', 'Accesibilidad: ascensores, escaleras o accesos fuera de servicio y estaciones no accesibles. Obras y autobús: obras, cortes de vía, estaciones cerradas y servicio alternativo por carretera. Huelgas: también los avisos de que se ha desconvocado. Un aviso por identificador oficial de Renfe: varios pueden referirse al mismo suceso (en Alfafar hay cuatro, uno por ascensor) y un aviso no equivale a trenes afectados.', 'cb-note'));
+      el('p',
+        'Accesibilidad: ascensores, escaleras o accesos fuera de servicio y estaciones no accesibles. Obras y autobús: '
+          +'obras, cortes de vía, estaciones cerradas y servicio alternativo por carretera. Huelgas: también los avisos de '
+          +'que se ha desconvocado. Un aviso por identificador oficial de Renfe: varios pueden referirse al mismo suceso (en '
+          +'Alfafar hay cuatro, uno por ascensor) y un aviso no equivale a trenes afectados.',
+        'cb-note'));
     const nucs = new Map();
     for (const r of act) for (const n of (r.nucs.length ? r.nucs : ['Sin núcleo'])) { const x = nucs.get(n) || {total: 0, acc: 0, obr: 0}; x.total++; if (r.tipo[0] === 'acc') x.acc++; if (r.tipo[0] === 'obr') x.obr++; nucs.set(n, x); }
     const rows = [...nucs].sort((a, b) => b[1].total - a[1].total);
@@ -102,10 +107,20 @@
         else summary.append(el('p', first ? 'Sin consultas guardadas en ' + year + '.' : 'El recuento empezará con la primera consulta.', 'cb-empty'));
         summary.append(el('p', 'Cada identificador oficial cuenta una vez, en el mes de su primera detección. El acumulado anual empieza en cero cada enero y conserva los años anteriores. «—» indica que no hubo consultas ese mes; el acumulado solo suma lo registrado.', 'cb-note'));
         const query = search.value.trim().toLocaleLowerCase('es');
-        const rows = data.records.filter(r => (r.firstSeen.startsWith(year + '-') || (latest?.date.startsWith(year + '-') && latestIds.has(r.id))) && [r.id, r.text, ...r.routes, ...r.stops].join(' ').toLocaleLowerCase('es').includes(query)).sort((a, b) => b.firstSeen.localeCompare(a.firstSeen) || a.id.localeCompare(b.id));
+        const rows = data.records.filter(r =>
+          (r.firstSeen.startsWith(year + '-') || (latest?.date.startsWith(year + '-') && latestIds.has(r.id)))
+            && [r.id, r.text, ...r.routes, ...r.stops].join(' ').toLocaleLowerCase('es').includes(query)).sort((a, b) =>
+          b.firstSeen.localeCompare(a.firstSeen) || a.id.localeCompare(b.id));
         listing.replaceChildren(el('h4', `Avisos registrados · ${rows.length} resultados`));
         const pageCount = Math.max(1, Math.ceil(rows.length / 10)); pageIndex = Math.min(pageIndex, pageCount - 1);
-        if (rows.length) listing.append(table(['Aviso oficial', 'Descripción', 'Ámbito (códigos oficiales)', 'Primera detección', 'Última detección', 'Última consulta'], rows.slice(pageIndex * 10, (pageIndex + 1) * 10).map(r => [r.id, r.text, [...r.routes.map(x => 'Línea ' + x), ...r.stops.map(x => 'Estación ' + x)].join(' · ') || 'Sin ámbito especificado', date(r.firstSeen), date(r.lastSeen), latestIds.has(r.id) ? 'Presente' : 'No observado']), 'Avisos detectados en el año y avisos anteriores presentes en su última consulta'));
+        if (rows.length)
+          listing.append(table(
+            ['Aviso oficial', 'Descripción', 'Ámbito (códigos oficiales)', 'Primera detección', 'Última detección', 'Última consulta'],
+            rows.slice(pageIndex * 10, (pageIndex + 1) * 10).map(r =>
+              [r.id, r.text,
+                [...r.routes.map(x => 'Línea ' + x), ...r.stops.map(x => 'Estación ' + x)].join(' · ') || 'Sin ámbito especificado',
+                date(r.firstSeen), date(r.lastSeen), latestIds.has(r.id) ? 'Presente' : 'No observado']),
+            'Avisos detectados en el año y avisos anteriores presentes en su última consulta'));
         else listing.append(el('p', latest ? 'No hay avisos registrados para esta selección.' : 'El recuento comenzará con la primera consulta correcta; no se han reconstruido meses anteriores.', 'cb-empty'));
         if (rows.length) {
           const pages = el('div', undefined, 'ci-controls'), previous = el('button', 'Anterior'), next = el('button', 'Siguiente'), count = el('span', `Página ${pageIndex + 1} de ${pageCount}`);

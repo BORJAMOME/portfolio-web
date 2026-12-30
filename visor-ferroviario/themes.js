@@ -90,7 +90,11 @@
    'Correspondencias con otras líneas':transfers.length?transfers.slice(0,10).join('\n')+(transfers.length>10?'\n…y '+(transfers.length-10)+' más':''):undefined,
    'Operador':l.operator,
    'Red':urbanLine?undefined:(modeName[l.mode]||'Cercanías')+' · '+l.network,
-   'Trazado':l.trace==='inferred-osm'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre las vías de OpenStreetMap (comunitario, ODbL; no es dato del operador).':l.trace==='inferred-ign'?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre la red IGN (no es dato del operador).':undefined,
+   'Trazado':l.trace==='inferred-osm'
+     ?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre las vías de OpenStreetMap (comunitario, ODbL; no es dato del operador).'
+     :l.trace==='inferred-ign'
+       ?'El GTFS no publica la forma de la línea: trazado inferido entre paradas sobre la red IGN (no es dato del operador).'
+     :undefined,
    'Horario':expired?'El calendario del GTFS oficial que usa esta capa'+(src?.valid_to?' terminó el '+longDay(src.valid_to):' está caducado')+': la línea se muestra como ruta habitual, sin programación vigente acreditada.'+(src?.calendar_note?' '+src.calendar_note:''):l.calendar_note,
    'Fuente':src?(src.label||l.source_id)+(src.valid_to?' · calendario '+(expired?'vencido el ':'hasta el ')+longDay(src.valid_to):'')+(src.retrieved?' · descargado el '+longDay(src.retrieved):''):undefined,
    'Atribución y licencia':credit(src)
@@ -172,5 +176,7 @@
   return [...seen.values()];
  }
  function init(config){context=config;}
- root.AtlasThemes={URBAN_CREDIT,init,calendarExpired,setTransit,loadTransit,nearLines,urbanStations:()=>urbanData?.stations.features||[],state:()=>selected.slice(),legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,prepareConnections,stationInfo,lineCard};
+ root.AtlasThemes={URBAN_CREDIT,init,calendarExpired,setTransit,loadTransit,nearLines,urbanStations:()=>urbanData?.stations.features||[],
+   state:()=>selected.slice(),legend:()=>legendItems,current:()=>current,refresh:()=>{if(current!=='gauge')show();},nearbyStations,
+   prepareConnections,stationInfo,lineCard};
 })(window);
