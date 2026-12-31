@@ -51,9 +51,9 @@ html:has(.rt-page){scroll-padding-top:calc(var(--bar-h,190px) + 12px)}
 .rt-h2{font:400 22px/1.2 var(--font-brand);margin:0}.rt-tablehead .rt-h2{font-size:var(--text-h2)}
 .rt-count{margin:0;font-size:var(--fs-xs);color:var(--muted);flex:1}
 .rt-wrap{overflow:visible;margin:0;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);scroll-margin-top:calc(var(--bar-h,180px) + 70px)}
-.rt-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-xs)}
+.rt-table{background:var(--table-bg);width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:var(--fs-xs)}
 .rt-table th{text-transform:none;letter-spacing:normal;white-space:normal}
-.rt-table>thead th{position:sticky;top:calc(var(--bar-h,0px) - 1px);z-index:3;background:var(--card);vertical-align:top;padding:0;border-bottom:1px solid var(--line-strong);text-align:left}
+.rt-table>thead th{position:sticky;top:calc(var(--bar-h,0px) - 1px);z-index:3;background:var(--table-bg);vertical-align:top;padding:0;border-bottom:1px solid var(--line-strong);text-align:left}
 .rt-table>thead th:first-child{border-top-left-radius:8px}.rt-table>thead th:last-child{border-top-right-radius:8px}
 .rt-table>thead :is(button,span){all:unset;box-sizing:border-box;display:flex;gap:5px;align-items:center;width:100%;min-height:44px;padding:6px 12px;font:600 .8125rem/1.25 var(--font-brand);color:var(--muted)}
 .rt-table>thead button{cursor:pointer}.rt-table>thead button:hover,.rt-table>thead [aria-sort] button{color:var(--ink)}
@@ -138,7 +138,7 @@ html:has(.rt-page){scroll-padding-top:calc(var(--bar-h,190px) + 12px)}
 
 /* Cancelaciones y retrasos en tiempo real (detalle de la ruta) */
 .rt-ret-wrap{margin-top:14px;overflow-x:auto}
-.rt-ret-t{font-size:13px;border-collapse:collapse;width:100%;min-width:520px}.rt-ret-t td.n{white-space:nowrap}
+.rt-ret-t{font-size:13px;border-collapse:collapse;width:100%;background:var(--table-bg)}.rt-ret-t td.n{white-space:nowrap}
 .rt-ret-t th,.rt-ret-t td{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
 .rt-ret-t td.n{text-align:right;font-variant-numeric:tabular-nums}
 .rt-ret-t th small{font-weight:400;color:var(--muted)}

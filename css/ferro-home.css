@@ -801,7 +801,7 @@
 .ferro-home__train-detail-body h4 { margin: var(--spacing-24) 0 var(--spacing-8); color: var(--fh-ink); font-size: var(--text-ui); font-weight: 500; line-height: 1.4; }
 .ferro-home__train-detail-body h4:first-child { margin-block-start: 0; }
 .ferro-home__train-detail-body p { margin: 0; }
-.ferro-home__seats { inline-size: 100%; margin-block: var(--spacing-24) var(--spacing-16); border-collapse: collapse; table-layout: fixed; font-size: var(--text-caption); }
+.ferro-home__seats { background: var(--table-bg, transparent); inline-size: 100%; margin-block: var(--spacing-24) var(--spacing-16); border-collapse: collapse; table-layout: fixed; font-size: var(--text-caption); }
 .ferro-home__seats caption { padding-block-end: var(--spacing-8); text-align: start; font-weight: 500; color: var(--fh-ink); }
 .ferro-home__seats th, .ferro-home__seats td { padding: var(--spacing-12) var(--spacing-8); border-block-end: 1px solid var(--fh-rule); text-align: start; vertical-align: top; }
 .ferro-home__seats th { font-weight: 400; }
@@ -1102,8 +1102,8 @@
 [data-theme="dark"] .fa-access > .fa-data[open], :host([data-theme="dark"]) .fa-access > .fa-data[open] { background: var(--fh-surface); }
 .fa-card > div > .fa-export:not(.fa-access > .fa-export), .fa-live-group > .fa-export { min-block-size: 36px; font-size: .8125rem; }
 /* Tablas: fondo blanco, cifras alineadas, nada cortado. */
-.fa-table-wrap { background: var(--fh-field); }
-.fa-table thead th { background: var(--fh-field); }
+.fa-table-wrap { background: var(--table-bg, var(--fh-field)); }
+.fa-table thead th { background: var(--table-bg, var(--fh-field)); }
 .fa-table { table-layout: auto; }
 .fa-table :is(th,td) { overflow-wrap: normal; word-break: normal; }
 .fa-table tbody th { overflow-wrap: anywhere; min-inline-size: 9rem; }
@@ -1114,7 +1114,7 @@
 .fa-sort::after { content: " ↕"; opacity: .4; }
 .fa-sort.is-active { color: var(--fh-ink); }
 .fa-sort.is-active::after { content: " ↓"; opacity: 1; }
-.fa-table--punctuality { min-inline-size: 46rem; }
+.fa-table--punctuality { min-inline-size: 0; }
 .fa-num.fa-hot-1 { background: #FBEFE6; } .fa-num.fa-hot-2 { background: #F6D9C4; } .fa-num.fa-hot-3 { background: #EDB998; } .fa-num.fa-hot-4 { background: #E19A70; color: #2A1306; }
 .fa-num.fa-hot-4 small { color: #3D2414; }
 .fa-index-high { font-weight: 600; color: var(--fh-ink); }

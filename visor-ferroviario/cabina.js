@@ -23,6 +23,7 @@
   const dur=m=>{const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+pad(r):''):r+' min';};
   const km=m=>m===null||m===undefined?'—':m<1000?fmt(Math.round(m/10)*10)+' m':pf.format(Math.round(m/100)/10)+' km';
   const pc=v=>v===null||v===undefined?'—':pf.format(v)+' %',eur=v=>v===null||v===undefined?'—':pf.format(Math.round(v*10)/10)+' €';
+  const signar=e=>{const c=window.MEMenu&&MEMenu.signo?MEMenu.signo(e.textContent):'';if(c)e.classList.add(c);return e;};   // + en verde, − en rojo
   const signed=v=>(v>0?'+':v<0?'−':'')+pf.format(Math.abs(v))+' %';
 
   /* ── enlaces con el visor (estado en el hash, atlas.js · readHash) ── */
@@ -113,7 +114,7 @@
     const tb=el('tbody'),max=bar?Math.max(1,...rows.map(r=>r[bar]||0)):0;
     for(const r of rows){const row=el('tr',r._cls||null);
       for(const c of cols){const td=el('td',[cls(c),c.muted?'muted':''].join(' ').trim()||null),v=c.get?c.get(r):r[c.key];
-        if(v instanceof Node)td.append(v);else td.textContent=v===null||v===undefined?'—':(c.n&&typeof v==='number'?fmt(v):v);
+        if(v instanceof Node)td.append(v);else{td.textContent=v===null||v===undefined?'—':(c.n&&typeof v==='number'?fmt(v):v);if(c.n)signar(td);}
         if(bar&&c.key===bar&&r[bar]){const b=el('span','db');b.style.width=(100*r[bar]/max)+'%';td.append(b);}
         row.append(td);}
       tb.append(row);}
@@ -509,8 +510,9 @@
       +`% en 2017). En enero y febrero de 2026 cayó un ${pf.format(-ch.ene_feb_2026)} % frente a 2025 y de mayo a ${month(ch.hasta)} `
       +`sigue un ${pf.format(-ch.may_ult_2026)} % por debajo.`));
     if(ch.corredores_1t&&ch.evento){
-      const p=note(`Por corredor, en el primer trimestre de 2026 frente al de 2025 (CNMC): ${ch.corredores_1t.map(x=>x.corredor+' '+signed(x.var)).join(', ')}. La caída se concentra en Andalucía y coincide con el ${ch.evento.nombre} del ${date(ch.evento.fecha)}, ${ch.evento.consecuencia} (`);
-      p.append(anchor(ch.evento.fuente,ch.evento.url),'). Ni el INE ni la CNMC atribuyen la caída a una causa.');
+      const p=note(`Por corredor, en el primer trimestre de 2026 frente al de 2025 (CNMC): `);
+      ch.corredores_1t.forEach((x,i)=>p.append((i?', ':'')+x.corredor+' ',signar(el('span',null,signed(x.var)))));
+      p.append(`. La caída se concentra en Andalucía y coincide con el ${ch.evento.nombre} del ${date(ch.evento.fecha)}, ${ch.evento.consecuencia} (`,anchor(ch.evento.fuente,ch.evento.url),'). Ni el INE ni la CNMC atribuyen la caída a una causa.');
       c.append(p);
     }
     c.append(tbl);

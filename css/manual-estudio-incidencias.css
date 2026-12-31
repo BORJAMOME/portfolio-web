@@ -230,7 +230,7 @@
 .in-idea{margin:0 0 16px}
 .in-vistas{margin:0 0 12px;max-width:100%}
 .in-det .xs-bar .btn{padding:0 16px}
-.it{width:100%;border-collapse:collapse;font-size:14px;line-height:1.35}
+.it{background:var(--table-bg);width:100%;border-collapse:collapse;font-size:14px;line-height:1.35}
 .it[hidden]{display:none}
 .it th,.it td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-weight:400}
 .it thead th{padding:4px 12px;border-bottom:1px solid var(--border-control);font-size:var(--text-caption);font-weight:var(--weight-semibold);color:var(--label);white-space:nowrap}

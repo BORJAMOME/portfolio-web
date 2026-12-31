@@ -121,7 +121,8 @@ async function otraRed(){
 async function cabina(){
   const casos=[['cabina.html','cabina',/No se han podido cargar los gráficos/],['cabina.html','analisis',/No se ha podido cargar el análisis de la oferta/],['cabina.html','incidencias',/No se ha podido cargar el histórico/],
     ['cabina-rutas.html','rutas',/No se han podido cargar los datos de las rutas/],['cabina-rutas.html','cnmc',/No se han podido cargar algunos datos: los de la CNMC/],['cabina-rutas.html','retrasos',/algunos datos: los de cancelaciones y retrasos/],
-    ['cabina-analisis.html','analisis',/No se han podido cargar los datos del análisis/],['cabina-analisis.html','analisis-trenes',/No se ha podido pintar «simuladores por tren»/],['cabina-analisis.html','analisis-mapa',/No se ha podido cargar el mapa/]];
+    ['cabina-analisis.html','analisis',/No se han podido cargar los datos del análisis/],['cabina-analisis.html','analisis-trenes',/No se ha podido pintar.*«simuladores por tren»/],['cabina-analisis.html','analisis-mercado',/No se ha podido pintar.*«precio y demanda»/],
+    ['cabina-analisis.html','carburante',/No se ha podido pintar «tren o coche»/],['cabina-analisis.html','analisis-recorridos',/No se ha podido cargar el recorrido|No se ha podido cargar el mapa de rodeos/],['cabina-analisis.html','analisis-mapa',/No se ha podido cargar el mapa/]];
   // De tres en tres: son páginas ligeras, y una por fichero.
   const uno=async([pag,f,re])=>{
     const p=await abrir(pag,new RegExp('/capas/'+f+'\\.json$'));
@@ -130,7 +131,7 @@ async function cabina(){
     await espera(p,re,pag+' · '+f);assert(p.pedidos.size,pag+' ya no pide '+f);assert.deepEqual(p.errores,[],pag+' · '+f);await p.close();
   };
   while(casos.length)await Promise.all(casos.splice(0,3).map(uno));
-  ok('Cabina: los nueve ficheros de sus tres páginas avisan si fallan');
+  ok('Cabina: los doce ficheros de sus tres páginas avisan si fallan');
 }
 try{
   browser=await chromium.launch({executablePath:process.env.VISOR_CHROME||undefined,headless:true,args:['--enable-unsafe-swiftshader']});

@@ -365,6 +365,7 @@ function elasticidad(root){
     ];
     f.chart.insertAdjacentHTML("beforeend", '<p class="sim-st">La cuenta paso a paso (método del punto medio)</p><div class="tw" tabindex="0" role="region" aria-label="Cálculo de elasticidad"><table class="dxtbl sim-tbl sim-steps"><thead><tr><th>Paso</th><th>Qué haces</th><th>Cuenta</th><th>Resultado</th></tr></thead><tbody>' +
       steps.map(function(r){ return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td></tr>"; }).join("") + "</tbody></table></div>");
+    if(window.MEMenu && MEMenu.signos) MEMenu.signos(f.chart);
     var m = [];
     if(same) m.push("El precio no ha cambiado, así que no se puede medir la reacción al precio: si los viajeros cambian, es por otra causa (horarios, competencia, temporada).");
     else if(!isFinite(Em)) m.push("Sin viajeros ni antes ni después no hay nada que medir.");
@@ -815,7 +816,7 @@ function equilibrio(root){
       {l:"Aprovechamiento de equilibrio", v:isFinite(Ae) ? (Ae <= 1 ? pct(Ae) : "> 100 %") : "no existe", s:isFinite(Ae) ? nf(CF, 2) + " ÷ (" + nf(PM, 2) + " − " + nf(cv, 2) + ")" : "cada viajero cuesta más de lo que paga", cls:"sim-k-acc"},
       {l:"Aprovechamiento real", v:pct(A, 0), s:isFinite(Ae) && Ae <= 1 ? (A >= Ae ? "por encima del equilibrio" : "por debajo del equilibrio") : "nunca llega"},
       {l:"Margen por plaza·km", v:(mg >= 0 ? "+" : "") + nf(mg, 2) + " c€", s:"ingreso " + nf(ing, 2) + " − coste " + nf(cost, 2), cls:mg >= 0 ? "sim-k-pos" : "sim-k-neg"},
-      {l:"Colchón", v:isFinite(Ae) && Ae <= 1 ? (A - Ae >= 0 ? "+" : "−") + nf(Math.abs(A - Ae) * 100, 1) + " puntos" : "—", s:"A real − A de equilibrio"}
+      {l:"Colchón", v:isFinite(Ae) && Ae <= 1 ? (A - Ae >= 0 ? "+" : "−") + nf(Math.abs(A - Ae) * 100, 1) + " puntos" : "—", s:"A real − A de equilibrio", cls:isFinite(Ae) && Ae <= 1 ? (A >= Ae ? "sim-k-pos" : "sim-k-neg") : ""}
     ]);
     clear(f.chart);
     var W = cw(f, 640), H = 320, vmax = Math.max(PM, CF + cv, 1) * 1.08, st = [1, 2, 2.5, 5, 10].filter(function(x){ return vmax / x <= 6; })[0] || 10, top = Math.ceil(vmax / st) * st;

@@ -101,6 +101,17 @@ function build() {
   }))}));
   const precioUlt = trayectos.map(tr => ({trayecto: tr, ...Object.fromEntries([...productos, 'Total'].map(e => [e, num(p.find(x => x.trayecto === tr && x.empresa === e && x.mes === meses.at(-1))?.precio) ?? null]))}));
 
+  // Precio medio de cada mes (la serie cambia de método en 2026-01: quien la dibuje debe marcar el corte).
+  const precioMensual = Object.fromEntries(trayectos.map(tr => [tr, Object.fromEntries([...productos, 'Total'].map(e =>
+    [e, p.filter(x => x.trayecto === tr && x.empresa === e && num(x.precio) !== null).map(x => [x.mes, r2(num(x.precio))]).sort((a, b) => a[0].localeCompare(b[0]))]).filter(([, l]) => l.length))]));
+  // Trimestres desde 2023, todas las empresas: [trimestre, viajeros (M), viajeros-km (M), plazas-km (M), tren-km (miles), ingresos (M€, sin IVA)].
+  // Los usa Análisis de la oferta (trenes y ocupación reales de cada corredor y servicio).
+  const todos = csv('c24406').filter(x => x.trimestre >= '2023' && x.empresa !== 'Total' || x.trimestre >= '2023' && x.corredor === 'Total');
+  const porTrimestre = pred => { const m = new Map(); for (const x of todos.filter(pred)) { const a = m.get(x.trimestre) || [0, 0, 0, 0, 0]; ['viajeros', 'viajeros_km', 'plazas_km_ofertadas', 'tren_km', 'ingresos_por_venta_de_billetes'].forEach((k, i) => { a[i] += num(x[k]) || 0; }); m.set(x.trimestre, a); }
+    return [...m].sort((a, b) => a[0].localeCompare(b[0])).map(([t, a]) => [t, Math.round(a[0] / 1e3) / 1e3, r1(a[1] / 1e6), r1(a[2] / 1e6), Math.round(a[3] / 1e3), r2(a[4] / 1e6)]); };
+  const trimestral = {...Object.fromEntries(corredores.map(c => [c, porTrimestre(x => x.tipo_de_producto === 'LD AV' && x.corredor === c)])),
+    ...Object.fromEntries(['LD Convencional', 'MD AV', 'MD Convencional'].map(t => [t, porTrimestre(x => x.tipo_de_producto === t && x.corredor === 'Total')]))};
+
   // Estaciones de cada corredor para asignar rutas de la tabla (rutas con Madrid en un extremo y el otro aquí).
   // Por la ciudad del otro extremo; Madrid–Málaga/Granada y Madrid–Sevilla comparten Córdoba: va por el destino final.
   const corredorDe = {
@@ -124,7 +135,7 @@ function build() {
       'Solo los cinco corredores de alta velocidad que publica la CNMC; el resto de rutas no tiene estos datos.'
     ],
     corredores: porCorredor, ocupacion_5: ocup5, serie, anual: Object.fromEntries(Object.entries(anual).map(([a, x]) => [a, r2(x)])), anual_corredor: anualCorredor,
-    precio_2025: precio2025, precio_ultimo: precioUlt, productos,
+    precio_2025: precio2025, precio_mensual: precioMensual, trimestral, precio_ultimo: precioUlt, productos,
     corredor_regex: Object.fromEntries(Object.entries(corredorDe).map(([k, re]) => [k, re.source])),
     trayecto_de: {'Madrid-Barcelona': 'Madrid-Barcelona', 'Madrid-Valencia': 'Madrid-Valencia', 'Madrid-Alicante': 'Madrid-Alicante', 'Madrid-Sevilla': 'Madrid-Sevilla', 'Madrid-Málaga/Granada': 'Madrid-Málaga'}
   };

@@ -16,6 +16,7 @@
   --color-accent-20: #decddb;
   --color-accent-40: #bd9bb7;
 
+  --table-bg: #fff;   /* tablas sobre blanco, en todo el manual */
   --surface-page: var(--color-paper);
   --surface-card: var(--color-bone);
   --surface-panel: var(--color-linen);
@@ -153,7 +154,7 @@
 /* Tema manual oscuro. Aplicar el mismo bloque al modo automático inferior. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-page: #1b1a17;
+  --surface-page: #1b1a17; --table-bg: #1b1a17;
   --surface-card: #24231f;
   --surface-panel: #302f29;
   --surface-hero: var(--surface-page);
@@ -188,7 +189,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]):not([data-theme="dark"]) {
     color-scheme: dark;
-    --surface-page: #1b1a17;
+    --surface-page: #1b1a17; --table-bg: #1b1a17;
     --surface-card: #24231f;
     --surface-panel: #302f29;
     --surface-hero: var(--surface-page);
@@ -258,3 +259,6 @@ button,input,select{font-family:inherit}
 .rail-chart-scroll>.svgchart{min-width:520px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none;transition:none}}
 @media print{:root,:root[data-theme]{color-scheme:light;--surface-page:#fff;--surface-card:#fff;--surface-panel:#fff;--text-body-color:#26251e;--text-heading-color:#26251e;--text-secondary-color:#5f5e58;--text-muted-color:#5f5e58;--link-color:#5b064b}.rail-theme-toggle{display:none}}
+
+/* Variaciones: con + en verde y con − en rojo, en todo el manual (las pone MEMenu.signos o el propio gráfico). El signo se mantiene: no es solo color. */
+.v-pos{color:var(--positive-ink)}.v-neg{color:var(--negative-ink)}
