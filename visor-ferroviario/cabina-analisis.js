@@ -177,6 +177,9 @@
   document.addEventListener('DOMContentLoaded',()=>{   // los demás archivos (defer) ya han añadido sus secciones
     fetch('capas/analisis.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(async D=>{
       $('#ref').textContent='Un día laborable: '+longDate(D.referencia.laborable)+'. Trenes de viajeros con horario público.';
+      // La semana de referencia puede caer en un periodo con menos trenes (capas/cortes.json · servicio_reducido).
+      AN.capa('cortes').then(c=>{const S=D.referencia.semana,F=D.referencia.domingo;for(const x of c.cortes){const r=x.servicio_reducido;if(r&&r.desde<=F&&r.hasta>=S)
+        $('main').prepend(el('p','an-corte',r.titulo+' '+r.texto.replace(/ En esas rutas.*$/,'')+' Aquí, esas rutas salen con menos trenes de lo habitual.'));}}).catch(()=>{});
       const tareas=[],caidas=[];
       for(const [f,n] of AN.secciones){const mal=e=>{console.error(n,e);caidas.push(n);fail('No se ha podido pintar «'+caidas.join('», «')+'». El resto de la página funciona.');};
         try{const p=f(D);if(p&&p.catch)tareas.push(p.catch(mal));}catch(e){mal(e);}}

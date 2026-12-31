@@ -9,11 +9,17 @@
   const linea=(pts,cls)=>svg('path',{d:pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(''),class:cls});
   const LUGAR={Valencia:'València',Alicante:'Alacant/Alicante',Pamplona:'Pamplona/Iruña'};
 
+  const kmCorredor=(D,k)=>{const b=k.split('-')[1].split('/')[0],n=LUGAR[b]||b;
+    return MD.med(D.velocidad.rutas.filter(r=>r.c&&r.c.includes('Madrid')&&r.c.includes(n)&&r.fam==='Alta velocidad').map(r=>r.km));};
+
   /* ══ 9 · Precio, tiempo y frecuencia ══ */
-  function palancas({D,mercado}){
+  function palancas({D,mercado,cnmc}){
     const mod=D.demanda.modelo,P=mercado.p2p,IVA=1+P.iva/100,c=$('#c-demanda');
     // De punta a punta: los viajeros del trayecto entero, no los del corredor, que incluyen a quien baja antes y paga menos.
-    const C=D.demanda.corredores.map(x=>{const p=P.rutas[x.ruta],m=mercado.cuotas.rutas[x.ruta];return {...x,viajeros:p.viajeros/1e6,precio:p.ingreso*IVA,neto:p.ingreso,dv:p.dv,di:p.di,cuota:m[0],modos:m};});
+    // Los trenes también son los de 2025: el horario de la semana de referencia puede llevar un corte o un servicio reducido.
+    const trenes25=r=>{const k=Object.keys(cnmc.trimestral).find(x=>x===r||x.startsWith(r+'/')),q=MD.porMeses(cnmc.trimestral[k],D.demanda.meses.av.meses,kmCorredor(D,k),2025);
+      return Math.round(q.reduce((a,m)=>a+m.reales*m.dias,0)/365);};
+    const C=D.demanda.corredores.map(x=>{const p=P.rutas[x.ruta],m=mercado.cuotas.rutas[x.ruta];return {...x,frecuencias:trenes25(x.ruta),viajeros:p.viajeros/1e6,precio:p.ingreso*IVA,neto:p.ingreso,dv:p.dv,di:p.di,cuota:m[0],modos:m};});
     let k=C[0],vt=mod.valor_tiempo,R={};
     const sc=lista('q-c','Ruta',C.map((x,i)=>[i,ruta(x.ruta)]),0),pan=el('div','an-panel'),perfil=segmentos('Cuánto valora el tiempo el viajero',[[mod.ocio,'Ocio'],[mod.valor_tiempo,'Media'],[mod.negocios,'Negocios']],vt,v=>{vt=+v;draw();});
     const cont=el('div','an-chart cb-card an-lisa'),kp=el('div'),mo=conTip(el('div')),moB=el('div'),fig=conTip(el('div')),res=el('p','an-result'),tor=conTip(el('div')),atras=conTip(el('div')),sim=el('div','an-sim');res.setAttribute('aria-live','polite');mo.append(moB);sim.append(pan,cont);
@@ -90,7 +96,7 @@
     },'Cambio de viajeros previsto y real en 2025: '+B.map(b=>`${ruta(b.ruta)}, previsto ${signado(b.pre)} y real ${signado(b.real)}`).join('; '));
     c.append(legend([['lg-ring','Lo que dice el modelo'],['lg-dot','Lo que pasó']]),
       el('p','an-result',`El modelo acierta el orden, pero se queda corto en todas: ${f1(medio)} puntos de mediana. Reparte los viajes que ya hay y no cuenta los nuevos.`),
-      note('Viajeros, ingreso por viajero y su cambio frente a 2024: CNMC, informe anual de 2025, trayectos de punta a punta. Al precio se le suma el 10 % de IVA. Reparto entre medios: CNMC, 2024, leído en un gráfico (±0,5 puntos). Tiempo y trenes: horario de un miércoles. '
+      note('Viajeros, ingreso por viajero y su cambio frente a 2024: CNMC, informe anual de 2025, trayectos de punta a punta. Al precio se le suma el 10 % de IVA. Reparto entre medios: CNMC, 2024, leído en un gráfico (±0,5 puntos). Trenes por sentido: media de 2025, con los tren-km de la CNMC. Tiempo: horario de un miércoles. '
         +'Los ingresos suponen que quien sube a mitad de camino cambia igual que quien hace el viaje entero. Usar el reparto de 2024 y esta λ con el cambio de 2025 es una prueba sencilla, no una validación completa.'),
       dataTable([{label:'Ruta',get:x=>ruta(x.ruta)},{label:'Viajeros (M)',n:true,get:x=>f1(x.viajeros)},{label:'Ingreso por viajero, sin IVA',n:true,opt:true,get:x=>f1(x.neto)+' €'},{label:'Ingresos (M€)',n:true,get:x=>fmt(x.viajeros*x.neto)},{label:'Ocupación',n:true,opt:true,
         get:x=>f1(x.ocupacion)+' %'},{label:'Trenes por sentido',n:true,key:'frecuencias',opt:true},{label:'Tiempo',n:true,get:x=>dur(x.minutos),opt:true},{label:'En tren, de cada 100',n:true,get:x=>f1(x.cuota)}],C,'Punto de partida de cada ruta'));
@@ -100,7 +106,7 @@
   /* ══ 10 · Mes punta ══ */
   function meses({D,cnmc}){
     const c=$('#c-meses'),ANIO=2025,INE=D.demanda.meses.av.meses,CO=Object.keys(cnmc.trimestral).filter(k=>/^Madrid/.test(k));
-    const kmDe=k=>{const b=k.split('-')[1].split('/')[0],n=LUGAR[b]||b;return MD.med(D.velocidad.rutas.filter(r=>r.c&&r.c.includes('Madrid')&&r.c.includes(n)&&r.fam==='Alta velocidad').map(r=>r.km));};
+    const kmDe=k=>kmCorredor(D,k);
     let k=CO.find(x=>/Barcelona/.test(x)),Q=[],fijo=null;
     const sc=lista('m-s','Corredor',CO.map(x=>[x,ruta(x)]),k),r1=range('m-o',{label:'Ocupación que busco',min:50,max:100,step:1,value:85,unit:'%',scale:['50 %','100 %']}),r2=range('m-g',{label:'Si viajara más o menos gente',min:-20,max:40,step:1,value:0,
       unit:v=>v?signado(v):'Como en 2025',scale:['−20 %','+40 %']}),pan=el('div','an-panel an-fila');pan.append(sc.box,r1.box,r2.box);
@@ -221,6 +227,6 @@
       +'En Madrid–Valladolid y en las demás de larga distancia convencional no cuenta a quien va en Avant o en regional. ≈ marca las estimaciones. La antelación en la estación y el aeropuerto es la que supone la CNMC; los tiempos de avión y autobús son estimados.'));
   }
 
-  AN.secciones.push([D=>AN.capa('analisis-mercado').then(mercado=>palancas({D,mercado})),'precio y demanda'],[D=>AN.capa('cnmc').then(cnmc=>meses({D,cnmc})),'mes punta'],
+  AN.secciones.push([D=>Promise.all([AN.capa('analisis-mercado'),AN.capa('cnmc')]).then(([mercado,cnmc])=>palancas({D,mercado,cnmc})),'precio y demanda'],[D=>AN.capa('cnmc').then(cnmc=>meses({D,cnmc})),'mes punta'],
     [D=>Promise.all([AN.trenes(),AN.capa('cnmc'),AN.capa('analisis-mercado'),AN.capa('carburante')]).then(([X,cnmc,mercado,carb])=>coche({...X,D,cnmc,mercado,carb})),'tren o coche']);
 })();

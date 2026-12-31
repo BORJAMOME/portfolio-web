@@ -291,3 +291,4 @@ i.f-punta{background:var(--navy)!important}i.f-llano{background:var(--an-llano)!
 .svgchart .an-l-coche{fill:none;stroke:var(--an-extra);stroke-width:2.6}.svgchart .an-t-coche{fill:var(--an-extra)}.svgchart .an-gana-t{fill:var(--navy);opacity:.13}.svgchart .an-gana-c{fill:var(--an-extra);opacity:.2}
 .legend i.lg-coche{height:3px;width:18px;border-radius:0;background:var(--an-extra);vertical-align:3px}.legend i.lg-gana-t{background:var(--navy);opacity:.25}.legend i.lg-gana-c{background:var(--an-extra);opacity:.35}
 .an-fila>.an-filtro{margin:0;flex:0 1 auto}
+.an-corte{margin:20px 0;padding:10px 14px;max-width:90ch;border-left:3px solid var(--an-extra);background:var(--an-blanco);font-size:var(--fs-s)}
