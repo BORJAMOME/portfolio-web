@@ -1,6 +1,6 @@
 /* Descarga y preparación de los datos, y vista previa de la red. */
 import {estado, CFG, consultaInicial} from "./atlas-estado.mjs?v=eb6beb3d";
-import {optional} from "./atlas-mapa.mjs?v=4cdf155f";
+import {optional} from "./atlas-mapa.mjs?v=a2efbb8f";
 
 /* ── carga ── */
 export const loadStarted=performance.now();

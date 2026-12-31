@@ -86,8 +86,9 @@ $("#toggle-panel").onclick=function(){
 };
 if(CFG.compact())$("#toggle-panel").click();
 // Móvil: los filtros son una hoja inferior; el mapa reserva su altura y se centra en la parte visible.
+// El mapa se crea sin margen (last=0): animarlo a 0 al arrancar descolocaba la vista si a la vez cambiaba de tamaño.
 {
-  const panel=$("#tools");let last=-1;
+  const panel=$("#tools");let last=0;
   const fit=()=>{if(!estado.map)return;const h=CFG.compact()&&!panel.hidden?Math.round(panel.getBoundingClientRect().height):0;
     if(h===last)return;last=h;estado.map.easeTo({padding:{top:0,left:0,right:0,bottom:h},duration:motion(250)});};
   new MutationObserver(fit).observe(panel,{attributes:true,attributeFilter:["hidden"]});
