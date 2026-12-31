@@ -182,7 +182,7 @@
     if(tools.contains(document.activeElement)||rail.contains(document.activeElement)){e.preventDefault();close();}
   });
   // Cualquier código que pliegue o despliegue el panel (ficha en móvil, botón «Capas») actualiza la barra.
-  new MutationObserver(()=>{later();root.AtlasRenderLegend?.();}).observe(tools,{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(()=>{later();root.AtlasVisor?.renderLegend();}).observe(tools,{attributes:true,attributeFilter:['hidden']});
 
   // En móvil la barra pasa a ser una banda horizontal dentro del panel.
   function place(){

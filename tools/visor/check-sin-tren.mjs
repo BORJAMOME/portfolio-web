@@ -39,19 +39,19 @@ try{
   await abrir();
 
   // ── mapa y leyenda
-  await page.evaluate(()=>{map.jumpTo({center:[-1.05,40.6],zoom:8});});
-  await page.waitForFunction(()=>map.getLayer('sin-tren')&&map.getLayoutProperty('sin-tren','visibility')==='visible'&&map.queryRenderedFeatures({layers:['sin-tren']}).some(f=>f.properties.id==='zaragoza-teruel-sagunt'),null,{timeout:60000});
+  await page.evaluate(()=>{AtlasVisor.map.jumpTo({center:[-1.05,40.6],zoom:8});});
+  await page.waitForFunction(()=>AtlasVisor.map.getLayer('sin-tren')&&AtlasVisor.map.getLayoutProperty('sin-tren','visibility')==='visible'&&AtlasVisor.map.queryRenderedFeatures({layers:['sin-tren']}).some(f=>f.properties.id==='zaragoza-teruel-sagunt'),null,{timeout:60000});
   assert.match(await page.locator('#legend').innerText().catch(()=>'')||await page.evaluate(()=>AtlasCapas.legendItems().map(x=>x.name).join('\n')),/Sin trenes: servicio por carretera/);
-  await page.waitForFunction(()=>map.queryRenderedFeatures({layers:['sin-tren-label']}).length>0,null,{timeout:60000});await foto('mapa-teruel');ok('Mapa: el corte de Teruel se dibuja y sale en la leyenda');
+  await page.waitForFunction(()=>AtlasVisor.map.queryRenderedFeatures({layers:['sin-tren-label']}).length>0,null,{timeout:60000});await foto('mapa-teruel');ok('Mapa: el corte de Teruel se dibuja y sale en la leyenda');
 
-  const vias=on=>page.evaluate(v=>{const c=document.querySelector('[data-layer="rail"]');c.checked=v;c.dispatchEvent(new Event('change',{bubbles:true}));const s=AtlasCapas.getCanonical();s.vias.on=v;AtlasCapas.setState(s);return map.getLayoutProperty('sin-tren','visibility');},on);
+  const vias=on=>page.evaluate(v=>{const c=document.querySelector('[data-layer="rail"]');c.checked=v;c.dispatchEvent(new Event('change',{bubbles:true}));const s=AtlasCapas.getCanonical();s.vias.on=v;AtlasCapas.setState(s);return AtlasVisor.map.getLayoutProperty('sin-tren','visibility');},on);
   assert.equal(await vias(false),'none','con Vías y Tren apagados no queda la marca suelta');assert.equal(await vias(true),'visible');
-  await page.waitForFunction(()=>map.queryRenderedFeatures({layers:['sin-tren']}).length&&map.queryRenderedFeatures({layers:['rail-hit']}).length,null,{timeout:60000});ok('Apagar Vías oculta la marca y encenderla la devuelve');
+  await page.waitForFunction(()=>AtlasVisor.map.queryRenderedFeatures({layers:['sin-tren']}).length&&AtlasVisor.map.queryRenderedFeatures({layers:['rail-hit']}).length,null,{timeout:60000});ok('Apagar Vías oculta la marca y encenderla la devuelve');
 
   // ── ficha de tramo
-  const punto=await page.evaluate(()=>{const f=map.queryRenderedFeatures({layers:['sin-tren']}).find(f=>f.properties.id==='zaragoza-teruel-sagunt');
-    const g=map.getCanvas().getBoundingClientRect(),cs=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates;
-    for(const l of cs)for(const c of l){const p=map.project(c);if(p.x>500&&p.x<950&&p.y>250&&p.y<750&&map.queryRenderedFeatures([p.x,p.y],{layers:['rail-hit']}).length)return [p.x+g.x,p.y+g.y];}return null;});
+  const punto=await page.evaluate(()=>{const f=AtlasVisor.map.queryRenderedFeatures({layers:['sin-tren']}).find(f=>f.properties.id==='zaragoza-teruel-sagunt');
+    const g=AtlasVisor.map.getCanvas().getBoundingClientRect(),cs=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates;
+    for(const l of cs)for(const c of l){const p=AtlasVisor.map.project(c);if(p.x>500&&p.x<950&&p.y>250&&p.y<750&&AtlasVisor.map.queryRenderedFeatures([p.x,p.y],{layers:['rail-hit']}).length)return [p.x+g.x,p.y+g.y];}return null;});
   assert(punto,'hay un punto del corte en pantalla');
   await page.mouse.click(...punto);
   await page.waitForFunction(()=>Boolean(document.querySelector('#info-extra .route-cut')),null,{timeout:30000});
@@ -68,7 +68,7 @@ try{
   assert(teruel.indexOf('Sin trenes entre')<teruel.indexOf('Trenes que paran aquí'),'el aviso va antes que los trenes');assert.equal(await page.locator('.route-cut').count(),1);await foto('ficha-teruel');
   assert.doesNotMatch(await ficha('renfe-national:04040'),/Sin trenes: servicio/i);
   ok('Ficha de estación: aviso en Teruel y no en Zaragoza Delicias');
-  const lugar=code=>page.evaluate(async c=>{const f=JSON.parse(JSON.stringify(map.getSource('stations')._data?.geojson||map.getSource('stations')._data)).features.find(f=>String(f.properties.CODIGO)===c);return [f.properties.PROVINCIA,f.properties.PAIS];},code);
+  const lugar=code=>page.evaluate(async c=>{const f=JSON.parse(JSON.stringify(AtlasVisor.map.getSource('stations')._data?.geojson||AtlasVisor.map.getSource('stations')._data)).features.find(f=>String(f.properties.CODIGO)===c);return [f.properties.PROVINCIA,f.properties.PAIS];},code);
   assert.deepEqual(await lugar('97015'),['TARRAGONA','ESPAÑA']);assert.deepEqual(await lugar('97004'),['TARRAGONA','ESPAÑA']);
   assert.deepEqual(await lugar('79316'),['','FRANCIA']);assert.deepEqual(await lugar('22402'),['','PORTUGAL']);
   ok('PortAventura y Portave.Ferrari en Tarragona, Cerbère en Francia y Valença en Portugal');
@@ -96,7 +96,7 @@ try{
   await page.evaluate(()=>{const s=AtlasCapas.getCanonical();s.tren.on=true;s.vias.on=true;AtlasCapas.setState(s);});
   await page.waitForFunction(()=>AtlasCapas.result().tren.ids.length>0&&AtlasCapas.scene3d().overlay.length>0,null,{timeout:120000});await page.waitForTimeout(3000);
   const c=await page.evaluate(async()=>{
-    const src=map.getSource('cx-lines'),set=src.setData;let n=0;src.setData=function(...a){n++;return set.apply(this,a);};
+    const src=AtlasVisor.map.getSource('cx-lines'),set=src.setData;let n=0;src.setData=function(...a){n++;return set.apply(this,a);};
     const antes=AtlasCapas.legendItems().filter(x=>x.name.startsWith('Tren')).length,E=AtlasEstado;
     const t0=performance.now();for(const k of ['titular','tipo','ancho'])AtlasCapas.setState(E.setColor(AtlasCapas.getCanonical(),k));const ms=(performance.now()-t0)/3,color=n;
     const despues=AtlasCapas.legendItems().filter(x=>x.name.startsWith('Tren')).length,leyenda=AtlasCapas.legendItems().filter(x=>x.name.startsWith('Vías')).map(x=>x.name).join('|');

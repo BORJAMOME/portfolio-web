@@ -28,7 +28,7 @@ try{
 
   // ── ficha de tramo
   const abrir=async fid=>{
-    await page.evaluate(async f=>{const x=dataset.rail.features[f],c=x.geometry.coordinates,m=c[Math.floor(c.length/2)];await sectionInfo({id:f,properties:x.properties},{lng:m[0],lat:m[1]});await AtlasCapas.trafficFor(f);},fid);
+    await page.evaluate(async f=>{const x=AtlasVisor.dataset.rail.features[f],c=x.geometry.coordinates,m=c[Math.floor(c.length/2)];await AtlasVisor.sectionInfo({id:f,properties:x.properties},{lng:m[0],lat:m[1]});await AtlasCapas.trafficFor(f);},fid);
     await page.waitForFunction(()=>!/Buscando en el catálogo/.test(document.querySelector('#info').textContent),null,{timeout:30000});
     return page.evaluate(()=>{const dl=e=>Object.fromEntries([...e?.querySelectorAll('dt')||[]].map(d=>[d.textContent,d.nextElementSibling.textContent]));
       const how=[...document.querySelectorAll('#info .info-how')];
@@ -36,8 +36,8 @@ try{
         fuentes:how.map(d=>dl(d)),abiertas:how.filter(d=>d.open).length};});
   };
   // Un tramo cuya línea declara menos velocidad de diseño que la velocidad máxima de su vía.
-  const cand=await page.evaluate(async()=>{const match=await loadLineCatalog(),out=[];
-    dataset.rail.features.forEach((f,i)=>{if(out.length>=3||!f.properties.vmax||!(f.properties.length_m>1500))return;const id=match?.(f.geometry.coordinates),l=id&&adifLines[id.code];if(l?.velocidad_diseno_kmh>0&&l.velocidad_diseno_kmh<f.properties.vmax)out.push({fid:i,code:id.code,dis:l.velocidad_diseno_kmh,vmax:f.properties.vmax});});return out;});
+  const cand=await page.evaluate(async()=>{const match=await AtlasVisor.loadLineCatalog(),out=[];
+    AtlasVisor.dataset.rail.features.forEach((f,i)=>{if(out.length>=3||!f.properties.vmax||!(f.properties.length_m>1500))return;const id=match?.(f.geometry.coordinates),l=id&&AtlasVisor.adifLines[id.code];if(l?.velocidad_diseno_kmh>0&&l.velocidad_diseno_kmh<f.properties.vmax)out.push({fid:i,code:id.code,dis:l.velocidad_diseno_kmh,vmax:f.properties.vmax});});return out;});
   assert(cand.length,'hay tramos con más velocidad que la de diseño de su línea');
   const c=cand[0],f=await abrir(c.fid);await foto('ficha-tramo');
   assert.equal(f.propio,'Este tramo');assert.equal(f.linea,'Su línea: '+c.code);
@@ -51,7 +51,7 @@ try{
   ok('Ficha de tramo: lo suyo y lo de su línea ('+c.code+') por separado, y '+c.dis+' km/h de diseño frente a '+c.vmax+' explicados');
   await page.locator('#info .info-how summary').first().click();assert(await page.locator('#info .info-how dl').first().isVisible());
   assert((await page.locator('#info .info-how summary').first().boundingBox()).height>=44);await foto('ficha-procedencia');
-  const menor=await page.evaluate(()=>adifLineFields({velocidad_diseno_kmh:300},200)['Velocidad de diseño de la línea']);assert.equal(menor,'300 km/h · no es la velocidad comercial');
+  const menor=await page.evaluate(()=>AtlasVisor.adifLineFields({velocidad_diseno_kmh:300},200)['Velocidad de diseño de la línea']);assert.equal(menor,'300 km/h · no es la velocidad comercial');
 
   // ── electrificación: corregida con RINF, en discrepancia y sin cambios
   const EL=J('capas/electrificacion.json'),RF=J('datos.json').rail.features,ids=l=>{let i=0;return l.map(d=>i+=d);};
@@ -75,7 +75,7 @@ try{
 
   // ── exportación
   const x=await page.evaluate(()=>{const s=AtlasCapas.getCanonical();s.tren.on=false;s.vias.on=true;AtlasCapas.setState(s);
-    const P=AtlasLogicalExport().features.map(f=>f.properties),cuenta=k=>{const m={};for(const p of P)m[p[k]]=(m[p[k]]||0)+1;return m;};
+    const P=AtlasVisor.logicalExport().features.map(f=>f.properties),cuenta=k=>{const m={};for(const p of P)m[p[k]]=(m[p[k]]||0)+1;return m;};
     return {n:P.length,eje:cuenta('eje_origen'),ent:cuenta('entidad_origen'),ancho:cuenta('ancho_origen'),elec:cuenta('electrificacion_origen'),
       huecos:P.filter(p=>(p.eje!==null)!==(p.eje_origen!==null)||(p.electrificacion!=='unknown')!==(p.electrificacion_origen!==null)||(p.entidad!=='none')!==(p.entidad_origen!==null)||(p.ancho!=='unknown'&&!p.ancho_origen)).length};});
   assert.equal(x.huecos,0,'todo valor exportado lleva su origen');
@@ -84,8 +84,8 @@ try{
 
   // ── perfil: el máximo no depende de dónde caigan las muestras
   const perfil=await page.evaluate(async()=>{
-    await AtlasCapas.loadServices();const S=AtlasCapas.variant?await (await fetch('capas/servicios.json')).json():null,g={services:S,rail:dataset.rail.features};
-    const n=id=>S.stations[id]?.name||'',v=S.variants.filter(v=>v.legs?.every(Boolean)).map(v=>[v,v.legs.flat().reduce((t,f)=>t+(dataset.rail.features[f]?.properties.length_m||0),0)]).sort((a,b)=>b[1]-a[1])[0][0];
+    await AtlasCapas.loadServices();const S=AtlasCapas.variant?await (await fetch('capas/servicios.json')).json():null,g={services:S,rail:AtlasVisor.dataset.rail.features};
+    const n=id=>S.stations[id]?.name||'',v=S.variants.filter(v=>v.legs?.every(Boolean)).map(v=>[v,v.legs.flat().reduce((t,f)=>t+(AtlasVisor.dataset.rail.features[f]?.properties.length_m||0),0)]).sort((a,b)=>b[1]-a[1])[0][0];
     const t=AtlasRouteCore.legTrace(g,v,0,v.calls.length-1),coords=t.coords||t.coordinates||t.parts?.flatMap(p=>p.coords);
     const todo=await AtlasProfile.build([{coords}]);let max=-1e9;const k=Math.ceil(coords.length/12);
     for(let i=0;i<coords.length-1;i+=k){const p=await AtlasProfile.build([{coords:coords.slice(i,i+k+1)}]);if(p)max=Math.max(max,p.top.h);}
@@ -94,8 +94,8 @@ try{
   ok('Perfil de '+perfil.nombre+' ('+Math.round(perfil.km)+' km): máximo de '+Math.round(perfil.top)+' m, estable al cambiar las muestras');
 
   // ── vista aérea y censo
-  await page.evaluate(async()=>{await basemapController.set('pnoa');});assert.match(await page.locator('#basemap-note').innerText(),/Sentinel-2/);
-  await page.evaluate(async()=>{await basemapController.set();});ok('La vista aérea nombra PNOA y Sentinel-2');
+  await page.evaluate(async()=>{await AtlasVisor.basemapController.set('pnoa');});assert.match(await page.locator('#basemap-note').innerText(),/Sentinel-2/);
+  await page.evaluate(async()=>{await AtlasVisor.basemapController.set();});ok('La vista aérea nombra PNOA y Sentinel-2');
   const P=J('capas/poblacion.json'),madrid=P.units.find(u=>u.name==='Madrid'&&u.kind==='capital');
   await page.evaluate(()=>{const t=document.querySelector('#population-toggle');t.checked=true;t.dispatchEvent(new Event('change',{bubbles:true}));});
   await page.waitForFunction(()=>document.querySelectorAll('#population-list li').length>0,null,{timeout:30000});

@@ -1,4 +1,4 @@
-"use strict";
+/* Módulo ES: sus nombres no son globales. Lo que usan otros scripts y las pruebas sale por window.AtlasVisor. */
 const CFG = window.AtlasConfig;
 const statusText = document.querySelector("#status");
 const loading = document.querySelector("#loading");
@@ -26,6 +26,20 @@ let pendingHash = null;
 let restoringView = true;
 const $ = s => document.querySelector(s);
 const motion = ms => CFG.reducedMotion() ? 0 : ms;
+
+window.AtlasVisor=Object.freeze({
+  // Lo que usan capas.js, panel.js y themes.js
+  toast, connections, selectStation:markStation,
+  renderLegend(){if(dataset)renderLegend();},
+  // Lo que leen las pruebas de tools/visor/
+  get map(){return map;}, get dataset(){return dataset;}, get adifLines(){return adifLines;},
+  get basemapController(){return basemapController;}, get terrainController(){return terrainController;},
+  stationInfo, sectionInfo, loadLineCatalog, adifLineFields, logicalExport, exportSnapshot, persistHash,
+  terrainNetwork(){
+    const st=window.AtlasCapas.scene3d();
+    return {base:filtered.filter(f=>!f.properties.hermes).length,overlay:st.overlay.length,vias:window.AtlasCapas.result().vias.ids.length};
+  }
+});
 
 /* ── estado en la URL (versión 2): espacios de nombres separados ──
    tr/vi/col/gr: Tren, Vías, color y grosor (estado canónico, estado.js) · sel: ruta o turístico elegido
@@ -190,7 +204,6 @@ function setTerrain(enabled) {
   terrainController.setEnabled(enabled);
 }
 $("#mode").onclick=()=>setTerrain(true);
-window.AtlasToast=text=>toast(text);
 function toast(text){const t=$("#toast");if(!t)return;t.textContent=text;t.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true;},4200);}
 if($("#explorer"))$("#explorer").onclick=()=>{
   if(!ready||!terrainController)return;
@@ -294,7 +307,6 @@ function showInfo(kind,title,fields,opts={},actions,media) {
   if(!opts.keepFocus)$("#name").focus({preventScroll:true});
   writeHash();
 }
-window.AtlasShowInfo=(...args)=>showInfo(...args);
 /* Conexiones de una estación con otros modos: metro o metro ligero a pie (≤ 400 m) y aeropuertos o puertos cercanos (≤ 3 km). */
 function connections(coordinates){
   const out=[];
@@ -303,8 +315,7 @@ function connections(coordinates){
   for(const x of window.AtlasTransport?.near?.(coordinates,3000)||[])out.push(x.kind+": "+x.name+" a "+(x.metres<1000?number.format(Math.round(x.metres/10)*10)+" m":number.format(Math.round(x.metres/100)/10)+" km"));
   return out.length?out.join("\n"):undefined;
 }
-window.AtlasConnections=connections;
-window.AtlasStationLines=(code,c)=>{const l=window.AtlasThemes?.nearLines?.(c,150)||[];return l.length?l.map(x=>(x.network||'')+' '+x.code).join(' · ')+' (trazado a ≤ 150 m)':undefined;};
+const stationLines=(code,c)=>{const l=window.AtlasThemes?.nearLines?.(c,150)||[];return l.length?l.map(x=>(x.network||'')+' '+x.code).join(' · ')+' (trazado a ≤ 150 m)':undefined;};
 // Nombres del catálogo en mayúsculas → forma de rótulo («MADRID-PRÍNCIPE PÍO» → «Madrid-Príncipe Pío»).
 function stationLabel(name){
   name=String(name||"");if(name!==name.toLocaleUpperCase("es"))return name;
@@ -333,7 +344,7 @@ async function stationInfo(feature) {
     "Dirección":p.DIRECION,
     "Ubicación corregida":p.place_fix,
     "Código":String(p.CODIGO),
-    "Líneas que paran aquí":window.AtlasStationLines?.(String(p.CODIGO),feature.geometry.coordinates)||undefined,
+    "Líneas que paran aquí":stationLines(String(p.CODIGO),feature.geometry.coordinates)||undefined,
     "Ubicación":p.gtfs?"Coordenadas de los horarios publicados (GTFS): la estación no figura en el catálogo de estaciones de Renfe.":undefined,
     "Conexiones con otros transportes":connections(feature.geometry.coordinates)
   },opts={subtitle:[p.POBLACION,p.PROVINCIA||(p.PAIS!=="ESPAÑA"&&p.PAIS)].filter(Boolean).join(" · "),chips:road?[road.chip]:[],extra:road?.block()};
@@ -453,7 +464,6 @@ async function sectionInfo(rendered, location) {
   }}, subtitle:endpoints && endpoints!==lineTitle ? endpoints : opts.subtitle,
       chips:[...opts.chips,...corridors.map(name=>({label:"Corredor "+name}))]});
 }
-window.AtlasStationInfo=stationInfo;
 /* Atributos de la línea entera según Adif (vía la capa del Atlas Estratégico de España). Son de la línea,
    no del tramo seleccionado: la velocidad es la de DISEÑO, no la comercial, y el 0 que declara Adif no se muestra. */
 function adifLineFields(l,vmax){
@@ -571,7 +581,6 @@ function renderLegend() {
   host.hidden=!legend.childElementCount;
   host.classList.toggle("collapsed",!legendOpen);
 }
-window.AtlasRenderLegend=()=>{if(dataset)renderLegend();};
 
 /* ── consultas y exportación ── */
 function renderSaved() {
@@ -673,7 +682,6 @@ $("#export").onclick=()=>{
   AtlasExport.deliver([{blob,name:"atlas-ferroviario-consulta.geojson"}]);
   $("#action-message").textContent=number.format(out.metadata.vias.tramos)+" tramos de Vías y "+number.format(out.metadata.tren.tramos_fisicos_unicos)+" tramos de Tren exportados con su consulta.";
 };
-window.AtlasLogicalExport=logicalExport;
 function exportSnapshot(){
   const view=currentView(),result=AtlasCapas.result(),st=AtlasCapas.getCanonical(),E=AtlasEstado;
   const names={familia:'Familias',marca:'Marcas',nucleo:'Núcleos',red:'Redes',turismo:'Turísticos'};
@@ -829,7 +837,7 @@ if(map)map.on("load",async()=>{
           +'Catálogo de líneas y parte del ancho: © Administrador de infraestructuras ferroviarias · '
           +'Atributos de línea: Adif vía <a href="https://atlas.eltercioviejo.com/ficha/ferrocarril/">Atlas Estratégico de España</a> · CC BY 4.0 · '
           +'Velocidad máxima y parte de la electrificación: <a href="https://rinf.era.europa.eu/">RINF (ERA)</a> y © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
-    window.AtlasBaseRailColor=["case",["boolean",["feature-state","selected"],false],"#101e36",
+    const baseRailColor=["case",["boolean",["feature-state","selected"],false],"#101e36",
       ["match",AtlasFilters.expression("gauge"),...Object.entries(AtlasCartography.styles).flatMap(([key,value])=>[key,value.color]),"#76542C"]];
     // Jerarquía de la red: contorno claro (separa la vía del relieve, la ortofoto y los rellenos),
     // halo de estado (puntero y selección) y trazo. El ancho y el color los fija el tema (capas.js).
@@ -840,15 +848,15 @@ if(map)map.on("load",async()=>{
       "line-width":["interpolate",["linear"],["zoom"],5,6,12,11,16,15],"line-blur":1.5,
       "line-opacity":["case",["boolean",["feature-state","selected"],false],.3,["boolean",["feature-state","hover"],false],.22,0]}});
     map.addLayer({id:"rail",type:"line",source:"rail",filter:["all"],layout:{"line-join":"round","line-cap":"round"},paint:{
-      "line-color":window.AtlasBaseRailColor,"line-width":["interpolate",["linear"],["zoom"],5,.9,8,1.5,12,2.8,16,4],"line-opacity":.95}});
+      "line-color":baseRailColor,"line-width":["interpolate",["linear"],["zoom"],5,.9,8,1.5,12,2.8,16,4],"line-opacity":.95}});
     // Simbología por escala (el color lo fija el tema en capas.js · applyRailStyle):
     // desde z10 la vía doble son dos trazos paralelos (line-gap-width) y desde z11 la electrificada lleva marcas
     // transversales (guiones muy cortos sobre un trazo ancho), como los postes de la catenaria.
     const DOUBLE_TRACK=["in",["get","filter_tracks"],["literal",["2","4"]]];
     map.addLayer({id:"rail-double",type:"line",source:"rail",minzoom:10,filter:["all",["all"],DOUBLE_TRACK],layout:{"line-join":"round"},paint:{
-      "line-color":window.AtlasBaseRailColor,"line-width":["interpolate",["linear"],["zoom"],10,.9,13,1.2,16,1.8],"line-gap-width":["interpolate",["linear"],["zoom"],10,1.4,13,2.6,16,4.5],"line-opacity":.95}});
+      "line-color":baseRailColor,"line-width":["interpolate",["linear"],["zoom"],10,.9,13,1.2,16,1.8],"line-gap-width":["interpolate",["linear"],["zoom"],10,1.4,13,2.6,16,4.5],"line-opacity":.95}});
     map.addLayer({id:"rail-electric",type:"line",source:"rail",minzoom:11,filter:["all",["all"],["==",["get","filter_electric"],"yes"]],layout:{visibility:"none"},paint:{
-      "line-color":window.AtlasBaseRailColor,"line-width":["interpolate",["linear"],["zoom"],11,5.5,14,8,16,11],"line-dasharray":[.16,4.5],"line-opacity":["interpolate",["linear"],["zoom"],11,0,11.6,.85]}});
+      "line-color":baseRailColor,"line-width":["interpolate",["linear"],["zoom"],11,5.5,14,8,16,11],"line-dasharray":[.16,4.5],"line-opacity":["interpolate",["linear"],["zoom"],11,0,11.6,.85]}});
     // Ancho desconocido: guiones claros sobre el trazo gris (capa aparte: se superpone al trazo, no lo sustituye).
     map.addLayer({id:"rail-unknown",type:"line",source:"rail",minzoom:7,filter:["all",["all"],UNKNOWN_GAUGE],layout:{visibility:"none"},paint:{
       "line-color":"#fbfbfb","line-width":["interpolate",["linear"],["zoom"],7,.7,12,1.4,16,2],"line-dasharray":[1.2,1.8]}});
@@ -969,11 +977,7 @@ if(map)map.on("load",async()=>{
       getFocus:()=>selectedStation?{station:selectedStation.properties.CODIGO}:null,
       getBasemap:()=>basemapController?.state(),getDesign:()=>basemapController.design()});
     stationLabels=window.AtlasStationLabels.create(map,{open:feature=>{markStation(feature);if(feature.properties.urbanSid)AtlasThemes.stationInfo(feature.properties.urbanSid);else if(feature.properties.sid)AtlasCapas.stationInfo(feature.properties.sid);else stationInfo(feature);}});
-    window.AtlasSelectStation=markStation;
     $("#territory-reset").onclick=async()=>{basemapController.resetContext();await basemapController.set('terracotta');if(terrainController)terrainController.resetAll();writeHash();};
-    // Ganchos de solo lectura para las pruebas de aceptación (tools/visor/test-visor-v3.mjs).
-    window.AtlasDataset=dataset;
-    window.AtlasTerrainNetworkForTest=()=>{const st=window.AtlasCapas.scene3d();return {base:filtered.filter(f=>!f.properties.hermes).length,overlay:st.overlay.length,vias:window.AtlasCapas.result().vias.ids.length};};
     map.on("moveend",writeHash);
     // El aviso de carga sigue hasta que la capa de vías está teselada: en equipos lentos tarda varios segundos más que los
     // datos, y sin aviso el mapa parece vacío y los filtros, sin efecto. Tope de 90 s por si la fuente no informa.

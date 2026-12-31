@@ -539,7 +539,7 @@
       return;
     }
     const s=services(),st=s?.stations[sid];if(!st)return;ui.station=sid;
-    root.AtlasSelectStation?.({type:'Feature',geometry:{type:'Point',coordinates:st.coordinates},properties:{sid,label:st.name}});
+    root.AtlasVisor?.selectStation({type:'Feature',geometry:{type:'Point',coordinates:st.coordinates},properties:{sid,label:st.name}});
     const calling=s.variants.filter(v=>variantStatus(v)==='current'&&v.calls.some(c=>c.s===sid&&!c.x));
     const fams=[...new Set(calling.map(v=>E.TREN.familias.find(f=>f.id===familyOfVariant(v).familia)?.name).filter(Boolean))];
     const relations=new Set(calling.map(v=>v.relation)).size;
@@ -554,7 +554,7 @@
       'Importancia en la red':rank+' · '+number.format(relations)+' rutas con parada comercial en el horario vigente',
       'Dirección':catalog?.DIRECION,
       'Ubicación corregida':catalog?.place_fix,
-      'Conexiones con otros transportes':root.AtlasConnections?.(st.coordinates)
+      'Conexiones con otros transportes':root.AtlasVisor?.connections(st.coordinates)
     };
     const cut=cutAtStation(st.official_id)&&cutNotice(cutAtStation(st.official_id)),mark=cut?bySchedule:f=>f;
     const opts={subtitle:catalog?[catalog.POBLACION,catalog.PROVINCIA||(catalog.PAIS!=='ESPAÑA'&&catalog.PAIS)].filter(Boolean).join(' · '):(st.spain===false?'Fuera de España':undefined),
@@ -968,7 +968,7 @@
   const getCanonical=()=>E.clone(S);
   async function restore(raw){
     const {state,notes}=E.migrate(raw);S=state;
-    if(notes.length)root.AtlasToast?.(notes.join(' '));
+    if(notes.length)root.AtlasVisor?.toast(notes.join(' '));
     if(S.grosor==='traffic')await setWidth('traffic',{silent:true});
     refresh(true);
     await ensureData();   // corredores siempre; horarios y líneas si Tren está encendida

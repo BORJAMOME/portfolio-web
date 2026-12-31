@@ -15,63 +15,63 @@ try{
   page.on('console',message=>{if(message.type()==='error'&&!/Failed to load resource|net::|ERR_|Failed to fetch/.test(message.text()))errors.push(message.text());});
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs,null,{timeout:120000});
-  await page.waitForFunction(()=>map.queryRenderedFeatures({layers:['rail']}).length>0,null,{timeout:120000});
+  await page.waitForFunction(()=>AtlasVisor.map.queryRenderedFeatures({layers:['rail']}).length>0,null,{timeout:120000});
   console.log('Mapa y vías visibles');
   const before=await page.evaluate(()=>AtlasCapas.result().state);
   if(!process.argv.includes('--from-bands')){
   for(const style of ['terracotta','sand','ink','editorial','green','relief']){
-    await page.evaluate(async id=>{await basemapController.set(id);},style);
+    await page.evaluate(async id=>{await AtlasVisor.basemapController.set(id);},style);
     for(const three of [false,true]){
-      await page.evaluate(value=>{terrainController.setEnabled(value,{camera:false});map.jumpTo({pitch:value?42:0});},three);
-      assert.equal(await page.evaluate(()=>basemapController.state()),style);
-      assert.equal(await page.evaluate(()=>terrainController.getState().exaggeration),1);
+      await page.evaluate(value=>{AtlasVisor.terrainController.setEnabled(value,{camera:false});AtlasVisor.map.jumpTo({pitch:value?42:0});},three);
+      assert.equal(await page.evaluate(()=>AtlasVisor.basemapController.state()),style);
+      assert.equal(await page.evaluate(()=>AtlasVisor.terrainController.getState().exaggeration),1);
       assert.deepEqual(await page.evaluate(()=>AtlasCapas.result().state),before);
     }
   }
   console.log('Seis estilos × Plano / 3D: capas y escala conservadas');
-  await page.evaluate(async()=>{await basemapController.set('terracotta');terrainController.restoreState({shade:false,strength:.7,palette:'meseta'});await basemapController.set('pnoa');});
-  assert.equal(await page.evaluate(()=>terrainController.getState().shade),false);
-  await page.evaluate(async()=>{await basemapController.set('terracotta');});
-  assert.deepEqual(await page.evaluate(()=>{const s=terrainController.getState();return[s.shade,s.strength,s.palette];}),[false,.7,'meseta']);
+  await page.evaluate(async()=>{await AtlasVisor.basemapController.set('terracotta');AtlasVisor.terrainController.restoreState({shade:false,strength:.7,palette:'meseta'});await AtlasVisor.basemapController.set('pnoa');});
+  assert.equal(await page.evaluate(()=>AtlasVisor.terrainController.getState().shade),false);
+  await page.evaluate(async()=>{await AtlasVisor.basemapController.set('terracotta');});
+  assert.deepEqual(await page.evaluate(()=>{const s=AtlasVisor.terrainController.getState();return[s.shade,s.strength,s.palette];}),[false,.7,'meseta']);
   await page.evaluate(()=>AtlasPanel.show('relieve'));
   await page.getByRole('button',{name:'Restablecer cámara',exact:true}).click();
-  assert.deepEqual(await page.evaluate(()=>{const s=terrainController.getState();return[s.shade,s.strength,s.palette];}),[false,.7,'meseta']);
+  assert.deepEqual(await page.evaluate(()=>{const s=AtlasVisor.terrainController.getState();return[s.shade,s.strength,s.palette];}),[false,.7,'meseta']);
   console.log('Perfiles por estilo, PNOA y reinicio de cámara independientes');
-  await page.evaluate(async()=>{await basemapController.set('topographic');await basemapController.set('terracotta');persistHash();});
+  await page.evaluate(async()=>{await AtlasVisor.basemapController.set('topographic');await AtlasVisor.basemapController.set('terracotta');AtlasVisor.persistHash();});
   const appearanceLink=await page.evaluate(()=>JSON.parse(decodeURIComponent(location.hash.slice(1))));
   assert.equal(appearanceLink.b,'terracotta');assert.equal(appearanceLink.l?.topography,undefined);
   console.log('El enlace conserva el diseño al volver de Topografía IGN');
   }
-  await page.evaluate(()=>terrainController.restoreState({shade:true,palette:'cartographic'}));
-  await page.evaluate(()=>{terrainController.setEnabled(false,{camera:false});map.jumpTo({center:[-3.69,40.45],zoom:10.5,pitch:0,bearing:0});});
+  await page.evaluate(()=>AtlasVisor.terrainController.restoreState({shade:true,palette:'cartographic'}));
+  await page.evaluate(()=>{AtlasVisor.terrainController.setEnabled(false,{camera:false});AtlasVisor.map.jumpTo({center:[-3.69,40.45],zoom:10.5,pitch:0,bearing:0});});
   await page.evaluate(async()=>{await AtlasCapas.restore({v:2,tr:{on:1,g:{familia:['alta','avant','intercity','regional']}}});});
   const bands=await page.evaluate(()=>{const features=AtlasCapas.scene3d().overlay;return{count:features.length,keys:[...new Set(features.map(f=>f.properties.key))],loads:AtlasCapas.result().loads};});
   assert.ok(bands.count>0&&bands.keys.includes('ave')&&bands.keys.includes('regional'));
   console.log('Bandas comerciales:',JSON.stringify(bands));
-  await page.waitForFunction(()=>AtlasCapas.bandsReady()&&map.isSourceLoaded('cx-lines'),null,{timeout:60000});
+  await page.waitForFunction(()=>AtlasCapas.bandsReady()&&AtlasVisor.map.isSourceLoaded('cx-lines'),null,{timeout:60000});
   await page.locator('#mode').click();
-  await page.waitForFunction(()=>map.getPitch()>50&&AtlasCapas.bandsReady()&&map.isSourceLoaded('cx-lines'),null,{timeout:60000});
+  await page.waitForFunction(()=>AtlasVisor.map.getPitch()>50&&AtlasCapas.bandsReady()&&AtlasVisor.map.isSourceLoaded('cx-lines'),null,{timeout:60000});
   await page.screenshot({path:path.join(os.tmpdir(),'visor-redesign-3d-final.png')});
   // No devolver el objeto MapLibre: las evaluaciones de cámara solo ejecutan la acción.
-  await page.evaluate(()=>{map.jumpTo({zoom:11.25});});
-  await page.waitForFunction(()=>AtlasCapas.bandsReady()&&map.isSourceLoaded('cx-lines'),null,{timeout:60000});
-  assert.equal(await page.evaluate(()=>terrainController.getState().exaggeration),1);
+  await page.evaluate(()=>{AtlasVisor.map.jumpTo({zoom:11.25});});
+  await page.waitForFunction(()=>AtlasCapas.bandsReady()&&AtlasVisor.map.isSourceLoaded('cx-lines'),null,{timeout:60000});
+  assert.equal(await page.evaluate(()=>AtlasVisor.terrainController.getState().exaggeration),1);
   console.log('Bandas en 3D y cambio de escala: carga completa y escala vertical 1×');
 
-  await page.evaluate(()=>{terrainController.setEnabled(false,{camera:false});map.jumpTo({center:[-3.69,40.45],zoom:10.5,pitch:0,bearing:0});AtlasPanel.show('territorio');});
-  await page.waitForFunction(()=>map.queryRenderedFeatures({layers:['cx-hit']}).length>0,null,{timeout:60000});
+  await page.evaluate(()=>{AtlasVisor.terrainController.setEnabled(false,{camera:false});AtlasVisor.map.jumpTo({center:[-3.69,40.45],zoom:10.5,pitch:0,bearing:0});AtlasPanel.show('territorio');});
+  await page.waitForFunction(()=>AtlasVisor.map.queryRenderedFeatures({layers:['cx-hit']}).length>0,null,{timeout:60000});
   await page.waitForFunction(()=>AtlasCapas.bandsReady(),null,{timeout:60000});
   await page.screenshot({path:path.join(os.tmpdir(),'visor-redesign-desktop.png')});
-  const station=await page.evaluate(()=>{const f=AtlasDataset.stations.features.find(f=>/CHAMART/i.test(f.properties.DESCRIPCION));AtlasSelectStation(f);return f.properties.DESCRIPCION;});
+  const station=await page.evaluate(()=>{const f=AtlasVisor.dataset.stations.features.find(f=>/CHAMART/i.test(f.properties.DESCRIPCION));AtlasVisor.selectStation(f);return f.properties.DESCRIPCION;});
   await page.waitForSelector('.station-cartela[aria-current=true]');
   assert.ok((await page.locator('.station-cartela[aria-current=true]').innerText()).length>0);
   await page.screenshot({path:path.join(os.tmpdir(),'visor-redesign-station.png')});
   console.log('Cartela seleccionada completa:',station);
-  await page.evaluate(()=>{terrainController.restoreState({shade:true,strength:.55,palette:'cartographic'});map.jumpTo({pitch:0});});
-  const share=await page.evaluate(()=>{persistHash();return location.href;});
+  await page.evaluate(()=>{AtlasVisor.terrainController.restoreState({shade:true,strength:.55,palette:'cartographic'});AtlasVisor.map.jumpTo({pitch:0});});
+  const share=await page.evaluate(()=>{AtlasVisor.persistHash();return location.href;});
   await page.goto(share,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs,null,{timeout:120000});
-  assert.equal(await page.evaluate(()=>terrainController.getState().strength),.55);
+  assert.equal(await page.evaluate(()=>AtlasVisor.terrainController.getState().strength),.55);
   assert.ok((await page.evaluate(()=>AtlasCapas.result().tren.ids.length))>0);
   console.log('Enlace compartido recupera estilo, relieve, cámara y filtros');
   await page.setViewportSize({width:390,height:844});
@@ -99,15 +99,15 @@ try{
   assert.ok(thumbs.every(i=>i.ok),'Miniaturas: '+JSON.stringify(thumbs));
   console.log('Miniaturas de los seis estilos cargadas');
   console.log('Estado de relieve:',await page.locator('.terrain-note').getAttribute('data-error'));
-  await page.evaluate(async()=>{terrainController.setEnabled(false,{camera:false});terrainController.restoreState({shade:false,palette:'cartographic'});await basemapController.set('simple');map.jumpTo({pitch:0});AtlasPanel.show('exportar');});
-  await page.waitForFunction(()=>map.isStyleLoaded(),null,{timeout:60000});
+  await page.evaluate(async()=>{AtlasVisor.terrainController.setEnabled(false,{camera:false});AtlasVisor.terrainController.restoreState({shade:false,palette:'cartographic'});await AtlasVisor.basemapController.set('simple');AtlasVisor.map.jumpTo({pitch:0});AtlasPanel.show('exportar');});
+  await page.waitForFunction(()=>AtlasVisor.map.isStyleLoaded(),null,{timeout:60000});
   await page.waitForFunction(()=>AtlasCapas.bandsReady(),null,{timeout:60000});
   await page.selectOption('#export-format','PNG');
   const downloadPromise=page.waitForEvent('download',{timeout:90000});
   await page.locator('#export-map').click();
   const download=await downloadPromise;await download.saveAs(path.join(os.tmpdir(),'visor-redesign-export.png'));
   console.log('Exportación PNG con cartelas descargada');
-  await page.evaluate(()=>{const s=AtlasCapas.getCanonical();AtlasCapas.setState(AtlasEstado.setLayer(s,'tren',false));map.jumpTo({zoom:9.5});});
+  await page.evaluate(()=>{const s=AtlasCapas.getCanonical();AtlasCapas.setState(AtlasEstado.setLayer(s,'tren',false));AtlasVisor.map.jumpTo({zoom:9.5});});
   assert.equal(await page.evaluate(()=>AtlasCapas.bandsReady()),true);
   console.log('La vista solo de Vías queda lista para exportar tras cambiar de escala');
   assert.deepEqual([...new Set(errors)],[],'Errores de ejecución / estilo');

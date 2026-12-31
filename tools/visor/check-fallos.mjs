@@ -51,9 +51,9 @@ async function visor(){
   assert.equal(await p.evaluate(()=>AtlasCapas.loadState('corridors')),'error');
   ok('Tren: servicios, trenes turísticos, líneas urbanas y trenes por tramo dicen que no han cargado y que eso no significa que no haya oferta');
   const ficha=()=>p.locator('#info').innerText();
-  await p.evaluate(()=>stationInfo(AtlasDataset.stations.features.find(f=>f.properties.CODIGO==='18000')));
+  await p.evaluate(()=>AtlasVisor.stationInfo(AtlasVisor.dataset.stations.features.find(f=>f.properties.CODIGO==='18000')));
   await p.waitForFunction(()=>/No se han podido cargar los horarios/.test(document.querySelector('#info').innerText),null,{timeout:10000});assert.doesNotMatch(await ficha(),/Ningún tren/);
-  await p.evaluate(()=>{const f=AtlasDataset.rail.features[100];return sectionInfo({id:100,geometry:f.geometry,properties:f.properties},{lng:f.geometry.coordinates[0][0],lat:f.geometry.coordinates[0][1]});});
+  await p.evaluate(()=>{const f=AtlasVisor.dataset.rail.features[100];return AtlasVisor.sectionInfo({id:100,geometry:f.geometry,properties:f.properties},{lng:f.geometry.coordinates[0][0],lat:f.geometry.coordinates[0][1]});});
   await p.waitForFunction(()=>/No se ha podido cargar el catálogo de Adif/.test(document.querySelector('#info').innerText),null,{timeout:10000});assert.doesNotMatch(await ficha(),/NaN|undefined/);
   ok('Fichas: la de estación no afirma que no haya trenes y la de vía dice que falta el catálogo de líneas');
   assert.deepEqual(p.errores,[]);await p.close();
@@ -68,27 +68,27 @@ async function red(){
   const q=await abrir('index.html',/\/nada$/),R=JSON.parse(fs.readFileSync(path.join(root,'visor-ferroviario/red.json'),'utf8'));R.xy.pop();
   await q.route(u=>u.pathname.endsWith('/red.json'),r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(R)}));await q.reload({waitUntil:'domcontentloaded'});
   await espera(q,/red\.json no es válido \(trazados\)/,'red.json dañado',60000);assert.equal(await q.evaluate(()=>document.querySelector('#count').textContent),'—');
-  assert.deepEqual(await q.evaluate(()=>[Boolean(map.getLayer('previa')),Boolean(map.getSource('previa'))]),[false,false],'sin red no queda la vista previa');
+  assert.deepEqual(await q.evaluate(()=>[Boolean(AtlasVisor.map.getLayer('previa')),Boolean(AtlasVisor.map.getSource('previa'))]),[false,false],'sin red no queda la vista previa');
   assert.deepEqual(q.errores,[]);await q.close();ok('Mapa: una red dañada no se dibuja y se dice');
 }
 async function previa(){
   // La red se retiene para ver lo que hay mientras tanto; la vista previa es un dibujo, no un dato.
   const p=await abrir('index.html',/\/nada$/);let soltar;const retenida=async()=>{const espera=new Promise(r=>{soltar=r;});await p.unroute(u=>u.pathname.endsWith('/red.json'));await p.route(u=>u.pathname.endsWith('/red.json'),async r=>{await espera;return r.continue().catch(()=>{});});};
-  const cargar=async hash=>{await retenida();await p.goto('about:blank');await p.goto(base+'index.html'+(hash?'#'+encodeURIComponent(JSON.stringify(hash)):''),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>typeof map!=='undefined'&&map?.loaded(),null,{timeout:60000,polling:100});};
-  const lista=()=>p.waitForFunction(()=>document.querySelector('#map').dataset.readyMs,null,{timeout:120000}),hay=()=>p.evaluate(()=>Boolean(map.getSource('previa')||map.getLayer('previa')));
-  await cargar();await p.waitForFunction(()=>map.getLayer('previa')&&map.queryRenderedFeatures({layers:['previa']}).some(f=>f.properties.tipo==='hs'),null,{timeout:30000,polling:100});
-  const v=await p.evaluate(()=>{const f=map.queryRenderedFeatures({layers:['previa']}).find(f=>f.properties.tipo==='hs'),c=f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates[0],q=map.project(c[c.length>>1]);
-    for(const t of ['mousemove','click'])map.fire(t,{point:q,lngLat:map.unproject(q),originalEvent:new MouseEvent(t)});
+  const cargar=async hash=>{await retenida();await p.goto('about:blank');await p.goto(base+'index.html'+(hash?'#'+encodeURIComponent(JSON.stringify(hash)):''),{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.AtlasVisor?.map&&AtlasVisor.map?.loaded(),null,{timeout:60000,polling:100});};
+  const lista=()=>p.waitForFunction(()=>document.querySelector('#map').dataset.readyMs,null,{timeout:120000}),hay=()=>p.evaluate(()=>Boolean(AtlasVisor.map.getSource('previa')||AtlasVisor.map.getLayer('previa')));
+  await cargar();await p.waitForFunction(()=>AtlasVisor.map.getLayer('previa')&&AtlasVisor.map.queryRenderedFeatures({layers:['previa']}).some(f=>f.properties.tipo==='hs'),null,{timeout:30000,polling:100});
+  const v=await p.evaluate(()=>{const f=AtlasVisor.map.queryRenderedFeatures({layers:['previa']}).find(f=>f.properties.tipo==='hs'),c=f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates[0],q=AtlasVisor.map.project(c[c.length>>1]);
+    for(const t of ['mousemove','click'])AtlasVisor.map.fire(t,{point:q,lngLat:AtlasVisor.map.unproject(q),originalEvent:new MouseEvent(t)});
     return {aviso:!document.querySelector('#loading').hidden,datos:['#count','#km'].map(s=>document.querySelector(s).textContent),panel:/Cero tramos/.test(document.body.innerText),ficha:document.querySelector('#info')?.hidden??true};});
   assert.deepEqual(v,{aviso:true,datos:['—','—'],panel:false,ficha:true},'la vista previa no da cifras, no abre fichas y mantiene el aviso de carga');
   // Con las vías añadidas pero sin dibujar, sigue debajo de ellas y encima del fondo; si se cambia la consulta, sobra.
-  await p.evaluate(()=>{const f=map.isSourceLoaded.bind(map);window.dibujada=false;map.isSourceLoaded=s=>s==='rail'&&!window.dibujada?false:f(s);});soltar();await lista();
-  const orden=await p.evaluate(()=>{const l=map.getStyle().layers.map(x=>x.id);return ['land','outside','previa','rail-casing','rail'].map(x=>l.indexOf(x));});
+  await p.evaluate(()=>{const f=AtlasVisor.map.isSourceLoaded.bind(AtlasVisor.map);window.dibujada=false;AtlasVisor.map.isSourceLoaded=s=>s==='rail'&&!window.dibujada?false:f(s);});soltar();await lista();
+  const orden=await p.evaluate(()=>{const l=AtlasVisor.map.getStyle().layers.map(x=>x.id);return ['land','outside','previa','rail-casing','rail'].map(x=>l.indexOf(x));});
   assert(orden.every((x,i)=>x>=0&&(!i||x>orden[i-1])),'orden de capas: '+orden);
   await p.evaluate(()=>AtlasCapas.setState(AtlasEstado.setColor(AtlasCapas.getCanonical(),'ancho')));assert.equal(await hay(),false,'la vista previa no acompaña a otro color');
-  await cargar();await p.waitForFunction(()=>map.getLayer('previa'),null,{timeout:30000});await p.evaluate(()=>{const f=map.isSourceLoaded.bind(map);map.isSourceLoaded=s=>s!=='rail'&&f(s);AtlasExport.run=()=>{window.exporta=Boolean(map.getLayer('previa'));};});soltar();await lista();
+  await cargar();await p.waitForFunction(()=>AtlasVisor.map.getLayer('previa'),null,{timeout:30000});await p.evaluate(()=>{const f=AtlasVisor.map.isSourceLoaded.bind(AtlasVisor.map);AtlasVisor.map.isSourceLoaded=s=>s!=='rail'&&f(s);AtlasExport.run=()=>{window.exporta=Boolean(AtlasVisor.map.getLayer('previa'));};});soltar();await lista();
   assert.equal(await hay(),true);await p.evaluate(()=>document.querySelector('#export-map').click());assert.equal(await p.evaluate(()=>window.exporta),false,'la vista previa no se exporta');
-  await cargar();soltar();await lista();await p.waitForFunction(()=>map.isSourceLoaded('rail')&&!map.getSource('previa')&&!map.getLayer('previa'),null,{timeout:60000,polling:100});
+  await cargar();soltar();await lista();await p.waitForFunction(()=>AtlasVisor.map.isSourceLoaded('rail')&&!AtlasVisor.map.getSource('previa')&&!AtlasVisor.map.getLayer('previa'),null,{timeout:60000,polling:100});
   assert.equal(await p.evaluate(()=>document.querySelector('#count').textContent),'59.621');
   // Un enlace con otra consulta no enseña lo que no se ha pedido.
   const E=createRequire(import.meta.url)('../../visor-ferroviario/estado.js'),i=E.initial();

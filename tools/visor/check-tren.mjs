@@ -26,7 +26,7 @@ async function abrir(antes,bandas){
   await p.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs,null,{timeout:120000});
   await p.evaluate(()=>AtlasPanel.show('tren'));return p;
 }
-const dibujado=p=>p.waitForFunction(()=>AtlasCapas.getCanonical().tren.on&&AtlasCapas.scene3d().overlay.length>0&&AtlasCapas.bandsReady()&&map.queryRenderedFeatures({layers:['cx-line']}).length>0,null,{timeout:120000});
+const dibujado=p=>p.waitForFunction(()=>AtlasCapas.getCanonical().tren.on&&AtlasCapas.scene3d().overlay.length>0&&AtlasCapas.bandsReady()&&AtlasVisor.map.queryRenderedFeatures({layers:['cx-line']}).length>0,null,{timeout:120000});
 const INTERRUPTOR='[data-capa="tren"]';
 
 async function mapa(){
@@ -35,7 +35,7 @@ async function mapa(){
   for(const ms of [100,1500,4000]){
     await p.evaluate(s=>document.querySelector(s).click(),INTERRUPTOR);await p.waitForTimeout(ms);
     const visto=await p.evaluate(async s=>{document.querySelector(s).click();let max=0;const fin=performance.now()+8000;
-      while(performance.now()<fin){await new Promise(r=>setTimeout(r,250));max=Math.max(max,map.queryRenderedFeatures({layers:['cx-line','cx-line-dash','cx-casing','cx-stops'].filter(l=>map.getLayer(l))}).length);}return max;},INTERRUPTOR);
+      while(performance.now()<fin){await new Promise(r=>setTimeout(r,250));max=Math.max(max,AtlasVisor.map.queryRenderedFeatures({layers:['cx-line','cx-line-dash','cx-casing','cx-stops'].filter(l=>AtlasVisor.map.getLayer(l))}).length);}return max;},INTERRUPTOR);
     assert.equal(visto,0,'Tren apagada a los '+ms+' ms y aun así se dibuja');
   }
   ok('Apagar Tren a media carga (0,1, 1,5 y 4 s): no reaparece en los 8 segundos siguientes');
@@ -43,24 +43,24 @@ async function mapa(){
   await dibujado(p);
   const r=await p.evaluate(async()=>{
     const cuenta=f=>f.reduce((a,x)=>a+x.geometry.coordinates.length,0),mapa3=AtlasCapas.scene3d().overlay,todo=await AtlasCapas.overlay3d();
-    const src=map.getSource('cx-lines'),set=src.setData;let n=0;src.setData=function(...a){n++;return set.apply(this,a);};
+    const src=AtlasVisor.map.getSource('cx-lines'),set=src.setData;let n=0;src.setData=function(...a){n++;return set.apply(this,a);};
     const sid=Object.keys((await AtlasCapas.loadServices()).stations)[0];AtlasCapas.stationInfo(sid);await new Promise(r=>setTimeout(r,1500));src.setData=set;
     return {worker:window.__bandas,aviso:window.__aviso,oculto:document.querySelector('#tren-drawing').hidden,bandas:[mapa3.length,todo.length],puntos:[cuenta(mapa3),cuenta(todo)],estacion:n,claves:[...new Set(mapa3.map(f=>f.properties.key))].length};});
   assert.equal(r.worker,1,'las bandas se calculan en un único Worker');assert(r.aviso>0,'mientras se calcula, el panel dice «Dibujando las rutas…»');assert.equal(r.oculto,true,'y el aviso se retira');
   assert.equal(r.bandas[0],r.bandas[1]);assert(r.puntos[0]<r.puntos[1]*.5,'el mapa recibe la geometría reducida y el 3D, la completa');
   assert.equal(r.estacion,0,'elegir una estación no rehace las rutas');
   ok('Las rutas se calculan en un Worker, con aviso; '+r.bandas[0]+' bandas, '+r.puntos[0]+' puntos en el mapa y '+r.puntos[1]+' en el 3D; elegir una estación no las rehace');
-  assert.notEqual(await p.evaluate(()=>map.getLayoutProperty('cx-stop-labels','visibility')),'visible','los rótulos propios de la capa duplicarían las cartelas');
+  assert.notEqual(await p.evaluate(()=>AtlasVisor.map.getLayoutProperty('cx-stop-labels','visibility')),'visible','los rótulos propios de la capa duplicarían las cartelas');
   // Pedir lo mismo mientras se calcula (con relieve pasa en cada fotograma) no descarta el resultado.
   const tandas=await p.evaluate(async()=>{
-    const src=map.getSource('cx-lines'),set=src.setData;let n=0;src.setData=function(...a){n++;return set.apply(this,a);};
-    map.jumpTo({zoom:7.3});const reloj=setInterval(()=>map.fire('pitchend'),160),fin=performance.now()+40000;await new Promise(r=>setTimeout(r,200));
+    const src=AtlasVisor.map.getSource('cx-lines'),set=src.setData;let n=0;src.setData=function(...a){n++;return set.apply(this,a);};
+    AtlasVisor.map.jumpTo({zoom:7.3});const reloj=setInterval(()=>AtlasVisor.map.fire('pitchend'),160),fin=performance.now()+40000;await new Promise(r=>setTimeout(r,200));
     while(!n&&performance.now()<fin)await new Promise(r=>setTimeout(r,50));clearInterval(reloj);src.setData=set;return n;});
   assert.equal(tandas,1,'peticiones repetidas: el dibujo llega');
   ok('Repetir la misma petición mientras se calcula no reinicia el dibujo, y no se duplican los rótulos de estación');
   // Acercarse: se rehacen a la nueva escala y vuelven a verse.
-  await p.evaluate(()=>{map.jumpTo({center:[-3.69,40.42],zoom:9});});await p.waitForTimeout(300);await dibujado(p);
-  assert(await p.evaluate(()=>Math.abs(AtlasBandsForTest().zoom-map.getZoom())<.01));ok('Tras cambiar de escala, las rutas vuelven dibujadas para esa escala');
+  await p.evaluate(()=>{AtlasVisor.map.jumpTo({center:[-3.69,40.42],zoom:9});});await p.waitForTimeout(300);await dibujado(p);
+  assert(await p.evaluate(()=>Math.abs(AtlasBandsForTest().zoom-AtlasVisor.map.getZoom())<.01));ok('Tras cambiar de escala, las rutas vuelven dibujadas para esa escala');
   assert.deepEqual(p.errores,[]);await p.close();
   p=await abrir(()=>{window.Worker=new Proxy(window.Worker,{construct(T,a){if(/service-bands/.test(a[0]))throw new Error('sin Worker');return new T(...a);}});});
   await p.evaluate(s=>document.querySelector(s).click(),INTERRUPTOR);await dibujado(p);

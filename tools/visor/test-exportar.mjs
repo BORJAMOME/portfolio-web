@@ -19,7 +19,7 @@ async function open({mobile=false,delayDemo=false,blockPdf=false,manual=false}={
  if(blockPdf)await page.route('**/vendor/jspdf.umd.min.js',r=>r.abort());
  const view={v:2,b:'simple',tr:{on:1,g:{familia:['alta'],marca:['ave','ouigo']}},vi:{on:1,g:{entidad:['adifav']}},gr:'traffic',c:[-3.69,40.45,9,0,0]};
  await page.goto(BASE+'#'+encodeURIComponent(JSON.stringify(view)));
- await page.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs&&AtlasCapas.bandsReady()&&map.isSourceLoaded('rail'),null,{timeout:120000});
+ await page.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs&&AtlasCapas.bandsReady()&&AtlasVisor.map.isSourceLoaded('rail'),null,{timeout:120000});
  await page.evaluate(()=>{AtlasPanel.show('exportar');window.__newMaps=0;maplibregl.Map=new Proxy(maplibregl.Map,{construct(t,a,n){window.__newMaps++;return Reflect.construct(t,a,n);}});});
  if(manual)await page.evaluate(()=>document.addEventListener('click',e=>{if(!e.isTrusted&&e.target.closest?.('a[download]'))e.preventDefault();},true));
  return {ctx,page,errors};
@@ -42,10 +42,10 @@ async function download(page,format,name){
 async function run(name,fn){let t;try{t=await open(fn.options||{});await fn(t);assert.deepEqual(t.errors,[]);console.log('✓ '+name);}catch(e){failures++;console.error('✗ '+name+': '+e.message);if(t)console.error(JSON.stringify({message:await t.page.locator('#action-message').textContent().catch(()=>''),errors:t.errors}));}finally{await t?.ctx.close();}}
 try{
  await run('PNG, PDF y JPG preservan el estado y restauran la resolución',async({page})=>{
-   const before=await page.evaluate(()=>({ratio:map.getPixelRatio(),state:AtlasCapas.result().state}));
+   const before=await page.evaluate(()=>({ratio:AtlasVisor.map.getPixelRatio(),state:AtlasCapas.result().state}));
    await page.fill('#export-title','Ávila · León → España: vías y estaciones');
    for(const format of ['PNG','PDF','JPG']){const r=await download(page,format,'mapa.'+format.toLowerCase());assert.equal(r.check.method,'current-map');assert.equal(r.check.mismatches,0);assert.ok(r.check.withTrains>0);}
-   assert.deepEqual(await page.evaluate(()=>({ratio:map.getPixelRatio(),state:AtlasCapas.result().state})),before);
+   assert.deepEqual(await page.evaluate(()=>({ratio:AtlasVisor.map.getPixelRatio(),state:AtlasCapas.result().state})),before);
  });
  const density=async({page})=>{
    await page.evaluate(()=>document.querySelector('#demo-density-toggle').click());const started=Date.now();
@@ -53,25 +53,25 @@ try{
    assert.equal(await page.evaluate(()=>AtlasDemography.ready()),true);assert.ok(r.check.pages>=1);
  };density.options={delayDemo:true};await run('densidad recién activada: espera y descarga',density);
  await run('3D y cartela seleccionada conservan cámara y etiquetas',async({page})=>{
-   await page.evaluate(()=>{const f=AtlasDataset.stations.features.find(f=>/CHAMART/i.test(f.properties.DESCRIPCION));AtlasSelectStation(f);terrainController.setEnabled(true,{camera:false});map.jumpTo({pitch:55,bearing:25});});
-   await page.waitForFunction(()=>AtlasCapas.bandsReady()&&map.isSourceLoaded('ign-terrain'),null,{timeout:60000});
+   await page.evaluate(()=>{const f=AtlasVisor.dataset.stations.features.find(f=>/CHAMART/i.test(f.properties.DESCRIPCION));AtlasVisor.selectStation(f);AtlasVisor.terrainController.setEnabled(true,{camera:false});AtlasVisor.map.jumpTo({pitch:55,bearing:25});});
+   await page.waitForFunction(()=>AtlasCapas.bandsReady()&&AtlasVisor.map.isSourceLoaded('ign-terrain'),null,{timeout:60000});
    await page.locator('.station-cartela[aria-current=true]').waitFor();
-   const before=await page.evaluate(()=>({pitch:map.getPitch(),bearing:map.getBearing(),ratio:map.getPixelRatio()}));
+   const before=await page.evaluate(()=>({pitch:AtlasVisor.map.getPitch(),bearing:AtlasVisor.map.getBearing(),ratio:AtlasVisor.map.getPixelRatio()}));
    await download(page,'PDF','mapa-3d.pdf');
-   assert.deepEqual(await page.evaluate(()=>({pitch:map.getPitch(),bearing:map.getBearing(),ratio:map.getPixelRatio()})),before);
+   assert.deepEqual(await page.evaluate(()=>({pitch:AtlasVisor.map.getPitch(),bearing:AtlasVisor.map.getBearing(),ratio:AtlasVisor.map.getPixelRatio()})),before);
  });
  await run('leyenda de redes múltiples: PDF paginado y enlaces de todas las imágenes',async({page})=>{
-   await page.evaluate(async()=>{terrainController.setEnabled(false,{camera:false});await AtlasCapas.restore({v:2,tr:{on:1,g:{familia:['cercanias','urbano']}},vi:{on:0}});});
+   await page.evaluate(async()=>{AtlasVisor.terrainController.setEnabled(false,{camera:false});await AtlasCapas.restore({v:2,tr:{on:1,g:{familia:['cercanias','urbano']}},vi:{on:0}});});
    await page.evaluate(()=>AtlasPopulation.setEnabled(true));
-   const keys=await page.evaluate(()=>exportSnapshot().legend.map(i=>i.name+'|'+i.color));assert.equal(keys.length,new Set(keys).size,'leyenda duplicada');
+   const keys=await page.evaluate(()=>AtlasVisor.exportSnapshot().legend.map(i=>i.name+'|'+i.color));assert.equal(keys.length,new Set(keys).size,'leyenda duplicada');
    const pdf=await download(page,'PDF','leyenda-completa.pdf');assert.ok(pdf.check.pages>1);
    const bytes=fs.readFileSync(pdf.file).toString('latin1');assert.ok(bytes.includes('/Count '+pdf.check.pages),'el PDF no contiene todas las hojas');
    const png=await download(page,'PNG','mapa-redes.png');assert.equal(await page.locator('#export-files a').count(),png.check.pages);
  });
  const cancel=async({page})=>{
    await page.evaluate(()=>document.querySelector('#demo-density-toggle').click());
-   const ratio=await page.evaluate(()=>map.getPixelRatio());await page.locator('#export-map').click();await page.locator('#export-cancel').click();
-   await page.waitForFunction(()=>!AtlasExport.busy(),null,{timeout:3000});assert.equal(await page.locator('#action-message').textContent(),'Exportación cancelada.');assert.equal(await page.evaluate(()=>map.getPixelRatio()),ratio);
+   const ratio=await page.evaluate(()=>AtlasVisor.map.getPixelRatio());await page.locator('#export-map').click();await page.locator('#export-cancel').click();
+   await page.waitForFunction(()=>!AtlasExport.busy(),null,{timeout:3000});assert.equal(await page.locator('#action-message').textContent(),'Exportación cancelada.');assert.equal(await page.evaluate(()=>AtlasVisor.map.getPixelRatio()),ratio);
  };cancel.options={delayDemo:true};await run('cancelación durante la preparación',cancel);
  const manual=async({page})=>{
    await page.locator('#export-map').click();await page.waitForFunction(()=>!AtlasExport.busy(),null,{timeout:60000});
