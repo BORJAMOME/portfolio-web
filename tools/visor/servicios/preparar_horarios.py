@@ -54,6 +54,40 @@ def parse(d):
     return date(int(d[:4]), int(d[4:6]), int(d[6:]))
 
 
+# Cierres que el PDF de OUIGO da en unas páginas y olvida en otras (nota ³, del 11-1 al 14-3-2027): horas en Córdoba de los
+# trenes cerrados y días. Comprobados en la venta de ventas.ouigo.com el 31-12-2026 (del 5 al 15 de febrero).
+CIERRES_PDF = [
+    # Madrid 11:40 > Sevilla y Sevilla 15:07 > Madrid: cerrados lunes y sábados (así los da Córdoba>Sevilla y Córdoba>Madrid).
+    ("LS", date(2027, 1, 11), date(2027, 3, 14), {"13:24", "13:25", "13:27", "13:28", "15:48", "15:51"}),
+    # Madrid 19:05 > Málaga: cerrado martes y miércoles (así lo da Madrid>Córdoba; Córdoba>Málaga dice «todos los días»).
+    ("MX", date(2027, 1, 11), date(2027, 3, 14), {"20:50", "20:53"}),
+]
+
+
+def cierres_pdf(paradas):
+    """Rangos [días, desde, hasta] de CIERRES_PDF que tocan a un trayecto [ciudad, llegada, salida]."""
+    horas = {h for c, *hs in paradas if c == "CÓRDOBA" for h in hs if h}
+    return [({"LMXJVSD".index(d) for d in dias}, desde, hasta) for dias, desde, hasta, h in CIERRES_PDF if horas & h]
+
+
+def suspensiones(cortes, operador):
+    """Suspensiones de un operador (capas/cortes.json): lado cortado, fechas, trenes que siguen y corte."""
+    return [([norm(n) for n in c["entre"][1]], date.fromisoformat(s["desde"]), date.fromisoformat(s["hasta"]),
+             {(norm(n), h) for n, horas in s.get("salvo", {}).items() for h in horas}, c["id"])
+            for c in cortes["cortes"] for s in c.get("suspensiones", []) if s["operador"] == operador]
+
+
+def dias_suspendidos(paradas, lista):
+    """Periodos en que no circula un trayecto [ciudad, llegada, salida]: tiene paradas en el lado cortado y ninguna es de un
+    tren que sigue («salvo»: horas de llegada o salida de esos trenes en cada ciudad del lado cortado)."""
+    out = []
+    for lado, desde, hasta, salvo, _ in lista:
+        horas = {(n, h) for c, *hs in paradas for n in lado if norm(c).startswith(n) for h in hs if h}
+        if horas and not horas & salvo:
+            out.append((desde, hasta))
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--national", type=Path, required=True)
@@ -159,17 +193,16 @@ def main():
             "MADRID/Atocha": "Madrid-Puerta de Atocha-Almudena Grandes", "MADRID/Chamartín": "Madrid-Chamartín-Clara Campoamor"}
     ouigo_end = date(2027, 6, 14)
     # Suspensiones de OUIGO por cortes de vía (capas/cortes.json, campo «suspensiones»): un trayecto con alguna parada
-    # en el segundo lado del corte no circula entre «desde» y «hasta».
+    # en el segundo lado del corte no circula entre «desde» y «hasta», salvo los trenes que se mantienen («salvo»).
     cortes = json.loads(args.cortes.read_text(encoding="utf-8")) if args.cortes.exists() else {"cortes": []}
-    suspensions = [([norm(n) for n in c["entre"][1]], date.fromisoformat(s["desde"]), date.fromisoformat(s["hasta"]), c["id"])
-                   for c in cortes["cortes"] for s in c.get("suspensiones", []) if s["operador"] == "ouigo"]
+    suspensions = suspensiones(cortes, "ouigo")
     extra = []
     for r in ouigo["trayectos"]:
         c = r["calendario"]
         first = max(start, date.fromisoformat(c["start"])) if c["start"] else start
         closed = {date.fromisoformat(x) for x in c["closed"]}
-        ranges = [(set(x["days"]), date.fromisoformat(x["from"]), date.fromisoformat(x["to"])) for x in c["closed_ranges"]]
-        cut = [(a, b) for side, a, b, _ in suspensions if any(norm(p[0]).startswith(n) for p in r["paradas"] for n in side)]
+        ranges = [(set(x["days"]), date.fromisoformat(x["from"]), date.fromisoformat(x["to"])) for x in c["closed_ranges"]] + cierres_pdf(r["paradas"])
+        cut = dias_suspendidos(r["paradas"], suspensions)
         dates, d = set(), first
         while d <= min(ouigo_end, end):
             if (d.weekday() in c["weekdays"] and d not in closed and not any(d.weekday() in days and a <= d <= b for days, a, b in ranges)
@@ -194,8 +227,8 @@ def main():
                         "sources": {**{k: catalog["sources"][k]["edition"] for k in FEEDS}, "ouigo": "PDF oficial «Horarios OUIGO 2026-2027», válido hasta el 14-06-2027"},
                         "ouigo_end": ouigo_end.isoformat(),
                         "note": "Horas de los GTFS oficiales de Renfe (AV/LD/MD y Cercanías) y del PDF oficial de OUIGO (trayectos origen-destino con sus días"
-                                + "".join("; sin trenes por el corte " + i + " del " + a.strftime("%d-%m-%Y") + " al " + b.strftime("%d-%m-%Y")
-                                          for _, a, b, i in suspensions) + ", según capas/cortes.json)."},
+                                + "".join(("; con menos trenes por el corte " if salvo else "; sin trenes por el corte ") + i + " del " + a.strftime("%d-%m-%Y") + " al " + b.strftime("%d-%m-%Y")
+                                          for _, a, b, salvo, i in suspensions) + ", según capas/cortes.json)."},
                "days": cal_list, "patterns": pat_list, "trips": out, "ouigo": extra}
     target = args.out
     target.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
