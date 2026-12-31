@@ -78,7 +78,7 @@
     const ul=document.createElement('ul');ul.className='legend-cols';
     for(const item of legendItems()){
       const li=document.createElement('li'),sw=document.createElement('i');sw.className='demo-swatch'+(item.fill?'':' is-line');
-      if(item.fill){sw.style.background=item.color;sw.style.opacity=item.opacity;}else sw.style.borderTopColor=item.color;
+      if(item.fill)sw.style.background='color-mix(in srgb,'+item.color+' '+item.opacity*100+'%,transparent)';else sw.style.borderTopColor=item.color;
       li.append(sw,document.createTextNode(item.label));ul.append(li);
     }
     box.append(ul);return box;

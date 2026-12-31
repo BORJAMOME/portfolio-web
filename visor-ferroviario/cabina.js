@@ -18,6 +18,7 @@
   function svg(name,attrs={},text){const e=document.createElementNS(SVGNS,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!==undefined)e.textContent=text;return e;}
   const date=iso=>iso?new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}).replace('.',''):'—';
   const longDate=iso=>new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const dayMonth=iso=>new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}).replace(/[.,]/g,'');
   const dayShort=iso=>new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric'}).replace(/[.,]/g,'');
   const pad=n=>String(n).padStart(2,'0');
   const dur=m=>{const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+pad(r):''):r+' min';};
@@ -253,8 +254,8 @@
         info:[['Municipios de más de 20.000 habitantes sin estación de la muestra con ≥ 10 trenes al día dentro del término ni a ≤ 10 km del centroide. Pueden tener otros servicios ferroviarios.'],[C.ambito],[ine,'src']],
         extra:(()=>{const w=el('div');w.append(sub(pf.format(pobH/1e6)+' M de habitantes'),kpiBars([['población',100*pobH/C.poblacion,1]]));return w;})()}),
       kpi({label:'Trenes un laborable',value:fmt(O.trenes.lab),href:'cabina-rutas.html',
-        info:[['Trenes de viajeros con horario público el miércoles de referencia. Un tren cuenta una vez al día.'],['GTFS Renfe, iryo · PDF OUIGO · '+ref,'src']],
-        extra:delta(100*(O.trenes.sab/O.trenes.lab-1),'el sábado')}),
+        info:[['Trenes de viajeros con horario público el miércoles de la primera semana completa con horarios de todas las fuentes. Un tren cuenta una vez al día.'],['GTFS Renfe, iryo · PDF OUIGO · '+ref,'src']],
+        extra:(()=>{const w=el('div'),day=el('div');day.append(sub(dayMonth(O.referencia.laborable)+((O.referencia.festivos||[]).length?' · laborable':' · día tipo')));w.append(day,delta(100*(O.trenes.sab/O.trenes.lab-1),'el sábado'));return w;})()}),
       kpi({label:'Estaciones con la mitad de las paradas',value:pf.format(O.pareto.p50),unit:'%',href:'#c-pareto',
         info:[[fmt(O.pareto.n50)+' de '+fmt(O.estaciones_con_tren)+' estaciones suman el 50 % de las paradas de un laborable. Gini '+pf.format(O.pareto.gini)+'.'],['Horarios '+ref,'src']],
         extra:sub(fmt(O.pareto.n50)+' de '+fmt(O.estaciones_con_tren)+' estaciones')}),

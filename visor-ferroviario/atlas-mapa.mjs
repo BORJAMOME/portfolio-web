@@ -1,5 +1,5 @@
 /* Creación del mapa, avisos de lo que no ha cargado y mandos de cámara. */
-import {estado, $, bounds, CFG, failedMapSources, loading, motion, number, padding, setTerrain, statusText} from "./atlas-estado.mjs?v=eb6beb3d";
+import {estado, $, bounds, CFG, failedMapSources, loading, motion, number, padding, setTerrain, statusText} from "./atlas-estado.mjs?v=b9f8663f";
 
 try {
   estado.map = new maplibregl.Map({

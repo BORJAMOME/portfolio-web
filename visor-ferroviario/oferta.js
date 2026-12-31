@@ -23,11 +23,19 @@
       .then(F=>({F,byCode:new Map(F.fichas.map(f=>[String(F.estaciones[f[0]][0]),f]))})).catch(e=>{stationsReady=null;throw e;});
     return stationsReady;
   }
-  // Día de referencia: primera semana completa sin festivos nacionales con horarios de todas las fuentes, como en Cabina.
-  function refNote(F){
-    const old=new Date(F.referencia.domingo+'T23:59:59')<new Date();
-    return ' Día de referencia: '+label(F.referencia.laborable)+((F.referencia.festivos||[]).length?', en una semana con festivos nacionales':'')+' (se actualiza cada lunes'+(old?'; esa semana ya ha pasado y los datos no se han renovado':'')+').';
+  /* Día tipo de las cifras de oferta, como en Cabina: el miércoles de la primera semana completa sin festivos nacionales con
+     horarios de todas las fuentes. `rotulo` va junto a la cifra; `motivo` explica en las notas por qué es ese día. */
+  function diaTipo(ref){
+    if(!ref?.laborable)return {largo:'día laborable tipo',rotulo:'un día laborable tipo',motivo:''};
+    const day=(iso,o)=>new Date(iso+'T12:00:00').toLocaleDateString('es-ES',o),holidays=(ref.festivos||[]).length>0;
+    const monday=new Date(ref.domingo+'T12:00:00');monday.setDate(monday.getDate()-6);
+    const from=monday.toLocaleDateString('es-ES',{day:'numeric',month:'long'}),to=day(ref.domingo,{day:'numeric',month:'long'}),largo=day(ref.laborable,{weekday:'long',day:'numeric',month:'long'});
+    const old=new Date(ref.domingo+'T23:59:59')<new Date();
+    return {largo,rotulo:day(ref.laborable,{weekday:'short',day:'numeric',month:'short'}).replace(/[.,]/g,'')+(holidays?' · laborable':' · día tipo'),
+      motivo:'Día '+(holidays?'de referencia':'tipo')+': '+largo+', el miércoles de la primera semana completa '+(holidays?'':'sin festivos nacionales ')+'con horarios de todas las fuentes (del '+from+' al '+to+(holidays?'; esa semana tiene festivos nacionales':'')
+        +'). Se actualiza cada lunes'+(old?'; esa semana ya ha pasado y los datos no se han renovado':'')+'.'};
   }
+  const refNote=F=>' '+diaTipo(F.referencia).motivo;
 
   function load(){
     ready??=Promise.all([root.AtlasCapas.loadServices(),fetch('capas/horarios.json').then(r=>{if(!r.ok)throw new Error('horarios');return r.json();})])
@@ -87,6 +95,7 @@
   }
   // Frase para las notas cuando la semana de referencia no es la actual.
   const clampNote=days=>days.clamped?' Los horarios publicados de todas las fuentes llegan hasta el '+label(days.until)+': se muestra la última semana completa con datos, no la actual.':'';
+  const dayNote=(days,iso)=>(iso!==days.weekday?'Esta ruta no circula ese miércoles: se muestra el fin de semana.':days.clamped?'':'Se muestra el miércoles de esta semana o, si aún no tiene horarios, el de la primera publicada.')+clampNote(days);
   const label=iso=>{const s=new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return s;};
 
   /* Estación (grupo de paradas con el mismo código oficial): trenes con parada en un día. */
@@ -186,8 +195,8 @@
     else if(serv.length)row('Servicio',serv[0][0]);
     if(top.length)row('Destinos directos más servidos',top.slice(0,6).map(([d,n])=>name(d)+' ('+n+')').join(' · ')+(ndest>6?' · y '+nf.format(ndest-6)+' más':''));
     box.append(dl,note(SCOPE+' Un tren cuenta una vez aunque pare y siga; los que pasan sin parar no cuentan.'+refNote(F)));
-    return {sentence,block:box,facts:[{value:nf.format(lab),label:'trenes un día laborable'},
-      ...(first!==null?[{value:hm(first)+'–'+hm(last),label:'primero y último'}]:[]),
+    return {sentence,block:box,facts:[{value:nf.format(lab),label:'trenes el '+diaTipo(R).rotulo},
+      ...(first!==null?[{value:hm(first)+'–'+hm(last),label:'primero y último ese día'}]:[]),
       {value:nf.format(ndest),label:'destinos directos'}]};
   }
   async function forVariant(v){
@@ -208,7 +217,7 @@
     v.calls.forEach((c,i)=>{const x=at(t.prof,t.t0,i,n),time=x.dep??x.arr;const li=el('li');
       li.append(el('span','of-time',hm(time)),el('span',null,D.S.stations[c.s]?.name||''));ol.append(li);});
     const d=el('details','offer-detail');d.append(el('summary',null,'Paradas y horas del tren '+(t.num?t.num+' ':'')+'de las '+hm(t.t0)),ol);
-    box.append(d,note('Horario del GTFS oficial de '+(v.operator||'el operador')+'. '+(day.iso===days.weekday?'Día laborable de referencia.':'Esta ruta no circula el miércoles de referencia: se muestra el fin de semana.')+clampNote(days)));
+    box.append(d,note('Horario del GTFS oficial de '+(v.operator||'el operador')+'. '+dayNote(days,day.iso)));
     return {block:box,duration:mid,trains:day.trips.length,iso:day.iso};
   }
   async function forEdge(fid){
@@ -247,10 +256,10 @@
     const dl=el('dl','offer-list');
     for(const g of list.slice(0,6)){dl.append(el('dt',null,g.name+' · a '+(g.m<1000?nf.format(Math.round(g.m/10)*10)+' m':nf.format(Math.round(g.m/100)/10)+' km')),el('dd',null,nf.format(g.day.trains)+' trenes'+(g.day.first!==null?' · '+hm(g.day.first)+'–'+hm(g.day.last):'')));}
     box.append(dl,note(SCOPE+' Distancias en línea recta. Un tren que para en dos estaciones de la zona cuenta dos paradas.'+refNote(F)));
-    return {block:box,facts:[{value:nf.format(list.length),label:list.length===1?'estación con trenes':'estaciones con trenes'},{value:nf.format(stops),label:'paradas de tren al día'}]};
+    return {block:box,facts:[{value:nf.format(list.length),label:list.length===1?'estación con trenes':'estaciones con trenes'},{value:nf.format(stops),label:'paradas de tren el '+diaTipo(F.referencia).rotulo}]};
   }
   // Estación con servicio más cercana (puertos y aeropuertos).
-  async function nearest(coord,radius){const {list,label:day}=await near(coord,radius);return list[0]?{...list[0],label:day}:null;}
+  async function nearest(coord,radius){const {list,label:day,F}=await near(coord,radius);return list[0]?{...list[0],label:day,motivo:diaTipo(F.referencia).motivo}:null;}
   // Tramo IGN de ancho estándar más próximo a un punto (≤ 150 m, la misma regla que la capa de corredores).
   function nearestEdge(features,coord,max=150,filter=()=>true){
     let best=null,bm=max;
@@ -262,6 +271,6 @@
   }
   const dur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+pad(r)+' min':''):r+' min';};
   // `core`: reglas de conteo sobre los horarios integrados (rutas y tramos).
-  root.AtlasOffer={load,loadStations,forStation,forStationCode,forVariant,forEdge,forArea,nearest,nearestEdge,SCOPE,hm,dur,
-    core:{refDays,coverage,clampNote,label,dayIndex,runs,at,stationDay,groups,metres}};
+  root.AtlasOffer={diaTipo,load,loadStations,forStation,forStationCode,forVariant,forEdge,forArea,nearest,nearestEdge,SCOPE,hm,dur,
+    core:{refDays,coverage,clampNote,dayNote,label,dayIndex,runs,at,stationDay,groups,metres}};
 })(window);
