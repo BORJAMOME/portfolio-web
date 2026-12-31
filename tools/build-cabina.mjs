@@ -1,26 +1,28 @@
 #!/usr/bin/env node
 /* Cabina del visor ferroviario: precalcula TODOS sus indicadores en visor-ferroviario/capas/cabina.json y escribe
-   los titulares en cabina.html, así la página no calcula nada en el navegador ni enseña «Calculando…».
+   las fechas de la cabecera en cabina.html, así la página no calcula nada en el navegador ni enseña «Calculando…».
 
    - Red: reglas del visor (filtros.js, cartography.js, «peninsular» de capas-config.js) y las mismas correcciones que
      aplica atlas.js al cargar: ancho completado (capas/ancho.json) y electrificación y ancho de la línea de Adif
      (capas/lineas-adif.json · relleno). Base: ejes IGN con atributos (attr ≠ 0); las geometrías adicionales de obras
      y proyectos de Vías se concilian aparte, sin mezclarlas con los porcentajes de atributos de la base IGN.
-   - Oferta, población servida, huecos, Pareto, velocidad y competencia: capas/oferta.json y capas/rutas.json
-     (tools/build-rutas.mjs), con todos los trenes de viajeros con horario público (también Cercanías de ancho
-     ibérico e iryo; las fichas de estación del visor usan los mismos datos, vía capas/estaciones-oferta.json).
-     node tools/build-cabina.mjs          escribe el JSON y los titulares
+   - Oferta, cobertura, concentración, velocidad y competencia: capas/oferta.json y capas/rutas.json (tools/build-rutas.mjs),
+     SOLO larga y media distancia: alta velocidad, Avant, Intercity y Regional. Cercanías no entra en ninguna cifra.
+   - Uso de la red: trenes de larga y media distancia de un laborable por cada eje IGN (capas/rutas-actividad.json).
+     node tools/build-cabina.mjs          escribe el JSON y las fechas
      node tools/build-cabina.mjs --check  falla si algo no está al día */
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {loadRed} from './rutas/red.mjs';
+import {comprobarRed} from './rutas/huella-red.mjs';
 const TX = createRequire(import.meta.url)('../visor-ferroviario/taxonomia.js');   // diccionario único (fase 6)
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const V = path.join(ROOT, 'visor-ferroviario');
 const OUT = path.join(V, 'capas', 'cabina.json');
+const fecha = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('es-ES', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
 const read = f => JSON.parse(fs.readFileSync(path.join(V, f), 'utf8'));
 
 
@@ -80,6 +82,44 @@ red.visor = {km: round(m.km + extraKm, 0), tramos: m.sections + adicionales.leng
 red.sin_abrir_km = round([obras.hermes, ...obras.obras].reduce((s, o) => s + o.km, 0), 0);
 red.cobertura_ancho_unidad = 'porcentaje de tramos';
 
+/* ── Red de Adif frente a su uso: km de vía y trenes·km de larga y media distancia en un laborable ──
+   Base: ejes IGN de Adif, Adif Alta Velocidad y el enlace internacional de Figueres (LFP). Quedan fuera metros, tranvías y
+   redes autonómicas. Cada ruta suma sus trenes en los ejes de su recorrido, como el mapa de Análisis. */
+const RED_LD = ['adif', 'adifav', 'lfp'];
+{
+  const RUT = read('capas/rutas.json'), ACT = read('capas/rutas-actividad.json'), SVV = new Map(read('capas/servicios.json').variants.map(v => [v.id, v]));
+  const FE = datos.rail.features, carga = new Map(); let trenes = 0, sinTrazado = 0;
+  comprobarRed(ACT, FE, 'rutas-actividad.json');
+  for (const x of RUT.rutas) {
+    if (x.fam === 'Cercanías' || !(x.lab > 0) || x.o === null || x.d === null || x.o === x.d) continue;
+    trenes += x.lab;
+    let ids = ACT.traces.routes[x.id]?.filter(id => id.startsWith('ign:')).map(id => +id.slice(4));
+    if (!ids?.length && x.via?.incompleto) ids = [...new Set(SVV.get(x.via.variante)?.edges || [])].filter(i => FE[i]);
+    if (!ids?.length) { sinTrazado += x.lab; continue; }
+    for (const i of ids) { const id = FE[i].properties.id; carga.set(id, (carga.get(id) || 0) + x.lab); }
+  }
+  const base = unique.filter(f => RED_LD.includes(f.properties.net) && km(f) > 0);
+  const cruce = (key, order) => {
+    const t = new Map();
+    for (const f of base) { const k = key(f), n = carga.get(f.properties.id) || 0, x = t.get(k) || {id: k, km: 0, con: 0, tkm: 0};
+      x.km += km(f); if (n) x.con += km(f); x.tkm += km(f) * n; t.set(k, x); }
+    return [...t.values()].filter(x => x.km >= 1).map(x => ({id: x.id, km: round(x.km, 0), con: round(x.con, 0), tkm: round(x.tkm, 0)}))
+      .sort((a, b) => order ? order.indexOf(a.id) - order.indexOf(b.id) : b.km - a.km);
+  };
+  const suma = k => round(base.reduce((a, f) => a + k(f), 0), 0), con = f => carga.get(f.properties.id) || 0;
+  const tramosUso = [[0, 0, 'Ninguno'], [1, 10, '1–10'], [11, 30, '11–30'], [31, 60, '31–60'], [61, 1e9, 'Más de 60']];
+  red.ld = {
+    km: suma(km), con: suma(f => con(f) ? km(f) : 0), tkm: suma(f => km(f) * con(f)), trenes, trenes_sin_trazado: sinTrazado,
+    ancho: cruce(f => gaugeGroup(F.value(f, 'gauge')), ['1668', '1435', '1000', 'mixed', 'unknown']),
+    electrica: cruce(f => F.value(f, 'electric'), ['yes', 'no', 'unknown', 'notApplicable', 'pending']),
+    tipo: cruce(f => f.properties.perf || 'none', ['hs', 'conv', 'none']),
+    tipo_electrica: cruce(f => (f.properties.perf || 'none') + '|' + (F.value(f, 'electric') === 'yes' ? 'yes' : F.value(f, 'electric') === 'no' ? 'no' : 'unknown')),
+    vias: cruce(f => F.value(f, 'tracks'), ['1', '2', '3', '4', 'unknown', 'notApplicable', 'pending']),
+    titular: cruce(f => f.properties.net, RED_LD),
+    intensidad: tramosUso.map(([a, b, n]) => ({id: n, km: suma(f => con(f) >= a && con(f) <= b ? km(f) : 0), tkm: suma(f => con(f) >= a && con(f) <= b ? km(f) * con(f) : 0)}))
+  };
+}
+
 /* ── Estaciones Renfe (catálogo, toda España) ── */
 // Las mismas ubicaciones corregidas que aplica atlas.js al cargar; una estación de otro país se cuenta con su país.
 const lugares = read('capas/correcciones-estaciones.json').estaciones;
@@ -112,6 +152,10 @@ const corredores = {
       'https://www.transportes.gob.es/ministerio/comunicacion/sala-prensa/vie-25092026-1125',
       'https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/transportes-movilidad-sostenible/paginas/2026/220426-puente-corredor-mediterraneo.aspx']},
   // Tramos en servicio por los que no pasa ningún tren de alta velocidad de los horarios (regla de 150 m del visor).
+  // Tramos que faltan por abrir, sumados por nombre: los de Hermes y las obras que solo constan en anuncios oficiales.
+  pendientes: [...tally(cor.filter(x => x.status !== 'service'), x => x.corridor + '|' + x.status + '|' + x.name, x => Number(x.km) || 0)]
+    .map(([k, v]) => { const [corredor, estado, nombre] = k.split('|'); return {corredor, estado, nombre, km: round(v, 1)}; }).sort((a, b) => b.km - a.km),
+  otras_obras: obras.obras.map(o => ({nombre: o.nombre, linea: o.linea, estado: o.estado, km: o.km, fuente: o.fuente, url: o.url, fecha: o.fecha})),
   servicio_sin_trenes: cor.filter(x => x.status === 'service' && x.high_speed_trains === false)
     .map(x => ({corredor: x.corridor, nombre: x.name, km: round(Number(x.km) || 0, 1)})).sort((a, b) => b.km - a.km)
 };
@@ -183,14 +227,18 @@ const OF = read('capas/oferta.json'), RU = read('capas/rutas.json');
 const ST = OF.estaciones, PE = OF.por_estacion;   // mismo índice
 const metres = (a, b) => { const k = Math.cos((a[1] + b[1]) / 2 * Math.PI / 180); return Math.hypot((a[0] - b[0]) * k, a[1] - b[1]) * 111320; };
 const spain = i => ST[i].ca && ST[i].ca !== 'Fuera de España';
-const withTrains = ST.map((s, i) => ({i, n: s.n, c: s.c, ca: s.ca, pr: s.pr, lab: PE[i][0], fam: PE[i][3], av: PE[i][4], pri: PE[i][5], ult: PE[i][6], dest: PE[i][7]}))
+const withTrains = ST.map((s, i) => ({i, n: s.n, c: s.c, ca: s.ca, pr: s.pr, lab: PE[i][3].slice(0, 4).reduce((a, b) => a + b, 0), fam: PE[i][3].slice(0, 4), av: PE[i][4]}))
   .filter(s => s.lab > 0 && s.c && spain(s.i));
-const FAM = Object.keys(OF.familias);
+const FAM = Object.keys(OF.familias).filter(f => f !== 'Cercanías');   // larga y media distancia
+const FAMS_LD = ['Alta velocidad', 'Avant', 'Intercity', 'Regional'];   // orden de PE[i][3]
+if (FAM.length !== 4 || FAMS_LD.some(f => !FAM.includes(f))) throw new Error('oferta.json: cambian las familias de servicio');
+const fuentesLD = Object.fromEntries(Object.entries(OF.fuentes).filter(([k]) => k !== 'cercanias'));
 const oferta = {
-  referencia: OF.referencia, universo: OF.universo, fuentes: OF.fuentes,
-  familias: FAM.map(f => ({nombre: f, ...OF.familias[f]})),
+  referencia: OF.referencia, fuentes: fuentesLD,
+  universo: 'Trenes de larga y media distancia con horario público: AVE, Avlo, Avant, Intercity y Regional de Renfe, OUIGO e iryo. Sin Cercanías.',
+  familias: FAMS_LD.map(f => { const {lab, sab, dom, dias} = OF.familias[f]; return {nombre: f, lab, sab, dom, dias}; }),
   trenes: FAM.reduce((a, f) => ({lab: a.lab + OF.familias[f].lab, sab: a.sab + OF.familias[f].sab, dom: a.dom + OF.familias[f].dom}), {lab: 0, sab: 0, dom: 0}),
-  estaciones_con_tren: withTrains.length, estaciones_total: ST.filter((s, i) => spain(i)).length,
+  estaciones_con_tren: withTrains.length, estaciones_total: ST.filter((s, i) => spain(i)).length,   // todas las de los horarios, también las que solo tienen Cercanías
   paradas: withTrains.reduce((a, s) => a + s.lab, 0),
   semana: OF.semana,
   // Alta velocidad comercial por marca (AVE incluye AVE Euromed): laborable, sábado, domingo y lunes a domingo.
@@ -198,20 +246,15 @@ const oferta = {
     const M = ks.map(k => OF.marcas?.[k]).filter(Boolean);
     return {nombre, lab: M.reduce((a, m) => a + m.lab, 0), sab: M.reduce((a, m) => a + m.sab, 0), dom: M.reduce((a, m) => a + m.dom, 0),
       dias: [0, 1, 2, 3, 4, 5, 6].map(i => M.reduce((a, m) => a + m.dias[i], 0))};
-  }),
-  tramos: [['1–2', 1, 2], ['3–10', 3, 10], ['11–30', 11, 30], ['31–100', 31, 100], ['101–300', 101, 300], ['más de 300', 301, 1e9]]
-    .map(([label, a, b]) => ({label, n: withTrains.filter(s => s.lab >= a && s.lab <= b).length}))
+  })
 };
-// Pareto: estaciones de más a menos paradas; qué % de estaciones suma el 50 % (y el 80 %) de las paradas. Gini aparte.
-{
-  const v = withTrains.map(s => s.lab).sort((a, b) => b - a), tot = v.reduce((a, b) => a + b, 0);
-  let acc = 0, p50 = null, p80 = null; const pts = [[0, 0]], step = Math.max(1, Math.floor(v.length / 60));
-  v.forEach((x, i) => { acc += x; const xs = (i + 1) / v.length, ys = acc / tot;
-    if (p50 === null && ys >= .5) p50 = xs; if (p80 === null && ys >= .8) p80 = xs;
-    if (i % step === 0 || i === v.length - 1) pts.push([round(xs * 100, 1), round(ys * 100, 1)]); });
-  const asc = [...v].reverse(); let g = 0; asc.forEach((x, i) => { g += (2 * (i + 1) - asc.length - 1) * x; });
-  oferta.pareto = {puntos: pts, p50: round(p50 * 100, 1), p80: round(p80 * 100, 1), n50: Math.round(p50 * v.length), gini: round(g / (asc.length * tot), 2)};
-}
+// Concentración: cuántas estaciones, de más a menos trenes, suman el 50 % y el 80 % de las paradas, en total y por servicio.
+const concentra = v => {
+  const o = v.filter(x => x > 0).sort((a, b) => b - a), tot = o.reduce((a, b) => a + b, 0), hasta = q => { let acc = 0; return o.findIndex(x => (acc += x) >= q * tot) + 1; };
+  let g = 0; [...o].reverse().forEach((x, i) => { g += (2 * (i + 1) - o.length - 1) * x; });
+  return {estaciones: o.length, paradas: tot, n50: hasta(.5), n80: hasta(.8), gini: round(g / (o.length * tot), 2)};
+};
+oferta.concentracion = {todos: concentra(withTrains.map(s => s.lab)), ...Object.fromEntries(FAMS_LD.map((f, k) => [f, concentra(withTrains.map(s => s.fam[k]))]))};
 // Competencia en alta velocidad comercial por estación (AVE+Euromed, Avlo, OUIGO, iryo; Avant aparte).
 oferta.competencia = withTrains.filter(s => s.av[3] + s.av[4] > 0)
   .map(s => ({n: s.n, c: s.c, ave: s.av[0], avlo: s.av[1], ouigo: s.av[3], iryo: s.av[4], avant: s.av[2]}))
@@ -238,28 +281,53 @@ const bbox = g => { const b = [Infinity, Infinity, -Infinity, -Infinity]; const 
   for (const p of polys) for (const [x, y] of p[0]) { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } return b; };
 const munis = demo.municipalities.features.map(f => ({id: f.properties.id, n: f.properties.name, pr: f.properties.province, pob: f.properties.population, c: centroid(f.geometry), g: f.geometry, bb: bbox(f.geometry)}))
   .filter(m => m.c && CFG.peninsular(m.c) && m.pob > 0);
-const POB = munis.reduce((a, m) => a + m.pob, 0), DIST = [2, 5, 10], NS = [1, 2, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300];
+/* Un municipio cuenta como servido si en su término, o a 10 km o menos de su centro, paran N o más trenes de larga y media
+   distancia al día. Un tren no se cuenta dos veces: a la estación con más trenes solo se le suman otras que no comparten con ella
+   ninguna ruta (en Bilbao, Abando y La Concordia). Una sola distancia para el KPI, el mapa y la lista: así cuentan lo mismo. */
+const rutasDe = new Map();
+RU.rutas.forEach((x, i) => { if (x.fam !== 'Cercanías' && x.lab > 0) for (const e of x.est || []) { const k = RU.estaciones[e].k; if (!rutasDe.has(k)) rutasDe.set(k, new Set()); rutasDe.get(k).add(i); } });
+const POB = munis.reduce((a, m) => a + m.pob, 0), RADIO = 10, NS = [1, 5, 10, 20, 40], GRANDE = 20000;
 for (const m of munis) {
-  m.best = DIST.map(() => 0); m.near10 = null;
+  m.best = 0; m.est = []; m.near = NS.map(() => null); const cerca = [];
   for (const s of withTrains) {
     const d = inGeom(s.c, m.g, m.bb) ? 0 : metres(m.c, s.c);
-    DIST.forEach((km, k) => { if (d <= km * 1000 && s.lab > m.best[k]) m.best[k] = s.lab; });
-    if (s.lab >= 10 && (!m.near10 || d < m.near10.d)) m.near10 = {n: s.n, d, lab: s.lab};
+    if (d <= RADIO * 1000) cerca.push({s, d, r: rutasDe.get(ST[s.i].k)});
+    NS.forEach((N, k) => { if (s.lab >= N && (!m.near[k] || d < m.near[k].d)) m.near[k] = {n: s.n, d, lab: s.lab}; });
+  }
+  const vistas = new Set();
+  for (const {s, r} of cerca.sort((a, b) => b.s.lab - a.s.lab || a.d - b.d)) {
+    if (!r?.size || [...r].some(x => vistas.has(x))) { if (m.est.length) continue; }
+    for (const x of r || []) vistas.add(x);
+    m.best += s.lab; m.est.push(s.n);
   }
 }
-const cobertura = {
-  poblacion: POB, municipios: munis.length, fecha: demo.meta.municipalityDate, distancias: DIST, umbrales: NS,
-  metodo: 'Estimación municipal: se atribuye toda la población del municipio según la mejor estación de la muestra. Distancia 0 si está dentro del término; en otro caso, línea recta desde el centroide. No mide la distancia de cada residente.',
-  ambito: 'Península. Solo horarios de Renfe, OUIGO e iryo; quedan fuera los operadores autonómicos, metros y tranvías, aunque aparezcan en el mapa.',
-  curva: DIST.map((km, k) => NS.map(N => round(100 * munis.filter(m => m.best[k] >= N).reduce((a, m) => a + m.pob, 0) / POB, 1))),
-  // Huecos: municipios de más de 20.000 habitantes sin estación con ≥ 10 trenes/día a ≤ 10 km.
-  huecos: munis.filter(m => m.pob > 20000 && m.best[2] < 10).sort((a, b) => b.pob - a.pob)
-    .map(m => ({id: m.id, n: m.n, pr: m.pr, pob: m.pob, c: m.c.map(x => round(x, 4)), cerca: m.near10 ? {n: m.near10.n, km: round(m.near10.d / 1000, 1), lab: m.near10.lab} : null}))
+// Comunidad de cada municipio por el código INE de su provincia (los dos primeros dígitos) y contorno simplificado para el mapa.
+const CA = {'04 11 14 18 21 23 29 41': 'Andalucía', '22 44 50': 'Aragón', '33': 'Asturias', '39': 'Cantabria', '05 09 24 34 37 40 42 47 49': 'Castilla y León',
+  '02 13 16 19 45': 'Castilla-La Mancha', '08 17 25 43': 'Cataluña', '03 12 46': 'Comunitat Valenciana', '06 10': 'Extremadura', '15 27 32 36': 'Galicia',
+  '28': 'Madrid', '30': 'Murcia', '31': 'Navarra', '01 20 48': 'País Vasco', '26': 'La Rioja'};
+const caDe = Object.fromEntries(Object.entries(CA).flatMap(([k, n]) => k.split(' ').map(p => [p, n])));
+for (const m of munis) { m.ca = caDe[String(m.id).slice(0, 2)]; if (!m.ca) throw new Error('Municipio peninsular sin comunidad: ' + m.id); }
+const simplifica = (pts, tol) => {   // Douglas-Peucker sobre un anillo cerrado
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; const st = [[0, pts.length - 1]];
+  while (st.length) { const [a, b] = st.pop(), [x1, y1] = pts[a], [x2, y2] = pts[b], dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); let mi = -1, md = tol;
+    for (let i = a + 1; i < b; i++) { const d = L > 1e-9 ? Math.abs(dy * pts[i][0] - dx * pts[i][1] + x2 * y1 - y2 * x1) / L : Math.hypot(pts[i][0] - x1, pts[i][1] - y1); if (d > md) { md = d; mi = i; } }
+    if (mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); } }
+  return pts.filter((_, i) => keep[i]);
 };
-// Habitantes (no solo %) de cada punto de la curva, para la tabla completa.
-cobertura.curva_pob = DIST.map((km, k) => NS.map(N => munis.filter(m => m.best[k] >= N).reduce((a, m) => a + m.pob, 0)));
+const contorno = demo.communities.features.flatMap(f => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).map(p => p[0]))
+  .filter(r => CFG.peninsular(r[0]) && r.length > 3).map(r => simplifica(r, .012).map(p => [round(p[0], 2), round(p[1], 2)])).filter(r => r.length > 5);
+const pobDe = l => l.reduce((a, m) => a + m.pob, 0);
+const cobertura = {
+  poblacion: POB, municipios: munis.length, fecha: demo.meta.municipalityDate, radio: RADIO, umbrales: NS, grande: GRANDE,
+  por_umbral: NS.map(N => { const s = munis.filter(m => m.best >= N); return {n: N, pct: round(100 * pobDe(s) / POB, 1), pob: pobDe(s), municipios: s.length}; }),
+  comunidades: [...new Set(munis.map(m => m.ca))].map(ca => { const l = munis.filter(m => m.ca === ca); return {n: ca, pob: pobDe(l), servida: NS.map(N => pobDe(l.filter(m => m.best >= N)))}; }),
+  // Municipios de más de 20.000 habitantes: [nombre, provincia, comunidad, habitantes, [lon, lat], trenes al día, estaciones que los suman (de más a menos), estación más cercana con ≥ N trenes por umbral].
+  grandes: munis.filter(m => m.pob > GRANDE).sort((a, b) => b.pob - a.pob)
+    .map(m => [m.n, m.pr, m.ca, m.pob, m.c.map(x => round(x, 3)), m.best, m.est.slice(0, 3), m.near.map((x, k) => x && m.best < NS[k] ? [x.n, round(x.d / 1000, 1), x.lab] : null)]),
+  contorno
+};
 // Lista de estaciones con tren (Pareto, ranking filtrable por servicio y territorio). Municipio = término que contiene la
-// estación (INE). Campos: [nombre, [lon, lat], comunidad, provincia, municipio, trenes, [AV, Avant, Intercity, Regional, Cercanías]].
+// estación (INE). Campos: [nombre, [lon, lat], comunidad, provincia, municipio, trenes, [AV, Avant, Intercity, Regional]].
 {
   const oficiales = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/rutas/municipios-estaciones.json'), 'utf8')).estaciones;
   oferta.municipios_verificados = [];
@@ -277,8 +345,6 @@ cobertura.curva_pob = DIST.map((km, k) => NS.map(N => munis.filter(m => m.best[k
   };
   oferta.estaciones = withTrains.sort((a, b) => b.lab - a.lab).map(s => [s.n, s.c, s.ca, s.pr, muniOf(s), s.lab, s.fam]);
 }
-cobertura.kpi = {n10_5: cobertura.curva[1][NS.indexOf(10)], n1_5: cobertura.curva[1][NS.indexOf(1)], n30_5: cobertura.curva[1][NS.indexOf(30)]};
-cobertura.huecos_pob = cobertura.huecos.reduce((a, m) => a + m.pob, 0);
 
 /* ── Velocidad comercial programada entre capitales.
    Tiempo: el tren directo más rápido entre las dos capitales, pare donde pare (oferta.json · capitales, de build-rutas).
@@ -344,14 +410,14 @@ cobertura.huecos_pob = cobertura.huecos.reduce((a, m) => a + m.pob, 0);
       if (!d && ((o === a && z === b) || (o === b && z === a))) d = v.edges.reduce((x, fid) => x + (Number(datos.rail.features[fid]?.properties.length_m) || 0), 0);
       if (d) ks.push(d / 1000); if (ks.length >= 5) break;
     }
-    if (!ks.length) return null; ks.sort((x, y) => x - y); return ks[Math.floor(ks.length / 2)];   // mediana de hasta 5 variantes
+    if (!ks.length) return null; ks.sort((x, y) => x - y); return ks[(ks.length - 1) >> 1];   // mediana de hasta 5 variantes; con número par, la menor (un ramal de más infla la suma, nunca la reduce)
   };
   // Cada sentido tiene su propio mínimo horario. La distancia es una estimación entre esas estaciones sobre variantes
   // inferidas, no el kilometraje certificado del tren concreto. Se reutiliza solo la distancia, nunca el tiempo inverso.
   const distances = new Map();
   const distanceOf = (a, b) => { const key = [a, b].sort().join('|'); if (!distances.has(key)) distances.set(key, kmBetween(a, b)); return distances.get(key); };
   const fastest = new Map();
-  for (const x of OF.capitales) { const k = x[6] + '>' + x[7]; if (!fastest.has(k) || x[2] < fastest.get(k)[2]) fastest.set(k, x); }
+  for (const x of OF.capitales) { if (x[5] === 'Cercanías') continue; const k = x[6] + '>' + x[7]; if (!fastest.has(k) || x[2] < fastest.get(k)[2]) fastest.set(k, x); }
   const best = new Map();
   for (const [a, b, min, marca, op, fam, ca, cb] of fastest.values()) {
     const A = caps.get(ca), B = caps.get(cb); if (!A || !B) continue;
@@ -360,14 +426,14 @@ cobertura.huecos_pob = cobertura.huecos.reduce((a, m) => a + m.pob, 0);
     const n = k => ST.find(s => s.k === k)?.n;
     if (!best.has(key) || kmh > best.get(key).kmh)
       best.set(key, {rel: key, origen: A.name, destino: B.name, capitales: [ca, cb], estaciones: [a, b], de: n(a), a: n(b), marca, fam, op,
-        km: round(km, 0), min, kmh: round(kmh, 0), distancia_estimada: true, pob: A.population + B.population});
+        km: round(km, 0), min, kmh: round(kmh, 0), recta: round(metres(coordOf.get(a), coordOf.get(b)) / 1000, 0), distancia_estimada: true});
   }
   oferta.velocidad_pares = best.size;
   oferta.velocidad = [...best.values()].sort((x, y) => y.kmh - x.kmh);
 }
 
-/* ── Intermodalidad con el universo completo: estación con tren más cercana (≤ 15 km) ── */
-const nearest = (c, max = 15000) => { let b = null, bd = max; for (const s of withTrains) { const d = metres(c, s.c); if (d < bd) { bd = d; b = s; } } return b ? {n: b.n, m: Math.round(bd), lab: b.lab} : null; };
+/* ── Intermodalidad: estación con tren de larga o media distancia más cercana (en la península, sin tope de distancia) ── */
+const nearest = (c, max = CFG.peninsular(c) ? Infinity : 0) => { let b = null, bd = max; for (const s of withTrains) { const d = metres(c, s.c); if (d < bd) { bd = d; b = s; } } return b ? {n: b.n, m: Math.round(bd), lab: b.lab} : null; };
 intermodal.puertos = intermodal.puertos.map(p => ({...p, cerca: nearest(p.coord)}));
 intermodal.aeropuertos = intermodal.aeropuertos.map(p => ({...p, cerca: nearest(p.coord)}));
 
@@ -376,81 +442,57 @@ const kmOf = (list, id) => list.find(x => x.id === id)?.km || 0;
 const glosario = {
   km_av: {prestaciones: kmOf(red.prestaciones, 'hs'), corredores: corredores.total.service, adifav: kmOf(red.titularidad, 'adifav'),
     adifav_conv: red.net_perf.find(x => x.id === 'adifav')?.conv || 0, adif_hs: red.net_perf.find(x => x.id === 'adif')?.hs || 0},
-  estaciones: {catalogo: estaciones.total, horario: oferta.estaciones_total, con_tren: oferta.estaciones_con_tren, variantes: servicios.estaciones},
+  estaciones: {catalogo: estaciones.total, horario: oferta.estaciones_total, con_tren: oferta.estaciones_con_tren},
   av: {comercial: OF.familias['Alta velocidad'].lab, avant: OF.familias['Avant'].lab, total: oferta.trenes.lab}
 };
 
 const fuentes = {
-  red: datos.meta.source + ' · descargado ' + datos.meta.retrieved + '; ancho completado con Adif (' + (ancho.meta.adif_downloaded || '') + ')',
-  horarios: OF.universo,
-  poblacion: 'INE · Censo anual de población a ' + demo.meta.municipalityDate + ' (municipios)'
+  red: 'IGN · Redes de transporte (API de idee.es), descargado el ' + fecha(datos.meta.retrieved) + '; ancho completado con datos de Adif' + (ancho.meta.adif_downloaded ? ' del ' + fecha(ancho.meta.adif_downloaded) : ''),
+  horarios: oferta.universo,
+  poblacion: 'INE · Censo anual de población a ' + fecha(demo.meta.municipalityDate) + ', por municipios'
 };
 for (const m of munis) { delete m.g; delete m.bb; }
-/* ── Titulares: la conclusión de cada capítulo, escrita también en cabina.html (sin «Calculando…» en el primer pintado) ── */
-const nf = new Intl.NumberFormat('es-ES'), pf = new Intl.NumberFormat('es-ES', {maximumFractionDigits: 1});
-const fam = Object.fromEntries(oferta.familias.map(f => [f.nombre, f.lab]));
-const cerShare = fam['Cercanías'] / oferta.trenes.lab;
-const comp = oferta.competencia.map(c => ({...c, priv: (c.ouigo + c.iryo) / (c.ave + c.avlo + c.ouigo + c.iryo)}));
-// Solo estaciones con 30 trenes de alta velocidad o más: en Puertollano, 2 trenes de iryo serían «el 100 %».
-const compBig = comp.filter(c => c.ave + c.avlo + c.ouigo + c.iryo >= 30), compMax = compBig.reduce((a, b) => b.priv > a.priv ? b : a, compBig[0]);
-const kmAV = kmOf(red.prestaciones, 'hs'), kmNo = kmOf(red.electrificacion, 'no'), kmKnown = red.km - kmOf(red.ancho, 'unknown');
-const refDate = new Date(oferta.referencia.laborable + 'T12:00:00').toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
 // Pastilla de la cabecera: día de los horarios y próxima regeneración (rutas-semanal.yml: cada lunes).
 const shortDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', {weekday: 'short', day: 'numeric', month: 'short'}).replace(/[.,]/g, '');
 const nextMonday = (() => { const d = new Date((OF.generado || oferta.referencia.laborable) + 'T12:00:00'); do d.setDate(d.getDate() + 1); while (d.getDay() !== 1); return d.toISOString().slice(0, 10); })();
 oferta.actualizacion = {generado: OF.generado, proxima: nextMonday};
-const titulares = {
-  ref: 'Horarios del ' + shortDate(oferta.referencia.laborable) + '|Próxima actualización: ' + shortDate(nextMonday),
-  cobertura: `La cobertura municipal estimada alcanza el ${Math.round(cobertura.kpi.n10_5)} % con al menos 10 trenes al día; ${cobertura.huecos.length} municipios grandes quedan fuera de ese umbral en la muestra`,
-  servicio: `${Math.round(cerShare * 10)} de cada 10 trenes son de Cercanías, y el ${pf.format(oferta.pareto.p50)} % de las estaciones concentra la mitad de las paradas`,
-  competencia: `iryo y OUIGO paran en ${comp.length} estaciones; donde más pesan, en ${compMax.n}, son ${Math.round(compMax.priv * 100)} de cada 100 trenes de alta velocidad`,
-  red: `El ${Math.round(100 * kmAV / red.km)} % de la red es de alta velocidad y el ${Math.round(100 * kmNo / red.km)} % sigue sin electrificar; ya se conoce el ancho del ${pf.format(100 * kmKnown / red.km)} % de los km`
-};
-/* ── Ola 2 · uso (INE, CNMC mercancías, Eurostat): capas/mercado.json, que descarga tools/build-cabina-mercado.mjs.
-   Se lee sin red, así este script y su --check siguen funcionando sin conexión. Si falta, el capítulo no se pinta. ── */
+const cabecera = ['Horarios del ' + shortDate(oferta.referencia.laborable), 'Próxima actualización: ' + shortDate(nextMonday)];
+/* ── Uso (INE) y seguridad: capas/mercado.json, que descarga tools/build-cabina-mercado.mjs. Se lee sin red, así este script y
+   su --check siguen funcionando sin conexión; si falta, el capítulo no se pinta. Solo larga y media distancia. ── */
 const MERC = path.join(V, 'capas', 'mercado.json');
-const mercado = fs.existsSync(MERC) ? JSON.parse(fs.readFileSync(MERC, 'utf8')) : null;
-if (mercado) {
-  const V2 = mercado.viajeros.resumen, S2 = mercado.viajeros.series, keys = Object.keys(S2);
-  // Total del tren: suma de los cuatro tipos, últimos 12 meses frente a los 12 anteriores (meses de la serie INE).
-  const sumMeses = (a, b) => keys.reduce((t, k) => t + S2[k].meses.slice(a, b).reduce((x, [, v]) => x + v, 0), 0);
-  const nM = S2[keys[0]].meses.length, m12 = sumMeses(nM - 12, nM), prev = sumMeses(nM - 24, nM - 12);
-  const var12 = round(100 * (m12 / prev - 1));
-  mercado.viajeros.total12 = {m12: round(m12, 0), anterior: round(prev, 0), var12};
-  titulares.uso = `La alta velocidad tiene un ${Math.round(V2.av.vs2019)} % más viajeros que en 2019; el tren en conjunto, un ${pf.format(Math.abs(var12))} % ${var12 >= 0 ? 'más' : 'menos'} que hace un año`;
+let mercado = null;
+if (fs.existsSync(MERC)) {
+  const {viajeros: v, seguridad, fuentes: f} = JSON.parse(fs.readFileSync(MERC, 'utf8'));
+  const series = Object.fromEntries(['av', 'media', 'resto_ld'].map(k => [k, v.series[k]])), meses = series.av.meses.map(([m]) => m);
+  if (Object.values(series).some(x => x.meses.length !== meses.length || x.meses.some(([m], i) => m !== meses[i]))) throw new Error('mercado.json: las series del INE no tienen los mismos meses');
+  const suma = (a, b) => Object.values(series).reduce((t, x) => t + x.meses.slice(a, b).reduce((y, [, n]) => y + n, 0), 0), n = meses.length;
+  mercado = {fuentes: {ine: f.ine, ine_seguridad: f.ine_seguridad}, seguridad,
+    viajeros: {ultimo: v.ultimo, series, evento: v.choque_av.evento, corredores_1t: v.choque_av.corredores_1t,
+      total12: {m12: round(suma(n - 12, n), 0), anterior: round(suma(n - 24, n - 12), 0), var12: round(100 * (suma(n - 12, n) / suma(n - 24, n - 12) - 1))}}};
 }
-/* ── Ola 2 · competencia en viajeros (CNMC): capas/cnmc.json, de tools/build-cnmc.mjs. Solo lo que pinta la Cabina. ── */
+/* ── Competencia en viajeros (CNMC): capas/cnmc.json, de tools/build-cnmc.mjs. Solo lo que pinta la Cabina. ── */
 const CN = path.join(V, 'capas', 'cnmc.json');
 let cnmc = null;
 if (fs.existsSync(CN)) {
   const c = JSON.parse(fs.readFileSync(CN, 'utf8'));
-  const tot = op => c.corredores.reduce((a, x) => a + (x.a2025.operadores[op]?.viajeros || 0), 0);
-  const all = ['Renfe', 'OUIGO', 'iryo'].reduce((a, op) => a + tot(op), 0);
-  const desde = c.serie.findIndex(s => s.t === '2023T2');
-  cnmc = {licencia: c.licencia, fuentes: Object.values(c.fuentes).map(f => f.label), ultimo_trimestre: c.ultimo_trimestre, notas: c.notas,
-    corredores: c.corredores.map(x => ({corredor: x.corredor, viajeros: x.a2025.viajeros, op: Object.fromEntries(Object.entries(x.a2025.operadores).map(([k, v]) => [k, {cuota: v.cuota, ocupacion: v.ocupacion}]))})),
-    renfe_2025: round(100 * tot('Renfe') / all), ocupacion_5: c.ocupacion_5, serie: c.serie.map(s => [s.t, s.renfe]),
-    renfe_desde_2023: round(c.serie.slice(desde).reduce((a, s) => a + s.renfe, 0) / (c.serie.length - desde)), precio_2025: c.precio_2025};
-  // Precio: AVE frente a la opción más barata de cada trayecto (2025, año completo), media de los cinco.
-  const ratios = c.precio_2025.map(p => p['Renfe-AVE'] / Math.min(...['Renfe-AVLO', 'Iryo', 'OUIGO'].map(k => p[k]).filter(v => v != null)));
-  cnmc.ave_vs_barato = round(ratios.reduce((a, b) => a + b, 0) / ratios.length, 2);
-  titulares.competencia = `Renfe conserva el ${Math.round(cnmc.renfe_2025)} % de los viajeros de alta velocidad en los cinco corredores con competencia, y el AVE cuesta en torno a ${pf.format(round(cnmc.ave_vs_barato, 1))} veces la opción más barata`;
+  cnmc = {licencia: c.licencia, fuentes: Object.values(c.fuentes).map(f => f.label), ultimo_trimestre: c.ultimo_trimestre, ultimos_4: c.ultimos_4,
+    corredores: c.corredores.map(({corredor, a2025, ult4}) => ({corredor, a2025, ult4})),
+    ocupacion_5: c.ocupacion_5, serie: c.serie.map(s => [s.t, s.op.Renfe, s.op.OUIGO, s.op.iryo]), precio_2025: c.precio_2025};
 }
 
-const out = JSON.stringify({version: 2, generado_con: 'tools/build-cabina.mjs', fuentes, red, estaciones, corredores, tenT, territorio, intermodal, turismo, urbano, servicios, oferta, cobertura, glosario, mercado, cnmc, titulares}) + '\n';
-// Escribe los titulares en el HTML: <h2 id="X-t">…</h2> y <p id="ref" …>…</p>.
+const out = JSON.stringify({version: 2, generado_con: 'tools/build-cabina.mjs', fuentes, red, estaciones, corredores, tenT, territorio, intermodal, turismo, urbano, servicios, oferta, cobertura, glosario, mercado, cnmc}) + '\n';
+// Escribe en el HTML la fecha de los horarios y la de la próxima actualización (los títulos de cada capítulo son fijos).
 const HTML = path.join(V, 'cabina.html');
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const html0 = fs.readFileSync(HTML, 'utf8');
 let html = html0;
-for (const k of ['cobertura', 'servicio', 'uso', 'competencia', 'red'].filter(k => titulares[k])) html = html.replace(new RegExp('(<h2 id="' + k + '-t">)[^<]*(</h2>)'), (m, a, b) => a + esc(titulares[k]) + b);
-{ const [a1, a2] = titulares.ref.split('|');
+{ const [a1, a2] = cabecera;
   html = html.replace(/(<span[^>]*id="ref-date"[^>]*>)[^<]*(<\/span>)/, (m, a, b) => a + esc(a1) + b).replace(/(<span[^>]*id="ref-next"[^>]*>)[^<]*(<\/span>)/, (m, a, b) => a + esc(a2) + b); }
 
 if (process.argv.includes('--check')) {
   const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
-  if (cur !== out || html !== html0) { console.error('capas/cabina.json o los titulares de cabina.html no están al día: node tools/build-cabina.mjs'); process.exit(1); }
-  console.log('capas/cabina.json y titulares al día');
+  if (cur !== out || html !== html0) { console.error('capas/cabina.json o las fechas de cabina.html no están al día: node tools/build-cabina.mjs'); process.exit(1); }
+  console.log('capas/cabina.json y fechas al día');
 } else {
   fs.writeFileSync(OUT, out);
   if (html !== html0) fs.writeFileSync(HTML, html);
