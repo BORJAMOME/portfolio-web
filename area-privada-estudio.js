@@ -1704,6 +1704,8 @@ window.APEstudio = (function () {
     Marcas.pinBar($('#sbar'), $('.appbar'));
     Marcas.backTop($('#detail'), root);
     $$('.vbtn', $('#detail')).forEach(function (b) { b.addEventListener('click', function () { var v = t.vocab[+b.dataset.vf]; Marcas.viewer({ title: v[0], text: v[1], html: clean(v[2]), ret: b, host: root }); }); });
+    if (window.MEMenu && window.MEMenu.tablas) window.MEMenu.tablas($('#sbody'), '.tw');
+    if (window.MEMenu && window.MEMenu.signos) window.MEMenu.signos($('#sbody'));   // + en verde, − en rojo en las tablas
     mountSims(estilos);
     return anchor && ID.test(anchor) ? anchor : null;
   }

@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "72b7e49",
+ "huella": "9453178",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -12,7 +12,7 @@ export default {
   "tablas": 54,
   "funciones": 8,
   "herramientas": 65,
-  "relaciones": 249,
+  "relaciones": 250,
   "sinExplicar": 0
  },
  "columnas": [
@@ -4450,6 +4450,12 @@ export default {
   {
    "de": "w:incidencias-semanales",
    "a": "h:visor",
+   "tipo": "ejecuta",
+   "detalle": []
+  },
+  {
+   "de": "w:retrasos-diario",
+   "a": "h:analisis",
    "tipo": "ejecuta",
    "detalle": []
   },

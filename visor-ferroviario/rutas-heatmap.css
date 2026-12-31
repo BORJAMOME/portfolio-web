@@ -59,7 +59,7 @@
 .rh-table-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 10px}.rh-table-tools h3{margin:0;flex:1;font-size:var(--text-h3);font-weight:400}.rh-pager p{margin:0 auto 0 0;font-size:var(--fs-xs);color:var(--muted)}.rh-pager{margin-top:10px}
 .rh-table-tools input{min-height:44px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:4px;font:inherit;font-size:var(--fs-xs);background:var(--card);color:var(--ink);min-width:240px}
 .rt-btn:disabled{opacity:.45;cursor:default}
-#rh-table{width:100%;border-collapse:collapse;font-size:var(--fs-xs);background:var(--card)}
+#rh-table{width:100%;border-collapse:collapse;font-size:var(--fs-xs);background:var(--table-bg)}
 #rh-table td,#rh-table th{padding:4px 14px;border-bottom:1px solid var(--line);text-align:left}#rh-table .n{text-align:right;font-variant-numeric:tabular-nums}
 #rh-table button{min-height:36px;padding:0;border:0;background:none;color:var(--navy);font:inherit;text-align:inherit;cursor:pointer}#rh-table button:hover{text-decoration:underline}
 #rh-table th button{font-weight:600;color:var(--muted)}#rh-table th[aria-sort] button{color:var(--ink)}#rh-table th[aria-sort=descending] button::after{content:' ↓'}#rh-table th[aria-sort=ascending] button::after{content:' ↑'}
