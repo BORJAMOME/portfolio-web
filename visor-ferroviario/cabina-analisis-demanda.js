@@ -19,7 +19,8 @@
     // Los trenes también son los de 2025: el horario de la semana de referencia puede llevar un corte o un servicio reducido.
     const trenes25=r=>{const k=Object.keys(cnmc.trimestral).find(x=>x===r||x.startsWith(r+'/')),q=MD.porMeses(cnmc.trimestral[k],D.demanda.meses.av.meses,kmCorredor(D,k),2025);
       return Math.round(q.reduce((a,m)=>a+m.reales*m.dias,0)/365);};
-    const C=D.demanda.corredores.map(x=>{const p=P.rutas[x.ruta],m=mercado.cuotas.rutas[x.ruta];return {...x,frecuencias:trenes25(x.ruta),viajeros:p.viajeros/1e6,precio:p.ingreso*IVA,neto:p.ingreso,dv:p.dv,di:p.di,cuota:m[0],modos:m};});
+    // Un corte de vía puede dejar un corredor sin trenes esa semana: sin su distancia no hay cuenta, y no sale.
+    const C=D.demanda.corredores.filter(x=>kmCorredor(D,x.ruta)).map(x=>{const p=P.rutas[x.ruta],m=mercado.cuotas.rutas[x.ruta];return {...x,frecuencias:trenes25(x.ruta),viajeros:p.viajeros/1e6,precio:p.ingreso*IVA,neto:p.ingreso,dv:p.dv,di:p.di,cuota:m[0],modos:m};});
     let k=C[0],vt=mod.valor_tiempo,R={};
     const sc=lista('q-c','Ruta',C.map((x,i)=>[i,ruta(x.ruta)]),0),pan=el('div','an-panel'),perfil=segmentos('Cuánto valora el tiempo el viajero',[[mod.ocio,'Ocio'],[mod.valor_tiempo,'Media'],[mod.negocios,'Negocios']],vt,v=>{vt=+v;draw();});
     const cont=el('div','an-chart cb-card an-lisa'),kp=el('div'),mo=conTip(el('div')),moB=el('div'),fig=conTip(el('div')),res=el('p','an-result'),tor=conTip(el('div')),atras=conTip(el('div')),sim=el('div','an-sim');res.setAttribute('aria-live','polite');mo.append(moB);sim.append(pan,cont);
@@ -106,9 +107,9 @@
 
   /* ══ 10 · Mes punta ══ */
   function meses({D,cnmc}){
-    const c=$('#c-meses'),ANIO=2025,INE=D.demanda.meses.av.meses,CO=Object.keys(cnmc.trimestral).filter(k=>/^Madrid/.test(k));
+    const c=$('#c-meses'),ANIO=2025,INE=D.demanda.meses.av.meses,CO=Object.keys(cnmc.trimestral).filter(k=>/^Madrid/.test(k)&&kmCorredor(D,k));
     const kmDe=k=>kmCorredor(D,k);
-    let k=CO.find(x=>/Barcelona/.test(x)),Q=[],fijo=null;
+    let k=CO.find(x=>/Barcelona/.test(x))||CO[0],Q=[],fijo=null;
     const sc=lista('m-s','Corredor',CO.map(x=>[x,ruta(x)]),k),r1=range('m-o',{label:'Ocupación que busco',min:50,max:100,step:1,value:85,unit:'%',scale:['50 %','100 %']}),r2=range('m-g',{label:'Si viajara más o menos gente',min:-20,max:40,step:1,value:0,
       unit:v=>v?signado(v):'Como en 2025',scale:['−20 %','+40 %']}),pan=el('div','an-panel an-fila');pan.append(sc.box,r1.box,r2.box);
     const pasos=el('ol','an-pasos'),fig=conTip(el('div')),res=el('p','an-result'),fig2=conTip(el('div')),res2=el('p','an-result'),r3=range('m-f',{label:'Trenes al día por sentido, iguales todo el año',min:1,max:60,step:1,value:30,unit:'trenes',scale:['1','60']}),pan2=el('div',
@@ -139,8 +140,10 @@
     },'Ocupación de cada mes con los mismos trenes todo el año');
     const fijos=()=>{const n=+r3.inp.value,o=Q.map(q=>q.v/(n*q.plazas)),sin=Q.reduce((a,q,i)=>a+Math.max(0,q.v-n*q.plazas)*2*q.dias,0),ll=o.filter(x=>x>1).length,t=n*Q.reduce((a,q)=>a+q.dias*2,0),m=Q.reduce((a,q)=>a+Math.min(q.v,n*q.plazas)*2*q.dias,0)/Q.reduce((a,
       q)=>a+n*q.plazas*2*q.dias,0);chart2.repaint();
+      const sobra=t-Q.reduce((a,q)=>a+q.t*2*q.dias,0);
       res2.textContent=`Con ${plural(n,'tren','trenes')} por sentido todo el año harías ${fmt(t)} trenes, al ${p0.format(100*m)} % de media. `+
-        (ll?`En ${plural(ll,'mes','meses')} no cabrían todos: ${fmt(sin)} viajeros sin plaza al año.`:`Caben todos. Ajustando cada mes harían falta ${fmt(t-Q.reduce((a,q)=>a+q.t*2*q.dias,0))} trenes menos.`);};
+        (ll?`En ${plural(ll,'mes','meses')} no cabrían todos: ${fmt(sin)} viajeros sin plaza al año.`:sobra>=0?`Caben todos. Ajustando cada mes harían falta ${fmt(sobra)} trenes menos.`:
+          `Caben todos, pero más llenos de lo que buscas: para no pasar del ${r1.inp.value} % harían falta ${fmt(-sobra)} trenes más al año.`);};
     const draw=()=>{
       const g=1+ +r2.inp.value/100,oc=+r1.inp.value/100;Q=MD.porMeses(cnmc.trimestral[k],INE,kmDe(k),ANIO).map(q=>{const v=q.v*g;return {...q,v,t:Math.ceil(v/(q.plazas*oc))};});
       const p=Q.reduce((a,b)=>b.t>a.t||b.t===a.t&&b.v>a.v?b:a),v=Q.reduce((a,b)=>b.v/b.plazas<a.v/a.plazas?b:a),paso=(t,x)=>{const li=el('li');li.append(el('strong',null,t),el('span',null,x));return li;};
@@ -159,11 +162,12 @@
   function coche({D,cnmc,mercado,carb,T,trenes}){
     const c=$('#c-coche'),mod=D.demanda.modelo,P=mercado.p2p,IVA=1+P.iva/100,HAC=.26,lug=n=>T.lugares.findIndex(l=>l[1]&&l[0]===(LUGAR[n]||n));
     const ld=cnmc.trimestral['LD Convencional'].slice(-4),porKm=ld.reduce((a,x)=>a+x[5],0)/ld.reduce((a,x)=>a+x[2],0);   // € por viajero-km, sin IVA
-    const R=Object.entries(P.rutas).map(([n,p])=>{const [a,b]=n.split('-'),A=LUGAR[a]||a,B=LUGAR[b]||b,q=[...D.velocidad.rutas.filter(r=>r.c&&r.c.includes(A)&&r.c.includes(B)&&r.par&&mercado.carretera.pares[r.par]&&(!p.conv||r.fam!=='Avant'))].sort((x,y)=>x.min-y.min)[0],
-      ro=mercado.carretera.pares[q.par];
+    const R=Object.entries(P.rutas).map(([n,p])=>{const [a,b]=n.split('-'),A=LUGAR[a]||a,B=LUGAR[b]||b,q=[...D.velocidad.rutas.filter(r=>r.c&&r.c.includes(A)&&r.c.includes(B)&&r.par&&mercado.carretera.pares[r.par]&&(!p.conv||r.fam!=='Avant'))].sort((x,y)=>x.min-y.min)[0];
+      if(!q)return null;   // esa semana no hay tren directo
+      const ro=mercado.carretera.pares[q.par];
       const via=[...MD.directos(T,trenes,lug(a),lug(b)),...MD.directos(T,trenes,lug(b),lug(a))].filter(v=>!v.t.sinLlegada||!p.conv),min=Math.min(...via.filter(v=>!p.conv||v.t.fam!=='Avant').map(v=>v.min));
       return {n,a,b,...p,km:q.km,min,ro,recta:MD.metros([0,...T.estaciones.find(e=>e[3]===lug(a)).slice(1,3)],[0,...T.estaciones.find(e=>e[3]===lug(b)).slice(1,3)])/1000,precio:p.ingreso?p.ingreso*IVA:porKm*q.km*IVA,est:!p.ingreso,
-        bus:mercado.bus.tarifa_km*ro[0]*(1+mercado.bus.iva/100),vuela:!!mercado.vuelos.pares[[A,B].sort().join('|')]};});
+        bus:mercado.bus.tarifa_km*ro[0]*(1+mercado.bus.iva/100),vuela:!!mercado.vuelos.pares[[A,B].sort().join('|')]};}).filter(x=>x&&Number.isFinite(x.min));
     let k=R[0],comb=0,modo='comb',n=1;const COM=['Gasolina 95','Gasóleo'],hoyC=carb.diario.at(-1)||carb.semanal.at(-1);
     const sc=lista('t-c','Viaje',R.map((x,i)=>[i,ruta(x.n)]),0),sn=segmentos('Personas en el coche',[1,2,3,4,5].map(x=>[x,String(x)]),1,v=>{n=+v;draw();}),sg=segmentos('Combustible',COM.map((t,i)=>[i,t]),0,v=>{comb=+v;draw();}),sm=segmentos('Qué cuento del coche',[['comb',
       'Solo combustible'],['todo','Coste completo']],'comb',v=>{modo=v;draw();}),
@@ -174,7 +178,8 @@
       'La barra suma el dinero y lo que vale tu tiempo, con la antelación. No cuenta llegar a la estación o al aeropuerto.'),pan2,bar,legend([['c-navy',
       'Dinero'],['c-ctx','Tiempo, en euros']]),res2,el('h3','an-sep','Las rutas con más viajeros'),el('p','sub','Pulsa una para verla arriba.'),tb);
     const eurL=i=>hoyC[1+i],porPers=(l,q=n,r=k)=>modo==='todo'?r.ro[0]*HAC/q:r.ro[0]*+rl.inp.value/100*l/q;
-    const mensual=i=>{const m=new Map();for(const f of carb.semanal){const x=f[0].slice(0,7);(m.get(x)||m.set(x,[]).get(x)).push(f[1+i]);}return new Map([...m].map(([x,v])=>[x,v.reduce((a,b)=>a+b)/v.length]));};
+    const mensual=i=>{const m=new Map(),fin=carb.semanal.at(-1)[0].slice(0,7);   // desde que acaba el boletín semanal, los precios de cada día
+      for(const f of [...carb.semanal,...carb.diario.filter(x=>x[0].slice(0,7)>fin)]){const x=f[0].slice(0,7);(m.get(x)||m.set(x,[]).get(x)).push(f[1+i]);}return new Map([...m].map(([x,v])=>[x,v.reduce((a,b)=>a+b)/v.length]));};
     const serie=()=>{const p=cnmc.precio_mensual[k.n];if(!p)return null;const m=mensual(comb);return p.Total.filter(x=>m.has(x[0])).map(([mes,t])=>({mes,t,l:m.get(mes),c:porPers(m.get(mes))}));};
     const chart=responsive(fig,w=>{
       const S=serie(),H=300,L=44,B=30,T=26,Rm=w<560?10:96,s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:S?H:0,class:'svgchart','aria-hidden':'true'});if(!S)return s;
