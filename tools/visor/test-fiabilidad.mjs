@@ -167,8 +167,11 @@ test('T-06 · los módulos del visor enlazan: cada import existe y exporta lo qu
     const V=process.argv[1],M=new Map(),carga=f=>{if(!M.has(f))M.set(f,new vm.SourceTextModule(fs.readFileSync(f,'utf8'),{identifier:f}));return M.get(f);};
     const entradas=[...fs.readFileSync(path.join(V,'index.html'),'utf8').matchAll(/<script type="module" src="([^"?]+)/g)].map(m=>m[1]);
     for(const e of [...entradas,'terrain-scene.mjs']){const m=carga(path.join(V,e));if(m.status==='unlinked')await m.link((s,p)=>carga(path.join(path.dirname(p.identifier),s.split('?')[0])));}
-    console.log(JSON.stringify({entradas,modulos:M.size}));`;
+    console.log(JSON.stringify({entradas,modulos:[...M.keys()].map(f=>path.basename(f))}));`;
   const r=spawnSync(process.execPath,['--no-warnings','--experimental-vm-modules','--input-type=module','-e',codigo,V],{encoding:'utf8'});
   assert.equal(r.status,0,r.stderr);const {entradas,modulos}=JSON.parse(r.stdout);
-  assert.deepEqual(entradas,['atlas.js']);assert(modulos>5,'el explorador 3D trae los suyos');
+  assert.deepEqual(entradas,['atlas.js']);assert(modulos.includes('terrain-data.mjs'),'el explorador 3D trae los suyos');
+  // Sin su modulepreload, un módulo no se descarga hasta que llega el que lo importa.
+  const precarga=[...fs.readFileSync(path.join(V,'index.html'),'utf8').matchAll(/rel="modulepreload" href="([^"?]+)/g)].map(m=>m[1]);
+  assert.deepEqual(precarga.sort(),modulos.filter(m=>/^atlas-/.test(m)).sort());
 });

@@ -61,6 +61,6 @@ if(i>0){
   });
   test('F-09 · los atributos que transcribe el Atlas Estratégico no se presentan como descarga oficial de Adif',()=>{
     for(const f of ['capas/lineas-adif.json','capas/ejes.json'])assert.equal(P.fuentes[P.ficheros[f].fuentes[0]].tipo,'tercero',f);
-    assert(leer(V+'atlas.js').includes('Atlas Estratégico de España transcribe de Adif'));
+    assert(leer(V+'atlas-fichas.mjs').includes('Atlas Estratégico de España transcribe de Adif'));
   });
 }
