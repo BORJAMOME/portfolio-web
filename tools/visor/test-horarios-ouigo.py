@@ -1,4 +1,5 @@
-"""OUIGO en preparar_horarios.py: trenes que siguen en una suspensión («salvo») y cierres que el PDF olvida en alguna página.
+"""OUIGO en preparar_horarios.py: trenes que siguen en una suspensión («salvo»), cierres que el PDF olvida en alguna página,
+trayectos que no se venden como directos y días mal leídos.
 
     python tools/visor/test-horarios-ouigo.py
 """
@@ -20,7 +21,7 @@ ANDALUCIA = {'CÓRDOBA', 'SEVILLA', 'MÁLAGA'}
 def circulan(origen, destino, dia):
     """Horas de salida de los trayectos origen > destino ese día, con las mismas reglas que el generador."""
     out = []
-    for r in PDF['trayectos']:
+    for r in H.trayectos_ouigo(PDF):
         p, c = r['paradas'], r['calendario']
         rangos = [(set(x['days']), date.fromisoformat(x['from']), date.fromisoformat(x['to'])) for x in c['closed_ranges']] + H.cierres_pdf(p)
         if ((p[0][0], p[-1][0]) == (origen, destino) and dia.weekday() in c['weekdays'] and dia.isoformat() not in c['closed']
@@ -54,6 +55,20 @@ class Ouigo(unittest.TestCase):
         self.assertEqual(circulan('MADRID', 'MÁLAGA', date(2027, 2, 10)), ['09:55', '17:35'])  # miércoles
         self.assertEqual(circulan('CÓRDOBA', 'MÁLAGA', date(2027, 2, 10)), ['11:43', '19:23'])
         self.assertEqual(H.cierres_pdf([['MADRID', None, '20:50'], ['VALENCIA', '22:40', None]]), [])
+
+    def test_directos_de_barcelona_y_zaragoza(self):
+        for dia in (date(2027, 1, 13), date(2027, 1, 15), date(2027, 2, 5), date(2027, 4, 12)):
+            self.assertEqual(circulan('BARCELONA', 'SEVILLA', dia), ['15:47'], dia)
+            self.assertEqual(circulan('ZARAGOZA', 'SEVILLA', dia), ['17:28'], dia)
+            self.assertEqual(circulan('ZARAGOZA', 'CÓRDOBA', dia) + circulan('ZARAGOZA', 'MÁLAGA', dia), [], dia)
+        self.assertEqual(circulan('SEVILLA', 'BARCELONA', date(2027, 1, 13)), [])
+        self.assertEqual(circulan('SEVILLA', 'BARCELONA', date(2027, 1, 14)), ['17:02'])
+
+    def test_barcelona_0750(self):
+        for dia, sale in ((date(2027, 1, 11), True), (date(2027, 1, 13), False), (date(2027, 1, 14), False), (date(2027, 1, 15), True),
+                          (date(2027, 1, 16), True), (date(2027, 1, 17), False), (date(2027, 2, 9), False), (date(2027, 4, 11), False), (date(2027, 4, 12), True)):
+            self.assertEqual('07:50' in circulan('BARCELONA', 'MADRID', dia), sale, dia)
+            self.assertEqual('09:19' in circulan('ZARAGOZA', 'MADRID', dia), sale, dia)
 
     def test_corte_completo_y_otros_corredores(self):
         self.assertEqual(circulan('MADRID', 'SEVILLA', date(2026, 11, 20)), [])

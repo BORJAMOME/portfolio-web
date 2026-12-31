@@ -401,10 +401,6 @@ const OUIGO_ERRATAS=[
   {registro:['61200','21:00','60600'],cal:{dias:'LMXJVSD',cerrado:['12-25','01-01'],cierre:{dias:'MX',desde:'2027-01-11',hasta:'2027-03-14'}},causa:'faltan los miércoles cerrados'},
   // p. 16 · Madrid>Valencia 07:15: Cuenca «08:17→08.20» (punto en vez de dos puntos); horarios.json guarda 08:17→08:17.
   {registro:['17000','07:15','03216'],paradas:[['17000',null,'07:15'],['03208','08:17','08:20'],['03216','09:16',null]],causa:'«08.20»'},
-  // p. 28 · Zaragoza>Sevilla «09:10 · Madrid 11:05→11:40 · Córdoba 13:25→13:28 · Sevilla 14:21»: es el Barcelona 07:50, que sale de
-  // Zaragoza a las 09:19 y llega a Madrid a las 11:07 (Barcelona>Madrid, Zaragoza>Madrid y Zaragoza>Córdoba 09:19) y a Sevilla a las 14:20
-  // (Madrid>Sevilla 11:40).
-  {registro:['04040','09:10','51003'],paradas:[['04040',null,'09:19'],['60000','11:07','11:40'],['50500','13:25','13:28'],['51003','14:20',null]],causa:'09:10 por 09:19'},
   // Filas del PDF que horarios.json no recoge (tienen horas imposibles):
   // p. 14 · Madrid>Elche 17:15 «Cuenca 17:45→17:48 · Albacete 17:45→17:48»: no para en Cuenca (Madrid>Albacete y Madrid>Murcia 17:15)
   // y pasa por Albacete a las 18:45→18:48. «Todos los días», sin nota.

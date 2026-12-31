@@ -64,6 +64,24 @@ CIERRES_PDF = [
 ]
 
 
+# Trayectos del PDF que OUIGO no vende: en Madrid hay que cambiar de tren (venta de ventas.ouigo.com, consultada el 31-12-2026,
+# para el 13-1 y el 12-4 el primero, el 12-4 el segundo y el 15 y 17-1, el 5 y 7-2 y el 12-4 el tercero). El único directo desde
+# Barcelona o Zaragoza a Andalucía es el Barcelona 15:47 (Zaragoza 17:28). Con ellos, dos trenes distintos se unían en uno.
+NO_DIRECTOS = {("ZARAGOZA", "07:55", "CÓRDOBA"), ("ZARAGOZA", "09:19", "CÓRDOBA"), ("ZARAGOZA", "09:10", "SEVILLA")}
+# Días mal leídos en el PDF. Barcelona 07:50 > Madrid circula lunes, viernes y sábados, como dice la fila de Zaragoza 09:19 y
+# como se vende (11, 13 a 17-1, 9, 11, 13 y 14-2, y 11, 12 y 14-4).
+DIAS_PDF = {("BARCELONA", "07:50", "MADRID"): "LVS", ("ZARAGOZA", "09:19", "MADRID"): "LVS"}
+
+
+def trayectos_ouigo(fuente):
+    """Trayectos del PDF (fuentes/ouigo-horario-2026-2027.json) con NO_DIRECTOS y DIAS_PDF aplicados."""
+    clave = lambda r: (r["paradas"][0][0], r["paradas"][0][2], r["paradas"][-1][0])
+    presentes = {clave(r) for r in fuente["trayectos"]}
+    assert NO_DIRECTOS | DIAS_PDF.keys() <= presentes, ("corrección sin su fila en el PDF", (NO_DIRECTOS | DIAS_PDF.keys()) - presentes)
+    return [{**r, "calendario": {**r["calendario"], "weekdays": ["LMXJVSD".index(d) for d in DIAS_PDF[clave(r)]]}} if clave(r) in DIAS_PDF else r
+            for r in fuente["trayectos"] if clave(r) not in NO_DIRECTOS]
+
+
 def cierres_pdf(paradas):
     """Rangos [días, desde, hasta] de CIERRES_PDF que tocan a un trayecto [ciudad, llegada, salida]."""
     horas = {h for c, *hs in paradas if c == "CÓRDOBA" for h in hs if h}
@@ -197,7 +215,7 @@ def main():
     cortes = json.loads(args.cortes.read_text(encoding="utf-8")) if args.cortes.exists() else {"cortes": []}
     suspensions = suspensiones(cortes, "ouigo")
     extra = []
-    for r in ouigo["trayectos"]:
+    for r in trayectos_ouigo(ouigo):
         c = r["calendario"]
         first = max(start, date.fromisoformat(c["start"])) if c["start"] else start
         closed = {date.fromisoformat(x) for x in c["closed"]}
