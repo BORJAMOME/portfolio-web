@@ -83,7 +83,7 @@ test('el uso de la red reparte los mismos km y trenes·km en cada clasificación
 });
 
 test('la distancia entre capitales no toma la variante larga cuando hay dos', () => {
-  const v = J.oferta.velocidad.find(x => x.rel === 'A Coruña → Ourense');
+  const v = J.oferta.velocidad.find(x => x.de === 'A Coruña' && x.destino === 'Ourense');
   assert.ok(v.km < 170, 'A Coruña–Ourense: ' + v.km + ' km');   // 233 km salía al promediar con el rodeo
 });
 

@@ -1,6 +1,6 @@
 /* Generado por tools/mapa/build-mapa.mjs: no se edita a mano. */
 export default {
- "huella": "9453178",
+ "huella": "3db696c",
  "recuento": {
   "paginas": 20,
   "proyectos": 40,
@@ -11,8 +11,8 @@ export default {
   "pestanas": 10,
   "tablas": 54,
   "funciones": 8,
-  "herramientas": 65,
-  "relaciones": 250,
+  "herramientas": 64,
+  "relaciones": 249,
   "sinExplicar": 0
  },
  "columnas": [
@@ -2573,13 +2573,6 @@ export default {
        "familia": "herramienta"
       },
       {
-       "id": "h:check-incidencias",
-       "tipo": "herramienta",
-       "etiqueta": "check-incidencias.mjs",
-       "archivo": "tools/check-incidencias.mjs",
-       "familia": "herramienta"
-      },
-      {
        "id": "h:check-kanban",
        "tipo": "herramienta",
        "etiqueta": "check-kanban.mjs",
@@ -4288,12 +4281,6 @@ export default {
   {
    "de": "w:checks",
    "a": "h:check-estaciones",
-   "tipo": "ejecuta",
-   "detalle": []
-  },
-  {
-   "de": "w:checks",
-   "a": "h:check-incidencias",
    "tipo": "ejecuta",
    "detalle": []
   },

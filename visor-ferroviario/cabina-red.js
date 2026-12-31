@@ -180,7 +180,7 @@
     }
     pinta();const ob=[...L].sort((x,y)=>(y.construction+y.project)-(x.construction+x.project))[0];
     res.textContent=`Funciona el ${pc0(100*T.service/S)} de los ${fmt(S)} km. Al que más le falta es ${ob.n}: ${fmt(ob.construction+ob.project)} km.`;
-    if(K.otras_obras?.length){const p=el('p','cb-note','También en obras, fuera de Hermes: ');K.otras_obras.forEach((o,i)=>p.append(i?'; ':'',a(o.nombre,o.url),' ('+f1(o.km)+' km)'));p.append('.');c.append(p);}
+    if(K.otras_obras?.length){const p=el('p','cb-note','También en obras, fuera de esa cuenta del Ministerio: ');K.otras_obras.forEach((o,i)=>p.append(i?'; ':'',a(o.nombre,o.url),' ('+f1(o.km)+' km)'));p.append('.');c.append(p);}
     c.append(link(visor({v:2,vi:{on:1,g:{corredor:L.map(x=>x.id)}},col:'corredor'}),'Ver los corredores en el mapa'));
   }
   function renderDetalle(J,R,p){

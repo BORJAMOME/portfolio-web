@@ -1,10 +1,10 @@
 /* Cabina: piezas propias sobre cabina.css (mismos tokens que Análisis). Prefijo cq-.
    Colores: los servicios y operadores toman el de su marca (taxonomia.js, que cabina-piezas.js pasa a --marca-*) y se aclaran en
    el tema oscuro. Morado = lo principal; naranja = lo que falta o queda fuera; gris = contexto. */
-:root{--blanco:var(--table-bg);--falta:#c2610f;--s-av:var(--marca-ave,#001228);--s-avant:var(--marca-avant,#507fb5);--s-ic:var(--marca-intercity,#5b064b);--s-reg:var(--marca-regional,#a45287);
+:root{--blanco:var(--table-bg);--falta:#b2560b;--s-av:var(--marca-ave,#001228);--s-avant:var(--marca-avant,#507fb5);--s-ic:var(--marca-intercity,#5b064b);--s-reg:var(--marca-regional,#a45287);
   --o-renfe:var(--marca-intercity,#5b064b);--o-avlo:var(--marca-avlo,#008a91);--o-ouigo:var(--marca-ouigo,#0096ca);--o-iryo:var(--marca-iryo,#e20613);
-  --x-av:#fff;--x-avant:#fff;--x-ic:#fff;--x-reg:#fff;--x-avlo:#fff;--x-ouigo:#fff;--x-iryo:#fff;--x-falta:#fff;
-  --g1:#0072b2;--g2:#c45c00;--g3:#00856a;--g4:#aa4499;--xg:#fff;--t1:#3a5ba8;--t2:#18806a;--t3:#c2610f;--z-a:#e4d3e0;--z-b:#f0e6ee;--z-c:transparent;--sube:var(--positive-ink,#1f6a43);--baja:var(--negative-ink,#9b2c1f)}
+  --x-av:#fff;--x-avant:#0b0b0a;--x-ic:#fff;--x-reg:#fff;--x-avlo:#0b0b0a;--x-ouigo:#0b0b0a;--x-iryo:#fff;--x-falta:#fff;
+  --g1:#0072b2;--g2:#b2520a;--g3:#00856a;--g4:#aa4499;--xg:#fff;--t1:#3a5ba8;--t2:#18806a;--t3:#b2560b;--z-a:#e4d3e0;--z-b:#f0e6ee;--z-c:transparent;--sube:var(--positive-ink,#1f6a43);--baja:var(--negative-ink,#9b2c1f)}
 
 /* títulos de capítulo: número y pregunta, como en Análisis */
 .cq-n{margin-right:.5em;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -170,7 +170,7 @@
 .op-renfe{--c:var(--o-renfe);--x:var(--x-ic)}.op-ave{--c:var(--s-av);--x:var(--x-av)}.op-avlo{--c:var(--o-avlo);--x:var(--x-avlo)}.op-ouigo{--c:var(--o-ouigo);--x:var(--x-ouigo)}.op-iryo{--c:var(--o-iryo);--x:var(--x-iryo)}
 .g-iberico{--c:var(--g1);--x:var(--xg)}.g-std{--c:var(--g2);--x:var(--xg)}.g-met{--c:var(--g3);--x:var(--xg)}.g-mix{--c:var(--g4);--x:var(--xg)}.g-nada{--c:var(--ctx-soft);--x:var(--ink)}
 .t-av{--c:var(--t1);--x:var(--xg)}.t-cv{--c:var(--t2);--x:var(--xg)}.t-no{--c:var(--t3);--x:var(--xg)}.v-1{--c:var(--s-reg);--x:var(--x-reg)}.v-2{--c:var(--s-ic);--x:var(--x-ic)}.v-4{--c:var(--ctx);--x:var(--card)}
-.e-serv{--c:var(--navy);--x:var(--card)}.e-obra{--c:var(--falta);--x:var(--x-falta)}.e-proy{--c:var(--ctx-soft);--x:var(--color-ink,#26251e)}
+.e-serv{--c:var(--navy);--x:var(--card)}.e-obra{--c:var(--falta);--x:var(--x-falta)}.e-proy{--c:var(--ctx-soft);--x:#0b0b0a}
 :is(.cq-tr,.cq-mb,.cq-sem-b,.sw,.ahora,.legend i,.cq-sem-f .dias>span>i):is(.sv-tot,.sv-gris,.sv-av,.sv-avant,.sv-ic,.sv-reg,.op-renfe,.op-ave,.op-avlo,.op-ouigo,.op-iryo,.g-iberico,.g-std,.g-met,.g-mix,.g-nada,.t-av,.t-cv,.t-no,.v-1,.v-2,.v-4,.e-serv,.e-obra,.e-proy){background:var(--c)!important;
   color:var(--x)}
 .legend i.r,.sw.r{border-radius:50%}.legend i.sw-dentro{background:var(--ctx)}.legend i.sw-fuera{background:var(--falta)}.legend i.sw-nada{display:none}.legend i.sw-banda{background:var(--line)}

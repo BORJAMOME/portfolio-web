@@ -119,7 +119,7 @@ async function otraRed(){
   assert.deepEqual(p.errores,[]);await p.close();ok('Relieve: sin su manifiesto no se pide a un servidor ajeno, sus botones se apagan y se dice');
 }
 async function cabina(){
-  const casos=[['cabina.html','cabina',/No se han podido cargar los gráficos/],
+  const casos=[['cabina.html','cabina',/No se han podido cargar los datos/],
     ['cabina-rutas.html','rutas',/No se han podido cargar los datos de las rutas/],['cabina-rutas.html','cnmc',/No se han podido cargar algunos datos: los de la CNMC/],['cabina-rutas.html','retrasos',/algunos datos: los de cancelaciones y retrasos/],
     ['cabina-analisis.html','analisis',/No se han podido cargar los datos del análisis/],['cabina-analisis.html','analisis-trenes',/No se ha podido pintar.*«simuladores por tren»/],['cabina-analisis.html','analisis-mercado',/No se ha podido pintar.*«precio y demanda»/],
     ['cabina-analisis.html','carburante',/No se ha podido pintar «tren o coche»/],['cabina-analisis.html','analisis-recorridos',/No se ha podido cargar el recorrido|No se ha podido cargar el mapa de rodeos/],['cabina-analisis.html','analisis-mapa',/No se ha podido cargar el mapa/]];

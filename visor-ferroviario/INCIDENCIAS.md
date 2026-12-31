@@ -1,5 +1,7 @@
 # Incidencias de Cabina
 
+**Retirado de Cabina el 31-12-2026:** los avisos se consultan en la página Incidencias del Manual (`capas/avisos/`). `capas/incidencias.json` y su tarea semanal siguen, pero ya no los pinta ninguna página. Lo de abajo describe cómo se mostraban.
+
 Las cancelaciones y retrasos por tren y ruta (tiempo real de Renfe, tabla de rutas) son otra cosa: `capas/retrasos.json`, `tools/rutas/retrasos.mjs` y `RUTAS_ESTADO.md`.
 
 Fuente inicial: [Renfe Data, incidencias y avisos de Cercanías](https://data.renfe.com/es/dataset/incidencias-avisos), recurso `https://gtfsrt.renfe.com/alerts.json`. Incluye avisos de circulación, obras y accesibilidad. No es un recuento exhaustivo de incidencias ferroviarias en España. No incorpora todavía Adif ni retrasos individuales AV/LD/MD.
