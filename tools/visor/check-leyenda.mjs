@@ -57,6 +57,9 @@ try{
   assert(await page.evaluate(k=>document.querySelector('#legend details[data-clave='+k+']').open,abierta),'lo que se abre sigue abierto al redibujar');
   await page.evaluate(()=>document.querySelector('#legend details[data-clave=vias] summary').click());ok('Leyenda con Tren, Densidad y Población: la variable activa arriba, sus 6 clases a la vista y el resto plegado');
 
+  // La exportación dibuja con `outline` el borde de las líneas de color muy claro.
+  assert(await page.evaluate(()=>{const t=AtlasCapas.transitLegend();return t.length&&t.every(i=>i.outline===(AtlasServiceBands.casing(i.color)==='#657365'));}),'las líneas claras conservan su borde al exportar');
+
   // ── muestras: 3:1 con su fondo, por color o por contorno, en los dos temas
   const flojas=()=>page.evaluate(()=>{
     const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true}),P=s=>{cv.clearRect(0,0,1,1);cv.fillStyle=s;cv.fillRect(0,0,1,1);return [...cv.getImageData(0,0,1,1).data];};
@@ -84,6 +87,8 @@ try{
   await page.evaluate(()=>AtlasCapas.setWidth('traffic'));await page.waitForTimeout(500);assert((await leyenda()).texto.includes(corta),'la clave de grosor dice el día');await page.evaluate(()=>AtlasCapas.setWidth('tracks'));
   ok('Fechas: estación, zona, tramo y grosor dicen su día y el motivo');
 
+  assert.deepEqual(await page.evaluate(()=>{const n=AtlasOffer.core.dayNote,d={weekday:'2027-01-13',saturday:'2027-01-16',until:'2027-01-17'};
+    return [/esta semana/.test(n({...d,clamped:false},d.weekday)),/esta semana/.test(n({...d,clamped:true},d.weekday)),/no la actual/.test(n({...d,clamped:true},d.weekday)),/no circula ese miércoles/.test(n(d,d.saturday))];}),[true,false,true,true],'la nota del horario no se contradice');
   const ruta=async iso=>{await page.evaluate(d=>AtlasRoute.restore('c:60000>c:03216@'+d+'T06:00'),iso);await page.locator('.rt-option').first().waitFor({timeout:60000});await page.waitForTimeout(500);};
   await ruta(R.laborable);f=await ficha();assert(f.sub.toLowerCase().includes(larga),'ruta: '+f.sub);assert.match(f.texto,/fecha que has elegido/,'la ruta dice que el día lo elige quien busca');await temas('ruta');
   const hoy=new Date(),manana=new Date(+hoy+864e5),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -93,6 +98,7 @@ try{
 
   await page.goto(url.replace('index.html','cabina.html'));await page.locator('#kpis .kpi').first().waitFor({timeout:60000});await page.waitForTimeout(800);
   const kpi=await page.evaluate(()=>[...document.querySelectorAll('#kpis > *')].find(e=>/Trenes/.test(e.innerText))?.innerText||'');assert(kpi.includes(corta),'Cabina: '+kpi);
+  assert.equal(await page.evaluate(()=>{const s=document.querySelector('.svgchart').cloneNode(false),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','hdot b-renfe-ln');s.append(c);document.body.append(s);const v=getComputedStyle(c).stroke;s.remove();return v;}),'rgb(255, 255, 255)','el punto de Renfe conserva su aro blanco en claro');
   await page.emulateMedia({colorScheme:'dark'});await page.waitForTimeout(300);
   const marcas=await page.evaluate(()=>['b-ave','b-renfe','c-ave','fam-2'].filter(c=>{const e=document.createElement('i');e.className=c;document.body.append(e);const s=getComputedStyle(e).boxShadow;e.remove();return s==='none'||/rgba\([^)]*, 0\)/.test(s);}));assert.deepEqual(marcas,[],'las marcas oscuras llevan contorno en oscuro');await foto('cabina-dark');
   ok('Cabina: la cifra de trenes lleva su día y las marcas oscuras se distinguen en oscuro');

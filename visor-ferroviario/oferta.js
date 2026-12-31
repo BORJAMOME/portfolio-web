@@ -95,6 +95,7 @@
   }
   // Frase para las notas cuando la semana de referencia no es la actual.
   const clampNote=days=>days.clamped?' Los horarios publicados de todas las fuentes llegan hasta el '+label(days.until)+': se muestra la última semana completa con datos, no la actual.':'';
+  const dayNote=(days,iso)=>(iso!==days.weekday?'Esta ruta no circula ese miércoles: se muestra el fin de semana.':days.clamped?'':'Se muestra el miércoles de esta semana o, si aún no tiene horarios, el de la primera publicada.')+clampNote(days);
   const label=iso=>{const s=new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return s;};
 
   /* Estación (grupo de paradas con el mismo código oficial): trenes con parada en un día. */
@@ -216,7 +217,7 @@
     v.calls.forEach((c,i)=>{const x=at(t.prof,t.t0,i,n),time=x.dep??x.arr;const li=el('li');
       li.append(el('span','of-time',hm(time)),el('span',null,D.S.stations[c.s]?.name||''));ol.append(li);});
     const d=el('details','offer-detail');d.append(el('summary',null,'Paradas y horas del tren '+(t.num?t.num+' ':'')+'de las '+hm(t.t0)),ol);
-    box.append(d,note('Horario del GTFS oficial de '+(v.operator||'el operador')+'. '+(day.iso===days.weekday?'Se muestra el miércoles de esta semana o, si aún no tiene horarios, el de la primera publicada.':'Esta ruta no circula ese miércoles: se muestra el fin de semana.')+clampNote(days)));
+    box.append(d,note('Horario del GTFS oficial de '+(v.operator||'el operador')+'. '+dayNote(days,day.iso)));
     return {block:box,duration:mid,trains:day.trips.length,iso:day.iso};
   }
   async function forEdge(fid){
@@ -271,5 +272,5 @@
   const dur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+pad(r)+' min':''):r+' min';};
   // `core`: reglas de conteo sobre los horarios integrados (rutas y tramos).
   root.AtlasOffer={diaTipo,load,loadStations,forStation,forStationCode,forVariant,forEdge,forArea,nearest,nearestEdge,SCOPE,hm,dur,
-    core:{refDays,coverage,clampNote,label,dayIndex,runs,at,stationDay,groups,metres}};
+    core:{refDays,coverage,clampNote,dayNote,label,dayIndex,runs,at,stationDay,groups,metres}};
 })(window);

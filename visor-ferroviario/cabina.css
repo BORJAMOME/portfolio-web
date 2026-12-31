@@ -95,7 +95,7 @@ h1{font:400 var(--text-page-title)/1.15 var(--font-brand);margin:2px 0 6px}
 /* Operadores de alta velocidad: todos ≥ 3:1 sobre blanco (iryo, el más claro, 3,24:1) y luminancia distinta entre vecinos (≥ 1,4:1).
    Antes Avlo y OUIGO tenían casi la misma luminancia (1,13:1). */
 .c-ave,.b-ave,.b-renfe,.fam-2{box-shadow:inset 0 0 0 1px var(--contorno-marca)}
-.svgchart :is(.b-ave,.b-renfe,.d-ave,.hdot.b-renfe-ln):not(.dot){stroke:var(--contorno-marca);stroke-width:1}
+.svgchart :is(.b-ave,.b-renfe):not(.dot){stroke:var(--contorno-marca);stroke-width:1}
 .svgchart .ln.renfe,.svgchart .ln.b-renfe-ln{filter:var(--contorno-oscuro)}
 .c-ave{background:var(--brand-ave)!important}.c-avlo{background:var(--brand-avlo)!important}.c-ouigo{background:var(--brand-ouigo)!important}.c-iryo{background:var(--brand-iryo)!important}
 

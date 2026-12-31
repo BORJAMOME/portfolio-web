@@ -790,7 +790,7 @@
       const l=transitLines().find(l=>l.id===id);
       if(!l)return null;
       const key=lineFamily(l)==='urbano'?'urban:'+id:lineFamily(l),st=trenStyle(key);
-      return {name:(l.network||'Red')+' · '+l.code,color:st.color};
+      return {name:(l.network||'Red')+' · '+l.code,color:st.color,outline:root.AtlasServiceBands.casing(st.color)==='#657365'};   // el borde lo usa la exportación
     }).filter(Boolean);
   }
   /* Bloques de la leyenda, de más a menos activo: [{id, title, scale, rows, extra}]. `rows` son <li> con su muestra; los de

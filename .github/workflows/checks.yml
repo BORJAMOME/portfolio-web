@@ -184,6 +184,12 @@ jobs:
       - name: Cruces INE · mapa, dispersión, selección, URL, CSV y accesibilidad
         if: ${{ !cancelled() }}
         run: node tools/visor/check-cruces.mjs --out "$RUNNER_TEMP/evidencia-cruces"
+      - name: Visor en móvil (cabecera, buscador plegado, ficha con tres alturas y apaisado)
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-movil.mjs
+      - name: Visor · leyenda sin cortes, fecha de cada cifra y muestras de color en claro y oscuro
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-leyenda.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -239,12 +245,6 @@ jobs:
       - name: Ficha de tramo, filtros de Vías, procedencia en la exportación, perfil y censo de Población
         if: ${{ !cancelled() }}
         run: node tools/visor/check-fichas.mjs
-      - name: Visor en móvil (cabecera, buscador plegado, ficha con tres alturas y apaisado)
-        if: ${{ !cancelled() }}
-        run: node tools/visor/check-movil.mjs
-      - name: Visor · leyenda sin cortes, fecha de cada cifra y muestras de color en claro y oscuro
-        if: ${{ !cancelled() }}
-        run: node tools/visor/check-leyenda.mjs
       - name: Cabina (incidencias, histórico, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: |
