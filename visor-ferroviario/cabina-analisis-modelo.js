@@ -107,12 +107,25 @@
       if(m<b[2])return {km:a[1]+(b[1]-a[1])*(m-a[3])/d,kmh:60*(b[1]-a[1])/d,parada:null};
       if(m<b[3]||i===n)return {km:b[1],kmh:0,parada:i};}
   }
-  /* Quién va delante cambia donde se cruzan las dos curvas de km recorridos. Se mira tramo a tramo: en cada uno las dos son rectas. */
-  function adelantamientos(p,v){
-    const t0=p[0][3],K=p.at(-1)[1],fin=Math.min(p.at(-1)[2]-t0,60*K/v),T=[...new Set([0,...p.flatMap(x=>[x[2]-t0,x[3]-t0]),fin])].filter(t=>t>=0&&t<=fin).sort((a,b)=>a-b),dif=t=>posicion(p,t).km-v*t/60,out=[];
+  /* Tu tren con el mismo formato que el de verdad: siempre a v km/h y, si para, en las mismas estaciones y los mismos minutos. */
+  function tuTren(p,v,para){
+    const out=[[p[0][0],0,0,0]],n=p.length-1;let t=0;
+    for(let i=1;i<=n;i++){t+=60*(p[i][1]-p[i-1][1])/v;const quieto=para&&i<n?p[i][3]-p[i][2]:0;if(para||i===n)out.push([p[i][0],p[i][1],t,t+quieto]);t+=quieto;}
+    return out;
+  }
+  /* Minutos desde la salida en los que un tren llega a un km. */
+  function llegaA(p,km){
+    for(let i=1;i<p.length;i++)if(km<=p[i][1]+1e-9){const a=p[i-1],b=p[i],d=b[1]-a[1];return a[3]-p[0][3]+(d?(b[2]-a[3])*(km-a[1])/d:0);}
+    return p.at(-1)[2]-p[0][3];
+  }
+  /* Quién va delante cambia donde se cruzan las dos curvas de km recorridos. Se mira tramo a tramo: en cada uno las dos son rectas.
+     q es el otro tren (como p) o los km/h de uno que no para. */
+  function adelantamientos(p,q){
+    const K=p.at(-1)[1],v=typeof q==='number'?q:0,Q=v?[[0,0,0,0],[0,K,60*K/v,60*K/v]]:q,t0=p[0][3],q0=Q[0][3],fin=Math.min(p.at(-1)[2]-t0,Q.at(-1)[2]-q0);
+    const T=[...new Set([0,...p.flatMap(x=>[x[2]-t0,x[3]-t0]),...Q.flatMap(x=>[x[2]-q0,x[3]-q0]),fin])].filter(t=>t>=0&&t<=fin).sort((a,b)=>a-b),dif=t=>posicion(p,t).km-posicion(Q,t).km,out=[];
     let lado=0;
     for(let i=1;i<T.length;i++){const a=dif(T[i-1]),b=dif(T[i]),s=Math.abs(b)<1e-6?0:Math.sign(b);if(!s)continue;
-      if(lado&&s!==lado){const t=T[i-1]+(T[i]-T[i-1])*a/(a-b);out.push({t,km:v*t/60,quien:s>0?'real':'tuyo',parada:posicion(p,Math.min(t+1e-6,fin)).parada});}
+      if(lado&&s!==lado){const t=T[i-1]+(T[i]-T[i-1])*a/(a-b),u=Math.min(t+1e-6,fin),quieto=posicion(p,u).parada??(v?null:posicion(Q,u).parada);out.push({t,km:posicion(Q,t).km,quien:s>0?'real':'tuyo',parada:quieto});}
       lado=s;}
     return out;
   }
@@ -186,5 +199,5 @@
     const idx=Array.from({length:12},(_,k)=>comp.reduce((s,[,v])=>s+100*v[k]/(v.reduce((a,b)=>a+b)/12),0)/comp.length);
     return {idx,anios:comp.map(c=>c[0]),ultimo:Math.max(...comp.map(c=>c[0])),total:comp.sort((a,b)=>b[0]-a[0])[0][1].reduce((a,b)=>a+b)};
   }
-  g.AN_MODELO={med,metros,abrir,circula,directos,destinos,CLASE,aprende,comparaciones,candidatas,plan,recorrido,posicion,adelantamientos,medios,ANTELA,porHora,franjas,huecos,carga,mueve,compensa,porTren,jornada,cuotaNueva,espera,escenario,porMeses,estacional};
+  g.AN_MODELO={med,metros,abrir,circula,directos,destinos,CLASE,aprende,comparaciones,candidatas,plan,recorrido,posicion,tuTren,llegaA,adelantamientos,medios,ANTELA,porHora,franjas,huecos,carga,mueve,compensa,porTren,jornada,cuotaNueva,espera,escenario,porMeses,estacional};
 })(typeof window==='undefined'?globalThis:window);

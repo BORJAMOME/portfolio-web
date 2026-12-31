@@ -82,7 +82,7 @@ export function cargaPorFranja() {
 }
 
 /* Demanda. Modelo de coste generalizado de la CNMC (INF/DTSP/269/25, anexo): cuota = e^(−λ·CG) ÷ Σ e^(−λ·CG), con λ = 0,0345 y un
-   valor del tiempo de 15 €/h (30 negocios, 8 ocio). Cuotas del tren y costes de tren y coche: leídos en sus gráficos 17 y 10
+   valor del tiempo de 15 €/h (30 negocios, 8 ocio). Cuotas del tren (teóricas, las calcula su modelo: no hay datos reales del coche) y costes de tren y coche: leídos en sus gráficos
    (la CNMC no publica la tabla), con ±1 € y ±0,5 puntos de lectura. */
 const CNMC = {informe: 'INF/DTSP/269/25', url: 'https://www.cnmc.es/expedientes/infdtsp26925', lambda: .0345, valor_tiempo: 15, ocio: 8, negocios: 30, ocupacion_coche: 1.68, horas_utiles: 16,
   //              cuota del tren · tren: dinero, tiempo · coche: dinero, tiempo (€ por viajero y sentido, 2024)

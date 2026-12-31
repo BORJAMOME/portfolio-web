@@ -137,7 +137,15 @@
 
     /* ¿Compensa? A bordo, cuota y precio de la CNMC; el patrón para saber si una ciudad daría esos viajeros es Madrid–Zaragoza. */
     const vb=el('div'),vt=el('div'),vf=conTip(el('div')),N={},CORR={Barcelona:'Madrid-Barcelona',València:'Madrid-Valencia','Alacant/Alicante':'Madrid-Alicante',Sevilla:'Madrid-Sevilla',Málaga:'Madrid-Málaga'},PROD={Avant:'MD AV',Intercity:'LD Convencional',Regional:'MD Convencional'};
-    v.replaceChildren(el('h3',null,'¿Compensa añadir una parada?'),el('p','sub','Una parada nueva alarga el viaje de todos los de a bordo y algunos se van. Compensa si en esa ciudad suben o bajan bastantes para cubrirlos.'),vb);
+    v.replaceChildren(el('h3',null,'¿Compensa añadir una parada?'),el('p','sub','Una parada nueva alarga el viaje de todos los de a bordo y algunos se van. Compensa si en esa ciudad suben o bajan bastantes para cubrirlos. Los datos de partida son reales; el resultado es una estimación.'),vb);
+    const QUE={dato:'Dato publicado',calc:'Calculado con datos',est:'Estimación',sup:'Supuesto nuestro'},origen=d=>[
+      ['Viajeros a bordo y ocupación','calc',`Viajeros, plazas y trenes por km de la CNMC, de ${d.desde.replace('T',' T')} a ${d.hasta.replace('T',' T')}. Es la media de ${d.de}, no la de este tren.`],
+      ...(d.precio?[['Ingreso por viajero','dato','CNMC, media de 2025 en la ruta.']]:[]),['Habitantes','dato','INE, el municipio de la estación.'],
+      ['Minutos que alarga','calc','Horarios publicados: trenes que paran frente a trenes que no. Si no hay con qué comparar, el valor habitual de su clase.'],
+      ['Cuota del tren','est',d.sabe?'Modelo de la CNMC para 2024. La del coche no se puede comprobar: no hay datos reales.':'No existe para esta ruta. Se supone que todos podrían irse.'],
+      ['Viajeros que se van','est','Sensibilidad (0,0345) y valor de la hora (15 €) del modelo de la CNMC'+(base.t.fam==='Alta velocidad'?'.':', pensado para la alta velocidad: aquí es una aproximación.')],
+      ['Hacen falta','sup','Dos por cada uno que se va: quien sube a mitad de camino paga, de media, medio trayecto.'],
+      ['Cabe esperar','sup','Que cada ciudad viaje tanto como Zaragoza a Madrid. No es una previsión de viajeros.']];
     const patron=()=>{const z=lugar(T,'Zaragoza'),m=lugar(T,'Madrid'),r=X.mercado.p2p.rutas['Madrid-Zaragoza'],pob=T.lugares[z][1],n=MD.directos(T,trenes,z,m).length+MD.directos(T,trenes,m,z).length;return {hab:r.viajeros/pob,tren:r.viajeros/365/n,n};};
     const datos=()=>{
       const a=T.lugares[od.S.o][0],b=T.lugares[od.S.d][0],k=a==='Madrid'?CORR[b]:b==='Madrid'?CORR[a]:null,tri=X.cnmc.trimestral;
@@ -152,8 +160,8 @@
         return {s:p.s,hoy:p.hoy,min:m,...q,pob,n,cabe:pob?pob*Z.hab/365/2/n:null};});
       for(const r of rows)r.v=r.cabe===null?'sin':r.cabe>=1.25*r.faltan?'si':r.cabe>=.8*r.faltan?'justo':'no';
       const con=rows.filter(r=>r.cabe!==null).sort((a,b)=>b.cabe/b.faltan-a.cabe/a.faltan),max=Math.max(1,...rows.map(r=>Math.max(r.faltan,r.cabe||0)));
-      const VER={si:'Compensa',justo:'Muy justo',no:'No compensa',sin:'Sin población con que comparar'};
-      vb.replaceChildren(cifras([{v:fmt(d.viajeros),t:'viajeros a bordo, de media'},{v:pct(d.ocupacion),t:'de las plazas ocupadas'},{v:d.sabe?pct(d.cuota):'Sin dato',t:d.sabe?'de los viajes de la ruta van en tren':'de cuota del tren: se usa el caso peor'},
+      const VER={si:'Compensaría',justo:'Muy justo',no:'No compensaría',sin:'Sin población con que comparar'};
+      vb.replaceChildren(cifras([{v:fmt(d.viajeros),t:'viajeros a bordo, de media'},{v:pct(d.ocupacion),t:'de las plazas ocupadas'},{v:d.sabe?pct(d.cuota):'Sin dato',t:d.sabe?'de los viajes en tren, según el modelo de la CNMC':'de cuota del tren: se usa el caso peor'},
         {v:d.precio?f1(d.precio)+' €':'Sin dato',t:'ingreso medio por viajero, sin IVA'}]),vf,vt);
       const ul=el('ul','an-vale');
       for(const r of [...rows].sort((a,b)=>(a.cabe===null)-(b.cabe===null)||(b.cabe||0)/b.faltan-(a.cabe||0)/a.faltan)){
@@ -168,12 +176,13 @@
         ...(mejor?[el('p','an-result',`${nomE(mejor.s)}: hacen falta ${Math.ceil(mejor.faltan)} viajeros y cabe esperar unos ${fmt(mejor.cabe)}. ${VER[mejor.v]}.`)]:[]),
         tabla([{label:'Parada',get:r=>nomE(r.s)+(r.hoy?'':' (nueva)')},{label:'Alarga, min',n:true,opt:true,get:r=>f1(r.min)},{label:'Se van',n:true,opt:true,get:r=>f1(r.van)},...(d.precio?[{label:'Ingresos perdidos por tren',n:true,opt:true,get:r=>fmt(r.van*d.precio)+' €'}]:[]),
           {label:'Hacen falta',n:true,get:r=>Math.ceil(r.faltan)},{label:'Cabe esperar',n:true,get:r=>r.cabe===null?'—':fmt(r.cabe)},{label:'Resultado',cls:'an-ver',nodo:r=>el('span','v-'+r.v,VER[r.v])}],rows,{caption:'Viajeros necesarios para que compense cada parada',
-            alto:rows.length>14}));
+            alto:rows.length>14}),el('h4','an-h4 an-sep','Qué es real y qué es estimado'),
+          tabla([{label:'Cifra',get:x=>x[0]},{label:'Qué es',cls:'an-que',nodo:x=>el('span','q-'+x[1],QUE[x[1]])},{label:'De dónde sale',get:x=>x[2]}],origen(d),{caption:'Qué cifras son reales y cuáles estimadas'}));
     };
     info(v,'De dónde sale cada número',[(()=>{const u=el('ul','plain'),Z=patron();for(const t of [
       'A bordo: viajeros-km entre tren-km de los cuatro últimos trimestres (CNMC). Es la carga media de todo el recorrido.',
       'Se van: la CNMC calcula que cada euro de más en el coste del viaje quita viajeros al tren, y valora la hora en 15 €. Se aplica a los minutos que alarga la parada.',
-      'Cuota: qué parte de los viajes va en tren (CNMC, 2024). Solo se publica en cinco rutas. En las demás se supone que todos podrían irse, que es el caso peor.',
+      'Cuota: qué parte de los viajes va en tren. Es teórica: la calcula el modelo de la CNMC para 2024, porque no hay datos reales del coche. Solo existe en cinco rutas. En las demás se supone que todos podrían irse, que es el caso peor.',
       'Hacen falta: dos por cada uno que se va, porque quien sube o baja a mitad de camino paga, de media, medio trayecto.',
       `Cabe esperar: si la ciudad viajara como Zaragoza a Madrid, ${f1(Z.hab)} viajes por habitante al año (CNMC 2025 e INE), repartidos entre los trenes del día. En Zaragoza salen ${fmt(Z.tren)} viajeros por tren.`])u.append(el('li',null,t));return u;})(),
       note('Los datos de partida son publicados; el resultado es una estimación. Parte de esos viajeros vendría de otros trenes que ya paran allí. No cuenta la energía ni el canon de parar.')]);
@@ -278,7 +287,7 @@
     const {T,trenes}=X,c=$('#c-horas'),caps=T.lugares.map((l,i)=>[i,ciudad(l[0]),l[1]]).filter(x=>x[2]).sort((a,b)=>a[1].localeCompare(b[1],'es')),A0=300,A1=1440,CORTA=12;
     let o=lugar(T,'Madrid'),dia=2,min=6,desde=360,orden='util',todas=false;
     const so=lista('j-o','Vivo en',caps.map(x=>[x[0],x[1]]),o),sd=lista('j-d','Día',DIAS.map((d,i)=>[i,d]),2),
-      ss=lista('j-s','Puedo salir a partir de',[300,360,420,480,540].map(m=>[m,'Las '+m/60]),360),
+      ss=lista('j-s','Puedo salir a partir de',Array.from({length:16},(_,i)=>300+60*i).map(m=>[m,'Las '+m/60]),360),
       sm=range('j-h',{label:'Horas que necesito allí',min:1,max:12,step:1,value:6,unit:'h',scale:['1 h','12 h']}),
       sor=lista('j-r','Ordenar por',[['util','Más horas allí'],['pob','Más habitantes'],['min','Viaje más corto'],['trenes','Más trenes']],'util');
     const tools=el('div','an-panel an-fila');tools.append(so.box,sd.box,ss.box,sm.box,sor.box);
@@ -294,16 +303,16 @@
         p.append(trozo(ida.sale,ida.llega,'ida',null,[`Ida: ${hm(ida.sale)} → ${hm(ida.llega)}`,tren(ida)]));
         if(r.util>0){const m=trozo(ida.llega,vuelta.sale,'util',null,[`${dur(r.util)} en ${r.nom}`,`De ${hm(ida.llega)} a ${hm(vuelta.sale)}`]);if(pos(vuelta.sale)-pos(ida.llega)>17)m.append(el('b',null,hm(ida.llega)),el('b',null,hm(vuelta.sale)));p.append(m);}
         p.append(trozo(vuelta.sale,vuelta.llega,'vuelta',null,[`Vuelta: ${hm(vuelta.sale)} → ${hm(vuelta.llega)}`,tren(vuelta)]));
-      }else p.append(el('em',null,r.trenes?'No hay vuelta el mismo día':'No hay ida directa'));
+      }else p.append(el('em',null,r.despues?'Sin vuelta antes de medianoche':r.trenes?'No hay ida a partir de esa hora':'No hay ida directa'));
       d.append(n,p,el('strong','fin',r.util>0?dur(r.util):'No da'));return d;};
     const draw=()=>{
-      const rows=[],nada=[];for(const [d,nom,pob] of caps){if(d===o)continue;const ida=MD.directos(T,trenes,o,d,{dia}),vu=MD.directos(T,trenes,d,o,{dia});if(!ida.length&&!vu.length)continue;const j=MD.jornada(ida,vu,{desde}),h=MD.huecos(ida).sort((a,b)=>b.min-a.min)[0];
-        const ok=!!j&&j.util>=min*60;(ok?rows:nada).push({nom,pob,j,ok,util:j?j.util:-1,trenes:ida.length,viaje:Math.min(...ida.map(x=>x.min)),hueco:h?h.min:null});}
+      const rows=[],nada=[];for(const [d,nom,pob] of caps){if(d===o)continue;const ida=MD.directos(T,trenes,o,d,{dia}),vu=MD.directos(T,trenes,d,o,{dia});if(!ida.length&&!vu.length)continue;const j0=MD.jornada(ida,vu,{desde}),j=j0&&j0.util>0?j0:null,h=MD.huecos(ida).sort((a,b)=>b.min-a.min)[0];
+        const ok=!!j&&j.util>=min*60;(ok?rows:nada).push({nom,pob,j,ok,util:j?j.util:-1,trenes:ida.length,despues:ida.some(x=>x.sale>=desde),viaje:Math.min(...ida.map(x=>x.min)),hueco:h?h.min:null});}
       const f={util:(a,b)=>b.util-a.util,pob:(a,b)=>b.pob-a.pob,min:(a,b)=>a.viaje-b.viaje,trenes:(a,b)=>b.trenes-a.trenes}[orden];rows.sort(f);nada.sort(f);
       const hab=rows.reduce((a,r)=>a+r.pob,0),muchos=nada.filter(r=>r.trenes>=8).sort((a,b)=>b.trenes-a.trenes)[0],ver=[...rows,...nada];
       kp.replaceChildren(cifras([{v:fmt(rows.length),t:'capitales con '+min+' h allí o más',cls:'k-g0'},{v:fmt(nada.length),t:'con tren, pero sin tiempo'},{v:mill(hab),t:'habitantes a tu alcance'}]));
-      res.textContent=muchos?`${muchos.nom} tiene ${muchos.trenes} trenes al día y aun así no da para ${min} h: importa más a qué hora salen que cuántos hay.`
-        :rows.length?`${rows[0].nom} es la primera de la lista: llegas a las ${hm(rows[0].j.ida.llega)} y sales a las ${hm(rows[0].j.vuelta.sale)}.`:'Ninguna capital cumple: baja las horas o sal antes.';
+      res.textContent=muchos&&desde<=540?`${muchos.nom} tiene ${muchos.trenes} trenes al día y aun así no da para ${min} h: importa más a qué hora salen que cuántos hay.`
+        :rows.length?`${rows[0].nom} es la primera de la lista: llegas a las ${hm(rows[0].j.ida.llega)} y sales a las ${hm(rows[0].j.vuelta.sale)}.`:`Si sales a partir de las ${desde/60}, no da para ${min} h en ninguna capital. Baja las horas o sal antes.`;
       const ul=el('ul','an-dias');ul.append(...ver.slice(0,todas?99:CORTA).map(fila));lin.replaceChildren(eje(),ul);
       const b=ver.length>CORTA?[boton(todas?'Ver menos':`Ver las ${ver.length} capitales`,()=>{todas=!todas;draw();})]:[];
       pie.replaceChildren(...b,dataTable([{label:'Capital',key:'nom'},{label:'Horas allí',n:true,get:r=>r.util>0?dur(r.util):'No da'},{label:'Sales',n:true,opt:true,get:r=>r.j?hm(r.j.ida.sale):'—'},{label:'Llegas',n:true,get:r=>r.j?hm(r.j.ida.llega):'—'},{label:'Vuelves',n:true,

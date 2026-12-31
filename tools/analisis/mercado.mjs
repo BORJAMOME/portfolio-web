@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Datos de fuera del ferrocarril para Análisis de la oferta (capas/analisis-mercado.json): tiempos por carretera y a pie, viajeros de avión,
+/* Datos de fuera del ferrocarril para Análisis de la oferta (capas/analisis-mercado.json): tiempos por carretera, a pie y en bicicleta, viajeros de avión,
    viajeros de tren de punta a punta, tarifa del autobús y demanda por horas de Cercanías. Se ejecuta a mano cuando sale un año nuevo:
      node tools/analisis/mercado.mjs --download
    Red: servidores OSRM de FOSSGIS (pocas peticiones, espaciadas), Eurostat y Renfe Data. No lo ejecuta ninguna tarea automática. */
@@ -27,7 +27,8 @@ const CUOTAS = {fuente: 'CNMC · INF/DTSP/269/25', anio: 2024, rutas: {'Madrid-B
 /* Tarifa media ponderada por viajero-km de las líneas de autobús del Estado, sin IVA (tabla 15). */
 const BUS = {fuente: 'Ministerio de Transportes · Observatorio del transporte de viajeros por autobús 2024, tabla 15', anio: 2024, tarifa_km: .078735, iva: 10};
 
-/* Carretera y a pie entre las estaciones de cada ruta de media y larga distancia: [km en coche, minutos en coche, km a pie, minutos a pie]. */
+/* Carretera, a pie y en bicicleta entre las estaciones de cada ruta de media y larga distancia: [km en coche, minutos en coche, km a pie,
+   minutos a pie, km en bicicleta, minutos en bicicleta]. */
 async function carretera() {
   const R = lee('rutas.json'), E = R.estaciones, grupos = new Map(), out = {};
   for (const r of R.rutas) { if (r.fam === 'Cercanías' || !(r.lab > 0) || r.o === r.d || !E[r.o]?.c || !E[r.d]?.c) continue; const [a, b] = [r.o, r.d].sort((x, y) => E[x].k < E[y].k ? -1 : 1); (grupos.get(a) || grupos.set(a, new Set()).get(a)).add(b); }
@@ -35,13 +36,13 @@ async function carretera() {
   // Pocas peticiones grandes: 12 orígenes cada vez, con todos sus destinos (el servidor es gratuito y limita a quien pide mucho).
   const lista = [...grupos];
   for (let n = 0; n < lista.length; n += 12) { const lote = lista.slice(n, n + 12), pts = [...new Set(lote.flatMap(([a, S]) => [a, ...S]))], en = i => pts.indexOf(i);
-    for (const modo of ['car', 'foot']) {
+    for (const modo of ['car', 'foot', 'bike']) {
       const j = await pide(`https://routing.openstreetmap.de/routed-${modo}/table/v1/driving/${pts.map(punto).join(';')}?sources=${lote.map(([a]) => en(a)).join(';')}&annotations=duration,distance`);
       lote.forEach(([a, S], f) => { for (const d of S) { const k = E[a].k + '-' + E[d].k, m = j.distances[f][en(d)], t = j.durations[f][en(d)]; (out[k] ||= []).push(m === null ? null : Math.round(m / 1000), t === null ? null : Math.round(t / 60)); } });
       await espera(6000); }
     process.stdout.write('.'); }
   console.log(' ' + Object.keys(out).length + ' pares');
-  return {fuente: 'OSRM (FOSSGIS) sobre OpenStreetMap', campos: ['km_coche', 'min_coche', 'km_pie', 'min_pie'], pares: Object.fromEntries(Object.entries(out).sort((x, y) => x[0] < y[0] ? -1 : 1))};
+  return {fuente: 'OSRM (FOSSGIS) sobre OpenStreetMap', campos: ['km_coche', 'min_coche', 'km_pie', 'min_pie', 'km_bici', 'min_bici'], pares: Object.fromEntries(Object.entries(out).sort((x, y) => x[0] < y[0] ? -1 : 1))};
 }
 
 /* Viajeros de avión entre aeropuertos peninsulares (Eurostat avia_par_es). El dato de cada aeropuerto cuenta los dos sentidos. */
