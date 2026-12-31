@@ -37,16 +37,24 @@ try{
     ok('Globales: atlas.js solo publica AtlasVisor');
   }
 
-  // ── tamaño: la cabecera puede cambiar la altura del mapa nada más crearlo, antes del primer aviso de tamaño, que MapLibre ignora.
-  // Aquí se cambia siempre en ese momento; el lienzo debe seguirla.
+  // ── tamaño: la cabecera puede cambiar la altura del mapa nada más crearlo (antes del primer aviso de tamaño, que MapLibre
+  // ignora) o poco después. Aquí se cambia siempre en esos dos momentos: el lienzo la sigue y el centro de la vista no se mueve.
   for(const [width,height] of [[390,900],[1440,1000]]){
-    const p=await browser.newPage({viewport:{width,height}});await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.route(/\/(red|previa)\.json/,()=>{});
-    await p.addInitScript(()=>new MutationObserver((_,o)=>{const m=document.querySelector('#map');if(m?.querySelector('canvas')){o.disconnect();m.style.height='500px';}}).observe(document,{childList:true,subtree:true}));
-    await p.goto(base+'index.html',{waitUntil:'domcontentloaded'});await p.waitForSelector('#map canvas');await p.waitForTimeout(1200);
-    const [mapa,lienzo]=await p.evaluate(()=>['#map','#map canvas'].map(s=>{const e=document.querySelector(s);return [e.clientWidth,e.clientHeight];}));
-    await p.close();assert.equal(mapa[1],500);assert.deepEqual(lienzo,mapa,'lienzo y mapa a '+width+' px');
+    const centros=[];
+    for(const espera of [0,80]){
+      const p=await browser.newPage({viewport:{width,height}});await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.route(/\/(red|previa)\.json/,()=>{});
+      await p.addInitScript(ms=>new MutationObserver((_,o)=>{
+        const m=document.querySelector('#map');if(!m?.querySelector('canvas'))return;
+        o.disconnect();const cambia=()=>{m.style.height='500px';};if(ms)setTimeout(cambia,ms);else cambia();
+      }).observe(document,{childList:true,subtree:true}),espera);
+      await p.goto(base+'index.html',{waitUntil:'domcontentloaded'});await p.waitForSelector('#map canvas');await p.waitForTimeout(1200);
+      const [mapa,lienzo]=await p.evaluate(()=>['#map','#map canvas'].map(s=>{const e=document.querySelector(s);return [e.clientWidth,e.clientHeight];}));
+      centros.push(await p.evaluate(()=>AtlasVisor.map.getCenter().lat.toFixed(2)));
+      await p.close();assert.equal(mapa[1],500);assert.deepEqual(lienzo,mapa,'lienzo y mapa a '+width+' px');
+    }
+    assert.equal(centros[0],centros[1],'mismo centro a '+width+' px');
   }
-  ok('Tamaño: el lienzo ocupa el mapa a 390 y a 1440 px');
+  ok('Tamaño: el lienzo ocupa el mapa y la vista no se desplaza, a 390 y a 1440 px');
 
   // ── vías sin abrir: ni dibujadas como vía ni contadas
   await page.evaluate(()=>{const s=AtlasCapas.getCanonical();s.tren.on=false;s.vias.on=true;AtlasCapas.setState(AtlasEstado.setColor(s,'estado'));AtlasVisor.map.jumpTo({center:[-2.5,43.05],zoom:9.5});});
