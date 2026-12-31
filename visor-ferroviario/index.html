@@ -12,8 +12,8 @@
 <link rel="preload" href="red.json" as="fetch" crossorigin>
 <link rel="preload" href="previa.json" as="fetch" crossorigin>
 <link rel="modulepreload" href="atlas-estado.mjs?v=eb6beb3d"><link rel="modulepreload" href="atlas-mapa.mjs?v=a2efbb8f">
-<link rel="modulepreload" href="atlas-fichas.mjs?v=b003370b"><link rel="modulepreload" href="atlas-filtros.mjs?v=4c7d0d60">
-<link rel="modulepreload" href="atlas-consultas.mjs?v=e5f6cc50"><link rel="modulepreload" href="atlas-datos.mjs?v=33f4aa30">
+<link rel="modulepreload" href="atlas-fichas.mjs?v=2cdedf12"><link rel="modulepreload" href="atlas-filtros.mjs?v=e1fd781c">
+<link rel="modulepreload" href="atlas-consultas.mjs?v=f2028e39"><link rel="modulepreload" href="atlas-datos.mjs?v=33f4aa30">
 <link rel="stylesheet" href="../css/manual-estudio-fonts.css?v=01e18f486a">
 <link rel="preload" as="style" href="../css/manual-menu.css?v=813e291fd2" data-mm-css>
 <script defer src="../manual-estudio/menu.js?v=8e288f3927"></script>
@@ -32,10 +32,10 @@
 <script defer src="cruces-core.js?v=0d36f4f8"></script><script defer src="cruces.js?v=749eb8ac"></script>
 <script defer src="poblacion.js?v=2a1b3b37"></script><script defer src="capas.js?v=9ca47ca6"></script>
 <script defer src="transporte.js?v=33d2f4e2"></script><script defer src="oferta.js?v=6c426ad8"></script>
-  <script defer src="perfil.js?v=91380129"></script><script defer src="ruta.js?v=24efd4f1"></script>
-  <script defer src="seleccion.js?v=e2373813"></script><script type="module" src="atlas.js?v=e1046de4"></script>
+  <script defer src="perfil.js?v=91380129"></script><script defer src="ruta.js?v=85d52031"></script>
+  <script defer src="seleccion.js?v=e2373813"></script><script type="module" src="atlas.js?v=36813b8a"></script>
   <script defer src="panel.js?v=a5c78c7e"></script><script defer src="orientacion.js?v=46121d10"></script>
-<link rel="stylesheet" href="editorial.css?v=9c49873e">
+<link rel="stylesheet" href="editorial.css?v=298e0b54">
 </head>
 <body>
 <a class="skip" href="#map">Saltar al mapa</a>
@@ -43,13 +43,14 @@
 <header class="atlas-header"><div class="atlas-heading">
 <h1>Atlas ferroviario de España</h1></div>
 <nav aria-label="Vista del mapa">
-<button id="home" type="button" title="Volver a la vista de la península y Baleares">Vista inicial</button><select
+<button id="home" type="button" title="Volver a la vista de la península y Baleares"><svg
+  class="nav-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10M10 19.5v-5h4v5"/></svg><span>Vista inicial</span></button><select
   id="view-jump" aria-label="Ir a otra zona"><option value="">Ir a…</option><option value="peninsula">Península y Baleares</option>
   <option value="baleares">Illes Balears</option><option value="canarias">Canarias</option>
   <option value="francia">Rutas a Francia</option></select>
 <a id="web-view" class="nav-link"
   href="https://borjamora.es/visor-ferroviario/#%7B%22t%22%3A%22corridors%22%2C%22k%22%3A%22sur%2Cnoreste%2Cnorte%2Clevante%2Clitoral%22%2C%22st%22%3A%22service%2Cconstruction%2Cproject%22%7D"
-  target="_blank" rel="noopener" title="Abrir el visor publicado en una pestaña nueva">Vista web<svg
+  target="_blank" rel="noopener" title="Abrir el visor publicado en una pestaña nueva"><span class="nav-txt">Vista web</span><svg
   viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9"/></svg><span class="visually-hidden">
   (se abre en una pestaña nueva)</span></a>
 <div class="orient" role="group" aria-label="Orientación de la pantalla">
@@ -292,6 +293,7 @@
 <section id="active-chips" class="active-chips" aria-label="Filtros y capas activos" hidden><ul></ul></section>
 <div id="map" aria-label="Mapa ferroviario de España" tabindex="-1"></div>
 <div id="info" hidden role="dialog" aria-modal="false" aria-labelledby="name"><button
+  id="info-grip" type="button" aria-label="Altura de la ficha: media"></button><button
   id="close" type="button" aria-label="Cerrar ficha">×</button><small id="kind"></small><h2 id="name" tabindex="-1"></h2><p
   id="info-subtitle" hidden></p><ul id="info-chips" hidden></ul><div id="info-facts" hidden></div><div id="info-extra" hidden></div><figure
   id="info-media" hidden><img alt=""><figcaption></figcaption></figure><h3 id="info-own" hidden></h3><dl
