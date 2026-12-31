@@ -52,7 +52,7 @@
  }
  function stationInfo(sid){
   const f=urbanData.stations.features.find(x=>x.properties.sid===sid);if(!f)return;
-  root.AtlasSelectStation?.({...f,properties:{...f.properties,urbanSid:sid,label:f.properties.name}});
+  root.AtlasVisor?.selectStation({...f,properties:{...f.properties,urbanSid:sid,label:f.properties.name}});
   const p=f.properties,lines=p.lines.map(lineById).filter(Boolean);
   const renfe=context.dataset?root.AtlasLineIdentity?.nearestStation(f.geometry.coordinates,context.dataset.stations.features):null;
   const others=nearbyStations(f.geometry.coordinates,250).filter(s=>s.name!==p.name);

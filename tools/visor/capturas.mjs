@@ -47,7 +47,7 @@ for (const vp of VIEWPORTS) for (const scene of SCENES) {
   const t0 = Date.now();
   await page.goto(base + scene.hash, {waitUntil: "load"});
   await page.waitForFunction(() => document.querySelector("#loading")?.hidden !== false || getComputedStyle(document.querySelector("#loading")).display === "none", null, {timeout: 120000}).catch(() => {});
-  await page.waitForFunction(() => typeof map !== "undefined" && map.loaded() && map.areTilesLoaded(), null, {timeout: 90000}).catch(() => {});
+  await page.waitForFunction(() => window.AtlasVisor?.map && AtlasVisor.map.loaded() && AtlasVisor.map.areTilesLoaded(), null, {timeout: 90000}).catch(() => {});
   await page.waitForTimeout(1500);
   const mapReady = Date.now() - t0;
   const rec = {viewport: vp.id, scene: scene.name, mapReadyMs: mapReady};

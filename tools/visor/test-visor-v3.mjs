@@ -30,7 +30,7 @@ async function open(hash = '', {viewport = {width: 1440, height: 1000}, block, m
   await idle(page);
   return {page, ctx};
 }
-const idle = page => page.evaluate(() => new Promise(r => { const done = () => setTimeout(r, 400); map.once('idle', done); map.triggerRepaint(); setTimeout(r, 25000); }));
+const idle = page => page.evaluate(() => new Promise(r => { const done = () => setTimeout(r, 400); AtlasVisor.map.once('idle', done); AtlasVisor.map.triggerRepaint(); setTimeout(r, 25000); }));
 const R = page => page.evaluate(() => AtlasCapas.result());
 const setState = (page, fn) => page.evaluate(fn);
 async function run(id, title, fn) {
@@ -89,7 +89,7 @@ await run('T02', 'Cruce e independencia', async () => {
     const ids = new Set(r.vias.ids); let diff = 0;
     for (const f of AtlasCapas.filteredFeatures().concat([])) if (!ids.has(f.properties.id)) diff++;
     let n = 0, mism = 0; const map0 = new Map();
-    for (const f of window.AtlasDataset.rail.features) { const pass = evalExpr(expr, f.properties); if (pass) n++; if (pass !== ids.has(f.properties.id)) mism++; }
+    for (const f of window.AtlasVisor.dataset.rail.features) { const pass = evalExpr(expr, f.properties); if (pass) n++; if (pass !== ids.has(f.properties.id)) mism++; }
     return {label, tramos: r.vias.tramos, expr_igns: n, discrepancias: mism, tren: r.tren.ids.length};
   }, [EVAL, label]);
   const out = [await check('Métrico')];
@@ -108,7 +108,7 @@ await run('T02', 'Cruce e independencia', async () => {
   await setState(page, () => { let s = AtlasCapas.getCanonical(); for (const g of Object.keys(s.vias.groups)) s = AtlasEstado.clearGroup(s, 'vias', g); AtlasCapas.setState(s); });
   const all = await R(page); const esperados = await page.evaluate(async () => {   // red del IGN menos los tramos sin abrir, más las obras y proyectos
     const [o, c] = await Promise.all(['en-obras.json', 'corredores.geojson'].map(f => fetch('capas/' + f).then(r => r.json())));
-    return window.AtlasDataset.rail.features.length - [o.hermes, ...o.obras].reduce((n, l) => n + l.tramos.length, 0) + o.obras.length + c.features.filter(f => f.properties.status !== 'service').length;
+    return window.AtlasVisor.dataset.rail.features.length - [o.hermes, ...o.obras].reduce((n, l) => n + l.tramos.length, 0) + o.obras.length + c.features.filter(f => f.properties.status !== 'service').length;
   });
   assert(esperados > 59000 && all.vias.ids.length === esperados, 'Limpiar → Todos: ' + all.vias.ids.length + ' de ' + esperados);
   assert(all.tren.ids.slice().sort().join() === tren0, 'Tren cambió con los filtros de Vías');
@@ -120,7 +120,7 @@ await run('T02', 'Cruce e independencia', async () => {
 await run('T03', 'Corredores críticos (MAP 01–03)', async () => {
   const {page, ctx} = await open(h({v: 2, vi: {on: 1, g: {corredor: ['sur', 'levante']}}, c: [-4.2, 38.2, 6.4, 0, 0]}));
   const data = await page.evaluate(() => {
-    const F = AtlasDataset.rail.features, m = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos(a[1] * Math.PI / 180), a[1] - b[1]) * 111320;
+    const F = AtlasVisor.dataset.rail.features, m = (a, b) => Math.hypot((a[0] - b[0]) * Math.cos(a[1] * Math.PI / 180), a[1] - b[1]) * 111320;
     const inCor = c => F.filter(f => (f.properties.cor || '').split(',').includes(c));
     // Componente conexa (extremos a ≤ 10 m) de los tramos de una lista de líneas, desde el tramo más próximo a un punto.
     const reach = (cor, from, to) => { const segs = inCor(cor), ends = segs.map(f => [f.geometry.coordinates[0], f.geometry.coordinates.at(-1)]);
@@ -161,7 +161,7 @@ await run('T05', 'Francia y fronteras', async () => {
     return vs.map(v => ({numeros: v.numbers, de: v.origin, a: v.destination, paradas_fr: v.international, etapas: v.segments, pendientes: v.pending_segments, km_sncf: Math.round((v.legs_ext||[]).filter(x => x?.src === 'sncf-rfn').reduce((s, x) => s + x.km, 0)), km_osm_comunitario: Math.round((v.legs_ext||[]).filter(x => x?.comunitario).reduce((s, x) => s + x.km, 0))}));
   });
   await idle(page); await shot(page, 'T05-francia');
-  const pintadas = await page.evaluate(() => map.queryRenderedFeatures({layers: ['rail']}).length);
+  const pintadas = await page.evaluate(() => AtlasVisor.map.queryRenderedFeatures({layers: ['rail']}).length);
   assert(pintadas === 0, 'Vías apagada sigue dibujando ' + pintadas + ' tramos');
   await ctx.close();
   assert(new Set(d.flatMap(v => v.numeros)).size >= 4, 'faltan variantes Francia: ' + d.length);
@@ -214,7 +214,7 @@ await run('T08', 'Cercanías y paradas', async () => {
     await page.fill('#rb-origin', name); await page.waitForTimeout(400);
     const byName = await page.$$eval('#rb-list .rb-option', l => l.map(x => x.textContent));
     res[code] = {por_codigo: opts.slice(0, 3), por_nombre: byName.slice(0, 3)};
-    await page.evaluate(c => { const f = AtlasDataset.stations.features.find(x => String(x.properties.CODIGO) === c); return f && AtlasStationInfo(f); }, code);
+    await page.evaluate(c => { const f = AtlasVisor.dataset.stations.features.find(x => String(x.properties.CODIGO) === c); return f && AtlasVisor.stationInfo(f); }, code);
     await page.waitForTimeout(1500);
     res[code].ficha = (await page.textContent('#name')) + ' · ' + ((await page.textContent('#attributes')) || '').slice(0, 160);
   }
@@ -230,8 +230,8 @@ await run('T09', 'Islas', async () => {
     const hash = h({v: 2, tr: {on: 1, g: {familia: ['urbano', 'cercanias'], red: [net], nucleo: [net]}}, vi: {on: 1, g: {entidad: [net]}}, c: cam});
     const {page, ctx} = await open(hash);
     await page.reload(); await page.waitForFunction(() => document.querySelector('#map')?.dataset.readyMs, null, {timeout: 120000}); await idle(page);
-    const d = await page.evaluate(n => ({camara: [map.getCenter().lng.toFixed(2), map.getCenter().lat.toFixed(2), map.getZoom().toFixed(1)], vias: AtlasCapas.result().vias.tramos,
-      lineas: AtlasCapas.result().tren.lines, vias_render: map.queryRenderedFeatures({layers: ['rail']}).length, caducadas: AtlasCapas.routes().filter(r => r.kind === 'line' && r.hijo === n && r.expired).length}), net);
+    const d = await page.evaluate(n => ({camara: [AtlasVisor.map.getCenter().lng.toFixed(2), AtlasVisor.map.getCenter().lat.toFixed(2), AtlasVisor.map.getZoom().toFixed(1)], vias: AtlasCapas.result().vias.tramos,
+      lineas: AtlasCapas.result().tren.lines, vias_render: AtlasVisor.map.queryRenderedFeatures({layers: ['rail']}).length, caducadas: AtlasCapas.routes().filter(r => r.kind === 'line' && r.hijo === n && r.expired).length}), net);
     await page.fill('#rb-origin', name === 'Palma' ? 'Palma' : 'La Laguna'); await page.waitForTimeout(500);
     d.busqueda = (await page.$$eval('#rb-list .rb-option', l => l.map(x => x.textContent))).slice(0, 3);
     await shot(page, 'T09-' + name); out[name] = d; await ctx.close();
@@ -289,7 +289,7 @@ await run('T12', 'Exportación', async () => {
   await page.selectOption('#export-format', 'PNG'); await page.selectOption('#export-quality', '150');
   const [png] = await Promise.all([page.waitForEvent('download', {timeout: 120000}), page.evaluate(() => document.querySelector('#export-map').click())]);
   const pfile = path.join(OUT, 'T12-mapa.png'); await png.saveAs(pfile);
-  const check = await page.evaluate(() => ({...AtlasExport.lastCheck, control: (() => { const f = AtlasDataset.rail.features.find(x => (map.getFeatureState({source: 'rail', id: x.id}).trains || 0) > 30); return f ? {id: f.properties.id, trains: map.getFeatureState({source: 'rail', id: f.id}).trains} : null; })()}));
+  const check = await page.evaluate(() => ({...AtlasExport.lastCheck, control: (() => { const f = AtlasVisor.dataset.rail.features.find(x => (AtlasVisor.map.getFeatureState({source: 'rail', id: x.id}).trains || 0) > 30); return f ? {id: f.properties.id, trains: AtlasVisor.map.getFeatureState({source: 'rail', id: f.id}).trains} : null; })()}));
   await ctx.close();
   assert(check.method === 'current-map' && check.mismatches === 0 && check.withTrains > 0, 'la captura altera trains o utiliza otro mapa');
   return {geojson_vias: viasIds.length, geojson_tren: gj.features.filter(f => f.properties.capa === 'tren').length, km_tren_unicos: gj.metadata.tren.km_fisicos_unicos, png_bytes: fs.statSync(pfile).size, clon: check};
@@ -352,11 +352,11 @@ await run('T16', 'Dos renderizadores 3D', async () => {
   const r0 = await R(page);
   for (let i = 0; i < 4; i++) { await page.click('#mode'); await page.click('#flat'); }
   await page.click('#mode'); await page.waitForTimeout(3000);
-  const incl = await page.evaluate(() => ({pitch: map.getPitch(), estado: AtlasCapas.result().state, nota: document.querySelector('#status').textContent, leyenda: document.querySelector('#legend').textContent.includes('Relieve')}));
+  const incl = await page.evaluate(() => ({pitch: AtlasVisor.map.getPitch(), estado: AtlasCapas.result().state, nota: document.querySelector('#status').textContent, leyenda: document.querySelector('#legend').textContent.includes('Relieve')}));
   await shot(page, 'T16-inclinado');
   await page.click('#flat');
   await page.click('#rail button[data-cat="relieve"]'); await page.locator('#terrain-controls summary').filter({hasText:'Paisajes ferroviarios'}).click(); await page.click('#terrain-open-scene'); await page.waitForTimeout(6000);
-  const exp = await page.evaluate(() => ({abierto: window.AtlasTerrainScene?.isOpen?.() ?? null, red: (() => { const n = window.AtlasTerrainNetworkForTest?.(); return n; })(), estado: AtlasCapas.result().state}));
+  const exp = await page.evaluate(() => ({abierto: window.AtlasTerrainScene?.isOpen?.() ?? null, red: (() => { const n = window.AtlasVisor.terrainNetwork?.(); return n; })(), estado: AtlasCapas.result().state}));
   await shot(page, 'T16-explorador');
   await page.keyboard.press('Escape'); await page.waitForTimeout(800);
   const r1 = await R(page);

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {loadRed} from '../rutas/red.mjs';
 import {festivosNacionales} from '../build-rutas.mjs';
@@ -159,4 +160,15 @@ test('T-07 · ninguna línea del código del visor pasa de 300 caracteres',()=>{
   const largas=fs.readdirSync(V).filter(f=>/\.(js|mjs|css|html)$/.test(f)&&f!=='terrain-manifest.js').flatMap(f=>
     fs.readFileSync(path.join(V,f),'utf8').split(/\r?\n/).flatMap((l,i)=>l.length>300&&!l.startsWith(" const URBAN_CREDIT='")?[f+':'+(i+1)+' ('+l.length+')']:[]));
   assert.deepEqual(largas,[]);
+});
+test('T-06 · los módulos del visor enlazan: cada import existe y exporta lo que se le pide',()=>{
+  // Node solo da acceso al enlazador de módulos con esta opción; se enlaza sin ejecutar nada.
+  const codigo=`import vm from 'node:vm';import fs from 'node:fs';import path from 'node:path';
+    const V=process.argv[1],M=new Map(),carga=f=>{if(!M.has(f))M.set(f,new vm.SourceTextModule(fs.readFileSync(f,'utf8'),{identifier:f}));return M.get(f);};
+    const entradas=[...fs.readFileSync(path.join(V,'index.html'),'utf8').matchAll(/<script type="module" src="([^"?]+)/g)].map(m=>m[1]);
+    for(const e of [...entradas,'terrain-scene.mjs']){const m=carga(path.join(V,e));if(m.status==='unlinked')await m.link((s,p)=>carga(path.join(path.dirname(p.identifier),s.split('?')[0])));}
+    console.log(JSON.stringify({entradas,modulos:M.size}));`;
+  const r=spawnSync(process.execPath,['--no-warnings','--experimental-vm-modules','--input-type=module','-e',codigo,V],{encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr);const {entradas,modulos}=JSON.parse(r.stdout);
+  assert.deepEqual(entradas,['atlas.js']);assert(modulos>5,'el explorador 3D trae los suyos');
 });

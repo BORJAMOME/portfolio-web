@@ -27,20 +27,28 @@ try{
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
   const foto=async n=>{if(OUT)await page.screenshot({path:path.join(OUT,n+'.png')});},ok=t=>console.log('✓ '+t);
   await page.goto(base+'index.html',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs,null,{timeout:120000});
-  const pintado=()=>page.waitForFunction(()=>map.loaded()&&map.areTilesLoaded(),null,{timeout:60000});
+  const pintado=()=>page.waitForFunction(()=>AtlasVisor.map.loaded()&&AtlasVisor.map.areTilesLoaded(),null,{timeout:60000});
+  // ── globales (T-06): de más frente a la misma página sin atlas.js, AtlasVisor y los dos que otros scripts crean al recibir el mapa
+  {
+    const nombres=async p=>{const c=await p.context().newCDPSession(p),{names}=await c.send('Runtime.globalLexicalScopeNames');return [...names,...await p.evaluate(()=>Object.getOwnPropertyNames(window))];};
+    const p=await browser.newPage();await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.route(/\/atlas\.js/,r=>r.abort());
+    await p.goto(base+'index.html',{waitUntil:'domcontentloaded'});const sin=new Set(await nombres(p));await p.close();
+    assert.deepEqual((await nombres(page)).filter(n=>!sin.has(n)).sort(),['AtlasBandsForTest','AtlasStationCartelas','AtlasVisor'],'atlas.js solo publica AtlasVisor');
+    ok('Globales: atlas.js solo publica AtlasVisor');
+  }
 
   // ── vías sin abrir: ni dibujadas como vía ni contadas
-  await page.evaluate(()=>{const s=AtlasCapas.getCanonical();s.tren.on=false;s.vias.on=true;AtlasCapas.setState(AtlasEstado.setColor(s,'estado'));map.jumpTo({center:[-2.5,43.05],zoom:9.5});});
-  await page.waitForFunction(()=>map.queryRenderedFeatures({layers:['vias-extra-construction']}).length>0,null,{timeout:60000});await pintado();
-  const y=await page.evaluate(()=>({abiertas:map.queryRenderedFeatures({layers:['rail','rail-hit','rail-double','rail-electric']}).filter(f=>f.properties.sin_abrir).length,vias:map.queryRenderedFeatures({layers:['rail']}).length,
-    fuente:map.querySourceFeatures('rail').filter(f=>f.properties.sin_abrir).length,color:map.getPaintProperty('vias-extra-construction','line-color')}));
+  await page.evaluate(()=>{const s=AtlasCapas.getCanonical();s.tren.on=false;s.vias.on=true;AtlasCapas.setState(AtlasEstado.setColor(s,'estado'));AtlasVisor.map.jumpTo({center:[-2.5,43.05],zoom:9.5});});
+  await page.waitForFunction(()=>AtlasVisor.map.queryRenderedFeatures({layers:['vias-extra-construction']}).length>0,null,{timeout:60000});await pintado();
+  const y=await page.evaluate(()=>({abiertas:AtlasVisor.map.queryRenderedFeatures({layers:['rail','rail-hit','rail-double','rail-electric']}).filter(f=>f.properties.sin_abrir).length,vias:AtlasVisor.map.queryRenderedFeatures({layers:['rail']}).length,
+    fuente:AtlasVisor.map.querySourceFeatures('rail').filter(f=>f.properties.sin_abrir).length,color:AtlasVisor.map.getPaintProperty('vias-extra-construction','line-color')}));
   assert.equal(y.abiertas,0);assert(y.vias>50,'el resto de la red sigue');assert(y.fuente>10,'hay tramos marcados en pantalla');assert.equal(y.color,'#C45C00');
   await foto('y-vasca');ok('Y vasca: ningún tramo sin abrir se dibuja como vía; la obra va discontinua');
   const id=O.obras[0].id;
-  await page.evaluate(()=>{map.jumpTo({center:[-4.45,42.35],zoom:9});});
-  await page.waitForFunction(x=>map.queryRenderedFeatures({layers:['vias-extra-construction']}).some(f=>f.properties.id===x),id,{timeout:60000});await pintado();
-  const punto=await page.evaluate(x=>{const g=map.getCanvas().getBoundingClientRect();for(const f of map.queryRenderedFeatures({layers:['vias-extra-construction']}).filter(f=>f.properties.id===x))for(const l of f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates)for(const c of l){
-    const p=map.project(c);if(p.x>480&&p.x<950&&p.y>200&&p.y<800&&!map.queryRenderedFeatures([[p.x-8,p.y-8],[p.x+8,p.y+8]],{layers:['rail-hit','stations']}).length)return [p.x+g.x,p.y+g.y];}return null;},id);
+  await page.evaluate(()=>{AtlasVisor.map.jumpTo({center:[-4.45,42.35],zoom:9});});
+  await page.waitForFunction(x=>AtlasVisor.map.queryRenderedFeatures({layers:['vias-extra-construction']}).some(f=>f.properties.id===x),id,{timeout:60000});await pintado();
+  const punto=await page.evaluate(x=>{const g=AtlasVisor.map.getCanvas().getBoundingClientRect();for(const f of AtlasVisor.map.queryRenderedFeatures({layers:['vias-extra-construction']}).filter(f=>f.properties.id===x))for(const l of f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates)for(const c of l){
+    const p=AtlasVisor.map.project(c);if(p.x>480&&p.x<950&&p.y>200&&p.y<800&&!AtlasVisor.map.queryRenderedFeatures([[p.x-8,p.y-8],[p.x+8,p.y+8]],{layers:['rail-hit','stations']}).length)return [p.x+g.x,p.y+g.y];}return null;},id);
   assert(punto,'punto de la obra en pantalla');await page.mouse.click(...punto);
   await page.waitForFunction(()=>!document.querySelector('#info').hidden,null,{timeout:20000});const obra=await page.locator('#info').innerText();
   assert.match(obra,/Palencia – Alar del Rey/);assert.match(obra,/En construcción/);assert.match(obra,/BOE-B-2026-35110/);await foto('palencia-alar');ok('Palencia–Alar del Rey: ficha «en construcción» con su anuncio del BOE');
@@ -48,18 +56,18 @@ try{
   // ── km de obras y proyectos, y leyenda
   for(const [estado,color] of [['construction','#C45C00'],['project','#AA4499']]){
     const r=await page.evaluate(e=>{const s=AtlasCapas.getCanonical();s.vias.groups.estado=AtlasEstado.sel([e]);AtlasCapas.setState(s);
-      return {km:Number(document.querySelector('#km').textContent.replace(/\D/g,'')),n:Number(document.querySelector('#count').textContent.replace(/\D/g,'')),metros:AtlasCapas.result().vias.metros,leyenda:AtlasCapas.legendItems(),pintura:map.getPaintProperty('vias-extra-'+e,'line-color')};},estado);
+      return {km:Number(document.querySelector('#km').textContent.replace(/\D/g,'')),n:Number(document.querySelector('#count').textContent.replace(/\D/g,'')),metros:AtlasCapas.result().vias.metros,leyenda:AtlasCapas.legendItems(),pintura:AtlasVisor.map.getPaintProperty('vias-extra-'+e,'line-color')};},estado);
     assert(Math.abs(r.km-kmDe(estado))<=1,estado+': '+r.km+' frente a '+kmDe(estado));assert.equal(r.km,Math.round(r.metros/1000),'indicador y exportación');assert.equal(r.n,extra.filter(p=>p.status===estado).length);
     assert.equal(r.pintura,color);assert(r.leyenda.some(x=>x.color===color),'la leyenda lleva el color del mapa');console.log('✓ '+estado+': '+r.km+' km en el indicador, el resultado y la leyenda');}
   await foto('estado-proyecto');
 
   // ── estaciones corregidas
-  const est=J('capas/correcciones-estaciones.json').estaciones,mal=await page.evaluate(e=>{const d=map.getSource('stations')._data,F=(d.geojson||d).features,by=new Map(F.map(f=>[String(f.properties.CODIGO),f.geometry.coordinates]));
+  const est=J('capas/correcciones-estaciones.json').estaciones,mal=await page.evaluate(e=>{const d=AtlasVisor.map.getSource('stations')._data,F=(d.geojson||d).features,by=new Map(F.map(f=>[String(f.properties.CODIGO),f.geometry.coordinates]));
     return Object.entries(e).filter(([k,x])=>x.coordenadas&&JSON.stringify(by.get(k))!==JSON.stringify(x.coordenadas)).map(x=>x[0]);},est);
   assert.deepEqual(mal,[]);
   await page.evaluate(()=>AtlasCapas.loadServices().then(()=>{AtlasCapas.stationInfo('renfe-national:08240');}));await page.waitForFunction(()=>/MEDINA DEL CAMPO|Medina del Campo/.test(document.querySelector('#info').innerText),null,{timeout:60000});await page.waitForTimeout(1500);
   assert.match(await page.locator('#info').innerText(),/Renfe la publica a 3,1 km de su sitio/);
-  await page.evaluate(()=>{map.jumpTo({center:[-4.9166,41.304],zoom:12.5});});await page.waitForTimeout(2500);await foto('medina-av');ok('Medina del Campo AV en su sitio, con la corrección explicada en la ficha');
+  await page.evaluate(()=>{AtlasVisor.map.jumpTo({center:[-4.9166,41.304],zoom:12.5});});await page.waitForTimeout(2500);await foto('medina-av');ok('Medina del Campo AV en su sitio, con la corrección explicada en la ficha');
 
   // ── calendarios vencidos
   const linea=async src=>{await page.evaluate(async s=>{const c=await (await fetch('transit-catalog.json')).json();await AtlasThemes.loadTransit?.();await AtlasThemes.prepareConnections();const l=c.lines.find(l=>l.source_id===s);AtlasThemes.lineCard({line_id:l.id,...l});},src);await page.waitForTimeout(300);return page.locator('#info').innerText();};

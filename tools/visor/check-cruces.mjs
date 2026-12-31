@@ -13,7 +13,7 @@ const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/ja
 const server=http.createServer((req,res)=>{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);if(pathname==='/__axe.js'){res.setHeader('content-type','text/javascript');return fs.createReadStream(require.resolve('axe-core/axe.min.js')).pipe(res);}let file=path.join(root,pathname);if(!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');if(!fs.existsSync(file)){res.writeHead(404);return res.end();}res.setHeader('content-type',types[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res);});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base='http://127.0.0.1:'+server.address().port+'/visor-ferroviario/';
-const idle=page=>page.evaluate(()=>new Promise(resolve=>{let timer;const finish=()=>{clearTimeout(timer);map.off('idle',finish);requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()));};map.once('idle',finish);timer=setTimeout(finish,12000);map.triggerRepaint();}));
+const idle=page=>page.evaluate(()=>new Promise(resolve=>{let timer;const finish=()=>{clearTimeout(timer);AtlasVisor.map.off('idle',finish);requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()));};AtlasVisor.map.once('idle',finish);timer=setTimeout(finish,12000);AtlasVisor.map.triggerRepaint();}));
 let browser;const report=[];
 try{
   const channel=opt('--channel',process.env.VISOR_BROWSER_CHANNEL);
@@ -30,9 +30,9 @@ try{
     await page.waitForFunction(()=>AtlasCross.state()?.on&&AtlasCross.rows().length===8132,null,{timeout:120000});
     await page.locator('#cross-show-chart').click();
     await page.waitForFunction(()=>AtlasCross.plotPoints().length>7000,null,{timeout:60000});
-    await page.waitForFunction(()=>map.isSourceLoaded('demo-municipalities'),null,{timeout:120000});
+    await page.waitForFunction(()=>AtlasVisor.map.isSourceLoaded('demo-municipalities'),null,{timeout:120000});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Sin desbordamiento');
-    const initial=await page.evaluate(()=>({state:AtlasCross.state(),rows:AtlasCross.rows().length,points:AtlasCross.plotPoints().length,visible:map.getLayoutProperty('cross-fill','visibility')}));
+    const initial=await page.evaluate(()=>({state:AtlasCross.state(),rows:AtlasCross.rows().length,points:AtlasCross.plotPoints().length,visible:AtlasVisor.map.getLayoutProperty('cross-fill','visibility')}));
     assert.equal(initial.state.year,2024);assert.equal(initial.visible,'visible');
     if(width>760&&height>520){
       await page.locator('#cross-x').selectOption('older');await page.locator('#cross-year').selectOption('2026');
@@ -45,11 +45,11 @@ try{
       const madrid=await page.evaluate(()=>AtlasCross.plotPoints().find(p=>p.id==='28079'));
       assert.ok(madrid);const box=await page.locator('#cross-canvas').boundingBox();await page.mouse.click(box.x+madrid.x,box.y+madrid.y);
       await page.waitForFunction(()=>AtlasCross.selection().includes('28079'));
-      assert.equal(await page.evaluate(()=>map.getFeatureState({source:'demo-municipalities',id:'28079'}).crossSelected),true);
-      const before=await page.evaluate(()=>map.getFeatureState({source:'demo-municipalities',id:'28079'}).crossBin);
+      assert.equal(await page.evaluate(()=>AtlasVisor.map.getFeatureState({source:'demo-municipalities',id:'28079'}).crossSelected),true);
+      const before=await page.evaluate(()=>AtlasVisor.map.getFeatureState({source:'demo-municipalities',id:'28079'}).crossBin);
       await page.locator('#cross-province').selectOption('28');
-      assert.equal(await page.evaluate(()=>map.getFeatureState({source:'demo-municipalities',id:'28079'}).crossBin),before,'Los cortes de color no cambian al filtrar provincia');
-      await page.evaluate(()=>persistHash());
+      assert.equal(await page.evaluate(()=>AtlasVisor.map.getFeatureState({source:'demo-municipalities',id:'28079'}).crossBin),before,'Los cortes de color no cambian al filtrar provincia');
+      await page.evaluate(()=>AtlasVisor.persistHash());
       const saved=await page.evaluate(()=>JSON.parse(decodeURIComponent(location.hash.slice(1))).cross);
       assert.ok(saved.selected.includes('28079'));assert.equal(saved.year,2026);
       await page.reload();await page.waitForFunction(()=>document.querySelector('#map')?.dataset.readyMs&&AtlasCross.selection().includes('28079'),null,{timeout:120000});
@@ -64,12 +64,12 @@ try{
       await page.waitForFunction(()=>AtlasCross.plotPoints().length===0);assert.ok((await page.locator('#cross-status').textContent()).includes('sin dato'));
       await page.locator('#cross-province').selectOption('');
       await page.locator('#cross-day').selectOption('weekday');
-      await page.evaluate(()=>{const row=AtlasCross.rows().find(r=>r.id==='01059');map.jumpTo({center:row.center,zoom:8,pitch:0});});
-      await page.waitForFunction(()=>{const p=map.project(AtlasCross.rows().find(r=>r.id==='01059').center);return map.queryRenderedFeatures(p,{layers:['cross-fill']}).some(f=>f.properties.id==='01059');},null,{timeout:60000});
-      const municipality=await page.evaluate(()=>map.project(AtlasCross.rows().find(r=>r.id==='01059').center)),mapBox=await page.locator('#map').boundingBox();
+      await page.evaluate(()=>{const row=AtlasCross.rows().find(r=>r.id==='01059');AtlasVisor.map.jumpTo({center:row.center,zoom:8,pitch:0});});
+      await page.waitForFunction(()=>{const p=AtlasVisor.map.project(AtlasCross.rows().find(r=>r.id==='01059').center);return AtlasVisor.map.queryRenderedFeatures(p,{layers:['cross-fill']}).some(f=>f.properties.id==='01059');},null,{timeout:60000});
+      const municipality=await page.evaluate(()=>AtlasVisor.map.project(AtlasCross.rows().find(r=>r.id==='01059').center)),mapBox=await page.locator('#map').boundingBox();
       await page.mouse.click(mapBox.x+municipality.x,mapBox.y+municipality.y);await page.waitForFunction(()=>AtlasCross.selection().includes('01059'));
       assert.equal(await page.locator('#info').isHidden(),true,'El modo de cruces da prioridad a seleccionar el municipio');
-      await page.locator('#cross-clear').click();await page.evaluate(()=>{map.jumpTo({center:[-3.5,40.5],zoom:5,pitch:0});});
+      await page.locator('#cross-clear').click();await page.evaluate(()=>{AtlasVisor.map.jumpTo({center:[-3.5,40.5],zoom:5,pitch:0});});
     }
     await page.locator('#cross-chart').evaluate(n=>n.scrollTop=0);
     await page.waitForFunction(()=>AtlasCross.plotPoints().length>1000);

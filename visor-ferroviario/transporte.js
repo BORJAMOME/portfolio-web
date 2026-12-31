@@ -5,7 +5,7 @@
   const CFG=root.AtlasConfig;
   const number=new Intl.NumberFormat('es-ES');
   const $=s=>document.querySelector(s);
-  let map,showInfo,onChange,data=null,request=null;
+  let map,dataset,showInfo,onChange,data=null,request=null;
   const on={ports:false,airports:false};
   // Iconos propios: distintivo circular con el glifo en blanco (barco y avión con el mismo trazo).
   const glyph={
@@ -67,7 +67,7 @@
   function metres(a,b){const k=Math.cos((a[1]+b[1])/2*Math.PI/180);return Math.hypot((a[0]-b[0])*k,a[1]-b[1])*111320;}
   const distance=m=>m<1000?number.format(Math.round(m/10)*10)+' m':number.format(Math.round(m/100)/10)+' km';
   function nearestStation(point){
-    const stations=root.AtlasDataset?.stations.features||[];
+    const stations=dataset?.stations.features||[];
     let best=null;
     for(const f of stations){const m=metres(point,f.geometry.coordinates);if(!best||m<best.m)best={m,name:f.properties.DESCRIPCION};}
     return best;
@@ -98,7 +98,7 @@
       // Acceso ferroviario: solo estaciones cuyo nombre las identifica con el aeropuerto (Renfe o Metro).
       // Los catálogos integrados no incluyen todas las estaciones de Cercanías, así que no se afirma la ausencia.
       const access=[
-        ...(root.AtlasDataset?.stations.features||[]).filter(f=>/aeropuerto|aeroport/i.test(f.properties.DESCRIPCION)&&metres(a.coordinates,f.geometry.coordinates)<6000).map(f=>'Renfe: '+title(f.properties.DESCRIPCION)),
+        ...(dataset?.stations.features||[]).filter(f=>/aeropuerto|aeroport/i.test(f.properties.DESCRIPCION)&&metres(a.coordinates,f.geometry.coordinates)<6000).map(f=>'Renfe: '+title(f.properties.DESCRIPCION)),
         ...(root.AtlasThemes?.nearbyStations(a.coordinates,6000)||[]).filter(s=>/aeropuerto|aeroport/i.test(s.name)).map(s=>s.network+': '+s.name+' ('+s.lines.join(', ')+')')
       ];
       showInfo('Aeropuerto de interés general','Aeropuerto '+a.name,{
@@ -141,8 +141,7 @@
   function state(){const v=[on.ports&&'p',on.airports&&'a'].filter(Boolean).join(',');return v||undefined;}
   async function restore(v){if(typeof v!=='string')return;const k=v.split(',');await setEnabled('ports',k.includes('p'));await setEnabled('airports',k.includes('a'));}
   function init(options){
-    ({map,showInfo,onChange}=options);
-    root.AtlasDataset=options.dataset;
+    ({map,dataset,showInfo,onChange}=options);
     for(const kind of ['ports','airports']){const box=$('#'+kind+'-toggle');if(box)box.onchange=()=>setEnabled(kind,box.checked);}
   }
   root.AtlasTransport={init,load,hit,near,legend,state,restore,setEnabled,info};
