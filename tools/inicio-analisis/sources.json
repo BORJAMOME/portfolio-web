@@ -68,7 +68,7 @@
       "id": "renfe-gtfs",
       "url": "https://ssl.renfe.com/gtransit/Fichero_AV_LD/google_transit.zip",
       "file": "renfe-gtfs.zip",
-      "sha256": "010017e31287282ca3b361102e20d02517d72cfdec71f95cfa7f4507ac816b8e"
+      "sha256": "fb2378fd8b9ebdd551a050889b182c822f2d517c26f3536cf1f7e5a9f7ea81b2"
     },
     {
       "id": "cercanias-gtfs",

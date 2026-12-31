@@ -1,10 +1,10 @@
 {
  "output": "servicios.json",
- "sha256": "1eee62c70ee65c1e134662f8e5e26e2e2e75d0986ee602da6c52256ef298bfb4",
+ "sha256": "4215c0431ecc21724c0369cfa210fcbc5f9c4e486eba7ad9741b12292ce2d1f0",
  "cutoff": "2026-12-31",
  "inputs": {
   "renfe-national": {
-   "sha256": "010017e31287282ca3b361102e20d02517d72cfdec71f95cfa7f4507ac816b8e",
+   "sha256": "fb2378fd8b9ebdd551a050889b182c822f2d517c26f3536cf1f7e5a9f7ea81b2",
    "valid_from": "20261230",
    "valid_to": "20270929"
   },
@@ -14,6 +14,6 @@
    "valid_to": "20270126"
   }
  },
- "variants": 1262,
+ "variants": 1258,
  "stations": 1296
 }
