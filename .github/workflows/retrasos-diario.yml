@@ -41,11 +41,13 @@ jobs:
             /tools/build-rutas.mjs
             /tools/rutas/
             /tools/validar-datos.mjs
+            /tools/analisis/carburante.mjs
             /tools/visor/actualizar-horarios.mjs
             /tools/visor/anotar-taxonomia.mjs
             /estaciones/renfe.js
             /visor-ferroviario/taxonomia.js
             /visor-ferroviario/transit-catalog.json
+            /visor-ferroviario/capas/carburante.json
             /visor-ferroviario/capas/cortes.json
             /visor-ferroviario/capas/retrasos.json
             /visor-ferroviario/capas/retrasos/
@@ -70,6 +72,12 @@ jobs:
       - name: Índice de trenes de la página «Incidencias» del manual (AV/LD/MD por ruta y día válido)
         run: node tools/rutas/retrasos-indice.mjs
 
+      # Precio del día de la gasolina y el gasóleo para «¿Tren o coche?» (cabina-analisis.html). Va con el cierre del día, para no
+      # añadir otro commit; si el servicio del Ministerio no responde, se queda el último precio.
+      - name: Precio del carburante de hoy (solo si hoy se publica un cierre)
+        continue-on-error: true
+        run: git diff --quiet -- visor-ferroviario/capas/retrasos.json || node tools/analisis/carburante.mjs
+
       - name: Guardar los programas
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -79,8 +87,8 @@ jobs:
 
       - name: Publicar el resumen en main si hay días nuevos
         run: |
-          node tools/validar-datos.mjs visor-ferroviario/capas/retrasos.json visor-ferroviario/capas/retrasos
-          git add visor-ferroviario/capas/retrasos.json
+          node tools/validar-datos.mjs visor-ferroviario/capas/retrasos.json visor-ferroviario/capas/retrasos visor-ferroviario/capas/carburante.json
+          git add visor-ferroviario/capas/retrasos.json visor-ferroviario/capas/carburante.json
           [ -d visor-ferroviario/capas/retrasos ] && git add visor-ferroviario/capas/retrasos
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'

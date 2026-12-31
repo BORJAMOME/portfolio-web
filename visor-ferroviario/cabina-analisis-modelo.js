@@ -50,6 +50,19 @@
     }
     return out;
   }
+  /* Lo que cuesta cada parada, medido estación a estación: trenes del mismo servicio que hacen a → s → b parando en s, frente a los que
+     hacen a → b sin parar. Cada estación es la mediana de sus comparaciones; anden es la parada y frenar, lo que se pierde alrededor. */
+  function comparaciones(trenes){
+    const out=[];
+    for(const fam of ['Alta velocidad','Avant','Intercity','Regional']){
+      const run=new Map(),anden=new Map(),por=new Map(),visto=new Set(),mete=(m,k,v)=>{const a=m.get(k);if(a)a.push(v);else m.set(k,[v]);},Ts=trenes.filter(t=>t.fam===fam&&!t.sinLlegada);
+      for(const t of Ts)for(let i=1;i<t.est.length;i++){mete(run,t.est[i-1]+'>'+t.est[i],t.lle[i]-t.sal[i-1]);if(i<t.est.length-1)mete(anden,t.est[i],t.sal[i]-t.lle[i]);}
+      for(const t of Ts)for(let i=1;i<t.est.length-1;i++){const [a,s,b]=t.est.slice(i-1,i+2),k=a+'>'+s+'>'+b;if(visto.has(k))continue;visto.add(k);const dir=run.get(a+'>'+b);if(!dir)continue;
+        const p=med(run.get(a+'>'+s))+med(run.get(s+'>'+b))-med(dir);if(p>-1&&p<20)mete(por,s,{a,b,frenar:Math.max(0,p),pasan:dir.length,paran:Math.min(run.get(a+'>'+s).length,run.get(s+'>'+b).length)});}
+      const est=[...por].map(([s,v])=>({s,n:v.length,frenar:med(v.map(x=>x.frenar)),anden:med(anden.get(s)),ej:[...v].sort((x,y)=>y.pasan*y.paran-x.pasan*x.paran)[0]})).map(x=>({...x,total:x.frenar+x.anden})).sort((x,y)=>x.total-y.total);
+      out.push({fam,est,total:med(est.map(x=>x.total)),frenar:med(est.map(x=>x.frenar)),anden:med(est.map(x=>x.anden))});}
+    return out;
+  }
   const costeDe=(M,s,andenHoy)=>({frenar:M.frenar.get(s)??M.frenarTipo,medido:M.frenar.has(s),anden:andenHoy??M.anden.get(s)??M.andenTipo});
 
   /* Estaciones donde el tren podría parar entre medias: aquellas en las que para otro tren de su clase que va por el mismo camino. */
@@ -85,6 +98,34 @@
     return {total:limpio+extra,extra,paradas};
   }
 
+  /* ── La carrera ──
+     p = paradas del tren de verdad [estación, km, llegada, salida]. Entre dos paradas va a la velocidad media de ese tramo: el horario no
+     dice más. El otro tren no para nunca y va siempre a v km/h. t = minutos desde la salida. */
+  function posicion(p,t){
+    const n=p.length-1,m=p[0][3]+t;if(t<=0)return {km:0,kmh:0,parada:0};
+    for(let i=1;i<=n;i++){const a=p[i-1],b=p[i],d=b[2]-a[3];
+      if(m<b[2])return {km:a[1]+(b[1]-a[1])*(m-a[3])/d,kmh:60*(b[1]-a[1])/d,parada:null};
+      if(m<b[3]||i===n)return {km:b[1],kmh:0,parada:i};}
+  }
+  /* Quién va delante cambia donde se cruzan las dos curvas de km recorridos. Se mira tramo a tramo: en cada uno las dos son rectas. */
+  function adelantamientos(p,v){
+    const t0=p[0][3],K=p.at(-1)[1],fin=Math.min(p.at(-1)[2]-t0,60*K/v),T=[...new Set([0,...p.flatMap(x=>[x[2]-t0,x[3]-t0]),fin])].filter(t=>t>=0&&t<=fin).sort((a,b)=>a-b),dif=t=>posicion(p,t).km-v*t/60,out=[];
+    let lado=0;
+    for(let i=1;i<T.length;i++){const a=dif(T[i-1]),b=dif(T[i]),s=Math.abs(b)<1e-6?0:Math.sign(b);if(!s)continue;
+      if(lado&&s!==lado){const t=T[i-1]+(T[i]-T[i-1])*a/(a-b);out.push({t,km:v*t/60,quien:s>0?'real':'tuyo',parada:posicion(p,Math.min(t+1e-6,fin)).parada});}
+      lado=s;}
+    return out;
+  }
+  /* ── El mismo viaje en otros medios ── Antelación en minutos: la de la CNMC (INF/DTSP/269/25). El avión y el autobús son estimaciones:
+     vuelo = 40 min de despegue, subida, bajada y rodaje + la distancia a 780 km/h; autobús = coche + 8 % y 15 min de paradas. */
+  const ANTELA={Madrid:35,Barcelona:30,resto:25,avion:60,bus:15};
+  function medios(r,recta,coche,vuela){
+    const ant=r.fam==='Regional'?0:/^Madrid/.test(r.n)?ANTELA.Madrid:/^Barcelona/.test(r.n)?ANTELA.Barcelona:ANTELA.resto,out=[{k:'tren',t:'Tren',min:r.min,ant,km:r.km}];
+    if(coche&&coche[0]!==null)out.push({k:'coche',t:'Coche',min:coche[1],ant:0,km:coche[0],est:true},{k:'bus',t:'Autobús',min:Math.round(coche[1]*1.08+15),ant:ANTELA.bus,km:coche[0],est:true});
+    if(vuela)out.push({k:'avion',t:'Avión',min:Math.round(40+recta/13),ant:ANTELA.avion,km:recta,est:true});
+    return out;
+  }
+
   /* ── Hora punta ── */
   function porHora(viajes){const n=new Array(24).fill(0);for(const v of viajes)n[Math.floor(v.sale/60)%24]++;return n;}
   /* Punta: horas con al menos 1,25 veces la media de su ventana de servicio; valle: 0,75 veces o menos. La ventana va de la primera a la última hora con tren. */
@@ -94,20 +135,25 @@
     return {a,b,horas,total,media,tipo:n.map((x,h)=>h<a||h>b?null:x>=punta*media?'punta':x<=valle*media?'valle':'llano'),coef:Math.max(...n)/media};
   }
   const huecos=v=>v.slice(1).map((x,i)=>({desde:v[i].sale,hasta:x.sale,min:x.sale-v[i].sale}));
-  /* Demanda supuesta: reparto por horas de un viajero de negocios (dos picos) y de uno de ocio (centro del día). No son datos observados. */
-  const NEG=[0,0,0,0,0,2,8,13,12,7,4,3,3,4,5,6,8,10,9,6,3,1,0,0],OCIO=[0,0,0,0,0,1,2,4,7,10,11,10,8,7,8,9,9,7,5,3,2,1,0,0];
-  function demandaHoras(f,viajeros,negocio){
-    const s=a=>a.reduce((x,y)=>x+y,0),peso=NEG.map((x,h)=>f.tipo[h]===null?0:negocio*x/s(NEG)+(1-negocio)*OCIO[h]/s(OCIO)),t=s(peso)||1;
-    return peso.map(p=>viajeros*p/t);
+  /* Carga de cada hora: su parte de los viajeros entre su parte de los trenes. 1 = como la media del día; 2 = el doble de viajeros por tren. */
+  function carga(viajeros,trenes){
+    const s=a=>a.reduce((x,y)=>x+y,0),V=s(viajeros),N=s(trenes);
+    return viajeros.map((v,h)=>trenes[h]&&V?(v/V)/(trenes[h]/N):null);
   }
-  const reparto=(n,plazas,dem)=>{let fuera=0,vacias=0;const horas=n.map((x,h)=>{const c=x*plazas,sube=Math.min(c,dem[h]);fuera+=dem[h]-sube;vacias+=c-sube;return {plazas:c,demanda:dem[h],sube};});return {horas,fuera,vacias};};
-  /* Mueve k trenes, de uno en uno, de la hora con más plazas vacías a la hora con más viajeros sin plaza. */
-  function mueve(n,plazas,dem,k){
-    const m=[...n];let hechos=0;
-    for(;hechos<k;hechos++){let de=-1,a=-1;m.forEach((x,h)=>{const s=x*plazas-dem[h];if(x&&(de<0||s>m[de]*plazas-dem[de]))de=h;if(dem[h]>0&&(a<0||s<m[a]*plazas-dem[a]))a=h;});
-      if(de<0||a<0||de===a)break;const antes=reparto(m,plazas,dem).fuera;m[de]--;m[a]++;if(reparto(m,plazas,dem).fuera>=antes-.5){m[de]++;m[a]--;break;}}
-    return {n:m,hechos};
+  /* Cambia k trenes de hora, de uno en uno: de la hora con menos viajeros por tren (que se queda al menos con uno) a la de más. */
+  function mueve(viajeros,trenes,k){
+    const n=[...trenes];let hechos=0;
+    const peor=m=>Math.max(...m.map((x,h)=>x?viajeros[h]/x:0));
+    for(;hechos<k;hechos++){let de=-1,a=-1;n.forEach((x,h)=>{if(!x)return;const q=viajeros[h]/x;if(a<0||q>viajeros[a]/n[a])a=h;if(x>1&&(de<0||q<viajeros[de]/n[de]))de=h;});
+      if(de<0||de===a)break;const p=peor(n);n[de]--;n[a]++;if(peor(n)>=p){n[de]++;n[a]--;break;}}
+    return {n,hechos};
   }
+
+  /* ── ¿Compensa parar? ── Viajeros que se van por alargar el viaje: P·λ·VT·Δt·(1 − cuota), con λ y VT de la CNMC. Quien sube o baja a
+     mitad de camino hace, de media, medio trayecto: para igualar los ingresos hacen falta dos por cada uno que se va. */
+  function compensa({min,abordo,cuota,mod}){const van=abordo*mod.lambda*mod.valor_tiempo/60*min*(1-cuota/100);return {van,faltan:2*van,horas:min*abordo/60};}
+  /* Viajeros por tren en los cuatro últimos trimestres de la CNMC: viajeros-km ÷ tren-km. */
+  function porTren(tri){const u=tri.slice(-4),s=k=>u.reduce((a,x)=>a+x[k],0);return {viajeros:1000*s(2)/s(4),plazas:1000*s(3)/s(4),ocupacion:100*s(2)/s(3),desde:u[0][0],hasta:u.at(-1)[0]};}
 
   /* ── Ida y vuelta en el día ── */
   function jornada(ida,vuelta,{desde=360,hasta=1440}={}){
@@ -126,11 +172,12 @@
     const q=cuotaNueva(s,dCG,mod.lambda),viajeros=c.viajeros*q/s,ocupacion=c.ocupacion*(viajeros/c.viajeros)*(c.frecuencias/frecuencias);
     return {cuota:100*q,viajeros,ingresos:viajeros*precio,ocupacion,dCG};
   }
-  /* Tren o coche: el dinero del coche se reparte entre quienes van dentro; el tiempo lo pone cada uno. Solo compara los dos modos. */
-  function trenCoche(c,mod,{vt,ocupantes,precio=c.tren[0],minutos=0}){
-    const k=vt/mod.valor_tiempo,tren=[precio,c.tren[1]*k+minutos*vt/60],coche=[c.coche[0]*mod.ocupacion_coche/ocupantes,c.coche[1]*k];
-    const a=Math.exp(-mod.lambda*(tren[0]+tren[1])),b=Math.exp(-mod.lambda*(coche[0]+coche[1]));
-    return {tren,coche,cuota:100*a/(a+b)};
+  /* Trenes que pide cada mes en un corredor. tri = trimestres de la CNMC [t, viajeros, viajeros-km M, plazas-km M, tren-km miles]; ine =
+     viajeros de cada mes en toda España, que reparten el trimestre entre sus meses. v = viajes completos al día en cada sentido. */
+  function porMeses(tri,ine,km,anio){
+    const V=new Map(ine),clave=i=>`${anio}-${String(i+1).padStart(2,'0')}`,dias=i=>new Date(anio,i+1,0).getDate();
+    return Array.from({length:12},(_,i)=>{const q=Math.floor(i/3),x=tri.find(t=>t[0]===`${anio}T${q+1}`),ms=[0,1,2].map(j=>q*3+j),parte=V.get(clave(i))/ms.reduce((a,m)=>a+V.get(clave(m)),0),dq=ms.reduce((a,m)=>a+dias(m),0);
+      const v=x[2]*1e6*parte/km/dias(i)/2,reales=x[4]*1000/km/dq/2,plazas=1000*x[3]/x[4];return {i,dias:dias(i),v,reales,plazas,ocup:100*v/(reales*plazas)};});
   }
   /* Índice estacional: media de cada mes ÷ media mensual de su año (100 = mes medio), con los años completos elegidos. */
   function estacional(meses,anios){
@@ -139,5 +186,5 @@
     const idx=Array.from({length:12},(_,k)=>comp.reduce((s,[,v])=>s+100*v[k]/(v.reduce((a,b)=>a+b)/12),0)/comp.length);
     return {idx,anios:comp.map(c=>c[0]),ultimo:Math.max(...comp.map(c=>c[0])),total:comp.sort((a,b)=>b[0]-a[0])[0][1].reduce((a,b)=>a+b)};
   }
-  g.AN_MODELO={med,metros,abrir,circula,directos,destinos,CLASE,aprende,candidatas,plan,recorrido,porHora,franjas,huecos,demandaHoras,reparto,mueve,jornada,cuotaNueva,espera,escenario,trenCoche,estacional};
+  g.AN_MODELO={med,metros,abrir,circula,directos,destinos,CLASE,aprende,comparaciones,candidatas,plan,recorrido,posicion,adelantamientos,medios,ANTELA,porHora,franjas,huecos,carga,mueve,compensa,porTren,jornada,cuotaNueva,espera,escenario,porMeses,estacional};
 })(typeof window==='undefined'?globalThis:window);

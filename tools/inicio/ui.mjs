@@ -22,6 +22,8 @@ const browser=await chromium.launch({executablePath:process.env.INICIO_BROWSER |
 const results=[];
 async function step(name,fn){if(process.env.INICIO_ONLY&&!new RegExp(process.env.INICIO_ONLY).test(name))return;try{await fn();results.push({name,ok:true});console.log('OK · '+name);}catch(error){results.push({name,ok:false,error:error.message});console.log('FALLO · '+name+' · '+error.message.slice(0,600));}}
 const modes=manual?['local','privado']:['privado'];
+// El manual local abre su propia copia del mapa (`viewerUrl` en su app.js); el área privada, el visor publicado.
+const visorPath=mode=>mode==='local'?'mapa/index.html':'visor-ferroviario/index.html';
 const pageUrl=mode=>preview.base+(mode==='local'?'/index.html':'/portfolio/area-privada.html#/estudio');
 async function open(mode,{width=1440,height=1000,theme='light',summary,failSummary=false}={}){
   const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'});
@@ -53,7 +55,7 @@ try{
       assert.deepEqual(await page.locator('.ferro-home__value').allTextContents(),expected);
       assert.equal(await page.locator('.ferro-home iframe').count(),0,'La portada no debe incrustar el visor');
       assert.deepEqual(await page.locator('.ferro-home__hero-actions a').evaluateAll(as=>as.map(a=>[new URL(a.href).pathname.split('/').slice(-2).join('/'),a.target])),
-        [['visor-ferroviario/index.html',''],['visor-ferroviario/cabina.html',''],['visor-ferroviario/cabina-rutas.html','']]);   // misma pestaña: una nueva no tendría la sesión
+        [[visorPath(mode),''],['visor-ferroviario/cabina.html',''],['visor-ferroviario/cabina-rutas.html','']]);   // misma pestaña: una nueva no tendría la sesión
       assert.equal(await page.locator('.ferro-home').getByText(/Ruta de lectura|Para estudiar/).count(),0);
       if(await page.locator('.ferro-home__backdrop').count()) assert.ok(await page.locator('.ferro-home__backdrop').evaluate(img=>img.decode().then(()=>img.naturalWidth>0)),'La imagen de cabecera no carga');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Desbordamiento horizontal');
@@ -77,8 +79,8 @@ try{
       const visor=page.getByRole('link',{name:'Explorar el visor',exact:true});
       // El menú principal del área privada se despliega; el manual local conserva sus enlaces a la vista.
       const ir=async(grupo,id,nombre)=>{if(await page.locator('.mm').count()){await page.locator('.mm-t[data-g="'+grupo+'"]').press('ArrowDown');await page.locator('.mm-p[data-v="'+id+'"]').click();}else await page.getByRole('link',{name:nombre,exact:true}).first().click();};
-      const href=await visor.getAttribute('href');assert.ok(href.endsWith('visor-ferroviario/index.html'));
-      await visor.click();await page.waitForURL(/visor-ferroviario\/index\.html$/);assert.equal(context.pages().length,1);await page.goBack();await page.locator('.ferro-home').waitFor();
+      const href=await visor.getAttribute('href');assert.ok(href.endsWith(visorPath(mode)));
+      await visor.click();await page.waitForURL(u=>u.pathname.endsWith(visorPath(mode)));assert.equal(context.pages().length,1);await page.goBack();await page.locator('.ferro-home').waitFor();
       assert.equal(await page.evaluate(()=>location.hash),homeHash,'Al volver del visor se pierde la ruta del manual');
       const infos=page.locator('.ferro-home__info-button');
       assert.ok(await infos.count()>0,'Ninguna cifra explica qué mide');

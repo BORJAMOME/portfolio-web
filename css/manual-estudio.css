@@ -116,8 +116,8 @@ mark.dudoso{background:var(--support-soft);color:var(--support-ink);border-radiu
 .ichu td:first-child a:hover{color:var(--accent-ink);text-decoration:underline}
 .ichu .ifamt{display:block;font-size:var(--text-caption);color:var(--muted);margin-top:3px}
 .ichu .fml{font-size:var(--text-caption)}
-.ichu td:nth-child(2){min-width:250px}
-.ichu td:first-child{min-width:170px}
+.ichu td:nth-child(2){min-width:min(250px,34vw)}
+.ichu td:first-child{min-width:min(170px,24vw)}
 .ichu .fml .flhs{display:none}
 .ichu td:last-child{font-size:var(--text-caption)}
 #imode{margin-left:auto}
@@ -277,11 +277,12 @@ mark.dudoso{background:var(--support-soft);color:var(--support-ink);border-radiu
 /* ancho completo: tablas, figuras y rejillas nunca desbordan la página; si hace falta, se desplazan dentro de su contenedor */
 .sbody{max-width:100%}
 .libro .tw,.call .tw,.mini .tw{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.libro .dxtbl{width:100%}
+/* Las tablas caben a lo ancho: el texto parte en varias líneas en vez de obligar a desplazar. */
+.libro .dxtbl{width:100%}.libro .dxtbl :is(td,th){overflow-wrap:break-word;hyphens:auto}
+.libro .tw:has(>.dxtbl,>table.t){background:var(--table-bg);border-radius:var(--r-lg)}
 .libro img,.libro svg{max-width:100%;height:auto}
 @media(max-width:820px){
-  .libro .dxtbl:has(th:nth-child(3)){min-width:480px}
-  .libro .dxtbl:has(th:nth-child(5)){min-width:680px}
+  .libro .dxtbl:has(th:nth-child(4)) :is(th,td){padding:8px 6px;font-size:12.5px}
   .libro .dxtbl thead{display:table-header-group}
   .libro .dxtbl tr{display:table-row;padding:0;border-top:0}
   .libro .dxtbl td{display:table-cell;padding:8px 12px;border-top:.5px solid var(--line)}
@@ -704,3 +705,10 @@ mark.est-flash{animation:estflash 1.7s ease-out}
 :host([data-repaso="carta"]) .appbar{display:none}
 /* En el móvil el Repaso es una app: su barra de secciones sustituye a la cabecera del Manual, que queda en «Opciones». Mismo corte que css/manual-estudio-repaso.css. */
 @media(max-width:900px),(max-height:500px){:host([data-repaso]) .appbar:has(~#main .rp-host){display:none}}
+
+/* Tablas que no caben: apretadas o, como último paso, una ficha por fila (MEMenu.tablas) */
+.tb-prieta table{font-size:12px!important}.tb-prieta :is(td,th){padding-inline:3px!important;overflow-wrap:break-word;hyphens:auto}.tb-prieta th{letter-spacing:0;white-space:normal!important}
+.tb-fichas :is(table,tbody){display:block;min-width:0!important}.tb-fichas table{font-size:14px!important}.tb-fichas :is(thead,.tb-cab){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tb-fichas tr:not(.tb-cab){display:block;padding:8px 4px;border-bottom:1px solid var(--line)}.tb-fichas tbody tr:last-child{border-bottom:0}
+.tb-fichas tr:not(.tb-cab)>:is(td,th){display:flex;justify-content:space-between;gap:14px;align-items:baseline;width:auto!important;min-width:0!important;padding-block:3px!important;border:0!important;text-align:right;white-space:normal!important}
+.tb-fichas tr>[data-l]:not([data-l=""])::before{content:attr(data-l);flex:0 1 auto;text-align:left;font-weight:400;color:var(--muted)}.tb-fichas tr:not(.tb-cab)>:first-child{font-weight:600}.tb-fichas tr:not(.tb-cab)>.opt{display:flex!important}

@@ -24,10 +24,32 @@ test('punta, llano y valle se deciden frente a la media de la ventana',()=>{
   const n=new Array(24).fill(0);n[7]=6;n[8]=3;n[9]=0;n[10]=3;const f=M.franjas(n);
   assert.deepEqual([f.horas,f.total,f.media,f.coef],[4,12,3,2]);assert.deepEqual(f.tipo.slice(6,12),[null,'punta','llano','valle','llano',null]);
 });
-test('la demanda reparte a todos y mover trenes conserva el total sin empeorar',()=>{
-  const n=M.porHora(M.directos(T,trenes,L('Madrid'),L('Barcelona'))),f=M.franjas(n),d=M.demandaHoras(f,1000,.4);cerca(d.reduce((a,b)=>a+b),1000,1e-6);
-  const dem=M.demandaHoras(f,f.total*400*.8,.4),a=M.reparto(n,400,dem),m=M.mueve(n,400,dem,5),b=M.reparto(m.n,400,dem);
-  assert.equal(m.n.reduce((x,y)=>x+y),f.total);assert.ok(b.fuera<=a.fuera);cerca(a.horas.reduce((s,h)=>s+h.sube,0)+a.fuera,f.total*320,1e-6);
+test('mover trenes conserva el total, no vacía ninguna hora y no empeora la más llena',()=>{
+  const via=[0,40,90,60,50,30],n=[0,2,3,4,4,2],peor=m=>Math.max(...m.map((x,h)=>x?via[h]/x:0)),m=M.mueve(via,n,3);
+  assert.equal(m.n.reduce((a,b)=>a+b),15);assert.ok(m.hechos>0&&peor(m.n)<peor(n));n.forEach((x,h)=>assert.equal(x>0,m.n[h]>0));
+  assert.deepEqual(M.mueve([10,10],[1,1],2),{n:[1,1],hechos:0});
+});
+test('la carga por tren es 1 cuando los trenes siguen a los viajeros, y nula sin trenes',()=>{
+  assert.deepEqual(M.carga([10,20,0],[1,2,0]),[1,1,null]);
+});
+test('el coste de cada parada es la frenada más el andén, y ninguna sale negativa',()=>{
+  const c=M.comparaciones(trenes);assert.equal(c.length,4);for(const f of c)for(const e of f.est){cerca(e.total,e.frenar+e.anden);assert.ok(e.frenar>=0&&e.anden>=0);}
+});
+test('una parada hace perder más viajeros cuanto menor es la cuota del tren',()=>{
+  const m=D.modelo,x=M.compensa({min:5,abordo:300,cuota:60,mod:m});cerca(x.van,300*m.lambda*m.valor_tiempo/60*5*.4);cerca(x.faltan,2*x.van);assert.ok(M.compensa({min:5,abordo:300,cuota:30,mod:m}).van>x.van);
+});
+test('el adelantamiento cae donde los dos trenes llevan los mismos km',()=>{
+  const p=[['a',0,0,0],['b',100,30,50],['c',200,80,80]],a=M.adelantamientos(p,130);assert.deepEqual(a.map(x=>x.quien),['tuyo','real']);for(const x of a)cerca(M.posicion(p,x.t).km,x.km,1e-6);cerca(a[0].km,100);assert.equal(a[0].parada,1);
+  assert.equal(M.adelantamientos(p,120).length,0,'igualar sin pasar no es adelantar');
+});
+test('los viajeros de cada mes suman los de su trimestre, y la ocupación coincide con la de la CNMC',()=>{
+  const C=lee('cnmc.json').trimestral;
+  for(const k of Object.keys(C).filter(x=>x.startsWith('Madrid'))){const m=M.porMeses(C[k],D.meses.av.meses,500,2025);assert.equal(m.length,12);
+    for(let q=0;q<4;q++){const x=C[k].find(t=>t[0]==='2025T'+(q+1)),ms=m.slice(q*3,q*3+3);cerca(ms.reduce((a,y)=>a+y.v*2*y.dias,0)*500,x[2]*1e6,1);
+      cerca(100*ms.reduce((a,y)=>a+y.v*y.dias,0)/ms.reduce((a,y)=>a+y.reales*y.plazas*y.dias,0),100*x[2]/x[3],1e-6);}}
+});
+test('el avión y el autobús solo salen donde se pueden calcular',()=>{
+  const r={fam:'Alta velocidad',n:'Madrid',min:150,km:600};assert.deepEqual(M.medios(r,500,[600,360],true).map(x=>x.k),['tren','coche','bus','avion']);assert.deepEqual(M.medios(r,500,null,false).map(x=>x.k),['tren']);
 });
 test('sin cambios, el corredor se queda como hoy; más precio o más tiempo restan viajeros',()=>{
   for(const c of D.corredores){const hoy={precio:c.precio,minutos:c.minutos,frecuencias:c.frecuencias},e=M.escenario(c,D.modelo,hoy);cerca(e.viajeros,c.viajeros,1e-3);cerca(e.cuota,c.cuota);cerca(e.ocupacion,c.ocupacion);

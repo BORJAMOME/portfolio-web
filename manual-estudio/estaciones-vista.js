@@ -189,7 +189,7 @@ window.MEEstacionesVista = (function () {
       });
     }
     function active() { return ['q', 'ccaa', 'provincia', 'servicio', 'estado', 'pmin', 'pmax', 'hmin', 'hmax', 'regla'].filter(function (k) { return String(st[k]).trim(); }); }
-    function kpi(v, l, d, neg) { return '<div><dt>' + l + '</dt><dd><strong' + (neg ? ' class="ev-neg"' : '') + '>' + v + '</strong><span>' + d + '</span></dd></div>'; }
+    function kpi(v, l, d, neg) { return '<div><dt>' + l + '</dt><dd><strong' + (neg ? ' class="ev-neg"' : neg === false && v.charAt(0) === '+' ? ' class="ev-pos"' : '') + '>' + v + '</strong><span>' + d + '</span></dd></div>'; }
     function drawKpis() {
       var f = figures(list), few = f.live < 20;
       $('#evkpis').innerHTML =
@@ -200,7 +200,7 @@ window.MEEstacionesVista = (function () {
     }
     function delta(r) {
       if (!has(r.finde) || !r.paradas) return ''; var d = r.finde / r.paradas - 1; if (Math.abs(d) < .005) return 'igual';
-      var t = (d > 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + ' %'; return d < 0 ? '<span class="ev-neg">' + t + '</span>' : t;
+      var t = (d > 0 ? '+' : '−') + Math.round(Math.abs(d) * 100) + ' %'; return '<span class="' + (d < 0 ? 'ev-neg' : 'ev-pos') + '">' + t + '</span>';
     }
     function num(v) { return has(v) ? nf.format(v) : '<span class="ev-na">—<span class="sr"> sin dato</span></span>'; }
     function rowHTML(r) {

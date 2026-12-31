@@ -148,6 +148,48 @@
     });
   }
 
-  window.MEMenu = { html: html, paginas: paginas, bind: bind };
+  /* Variaciones con signo: verde si llevan + y rojo si llevan −. signo(texto) da la clase; signos(raíz) la pone en las celdas y cifras
+     que son solo eso. Los retrasos («+12 min») no cuentan: ahí un + no es una buena noticia. */
+  function signo(t) { var m = /^\(?([+\u2212-])\s?\d[\d.,]*(?:[\s\u00a0]?(?:%|€|M€|puntos?|pp|viajeros|trenes|plazas))?\)?$/.exec(String(t).trim()); return m ? (m[1] === '+' ? 'v-pos' : 'v-neg') : ''; }
+  function signos(raiz) { if (raiz) raiz.querySelectorAll('td,td b,td strong,.sim-k strong').forEach(function (e) { var c = !e.children.length && signo(e.textContent); if (c) e.classList.add(c); }); }
+
+  /* Tablas sin desplazamiento lateral. Si una tabla no cabe en su caja, primero se aprieta (tb-prieta); si no basta, cada fila pasa a ser
+     una ficha con el nombre de cada columna (tb-fichas). Las que tienen celdas combinadas se quedan apretadas: no hay un nombre por celda. */
+  var anchos = new WeakMap(), vistas = new WeakSet();
+  function cabe(w) { return w.scrollWidth <= w.clientWidth + 1; }
+  function fichas(t) {
+    var filas = [].slice.call(t.rows), cab = filas[0], simple = filas.every(function (r) { return [].every.call(r.cells, function (c) { return c.rowSpan === 1 && (c.colSpan === 1 || r.cells.length === 1); }); });
+    if (!cab || !simple || t.tHead && t.tHead.rows.length !== 1 || !t.tHead && [].some.call(cab.cells, function (c) { return c.tagName !== 'TH'; })) return false;
+    var n = [].map.call(cab.cells, function (c) { return c.textContent.trim(); });
+    t.setAttribute('role', 'table'); cab.classList.add('tb-cab');
+    filas.forEach(function (r) {
+      r.setAttribute('role', 'row');
+      [].forEach.call(r.cells, function (c, i) { c.setAttribute('role', r === cab ? 'columnheader' : c.tagName === 'TH' ? 'rowheader' : 'cell'); if (r !== cab && r.cells.length === n.length) c.setAttribute('data-l', n[i]); });
+    });
+    return true;
+  }
+  function ajusta(w) {
+    var t = w.querySelector('table'); if (!t || !w.clientWidth) return;
+    anchos.set(w, w.clientWidth); w.classList.remove('tb-prieta', 'tb-fichas'); if (cabe(w)) return;
+    w.classList.add('tb-prieta'); if (!cabe(w) && fichas(t)) w.classList.add('tb-fichas');
+  }
+  /* Vigila las cajas de una raíz (el documento o la del manual): las que hay, las que llegan y las que cambian de ancho. El alto no cuenta. */
+  function tablas(raiz, cajas) {
+    if (!raiz || vistas.has(raiz) || !window.ResizeObserver) return; vistas.add(raiz);
+    var ro = new ResizeObserver(function (e) { e.forEach(function (x) {
+      var w = x.target.closest(cajas); if (!w) return;   // la tabla también se vigila: puede crecer sin que cambie la caja
+      if (anchos.get(w) !== w.clientWidth || !w.classList.contains('tb-prieta') && !cabe(w)) ajusta(w);
+    }); }), cola = new Set(), pide = 0;
+    var pon = function (w) { cola.add(w); if (!pide) pide = requestAnimationFrame(function () { pide = 0; cola.forEach(function (x) { if (x.isConnected) { ajusta(x); ro.observe(x); x.querySelectorAll('table').forEach(function (t) { ro.observe(t); }); } }); cola.clear(); }); };
+    new MutationObserver(function (m) { m.forEach(function (x) {
+      var w = x.target.closest && x.target.closest(cajas); if (w) return pon(w);
+      x.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.matches(cajas)) pon(n); n.querySelectorAll(cajas).forEach(pon); } });
+    }); }).observe(raiz, { childList: true, subtree: true });
+    raiz.addEventListener('toggle', function (e) { if (e.target.open) e.target.querySelectorAll(cajas).forEach(pon); }, true);   // dentro de un desplegable cerrado no se puede medir
+    raiz.querySelectorAll(cajas).forEach(pon);
+  }
+  if (document.querySelector('.cb-wrap')) tablas(document.body, '.tbl-wrap,.an-white:not(.an-calor)');
+
+  window.MEMenu = { html: html, paginas: paginas, bind: bind, signo: signo, signos: signos, tablas: tablas };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', monta); else monta();
 }());

@@ -17,6 +17,7 @@
   --color-accent-20: #decddb;
   --color-accent-40: #bd9bb7;
 
+  --table-bg: #fff;   /* tablas sobre blanco, en todo el manual */
   --surface-page: var(--color-paper);
   --surface-card: var(--color-bone);
   --surface-panel: var(--color-linen);
@@ -154,7 +155,7 @@
 /* Tema manual oscuro. Aplicar el mismo bloque al modo automático inferior. */
 :host([data-theme="dark"]){
   color-scheme: dark;
-  --surface-page: #1b1a17;
+  --surface-page: #1b1a17; --table-bg: #1b1a17;
   --surface-card: #24231f;
   --surface-panel: #302f29;
   --surface-hero: var(--surface-page);
@@ -189,7 +190,7 @@
 @media (prefers-color-scheme: dark) {
   :host(:not([data-theme="light"]):not([data-theme="dark"])){
     color-scheme: dark;
-    --surface-page: #1b1a17;
+    --surface-page: #1b1a17; --table-bg: #1b1a17;
     --surface-card: #24231f;
     --surface-panel: #302f29;
     --surface-hero: var(--surface-page);
@@ -305,8 +306,8 @@ code{font-family:var(--mono);font-size:.88em;background:var(--accent-soft);color
 .btn.solid:hover{background:var(--action-bg-hover);border-color:var(--action-bg-hover)}
 /* seguimiento de cursos */
 .trk{width:100%}
-.trk-t{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:.5px solid var(--line);border-radius:var(--r-lg);overflow:hidden;table-layout:fixed}
-.trk-t th{text-align:left;font-size:var(--text-caption);letter-spacing:1px;text-transform:uppercase;color:var(--label);font-weight:600;padding:12px 16px;background:var(--card-2);border-bottom:.5px solid var(--line)}
+.trk-t{width:100%;border-collapse:separate;border-spacing:0;background:var(--table-bg);border:.5px solid var(--line);border-radius:var(--r-lg);overflow:hidden;table-layout:fixed}
+.trk-t th{text-align:left;font-size:var(--text-caption);letter-spacing:1px;text-transform:uppercase;color:var(--label);font-weight:600;padding:12px 16px;background:var(--table-bg);border-bottom:1px solid var(--line-2)}
 .trk-t td{padding:8px 12px;border-top:.5px solid var(--line);vertical-align:top}
 .trk-t tbody tr:first-child td{border-top:0}
 .trk-t th:nth-child(1){width:34%}
@@ -451,8 +452,8 @@ textarea.trk-in{min-height:36px;color:var(--text)}
 .mini{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--spacing-24) var(--spacing-32);max-width:var(--reading-max-width)}
 .mini .dbody{font-size:16px}
 .tw{overflow-x:auto;max-width:100%}
-table.t{border-collapse:separate;border-spacing:0;margin:12px 0;font-size:var(--text-ui);border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden;min-width:min(100%,420px)}
-table.t th{background:var(--card-2);font-size:var(--text-caption);color:var(--ink);font-weight:var(--weight-bold);padding:8px 16px;text-align:left}
+table.t{background:var(--table-bg);border-collapse:separate;border-spacing:0;margin:12px 0;font-size:var(--text-ui);border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden;min-width:min(100%,420px)}
+table.t th{background:var(--table-bg);border-bottom:1px solid var(--line-2);font-size:var(--text-caption);color:var(--ink);font-weight:var(--weight-bold);padding:8px 16px;text-align:left}
 table.t td{padding:8px 16px;border-top:.5px solid var(--line);color:var(--text);font-variant-numeric:tabular-nums;vertical-align:top}
 table.t td.hl,table.t th.hl{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
 table.t td.n{text-align:right}
@@ -538,7 +539,7 @@ pre.dcode .n{color:var(--code-n)}
 .vlab{font-size:var(--text-caption);color:var(--muted);display:inline-flex;align-items:center;gap:8px}
 .viz svg{display:block;max-width:100%;height:auto}
 .viz svg text{font-family:var(--sans)}
-.vtbl{border-collapse:separate;border-spacing:0;font-size:var(--text-caption);width:100%;min-width:520px}
+.vtbl{border-collapse:separate;border-spacing:0;font-size:var(--text-caption);width:100%;background:var(--table-bg)}
 .vtbl th{font-size:var(--text-caption);letter-spacing:.6px;text-transform:uppercase;color:var(--label);font-weight:600;padding:8px 8px;text-align:left;border-bottom:.5px solid var(--line)}
 .vtbl td{padding:8px 8px;border-bottom:.5px solid var(--line);font-variant-numeric:tabular-nums;transition:background .2s,opacity .2s}
 .vtbl td.n,.vtbl th.n{text-align:right}
@@ -568,8 +569,8 @@ pre.dcode .n{color:var(--code-n)}
 .pill.miss{opacity:.35;text-decoration:line-through}
 
 /* ══ DAX (referencia) ════════════════════ */
-.dxtbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:.5px solid var(--line);border-radius:var(--r-lg);overflow:hidden;font-size:14px}
-.dxtbl th{background:var(--card-2);font-size:var(--text-caption);letter-spacing:.6px;text-transform:uppercase;color:var(--label);font-weight:600;padding:12px 16px;text-align:left;position:sticky;top:64px}
+.dxtbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--table-bg);border:.5px solid var(--line);border-radius:var(--r-lg);overflow:hidden;font-size:14px}
+.dxtbl th{background:var(--table-bg);border-bottom:1px solid var(--line-2);font-size:var(--text-caption);letter-spacing:.6px;text-transform:uppercase;color:var(--label);font-weight:600;padding:12px 16px;text-align:left;position:sticky;top:64px}
 .dxtbl td{padding:12px 16px;border-top:.5px solid var(--line);vertical-align:top;line-height:1.55}
 .dxtbl td:first-child code{font-weight:600;white-space:nowrap}
 .dxtbl .sx{font-family:var(--mono);font-size:var(--text-caption);color:var(--muted);overflow-wrap:anywhere}
@@ -886,3 +887,6 @@ a.card{text-decoration:none}
 /* Navegación en neutros: selección, hover y foco sin acento ciruela. */
 .fb:focus-visible,.seg button:focus-visible,.stoc a:focus-visible{outline-color:var(--text-heading-color)}
 .appbar .iconbtn:hover,.appbar .iconbtn:focus-visible{color:var(--text-heading-color);border-color:var(--border-control);outline-color:var(--text-heading-color)}
+
+/* Variaciones: con + en verde y con − en rojo, en todo el manual (las pone MEMenu.signos o el propio gráfico). El signo se mantiene: no es solo color. */
+.v-pos{color:var(--positive-ink)}.v-neg{color:var(--negative-ink)}
