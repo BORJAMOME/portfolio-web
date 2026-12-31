@@ -242,6 +242,9 @@ jobs:
       - name: Visor en móvil (cabecera, buscador plegado, ficha con tres alturas y apaisado)
         if: ${{ !cancelled() }}
         run: node tools/visor/check-movil.mjs
+      - name: Visor · leyenda sin cortes, fecha de cada cifra y muestras de color en claro y oscuro
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-leyenda.mjs
       - name: Cabina (incidencias, histórico, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: |

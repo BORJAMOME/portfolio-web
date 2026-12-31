@@ -78,7 +78,7 @@ dt{color:var(--muted);margin-top:11px;font-size:var(--fs-xs)}dd{margin:3px 0;ove
 .station-key,.stop-key{flex:none;height:7px;width:7px;border:1.6px solid var(--navy);background:var(--surface-card);border-radius:50%;margin:0 8px}
 .legend-sizes{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 .legend-sizes svg{display:block;margin:4px 0;overflow:visible}.legend-sizes text{font-size:12px;fill:var(--ink);font-family:inherit}
-.legend-bubble{fill:rgba(74,44,23,.18);stroke:rgba(74,44,23,.55);stroke-width:.8}
+.legend-bubble{fill:rgba(74,44,23,.18);stroke:var(--muted);stroke-width:.8}
 .legend-sizes small{display:block;color:var(--muted);line-height:1.45}
 #loading{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);padding:16px 24px;background:var(--paper);border:1px solid var(--line);border-radius:4px;font-size:var(--fs-m);z-index:2;pointer-events:none}
 footer{height:30px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px;font-size:var(--fs-xs);color:var(--muted)}
@@ -535,18 +535,14 @@ input[role=switch]:focus-visible{outline:2px solid var(--focus);outline-offset:2
 .legend-preview{display:none;align-items:center;gap:3px}
 #legend.collapsed .legend-preview{display:inline-flex}
 .legend-preview .swatch{width:14px;border-top-width:3px}
-.legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(74,44,23,.18);border:1px solid rgba(74,44,23,.55);margin-left:3px}
+.legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:rgba(74,44,23,.18);border:1px solid var(--muted);margin-left:3px}
 #legend-body{padding:8px 12px 10px}
 #legend-body>strong,.legend-head strong{display:block;margin:0 0 6px;font:700 var(--text-caption)/1.3 'Plus Jakarta Sans',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 #legend .legend-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:4px 12px}
 #legend .legend-cols li{align-items:flex-start;line-height:1.3}
 #legend .legend-cols .swatch{width:16px;margin-top:6px}
 #legend .legend-more{grid-column:1/-1;color:var(--muted)}
-#legend .legend-row,.legend-points{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0;padding:7px 0 0;border-top:1px solid var(--line)}
-#legend .legend-row li{white-space:nowrap}
-#legend .legend-row .swatch{width:16px}
-.legend-points p{display:flex;align-items:center;gap:5px;margin:0!important;white-space:nowrap}
-.legend-points .poi-key{width:15px;height:15px;margin:0!important}
+#legend .poi-key{width:15px;height:15px;margin:0}
 #legend .legend-sizes{margin-top:8px;padding-top:7px}
 .legend-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .legend-head strong{margin:0!important}
@@ -574,7 +570,7 @@ main{flex:1;min-height:0}
   .route-bar.has-value .rb-go span{position:static;width:auto;height:auto;overflow:visible;clip:auto}
 }
 /* Demografía e infraestructuras: salvia bajo las vías; ocre y ciruela para contexto. */
-.demo-swatch{display:inline-block;flex:none;width:13px;height:13px;border-radius:4px;border:1px solid #557d7440;vertical-align:middle;margin-right:6px}
+.demo-swatch{display:inline-block;flex:none;box-sizing:border-box;width:14px;height:14px;border-radius:4px;border:1px solid var(--line-strong);vertical-align:middle;margin-right:6px}
 .demo-legend{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .demo-legend>strong,.demo-legend>small{display:block}.demo-legend>small{color:var(--muted);margin:4px 0 8px}
 .infrastructure-legend{margin-top:7px;font-size:var(--text-caption)}
@@ -623,6 +619,7 @@ main{--chips-bottom:36px;--chips-height:52px}
 [data-basemap=pnoa] #legend{background:var(--surface-card)}
 [data-basemap=pnoa] .active-chips{--chip-surface:#fbfbfbe6}
 [data-theme=dark] .active-chips{--chip-surface:var(--surface-card)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .active-chips{--chip-surface:var(--surface-card)}}
 
 /* Transiciones de orientación al cambiar de vista o selección (sin movimiento si se pide). */
 @media(prefers-reduced-motion:no-preference){
@@ -674,6 +671,24 @@ main{--chips-bottom:36px;--chips-height:52px}
 .group-mode{margin-left:auto;font-size:.75rem;color:var(--text-body-color)}
 .load-error{display:flex;flex-direction:column;gap:.4rem}
 .legend-scroll{max-height:9rem;overflow:auto}
+/* Bloques de la leyenda: el activo a la vista y los demás plegados. */
+.legend-main>strong,.legend-main .demo-legend>strong,#legend .legend-main .cross-legend-title{display:block;margin:0 0 6px;padding:0;border:0;font:700 var(--text-caption)/1.3 'Plus Jakarta Sans',sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.legend-main :is(.demo-legend,.legend-sizes),#legend details :is(.demo-legend,.legend-sizes){margin:0!important;padding:0!important;border:0}
+#legend .cross-key{padding:0}
+#legend details[data-clave]{margin:6px 0 0;padding:0;border-top:1px solid var(--line)}
+#legend details[data-clave]>summary{min-height:28px;font-size:var(--fs-xs);font-weight:500;color:var(--ink);list-style:none;gap:8px}
+#legend details[data-clave]>summary::-webkit-details-marker{display:none}
+#legend details[data-clave]>summary::after{content:"";flex:none;width:6px;height:6px;margin:0 4px 0 auto;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg)}
+#legend details[data-clave][open]>summary::after{transform:rotate(-135deg)}
+#legend details[data-clave]+details[data-clave]{margin-top:0}
+#legend details[data-clave][open]{padding-bottom:8px}
+#legend details:is([data-clave=poblacion],[data-clave=cruce],[data-clave=demografia]) :is(.legend-head,.cross-legend-title,.demo-legend)>strong{display:none}
+#legend .legend-main>details{border:0;margin:4px 0 0}
+#legend .legend-cols li[data-fija]{grid-column:1/-1}
+@media(max-width:760px){#legend details[data-clave]>summary{min-height:44px}}
+/* Muestras cuyo color va en el elemento de lista: el contorno, solo en la muestra. */
+li[data-contorno=claro]:is(.coloured)::before,li[data-contorno=claro]>.it-rail{filter:var(--contorno-claro)}
+li[data-contorno=oscuro]:is(.coloured)::before,li[data-contorno=oscuro]>.it-rail,.poi-key{filter:var(--contorno-oscuro)}
 .child-group summary{cursor:pointer;font-size:.85rem;margin:.3rem 0}
 /* Móvil: los filtros, en hoja inferior (≤ 55 % de alto) para ver el mapa mientras se marcan; la leyenda se oculta mientras están abiertos. */
 @media(max-width:760px){.tools{top:auto;bottom:0;left:0;right:0;max-height:55%;border-radius:12px 12px 0 0;box-shadow:none}.tools:not([hidden])~#legend{display:none}}

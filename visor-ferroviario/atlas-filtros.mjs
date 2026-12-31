@@ -1,6 +1,6 @@
 /* Recuentos, filtros y leyenda. */
-import {estado, $, CFG, number, writeHash} from "./atlas-estado.mjs?v=eb6beb3d";
-import {clearSelection} from "./atlas-fichas.mjs?v=4034ec9f";
+import {estado, $, CFG, number, writeHash} from "./atlas-estado.mjs?v=b9f8663f";
+import {clearSelection} from "./atlas-fichas.mjs?v=b89d5803";
 
 /* Las facetas de Vías se pintan en capas.js desde el estado canónico (estado.js). */
 export function updateStationCount(){
@@ -38,9 +38,9 @@ export function applyFilters() {
 $("#reset").onclick=()=>{const C=window.AtlasCapas,E=window.AtlasEstado;let st=C.getCanonical();for(const g of Object.keys(st.vias.groups))st=E.clearGroup(st,"vias",g);C.setState(st);};
 
 /* ── leyenda: refleja el tema y las capas activas ──
-   Tarjeta compacta y plegable: colores del tema en columnas, estados en una fila, puntos
-   (estación, puerto, aeropuerto) en otra y círculos de población anidados. Plegada queda en
-   una línea con las muestras de color. Se pliega sola en pantallas compactas y, a 1100 px o
+   Tarjeta compacta y plegable. Arriba, la variable activa: cinco claves como mucho (o su escala
+   entera) y «Ver más»; debajo, cada capa restante en su propio plegable, con todas sus claves.
+   Plegada queda en una línea con las muestras de color. Se pliega sola en pantallas compactas y, a 1100 px o
    menos, mientras el panel de capas está abierto; si el usuario la toca, manda su elección. */
 const legendAuto=()=>!CFG.compact()&&!(innerWidth<=1100&&!$("#tools").hidden);
 export function syncTerrainLegend(){
@@ -51,8 +51,47 @@ export function syncTerrainLegend(){
   note.textContent=(estado.terrainEnabled?'Relieve 3D · ':'')+estado.terrainSummary.split('El terreno')[0].trim()+(estado.terrainWarning?' Relieve incompleto; puedes usar 2D.':'');
   note.dataset.warning=estado.terrainWarning?'1':'0';
 }
+const LEGEND_KEYS=5;
+const legendNote=text=>{const p=document.createElement("p");p.className="legend-note";p.textContent=text;return p;};
+// Bloques en orden de prioridad: el primero es el que se lee sin abrir nada.
+function legendSections(){
+  const rail=window.AtlasCapas?.legendSections?.()||[],out=[],marks=rail.find(s=>s.id==="trazos")||{id:"trazos",title:"Trazos y símbolos",rows:[]};
+  const row=(...nodes)=>{const li=document.createElement("li");li.append(...nodes);return li;};
+  const cross=window.AtlasCross?.legend(),demography=window.AtlasDemography?.legend(),filled=window.AtlasDemography?.legendItems().some(i=>i.fill),sizes=window.AtlasPopulation?.legend();
+  out.push(...rail.filter(s=>s.id==="recorrido"));
+  if(cross)out.push({id:"cruce",title:"Cruce municipal",node:cross});
+  if(demography&&filled)out.push({id:"demografia",title:demography.querySelector("strong").textContent,node:demography});
+  out.push(...rail.filter(s=>s.id==="tren"||s.id==="vias"));
+  const transit=window.AtlasCapas?.transitLegend?.()||[];
+  if(transit.length)out.push({id:"lineas",title:"Líneas de Tren",scroll:true,rows:transit.map(item=>{const sw=document.createElement("i");sw.className="swatch";CFG.muestra(sw,item.color);return row(sw,item.name);})});
+  if(sizes)out.push({id:"poblacion",title:"Población",node:sizes,open:true});
+  if($('[data-layer="stations"]').checked){const key=document.createElement("i");key.className="poi-key station";marks.rows.push(row(key,"Estación de tren"));}
+  for(const p of [...window.AtlasTransport?.legend()?.children||[]])marks.rows.push(row(...p.childNodes));
+  for(const item of window.AtlasInfrastructure?.legendItems()||[]){const sw=document.createElement("i");sw.className="demo-swatch";sw.style.background=item.color;marks.rows.push(row(sw,item.name));}
+  if(demography&&!filled)marks.rows.push(...demography.querySelectorAll("li"));
+  if(marks.rows.length)out.push(marks);
+  return out.filter(s=>s.node||s.rows.length);
+}
+function legendList(rows,scroll){const ul=document.createElement("ul");ul.className="legend-cols"+(scroll?" legend-scroll":"");ul.append(...rows);return ul;}
+function legendDetails(id,title,open,...nodes){
+  const d=document.createElement("details"),sm=document.createElement("summary");d.dataset.clave=id;d.open=estado.legendSections.get(id)??Boolean(open);
+  sm.textContent=title;sm.addEventListener("click",()=>estado.legendSections.set(id,!d.open));d.append(sm,...nodes);return d;
+}
+function legendSection(s,main){
+  const extra=[s.node,s.extra].filter(Boolean),rows=s.rows||[];
+  if(!main)return legendDetails(s.id,s.title+(rows.length?" ("+rows.length+")":""),s.open,...(rows.length?[legendList(rows,s.scroll)]:[]),...extra);
+  const box=document.createElement("section");box.className="legend-main";
+  if(!s.node){const h=document.createElement("strong");h.textContent=s.title;box.append(h);}
+  if(rows.length){
+    // Una escala ordenada se enseña entera: sin alguna de sus clases no se puede leer.
+    const pinned=rows.filter(r=>"fija" in r.dataset),free=rows.filter(r=>!("fija" in r.dataset)),room=s.scale||rows.length<=LEGEND_KEYS?rows.length:LEGEND_KEYS-pinned.length;
+    box.append(legendList([...free.slice(0,room),...pinned]));
+    if(free.length>room)box.append(legendDetails(s.id+"-mas","Ver "+(free.length-room)+" más",false,legendList(free.slice(room))));
+  }
+  box.append(...extra);return box;
+}
 export function renderLegend() {
-  const host=$("#legend");
+  const host=$("#legend"),focused=document.activeElement?.closest?.("#legend [data-clave]")?.dataset.clave,scroll=host.scrollTop;
   host.replaceChildren();
   if(!estado.legendTouched)estado.legendOpen=legendAuto();
   const toggle=document.createElement("button");
@@ -63,41 +102,21 @@ export function renderLegend() {
   toggle.onclick=()=>{estado.legendOpen=!estado.legendOpen;estado.legendTouched=true;renderLegend();};
   const legend=document.createElement("div");legend.id="legend-body";legend.hidden=!estado.legendOpen;
   host.append(toggle,legend);
-  window.AtlasCapas?.legend(legend);
-  // Líneas urbanas y de Cercanías de Tren: todas se nombran (lista desplazable), sin ocultar ninguna.
-  const transit=window.AtlasCapas?.transitLegend?.()||[];
-  if(transit.length){
-    const d=document.createElement("details");d.className="legend-transit";const sm=document.createElement("summary");sm.textContent="Líneas de Tren ("+transit.length+")";d.append(sm);
-    const ul=document.createElement("ul");ul.className="legend-cols legend-scroll";
-    for(const item of transit){const li=document.createElement("li"),sw=document.createElement("i");sw.className="swatch";sw.style.setProperty("--c",item.color);if(item.outline)sw.style.boxShadow="0 0 0 1px #657365";li.append(sw,document.createTextNode(item.name));ul.append(li);}
-    d.append(ul);legend.append(d);
-  }
-  window.AtlasCapas?.trafficLegend?.(legend);
-  // Puntos del mapa en una sola fila.
-  const points=document.createElement("div");points.className="legend-points";
-  if($('[data-layer="stations"]').checked){
-    const p=document.createElement("p"),key=document.createElement("i");key.className="poi-key station";p.append(key,document.createTextNode("Estación de tren"));points.append(p);
-  }
-  const pois=window.AtlasTransport?.legend();
-  if(pois)points.append(...pois.children);
-  if(points.childElementCount)legend.append(points);
-  const demography=window.AtlasDemography?.legend();if(demography)legend.append(demography);
-  const cross=window.AtlasCross?.legend();if(cross)legend.prepend(cross);
-  const infrastructure=window.AtlasInfrastructure?.legendItems()||[];
-  for(const item of infrastructure){const row=document.createElement("div"),sw=document.createElement("i");row.className="infrastructure-legend";sw.className="demo-swatch";sw.style.background=item.color;row.append(sw,document.createTextNode(item.name));legend.append(row);}
-  const sizes=window.AtlasPopulation?.legend();
-  if(sizes)legend.append(sizes);
+  const sections=legendSections(),wasFocused=focused&&"[data-clave="+focused+"]>summary";
+  sections.forEach((s,i)=>legend.append(legendSection(s,i===0)));
+  if(!sections.some(s=>["tren","vias"].includes(s.id)))legend.append(legendNote("Sin capas ferroviarias"));
+  const sizes=legend.querySelector("details[data-clave=poblacion]");
+  host.hidden=false;
+  if(sizes&&!estado.legendSections.has("poblacion")&&host.scrollHeight>host.clientHeight+1)sizes.open=false;
+  if(wasFocused)legend.querySelector(wasFocused)?.focus({preventScroll:true});
   if(estado.basemapController?.state()==="pnoa"){
-    const p=document.createElement("p");
-    p.className="legend-note";
-    p.textContent="Fondo: ortofoto PNOA Máxima Actualidad de cerca y satélite Sentinel-2 de lejos (IGN), con imágenes de fechas distintas. Las vías llevan contorno claro para leerse sobre la imagen.";
-    legend.append(p);
+    legend.append(legendNote("Fondo: ortofoto PNOA Máxima Actualidad de cerca y satélite Sentinel-2 de lejos (IGN), con imágenes de fechas distintas. Las vías llevan contorno claro para leerse sobre la imagen."));
   }
   syncTerrainLegend();
-  for(const sw of [...legend.querySelectorAll(".legend-cols .swatch")].slice(0,6))preview.append(sw.cloneNode());
+  for(const sw of [...legend.querySelectorAll(".legend-main :is(.swatch,.demo-swatch)")].slice(0,6))preview.append(sw.cloneNode());
   if(legend.querySelector(".legend-sizes")){const dot=document.createElement("i");dot.className="legend-dot";preview.append(dot);}
   host.hidden=!legend.childElementCount;
-  host.classList.toggle("collapsed",!estado.legendOpen);
+  host.classList.toggle("collapsed",!estado.legendOpen);host.scrollTop=scroll;
 }
 
 for(const checkbox of document.querySelectorAll("[data-layer]")) {

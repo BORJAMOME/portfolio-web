@@ -660,7 +660,7 @@
       const row=document.createElement('label'),input=document.createElement('input'),sw=document.createElement('i'),name=document.createElement('span'),count=document.createElement('span');
       row.className='row';input.type='checkbox';input.value=item.id;input.checked=E.matchGroup(g,item.id)&&!(g.mode==='sel'&&!g.values.includes(item.id));
       input.onchange=()=>setState(E.toggleValue(S,layer,group,item.id,universe));
-      sw.className='swatch'+(item.dash?' dashed':'');sw.style.setProperty('--c',item.color||'#9aa8bc');
+      sw.className='swatch'+(item.dash?' dashed':'');CFG.muestra(sw,item.color||'#9aa8bc');
       name.textContent=item.name;count.className='count';count.textContent=counts?.get?.(item.id)!==undefined?number.format(counts.get(item.id)):(counts?.[item.id]??'');
       row.append(input,sw,name,count);fs.append(row);
     }
@@ -773,15 +773,15 @@
   function renderPanels(){keepFocus('#tren-panel',renderTren);keepFocus('#vias-panel',renderVias);}
 
   /* ── leyenda: nombra el atributo realmente codificado ── */
-  function legendItems(){
+  function legendItems(){   // `capa`: a qué bloque de la leyenda pertenece
     const out=[];
     if(S.tren.on){
       const keys=bandKeys;
-      for(const k of keyOrder())if(keys.has(k)){const st=trenStyle(k);out.push({name:'Tren · '+st.name,color:st.color,dash:!!st.dash});}
-      for(const id of lastTransit){const l=transitLines().find(l=>l.id===id);if(l&&lineFamily(l)==='urbano')out.push({name:'Tren · '+l.network+' · '+l.code,color:l.color||'#727C8B',group:'urban',outline:root.AtlasServiceBands.casing(l.color)==='#657365'});}
+      for(const k of keyOrder())if(keys.has(k)){const st=trenStyle(k);out.push({capa:'tren',name:'Tren · '+st.name,color:st.color,dash:!!st.dash});}
+      for(const id of lastTransit){const l=transitLines().find(l=>l.id===id);if(l&&lineFamily(l)==='urbano')out.push({capa:'tren',name:'Tren · '+l.network+' · '+l.code,color:l.color||'#727C8B',group:'urban',outline:root.AtlasServiceBands.casing(l.color)==='#657365'});}
     }
     if(S.vias.on){const d=colorDim(),r=lastVias;const present=new Set(r?.present||[]);
-      for(const it of d.items)if(!present.size||present.has(it.id))out.push({name:'Vías · '+d.name.toLowerCase()+': '+it.name,color:it.color,...(S.color==='estado'&&{construction:{dash:true},project:{pattern:'project'}}[it.id])});}
+      for(const it of d.items)if(!present.size||present.has(it.id))out.push({capa:'vias',name:'Vías · '+d.name.toLowerCase()+': '+it.name,color:it.color,...(S.color==='estado'&&{construction:{dash:true},project:{pattern:'project'}}[it.id])});}
     if(cutsShown())out.push({name:'Sin trenes: servicio por carretera',color:CUT_COLOR,dash:true});
     return out;
   }
@@ -790,38 +790,26 @@
       const l=transitLines().find(l=>l.id===id);
       if(!l)return null;
       const key=lineFamily(l)==='urbano'?'urban:'+id:lineFamily(l),st=trenStyle(key);
-      return {name:(l.network||'Red')+' · '+l.code,color:st.color,outline:root.AtlasServiceBands.casing(st.color)==='#657365'};
+      return {name:(l.network||'Red')+' · '+l.code,color:st.color};
     }).filter(Boolean);
   }
-  function legend(container){
-    const items=legendItems().filter(item=>item.group!=='urban');
-    const h=document.createElement('strong');h.textContent=[S.tren.on&&'Tren',S.vias.on&&'Vías coloreadas por '+colorDim().name.toLowerCase()].filter(Boolean).join(' · ')||'Sin capas ferroviarias';container.append(h);
-    const ul=document.createElement('ul'),row=document.createElement('ul');ul.className='legend-cols';row.className='legend-row';
-    // el título ya dice «velocidad máxima»
-    for(const item of items){
-      const li=document.createElement('li'),sw=document.createElement('i');
-      sw.className='swatch'+(item.pattern==='project'?' dotted':item.dash?' dashed':'');
-      sw.style.setProperty('--c',item.color);
-      li.append(sw,document.createTextNode(S.color==='velocidad'&&!S.tren.on?item.name.replace(/^Vías · [^:]+: /,''):item.name));
-      ul.append(li);
-    }
-    if(S.vias.on){
-      if(S.color!=='estado')
-        for(const [name,cls] of [['En obras (color de su corredor)',' dashed'],['En proyecto (color de su corredor)',' dotted']]){
-          const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;
-          sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
-      if(S.grosor!=='traffic')
-        for(const [name,cls] of [['Vía doble (trazo grueso)',' thick'],['Electrificada (marcas al acercar)',' ticks']]){
-          const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;
-          sw.style.setProperty('--c','#586278');li.append(sw,document.createTextNode(name));row.append(li);}
-    }
-    if(S.tren.on){const li=document.createElement('li'),sw=document.createElement('i');sw.className='stop-key';li.append(sw,document.createTextNode('Parada comercial'));row.append(li);}
-    if(ui.variant||ui.experience)
-      for(const [name,cls] of [['Recorrido elegido · alta velocidad documentada',''],
-        ['Recorrido elegido · convencional documentada',' dashed'],['Recorrido elegido · prestaciones sin determinar',' dotted']]){
-        const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;
-        sw.style.setProperty('--c','#1d2638');li.append(sw,document.createTextNode(name));row.append(li);}
-    container.append(ul);if(row.childElementCount)container.append(row);return true;
+  /* Bloques de la leyenda, de más a menos activo: [{id, title, scale, rows, extra}]. `rows` son <li> con su muestra; los de
+     `data-fija` siguen a la vista aunque el bloque se recorte. El montaje está en atlas-filtros.mjs. */
+  function legendSections(){
+    const out=[],items=legendItems().filter(item=>item.group!=='urban'),dim=colorDim();
+    const row=(name,cls='',color='#586278')=>{const li=document.createElement('li'),sw=document.createElement('i');sw.className='swatch'+cls;CFG.muestra(sw,color);li.append(sw,document.createTextNode(name));return li;};
+    const of=capa=>items.filter(i=>i.capa===capa).map(i=>row(i.name.replace(/^Tren · |^Vías · [^:]+: /,''),i.pattern==='project'?' dotted':i.dash?' dashed':'',i.color));
+    if(ui.variant||ui.experience)out.push({id:'recorrido',title:'Recorrido elegido',rows:[['Alta velocidad documentada',''],['Convencional documentada',' dashed'],['Prestaciones sin determinar',' dotted']].map(([name,cls])=>row(name,cls,'#1d2638'))});
+    if(S.tren.on)out.push({id:'tren',title:'Tren por servicio',rows:of('tren')});
+    if(S.vias.on)out.push({id:'vias',title:'Vías por '+dim.name.toLowerCase(),scale:S.color==='velocidad',rows:of('vias'),extra:trafficLegend()});
+    const cuts=items.find(i=>!i.capa),host=out.find(s=>s.id==='tren')||out.find(s=>s.id==='vias');
+    if(cuts&&host){const li=row(cuts.name,' dashed',cuts.color);li.dataset.fija='';host.rows.push(li);}
+    const marks=[];
+    if(S.vias.on&&S.color!=='estado')marks.push(row('En obras (color de su corredor)',' dashed'),row('En proyecto (color de su corredor)',' dotted'));
+    if(S.vias.on&&S.grosor!=='traffic')marks.push(row('Vía doble (trazo grueso)',' thick'),row('Electrificada (marcas al acercar)',' ticks'));
+    if(S.tren.on){const li=document.createElement('li'),sw=document.createElement('i');sw.className='stop-key';li.append(sw,document.createTextNode('Parada comercial'));marks.push(li);}
+    if(marks.length)out.push({id:'trazos',title:'Trazos y símbolos',rows:marks});
+    return out;
   }
 
   /* ── trazo: color por la clasificación elegida y grosor por vías o por tráfico ── */
@@ -874,16 +862,16 @@
     }else if(n)n.hidden=true;
     applyRailStyle();if(!silent)onChange?.();
   }
-  function trafficLegend(container){
-    if(S.grosor!=='traffic'||!traffic)return;
+  function trafficLegend(){
+    if(S.grosor!=='traffic'||!traffic)return null;
     const z=Math.max(5,Math.min(16,map.getZoom())),stops=FLOW_STOPS;
     let i=0;while(i<stops.length-2&&z>stops[i+1][0])i++;
     const [z0,a0,b0]=stops[i],[z1,a1,b1]=stops[i+1],f=(z-z0)/(z1-z0),px=t=>(a0+(a1-a0)*f)+(b0+(b1-b0)*f)*Math.sqrt(t);
     const box=document.createElement('div');box.className='legend-flow';
-    const h=document.createElement('p');h.textContent='Grosor: trenes de viajeros/día laborable';box.append(h);
+    const h=document.createElement('p');h.textContent='Grosor: trenes de viajeros el '+root.AtlasOffer.diaTipo(traffic.referencia).rotulo;box.append(h);
     const ul=document.createElement('ul');
     for(const t of [10,100,500,1000]){const li=document.createElement('li'),bar=document.createElement('i');bar.style.setProperty('--w',Math.max(1,px(t)).toFixed(1)+'px');li.append(bar,document.createTextNode(new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(t)));ul.append(li);}
-    box.append(ul);container.append(box);
+    box.append(ul);return box;
   }
   const trafficOn=fid=>traffic?.byFid.get(fid)||null;
   /* Trenes de un tramo para las fichas: la MISMA cifra que el grosor «por trenes al día» (trafico-tramos.json), para que
@@ -891,9 +879,9 @@
   async function trafficFor(fid){
     const t=await loadTraffic(),row=t.byFid.get(fid);if(!row)return null;
     const by=t.columnas.slice(2).map((name,i)=>[name,row.families[i]]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
-    const day=t.referencia?.laborable?new Date(t.referencia.laborable+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'}):'día laborable tipo';
-    return {trains:row.total,by,label:day,
-      scope:'trenes de viajeros con horario público (Renfe, Cercanías, iryo y OUIGO), los dos sentidos, '+day+'; cada relación se asigna a un recorrido representativo, así que es una estimación por tramo'};
+    const day=root.AtlasOffer.diaTipo(t.referencia);
+    return {trains:row.total,by,label:day.largo,short:day.rotulo,
+      scope:'trenes de viajeros con horario público (Renfe, Cercanías, iryo y OUIGO), los dos sentidos, '+day.largo+'; cada relación se asigna a un recorrido representativo, así que es una estimación por tramo. '+day.motivo};
   }
   function servicesOnEdge(fid){
     const s=services();if(!s)return [];
@@ -996,10 +984,10 @@
   function hasStation(code){const s=services();if(!s||!code)return null;for(const ns of ['renfe-national','renfe-commuter','fgc','sfm','tenerife']){const id=ns+':'+code;if(s.stations[id])return id;}return null;}
   async function loadServices(){return load('services');}
   const filteredFeatures=()=>{const ids=new Set(lastVias?.ids||[]);return [...dataset.rail.features,...extraFeatures()].filter(f=>ids.has(f.properties.id));};
-  root.AtlasCapas={init,scene3d,hasStation,loadServices,legend,legendItems,transitLegend,getState,getCanonical,restore,result,selection,clearSelection,bandsReady:()=>!S.tren.on||!bandCount||!bandsUpdating,
+  root.AtlasCapas={init,scene3d,hasStation,loadServices,legendSections,legendItems,transitLegend,getState,getCanonical,restore,result,selection,clearSelection,bandsReady:()=>!S.tren.on||!bandCount||!bandsUpdating,
     // Trazado de Tren con toda su geometría, para la escena 3D: en el mapa van sin los puntos que no se distinguen a su escala.
     overlay3d:()=>bandCount?engine.draw({...viewNow(),detail:true}):Promise.resolve([]),
-    setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,velocidadFecha,setElectrificacion,trafficLegend,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
+    setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,velocidadFecha,setElectrificacion,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
     filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,checkNetwork,setEjes,setVelocidades,setObras,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);
