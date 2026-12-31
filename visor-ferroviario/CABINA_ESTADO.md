@@ -1,7 +1,20 @@
 # Cabina: estado
 
-Última revisión: 30-11-2026. Los indicadores vigentes se generan en `capas/cabina.json` desde las mismas fuentes que el visor y la tabla de rutas.
+Última revisión: 31-12-2026. Los indicadores vigentes se generan en `capas/cabina.json` desde las mismas fuentes que el visor y la tabla de rutas.
 La tabla de rutas tiene su propio estado en `RUTAS_ESTADO.md`.
+
+## Rediseño: solo larga y media distancia (31-12-2026)
+
+Sustituye a lo que cuentan las secciones de más abajo sobre la interfaz. Archivos: `cabina.html`, `cabina.js` (indicadores, cobertura, servicio), `cabina-red.js` (viajeros, competencia, red, método, catálogos), `cabina-piezas.js` (`window.CB`: tarjeta con «i», mandos, tablas y gráficos) y `cabina-cuadro.css` (prefijo `cq-`). `cabina.css` conserva solo lo que también usan Rutas y Análisis.
+
+- **Alcance:** alta velocidad, Avant, Intercity y Regional. Cercanías queda fuera de `build-cabina.mjs`; solo aparece en el dato de accidentes, que el INE no separa por servicio.
+- **Títulos fijos:** cada sección es una pregunta; la conclusión va debajo del gráfico y cambia con los mandos. El método, en el botón «i».
+- **Cobertura:** un municipio cuenta los trenes que paran en su término o a 10 km o menos. Se suman varias estaciones solo si no comparten ninguna ruta (Bilbao: Abando y La Concordia); así un tren no cuenta dos veces.
+- **Velocidad:** con dos variantes de recorrido, los km son los de la corta. A Coruña–Ourense pasa de 233 a 149 km (133 km/h, no 209).
+- **Uso de la red (`red.ld`):** km de vía y trenes·km de un laborable por ancho, electrificación, tipo de línea, vías y titular.
+- **Quitado:** avisos de Cercanías (están en la página Incidencias), logos SVG, titulares largos, salidas por hora y lo que ya estudia Análisis, que se enlaza.
+- **Contraste con las fuentes (31-12-2026):** cuotas, viajeros, ocupación y precios coinciden con CNMC Data (ds_24521, ds_24519 y ds_24523); los viajeros, con la tabla 20239 del INE, salvo redondeos de menos de 0,5 miles.
+- **Pruebas:** `node --test tools/rutas/test-cabina.mjs` y `node tools/visor/check-cabina.mjs` (cuatro anchos, desbordes, mandos y catálogos).
 
 ## Trazados sin abrir (24-12-2026)
 

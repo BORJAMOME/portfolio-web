@@ -1308,6 +1308,9 @@
 .ferro-home__metrics .ferro-home__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ferro-home__metrics .ferro-home__label--l{font-size:min(var(--text-caption),6.6cqi)}
 .ferro-home__metrics .ferro-home__label--xl{font-size:min(var(--text-caption),5.2cqi)}
+/* Tarjetas estrechas: la etiqueta pasa a dos líneas, entera y del mismo tamaño en todas. */
+@container ferro-home (max-width:80rem){.ferro-home__metrics .ferro-home__label:is(*,.ferro-home__label--l,.ferro-home__label--xl){min-block-size:2.8em;font-size:var(--text-caption);white-space:normal;overflow:visible}}
+@container ferro-home (max-width:29rem){.ferro-home__metrics .ferro-home__label:is(*,.ferro-home__label--l,.ferro-home__label--xl){min-block-size:0}}
 .ferro-home__metrics .ferro-home__number{align-items:first baseline}
 .ferro-home__metrics .ferro-home__unit{min-inline-size:0}
 /* Tablas de las fichas de la «i»: fondo blanco, total destacado y fila de referencia. */

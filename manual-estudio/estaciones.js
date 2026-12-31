@@ -168,8 +168,13 @@ window.MEEstaciones = (function () {
       if (window.matchMedia('(max-width:899px)').matches) return COLS.map(function (c) { return Math.round(c.p * 1.3); });
       var room = grid.clientWidth - RN_W, sf = Math.min(1.1, Math.max(.85, room / (fix + flex))), used = 0, out;
       out = COLS.map(function (c) { return c.flex ? 0 : Math.floor(c.p * sf); }); out.forEach(function (n) { used += n; });
-      var sx = Math.max(.6, (room - used) / (flex || 1)), left = room - used;
-      COLS.forEach(function (c, i) { if (c.flex) { out[i] = Math.floor(c.p * sx); left -= out[i]; } });
+      // una columna de texto no baja de la palabra más larga de su cabecera; lo que gana lo ceden las demás
+      var need = COLS.map(function (c) { return c.flex ? Math.ceil(Math.max.apply(null, c.l.split(' ').map(function (t) { return t.length; })) * 6.1 + 12) : 0; }), left = room - used, tight = {}, again = true, sx;
+      while (again) {
+        again = false; var free = left, p = 0; COLS.forEach(function (c, i) { if (c.flex) { if (tight[i]) free -= need[i]; else p += c.p; } });
+        sx = Math.max(.42, free / (p || 1)); COLS.forEach(function (c, i) { if (c.flex && !tight[i] && c.p * sx < need[i]) { tight[i] = again = true; } });
+      }
+      COLS.forEach(function (c, i) { if (c.flex) { out[i] = tight[i] ? need[i] : Math.floor(c.p * sx); left -= out[i]; } });
       if (left > 0 && flex) out[COLS.findIndex(function (c) { return c.flex; })] += left;   // píxeles sueltos del redondeo
       return out;
     }

@@ -186,7 +186,7 @@ const electrificacion = {
   diesel: elRows.filter(r => r.via.el < 50).map(r => ({n: name(r), marca: r.marca, fam: r.fam, km: r.via.km, el: r.via.el, trenes: r.lab})).sort((a, b) => b.trenes * b.km - a.trenes * a.km).slice(0, 12)
 };
 
-/* ── Núcleos de Cercanías para clasificar los avisos de la Cabina (cabina-incidencias.js): prefijo de línea del GTFS
+/* ── Núcleos de Cercanías: prefijo de línea del GTFS
    (10 = Madrid, 51 = Rodalies…) y código de estación → núcleo. Una estación de varios núcleos se queda con el primero. ── */
 // Cercanías: trenes que salen cada hora del miércoles en cada núcleo (todos, también los que hacen un trozo de la línea).
 const cercanias_horas = {};

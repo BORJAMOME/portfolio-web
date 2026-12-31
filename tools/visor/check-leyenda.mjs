@@ -96,11 +96,17 @@ try{
   assert.equal(await page.evaluate(()=>{const d=[...document.querySelectorAll('.rt-prods')].find(e=>/OUIGO/.test(e.textContent)&&!/AVE|Avlo/.test(e.textContent))?.querySelector('.rt-dot');return d?getComputedStyle(d).backgroundColor:'rgb(0, 150, 202)';}),'rgb(0, 150, 202)','OUIGO lleva su color también en las rutas');
   ok('Fechas: la ruta dice si es hoy o mañana y que la fecha es la elegida; OUIGO con su color');ok('Muestras de color: 3:1 en claro y oscuro en leyenda, paneles y rutas');
 
-  await page.goto(url.replace('index.html','cabina.html'));await page.locator('#kpis .kpi').first().waitFor({timeout:60000});await page.waitForTimeout(800);
+  await page.goto(url.replace('index.html','cabina.html'));await page.locator('#kpis .cq-kpi').first().waitFor({timeout:60000});await page.waitForTimeout(800);
   const kpi=await page.evaluate(()=>[...document.querySelectorAll('#kpis > *')].find(e=>/Trenes/.test(e.innerText))?.innerText||'');assert(kpi.includes(corta),'Cabina: '+kpi);
-  assert.equal(await page.evaluate(()=>{const s=document.querySelector('.svgchart').cloneNode(false),c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','hdot b-renfe-ln');s.append(c);document.body.append(s);const v=getComputedStyle(c).stroke;s.remove();return v;}),'rgb(255, 255, 255)','el punto de Renfe conserva su aro blanco en claro');
+  // Color de servicios y operadores frente al fondo de la tarjeta: 3:1 en los dos temas (WCAG 1.4.11).
+  const marcasFlojas=()=>page.evaluate(()=>{
+    const luz=s=>s.match(/[\d.]+/g).slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
+    const fondo=luz(getComputedStyle(document.querySelector('.cb-card')).backgroundColor);
+    return ['sv-av','sv-avant','sv-ic','sv-reg','op-renfe','op-ave','op-avlo','op-ouigo','op-iryo'].map(c=>{const e=document.createElement('i');e.className='sw '+c;document.querySelector('.cb-card').append(e);
+      const x=luz(getComputedStyle(e).backgroundColor);e.remove();return [c,+((Math.max(x,fondo)+.05)/(Math.min(x,fondo)+.05)).toFixed(2)];}).filter(m=>m[1]<3);});
+  assert.deepEqual(await marcasFlojas(),[],'marcas en claro');
   await page.emulateMedia({colorScheme:'dark'});await page.waitForTimeout(300);
-  const marcas=await page.evaluate(()=>['b-ave','b-renfe','c-ave','fam-2'].filter(c=>{const e=document.createElement('i');e.className=c;document.body.append(e);const s=getComputedStyle(e).boxShadow;e.remove();return s==='none'||/rgba\([^)]*, 0\)/.test(s);}));assert.deepEqual(marcas,[],'las marcas oscuras llevan contorno en oscuro');await foto('cabina-dark');
-  ok('Cabina: la cifra de trenes lleva su día y las marcas oscuras se distinguen en oscuro');
+  assert.deepEqual(await marcasFlojas(),[],'marcas en oscuro');await foto('cabina-dark');
+  ok('Cabina: la cifra de trenes lleva su día y las marcas se distinguen en claro y en oscuro');
   assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close();}

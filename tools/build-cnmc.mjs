@@ -83,7 +83,8 @@ function build() {
   // Ocupación de los cinco corredores juntos por operador (2025).
   const ocup5 = Object.fromEntries(ops.map(o => { const r = q.filter(x => x.empresa === o && y2025(x)); return [OP[o], r1(100 * sum(r, 'viajeros_km') / sum(r, 'plazas_km_ofertadas'))]; }));
   // Cuota trimestral de Renfe (cinco corredores) y viajeros por año.
-  const serie = quarters.map(t => { const r = v.filter(x => x.trimestre === t), tot = sum(r, 'viajeros'); return {t, viajeros: r2(tot), renfe: tot ? r1(100 * sum(r.filter(x => x.empresa === 'Renfe Viajeros'), 'viajeros') / tot) : null}; });
+  const serie = quarters.map(t => { const r = v.filter(x => x.trimestre === t), tot = sum(r, 'viajeros'); return {t, viajeros: r2(tot), renfe: tot ? r1(100 * sum(r.filter(x => x.empresa === 'Renfe Viajeros'), 'viajeros') / tot) : null,
+    op: Object.fromEntries(ops.map(o => [OP[o], Math.round(1000 * sum(r.filter(x => x.empresa === o), 'viajeros')) / 1000]))}; });
   const anual = {}; for (const x of v) { const a = x.trimestre.slice(0, 4); anual[a] = (anual[a] || 0) + (num(x.viajeros) || 0); }
   // Viajeros por corredor y año (solo años completos: 4 trimestres), para compararlos con el avión del mismo eje.
   const anualCorredor = Object.fromEntries(corredores.map(c => {
