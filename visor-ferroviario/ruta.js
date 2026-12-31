@@ -873,8 +873,9 @@
     routeOn=true;
     const all=r.legs.flatMap(l=>l.coords);
     const lons=all.map(p=>p[0]),lats=all.map(p=>p[1]);
-    const pad=CFG.phoneLandscape()?{top:64,bottom:16,left:16,right:Math.round(Math.min(360,window.innerWidth*.48))}:
-      CFG.compact()?{top:Math.round((document.querySelector('main').style.getPropertyValue('--rb-h').replace('px','')|0)+24),bottom:Math.round($('#info').hidden?window.innerHeight*.5:$('#info').getBoundingClientRect().height+28),left:24,right:24}:
+    const barra=Math.round($('#route-bar').getBoundingClientRect().height);
+    const pad=CFG.phoneLandscape()?{top:barra+20,bottom:16,left:16,right:Math.round($('#info').hidden?Math.min(360,window.innerWidth*.48):window.innerWidth-$('#info').getBoundingClientRect().left+16)}:
+      CFG.compact()?{top:barra+24,bottom:Math.round($('#info').hidden?window.innerHeight*.5:Math.min($('#info').getBoundingClientRect().height,$('#map').clientHeight*.52)+28),left:24,right:24}:
       {top:110,bottom:Math.max(60,($('#legend')?.offsetHeight||0)+70),left:($('#rail')?.parentElement===$('#tools')?0:84)+($('#tools').hidden?60:356),right:400};
     // En pantallas estrechas, a zoom bajo, los límites del mapa impiden desplazar la ruta por encima de la ficha:
     // se amplían mientras la ruta está en pantalla y se recuperan al cerrarla.

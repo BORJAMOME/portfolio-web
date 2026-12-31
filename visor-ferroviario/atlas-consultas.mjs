@@ -1,6 +1,6 @@
 /* Consultas guardadas, compartir y exportación. */
 import {estado, $, CFG, currentView, failedMapSources, number, persistHash, quitarPrevia, readHash, setTerrain, writeHash} from "./atlas-estado.mjs?v=eb6beb3d";
-import {renderLegend} from "./atlas-filtros.mjs?v=4c7d0d60";
+import {renderLegend} from "./atlas-filtros.mjs?v=51b3f073";
 
 /* ── consultas y exportación ── */
 function renderSaved() {
