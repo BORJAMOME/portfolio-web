@@ -42,7 +42,8 @@ setAltura("media");
     const distance=value=>{info.dataset.alto=value;return Math.abs(info.getBoundingClientRect().height-height);};
     const near=ALTURAS.map(value=>[distance(value),value]).sort((a,b)=>a[0]-b[0]);info.dataset.alto=before;setAltura(near[0][1]);
   };
-  grip.addEventListener("pointerup",drop);
+  // El clic que sigue a un arrastre con ratón no cuenta; con el dedo no lo hay, así que la marca se borra enseguida.
+  grip.addEventListener("pointerup",()=>{drop();setTimeout(()=>{moved=false;});});
   grip.addEventListener("pointercancel",()=>{drop();moved=false;});
 }
 const foldSearch=on=>searchBar.classList.toggle("is-folded",on);

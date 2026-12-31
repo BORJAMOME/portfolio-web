@@ -1,6 +1,6 @@
 /* Recuentos, filtros y leyenda. */
 import {estado, $, CFG, number, writeHash} from "./atlas-estado.mjs?v=eb6beb3d";
-import {clearSelection} from "./atlas-fichas.mjs?v=2cdedf12";
+import {clearSelection} from "./atlas-fichas.mjs?v=4034ec9f";
 
 /* Las facetas de Vías se pintan en capas.js desde el estado canónico (estado.js). */
 export function updateStationCount(){

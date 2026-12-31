@@ -55,7 +55,8 @@ button{font-weight:400}
    alturas y, mientras está abierta, el buscador se pliega a un botón. Apaisado: la ficha usa todo el alto del mapa. */
 .nav-ico{display:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #info-grip{display:none}
-@media(max-width:760px) and (min-height:521px){
+/* Todo lo estrecho menos el apaisado bajo, que tiene su propio diseño. */
+@media(max-width:760px) and (min-height:521px),(max-width:760px) and (orientation:portrait){
   .atlas-header{display:block;min-height:0;padding:4px 8px}
   .atlas-heading,#home span,.nav-txt,.orient span{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .atlas-header nav{gap:4px}
@@ -78,7 +79,7 @@ button{font-weight:400}
   #info-grip:focus-visible{outline-offset:-3px}
   #close{position:sticky;top:0;z-index:2;height:44px;margin-top:-44px}
 }
-@media(max-width:380px) and (min-height:521px){.atlas-header #view-jump{appearance:none;padding:0 4px;text-align:center;text-align-last:center}}
+@media(max-width:380px) and (min-height:521px),(max-width:380px) and (orientation:portrait){.atlas-header #view-jump{appearance:none;padding:0 4px;text-align:center;text-align-last:center}}
 @media(max-width:760px),(max-height:520px){
   main:has(#info:not([hidden])) .route-bar{z-index:7}
   main:has(#info:not([hidden])) .route-bar.is-folded{z-index:3;right:auto;width:44px;min-width:0;height:44px;padding:0;overflow:hidden}
