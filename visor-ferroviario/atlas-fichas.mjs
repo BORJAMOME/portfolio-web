@@ -1,5 +1,5 @@
 /* Fichas de estaciones y tramos. */
-import {estado, $, CFG, fecha, number, writeHash} from "./atlas-estado.mjs?v=eb6beb3d";
+import {estado, $, CFG, fecha, number, writeHash} from "./atlas-estado.mjs?v=b9f8663f";
 
 /* ── ficha (hoja inferior en móvil) ── */
 export function clearSelection(){
@@ -83,7 +83,7 @@ export function showInfo(kind,title,fields,opts={},actions,media) {
   $("#name").textContent=title;
   const subtitle=$("#info-subtitle");subtitle.hidden=!opts.subtitle;subtitle.textContent=opts.subtitle||"";
   const chips=$("#info-chips");chips.replaceChildren();chips.hidden=!opts.chips?.length;
-  for(const chip of opts.chips||[]){const li=document.createElement("li");li.textContent=chip.label;if(chip.color){li.style.setProperty("--c",chip.color);li.classList.add("coloured");}if(chip.title)li.title=chip.title;chips.append(li);}
+  for(const chip of opts.chips||[]){const li=document.createElement("li");li.textContent=chip.label;if(chip.color){CFG.muestra(li,chip.color);li.classList.add("coloured");}if(chip.title)li.title=chip.title;chips.append(li);}
   const facts=$("#info-facts");facts.replaceChildren();facts.hidden=!opts.facts?.length;
   for(const fact of opts.facts||[]){const div=document.createElement("div"),strong=document.createElement("strong"),span=document.createElement("span");strong.textContent=fact.value;span.textContent=fact.label;div.append(strong,span);facts.append(div);}
   const extra=$("#info-extra");
@@ -248,7 +248,7 @@ export async function sectionInfo(rendered, location) {
       // «Ningún servicio…» sale de los recorridos integrados (sin iryo ni Cercanías de ancho ibérico): con trenes contados, sobra.
       const {["Servicios que circulan"]:svc,...rest}=fields;
       showInfo(kind,title,{...rest,...(svc&&!svc.startsWith("Ningún")&&{"Servicios que circulan":svc}),[road?"Trenes un día laborable según el horario publicado (ahora, por carretera)":"Trenes un día laborable"]:x.by.map(([n,c])=>n+" "+number.format(c)).join(" · ")+" ("+x.scope+")"},
-        {...o,keepFocus:true,facts:[{value:number.format(x.trains),label:"trenes al día"+(road?" · según el horario":"")},...o.facts].slice(0,3)});
+        {...o,keepFocus:true,facts:[{value:number.format(x.trains),label:"trenes el "+x.short+(road?" · según el horario":"")},...o.facts].slice(0,3)});
     }).catch(e=>console.warn(e));
   };
   if(!identity) {

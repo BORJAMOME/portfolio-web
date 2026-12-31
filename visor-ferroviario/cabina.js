@@ -29,8 +29,8 @@
     const l=[
       kpi({label:'Cobertura municipal estimada',valor:fmt(u.pct),unidad:'%',lado:fmt(u.municipios)+' de '+fmt(cob.municipios)+' municipios',href:'#cobertura',sub:['con 10 o más trenes al día cerca'],
         info:['Población de la península que vive en un municipio con 10 o más trenes de larga y media distancia al día, en su término o a '+cob.radio+' km o menos de su centro.','INE, '+C.date(cob.fecha)+'. '+ref]}),
-      kpi({label:'Trenes un día laborable',valor:fmt(T.lab),href:'#servicio',sub:[dia('Sáb.',T.sab),dia('Dom.',T.dom)],
-        info:['Trenes de alta velocidad, Avant, Intercity y Regional. Cada tren cuenta una vez, pare donde pare.',ref+' Renfe, OUIGO e iryo.']}),
+      kpi({label:'Trenes un día laborable',valor:fmt(T.lab),lado:C.fecha(O.referencia.laborable,{weekday:'short',day:'numeric',month:'short'}).replace(/[.,]/g,''),href:'#servicio',sub:[dia('Sáb.',T.sab),dia('Dom.',T.dom)],
+        info:['Trenes de alta velocidad, Avant, Intercity y Regional. Cada tren cuenta una vez, pare donde pare. El día es el miércoles de la primera semana completa que cubren todos los horarios.',ref+' Renfe, OUIGO e iryo.']}),
       kpi({label:'Estaciones con tren',valor:fmt(O.estaciones_con_tren),href:'#c-pareto',sub:[el('b',null,fmt(k.n50)),' reúnen la mitad de las paradas'],
         info:['Estaciones donde para al menos un tren de larga o media distancia en un día laborable.',ref]})];
     const V=J.mercado?.viajeros;
@@ -265,7 +265,7 @@
     // Aviso si la semana de referencia cae en un periodo de servicio reducido (capas/cortes.json · servicio_reducido).
     try{const r=await fetch('capas/cortes.json',{cache:'no-cache'}),ref=J.oferta.semana;if(!r.ok)throw new Error(r.status);
       const av=(await r.json()).cortes.map(x=>x.servicio_reducido).filter(x=>x&&x.desde<=ref[6]&&x.hasta>=ref[0]);
-      $('#avisos').replaceChildren(...av.map(x=>el('p','cq-aviso',el('strong',null,x.titulo),' '+x.texto)));$('#avisos').hidden=!av.length;
+      $('#avisos').replaceChildren(...av.map(x=>el('p','cq-aviso',el('strong',null,x.titulo),' '+x.texto)));$('#avisos').hidden=!av.length;if(av.length)aSeccion();
     }catch(e){console.error('avisos',e);}
   }
   addEventListener('DOMContentLoaded',start);

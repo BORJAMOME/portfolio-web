@@ -23,6 +23,7 @@ export const estado={
   map:undefined,
   legendOpen:null,
   legendTouched:false,
+  legendSections:new Map(),   // bloque de la leyenda → abierto o cerrado por quien usa el visor
   previaFuera:false,
   adifLines:null,
   adifMeta:null,

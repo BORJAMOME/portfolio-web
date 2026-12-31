@@ -67,8 +67,8 @@
 }
 @media(prefers-reduced-motion:reduce){#tools[data-cat=territorio]{transition:none}}
 
-.legend-points .poi-key.station{width:9px;height:9px;border:2px solid #314e3d;border-radius:50%;background:var(--surface-card);box-sizing:border-box;background-image:none}
-.legend-points .poi-key.station::before,.legend-points .poi-key.station::after{display:none}
+#legend .poi-key.station{width:9px;height:9px;border:2px solid #314e3d;border-radius:50%;background:var(--surface-card);box-sizing:border-box;background-image:none}
+#legend .poi-key.station::before,#legend .poi-key.station::after{display:none}
 
 /* Atlas municipal: la tinta del dato es independiente del diseño del fondo. */
 .demo-style-options{--demo-ink:#124230;margin:14px 0 10px;padding:12px;border:1px solid #dce1d8;border-radius:8px;background:var(--surface-card);min-width:0}

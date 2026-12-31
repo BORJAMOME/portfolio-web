@@ -2,7 +2,7 @@
    Colores: los servicios y operadores toman el de su marca (taxonomia.js, que cabina-piezas.js pasa a --marca-*) y se aclaran en
    el tema oscuro. Morado = lo principal; naranja = lo que falta o queda fuera; gris = contexto. */
 :root{--blanco:var(--table-bg);--falta:#b2560b;--s-av:var(--marca-ave,#001228);--s-avant:var(--marca-avant,#507fb5);--s-ic:var(--marca-intercity,#5b064b);--s-reg:var(--marca-regional,#a45287);
-  --o-renfe:var(--marca-intercity,#5b064b);--o-avlo:var(--marca-avlo,#008a91);--o-ouigo:var(--marca-ouigo,#0096ca);--o-iryo:var(--marca-iryo,#e20613);
+  --o-renfe:var(--marca-intercity,#5b064b);--o-avlo:var(--marca-avlo,#008a91);--o-ouigo:color-mix(in srgb,var(--marca-ouigo,#0096ca) 95%,#000);--o-iryo:var(--marca-iryo,#e20613);
   --x-av:#fff;--x-avant:#0b0b0a;--x-ic:#fff;--x-reg:#fff;--x-avlo:#0b0b0a;--x-ouigo:#0b0b0a;--x-iryo:#fff;--x-falta:#fff;
   --g1:#0072b2;--g2:#b2520a;--g3:#00856a;--g4:#aa4499;--xg:#fff;--t1:#3a5ba8;--t2:#18806a;--t3:#b2560b;--z-a:#e4d3e0;--z-b:#f0e6ee;--z-c:transparent;--sube:var(--positive-ink,#1f6a43);--baja:var(--negative-ink,#9b2c1f)}
 

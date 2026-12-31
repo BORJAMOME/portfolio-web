@@ -118,7 +118,7 @@
       if(!s||info.hidden||document.querySelector('#name').textContent!==name)return;
       const list=document.querySelector('#attributes'),dt=document.createElement('dt'),dd=document.createElement('dd');
       dt.textContent='Estación más próxima con trenes de los horarios integrados';
-      dd.textContent=s.name+' · a '+distance(s.m)+' en línea recta · '+number.format(s.day.trains)+' trenes el '+s.label+'. '+root.AtlasOffer.SCOPE;
+      dd.textContent=s.name+' · a '+distance(s.m)+' en línea recta · '+number.format(s.day.trains)+' trenes el '+s.label+'. '+root.AtlasOffer.SCOPE+' '+s.motivo;
       list.append(dt,dd);
     }).catch(e=>console.warn(e));
   }

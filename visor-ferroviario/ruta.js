@@ -164,7 +164,7 @@
   // Producto y color de una variante (misma lógica que las fichas de ruta).
   // Marca del diccionario único (taxonomia.js) a partir del bloque tx de la variante.
   function product(v){
-    const m=root.AtlasTaxonomia?.marca.find(x=>x.id===v.tx?.marca),raw=v.published_brand||'';
+    const raw=v.published_brand||'',marca=root.AtlasTaxonomia?.marca,m=marca?.find(x=>x.id===v.tx?.marca)||marca?.find(x=>x.name===raw);   // OUIGO sale de su PDF, sin bloque tx
     if(m?.id==='cercanias')return {name:'Cercanías '+raw,color:m.color};
     return {name:m?.name||raw||'Tren',color:m?.color||'#273a5f'};
   }
@@ -600,7 +600,8 @@
   const isoOf=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
   const dateEs=iso=>new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
   const nextIso=iso=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+1);return isoOf(d);};
-  const dayLabel=iso=>{const s=new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1);};
+  const dayLabel=iso=>{const s=new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});const today=new Date(),rel=iso===isoOf(today)?'Hoy, ':iso===nextIso(isoOf(today))?'Mañana, ':'';return rel?rel+s:s[0].toUpperCase()+s.slice(1);};
+  const dayShort=iso=>new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}).replace(/[.,]/g,'');
   const fmtDur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+pad2(r)+' min':''):r+' min';};
   function defaultWhen(){
     const now=new Date();sel.date??=isoOf(now);
@@ -687,7 +688,7 @@
       const road=cutsOf(o).length,label=road?'Por carretera · ':n===0&&!shown.missing?.length?'Recomendada · ':'';
       const meta=el('span','rt-meta',label+fmtDur(o.minutes)+' · '+connectionText(o).connection+' · '+(o.exact?'':'≈ ')+fmtKm(o.km));
       const prods=el('span','rt-prods');
-      for(const p of [...new Map(o.rides.map(l=>[l.product.name,l.product])).values()]){const c=el('i','rt-dot');c.style.setProperty('--c',p.color);c.title=p.name;prods.append(c,document.createTextNode(p.name+' '));}
+      for(const p of [...new Map(o.rides.map(l=>[l.product.name,l.product])).values()]){const c=el('i','rt-dot');root.AtlasConfig.muestra(c,p.color);c.title=p.name;prods.append(c,document.createTextNode(p.name+' '));}
       b.append(times,meta,prods);
       b.addEventListener('click',()=>{if(shown.idx===n)return;shown.idx=n;render(true);onChange?.();});
       wrap.append(b);
@@ -754,7 +755,7 @@
           :'A pie hasta '+l.to+' · '+fmtM(l.m)+' · ≈ '+fmtMin(l.minutes));
         li.append(el('i'),s);ol.append(li);
       } else {
-        li.className='it-leg';li.style.setProperty('--c',l.product.color);
+        li.className='it-leg';root.AtlasConfig.muestra(li,l.product.color);
         const rail=el('i','it-rail');rail.setAttribute('aria-hidden','true');
         const body=el('div'),head=el('p','it-head');
         head.append(el('span','it-chip',l.product.name),el('span',null,(l.number?'Tren '+l.number+' · ':'')+'dirección '+l.direction));
@@ -786,7 +787,7 @@
     box.append(slot,ol);
     profileFor(r,slot);
     box.append(el('p','muted route-note',timed
-      ?'Las opciones se ordenan por hora de llegada y número de cambios. Horas de los GTFS oficiales de Renfe ('
+      ?'Trenes de la fecha que has elegido en el buscador (hoy, si no la cambias); las fichas de estación cuentan un día tipo, así que sus cifras pueden no coincidir. Las opciones se ordenan por hora de llegada y número de cambios. Horas de los GTFS oficiales de Renfe ('
         +Object.values(tt.h.meta.sources).join('; ')
         +'). Se aplican los tiempos y restricciones de conexión publicados; cuando faltan, el margen se indica como estimado. Los cambios de estación por la ciudad son estimados. '
         +
@@ -799,8 +800,9 @@
     const summary=connectionText(r);
     // Los km también en el subtítulo: en móvil apaisado la hoja es baja y el bloque de distancia queda bajo el pliegue.
     const subtitle=(timed?dayLabel(sel.date)+' · ':'')+(cutsOf(r).length?'Por carretera en todo o parte del viaje · '+summary.trains.replace(/^(\d+) tren(es)?/,(m,n)=>n+(n==='1'?' trayecto':' trayectos')):summary.trains)+' · '+(r.exact?'':'≈ ')+fmtKm(r.km)+' por vía · '+operators.join(' y ');
+    const nextDay=t=>Math.round(t)>=1440?' el '+dayShort(nextIso(sel.date)):'';   // qué día es el «(+1)»
     const facts=timed
-      ?[{value:hm(r.dep),label:'salida'},{value:hm(r.arr),label:'llegada'},{value:fmtDur(r.minutes),label:summary.connection}]
+      ?[{value:hm(r.dep),label:'salida'+nextDay(r.dep)},{value:hm(r.arr),label:'llegada'+nextDay(r.arr)},{value:fmtDur(r.minutes),label:summary.connection}]
       :[{value:'≈ '+fmtMin(r.minutes),label:'duración estimada'},{value:String(r.transfers),label:r.transfers===1?'transbordo de tren':'transbordos de tren'}];
     const info=$('#info'),scroll=keep?info.scrollTop:0;
     showInfo('Ruta en tren',sel.origin.name+' → '+sel.destination.name,{},{subtitle,
