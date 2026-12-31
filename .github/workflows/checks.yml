@@ -63,6 +63,9 @@ jobs:
       - name: Visor ferroviario · renovación de los calendarios urbanos (qué se aplica y qué no se toca)
         if: ${{ !cancelled() }}
         run: python3 tools/visor/test-renovar-urbanas.py
+      - name: Visor ferroviario · días de OUIGO (servicio reducido con Andalucía y cierres del PDF)
+        if: ${{ !cancelled() }}
+        run: python3 tools/visor/test-horarios-ouigo.py
       - name: Visor ferroviario · clasificación con el diccionario único (bloque tx y comprobaciones de taxonomia.js)
         if: ${{ !cancelled() }}
         run: |
