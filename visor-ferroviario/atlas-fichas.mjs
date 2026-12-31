@@ -16,6 +16,40 @@ function closeInfo(){
   estado.infoOpener?.focus?.();estado.infoOpener=null;
   writeHash();
 }
+/* En móvil la ficha es una hoja con tres alturas (asa: toque, flechas o arrastre) y, mientras está abierta, el buscador
+   se pliega a un botón; se despliega al entrar en él y se vuelve a plegar al salir. En escritorio no cambia nada. */
+const ALTURAS=["baja","media","alta"],info=$("#info"),grip=$("#info-grip"),searchBar=$("#route-bar");
+function setAltura(value){
+  info.dataset.alto=value;if(value==="baja")info.scrollTop=0;
+  grip.setAttribute("aria-label","Altura de la ficha: "+value+". Púlsala o usa las flechas arriba y abajo para cambiarla");
+}
+setAltura("media");
+{
+  let drag=null,moved=false;
+  grip.addEventListener("click",()=>{if(moved){moved=false;return;}setAltura(info.dataset.alto==="media"?"alta":"media");});
+  grip.addEventListener("keydown",event=>{
+    const step={ArrowUp:1,ArrowDown:-1}[event.key];if(!step)return;
+    event.preventDefault();setAltura(ALTURAS[Math.max(0,Math.min(2,ALTURAS.indexOf(info.dataset.alto)+step))]);
+  });
+  grip.addEventListener("pointerdown",event=>{moved=false;drag={y:event.clientY,height:info.getBoundingClientRect().height};grip.setPointerCapture(event.pointerId);});
+  grip.addEventListener("pointermove",event=>{
+    if(!drag)return;const up=drag.y-event.clientY;if(!moved&&Math.abs(up)<6)return;
+    moved=true;info.style.maxHeight=Math.max(80,Math.min(info.parentElement.clientHeight-8,drag.height+up))+"px";
+  });
+  const drop=()=>{
+    if(!drag)return;drag=null;if(!moved)return;
+    const height=info.getBoundingClientRect().height,before=info.dataset.alto;info.style.maxHeight="";
+    const distance=value=>{info.dataset.alto=value;return Math.abs(info.getBoundingClientRect().height-height);};
+    const near=ALTURAS.map(value=>[distance(value),value]).sort((a,b)=>a[0]-b[0]);info.dataset.alto=before;setAltura(near[0][1]);
+  };
+  // El clic que sigue a un arrastre con ratón no cuenta; con el dedo no lo hay, así que la marca se borra enseguida.
+  grip.addEventListener("pointerup",()=>{drop();setTimeout(()=>{moved=false;});});
+  grip.addEventListener("pointercancel",()=>{drop();moved=false;});
+}
+const foldSearch=on=>searchBar.classList.toggle("is-folded",on);
+searchBar.addEventListener("focusin",()=>foldSearch(false));
+searchBar.addEventListener("focusout",event=>{if(event.relatedTarget&&!searchBar.contains(event.relatedTarget))foldSearch(true);});
+document.addEventListener("pointerdown",event=>{if(!searchBar.contains(event.target))foldSearch(true);});
 $("#close").onclick=closeInfo;
 document.addEventListener("keydown",event=>{
   if(event.key!=="Escape")return;
@@ -42,6 +76,8 @@ export function showInfo(kind,title,fields,opts={},actions,media) {
   if(opts?.url!==undefined)opts={};                       // llamadas antiguas: (…, fuente, acciones, imagen)
   opts={actions,media,...opts};
   estado.infoRevision++;
+  if(info.hidden||(info.dataset.alto==="baja"&&!opts.keepFocus))setAltura("media");
+  if(!opts.keepFocus||!searchBar.contains(document.activeElement))foldSearch(true);
   if($("#info").hidden)estado.infoOpener=document.activeElement!==document.body?document.activeElement:null;
   $("#kind").textContent=kind;
   $("#name").textContent=title;

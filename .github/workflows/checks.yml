@@ -239,6 +239,9 @@ jobs:
       - name: Ficha de tramo, filtros de Vías, procedencia en la exportación, perfil y censo de Población
         if: ${{ !cancelled() }}
         run: node tools/visor/check-fichas.mjs
+      - name: Visor en móvil (cabecera, buscador plegado, ficha con tres alturas y apaisado)
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-movil.mjs
       - name: Cabina (cuadro, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: |
