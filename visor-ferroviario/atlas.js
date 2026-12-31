@@ -3,14 +3,14 @@ import {
   estado, $, failedMapSources, loading, padding, persistHash, quitarPrevia, renderChips, setTerrain, statusText,
   UNKNOWN_GAUGE, writeHash
 } from "./atlas-estado.mjs?v=eb6beb3d";
-import {baseStatus, missing, sameNetwork, toast, updateMapStatus} from "./atlas-mapa.mjs?v=6ffd9e33";
+import {baseStatus, missing, sameNetwork, toast, updateMapStatus} from "./atlas-mapa.mjs?v=4cdf155f";
 import {adifLineFields, connections, loadLineCatalog, markStation, sectionInfo, showInfo, stationInfo, stationLabel} from "./atlas-fichas.mjs?v=b003370b";
 import {applyFilters, renderLegend, syncTerrainLegend, updateStationCount} from "./atlas-filtros.mjs?v=4c7d0d60";
 import {exportSnapshot, logicalExport} from "./atlas-consultas.mjs?v=e5f6cc50";
 import {
   adifPromise, applyElectric, applyGauge, applyPlaces, dataPromise, ejesPromise, electricPromise, fillFromLine,
   gaugePromise, loadStarted, obrasPromise, placesPromise, velocidadesPromise
-} from "./atlas-datos.mjs?v=eb45aaba";
+} from "./atlas-datos.mjs?v=70aefe15";
 
 window.AtlasVisor=Object.freeze({
   // Lo que usan capas.js, panel.js y themes.js

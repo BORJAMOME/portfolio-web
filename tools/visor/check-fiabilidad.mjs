@@ -37,6 +37,17 @@ try{
     ok('Globales: atlas.js solo publica AtlasVisor');
   }
 
+  // ── tamaño: la cabecera puede cambiar la altura del mapa nada más crearlo, antes del primer aviso de tamaño, que MapLibre ignora.
+  // Aquí se cambia siempre en ese momento; el lienzo debe seguirla.
+  for(const [width,height] of [[390,900],[1440,1000]]){
+    const p=await browser.newPage({viewport:{width,height}});await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());await p.route(/\/(red|previa)\.json/,()=>{});
+    await p.addInitScript(()=>new MutationObserver((_,o)=>{const m=document.querySelector('#map');if(m?.querySelector('canvas')){o.disconnect();m.style.height='500px';}}).observe(document,{childList:true,subtree:true}));
+    await p.goto(base+'index.html',{waitUntil:'domcontentloaded'});await p.waitForSelector('#map canvas');await p.waitForTimeout(1200);
+    const [mapa,lienzo]=await p.evaluate(()=>['#map','#map canvas'].map(s=>{const e=document.querySelector(s);return [e.clientWidth,e.clientHeight];}));
+    await p.close();assert.equal(mapa[1],500);assert.deepEqual(lienzo,mapa,'lienzo y mapa a '+width+' px');
+  }
+  ok('Tamaño: el lienzo ocupa el mapa a 390 y a 1440 px');
+
   // ── vías sin abrir: ni dibujadas como vía ni contadas
   await page.evaluate(()=>{const s=AtlasCapas.getCanonical();s.tren.on=false;s.vias.on=true;AtlasCapas.setState(AtlasEstado.setColor(s,'estado'));AtlasVisor.map.jumpTo({center:[-2.5,43.05],zoom:9.5});});
   await page.waitForFunction(()=>AtlasVisor.map.queryRenderedFeatures({layers:['vias-extra-construction']}).length>0,null,{timeout:60000});await pintado();

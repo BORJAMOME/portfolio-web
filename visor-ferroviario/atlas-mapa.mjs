@@ -13,6 +13,9 @@ try {
   console.error(error);
 }
 if(estado.map) {
+  // MapLibre ignora el primer aviso de tamaño: si la cabecera cambia la altura entre la creación del mapa y ese aviso (carga
+  // muy rápida, sobre todo en móvil), el lienzo se quedaría con la anterior. Los siguientes ya los atiende él.
+  new ResizeObserver((_,observer)=>{observer.disconnect();estado.map.resize();}).observe(estado.map.getContainer());
   estado.map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"top-right");
   estado.map.addControl(new maplibregl.ScaleControl({unit:"metric"}),"bottom-left");
   estado.map.addControl(new maplibregl.AttributionControl({compact:true}),"bottom-right");
