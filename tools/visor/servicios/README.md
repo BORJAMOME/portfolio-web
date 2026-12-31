@@ -63,7 +63,7 @@ Fuente: https://ressources.data.sncf.com/explore/dataset/formes-des-lignes-du-rf
 - OUIGO: `node tools/visor/servicios/ouigo-patrones.mjs` escribe `fuentes/ouigo-patrones.json` con la misma reconstrucción que la tabla
   Rutas (`build-rutas.mjs · ouigoFromAtlas`, horario oficial OUIGO 2026-2027) y `preparar_capa_servicios.py` genera con él las variantes
   del mapa en los dos sentidos. Ejecútelo antes de regenerar `servicios.json`.
-- Correcciones del PDF de OUIGO contrastadas con su venta: `NO_DIRECTOS`, `DIAS_PDF` y `CIERRES_PDF` en `preparar_horarios.py`,
+- Correcciones del PDF de OUIGO contrastadas con su venta: `CIERRES_PDF`, `SIN_NOTA`, `NO_DIRECTOS`, `DIAS_PDF`, `PARADAS_PDF` y `FILAS_PDF` en `preparar_horarios.py`,
   y `suspensiones` en `capas/cortes.json`. Las comprueba `tools/visor/test-horarios-ouigo.py`.
 - iryo: `--iryo .cache/rutas/iryo.zip` (GTFS comunitario de @deryclem, no oficial). Paradas asociadas a la estación de Renfe a ≤ 600 m
   con más palabras en común; nivel de verificación «comunitario»; ciudades contrastadas con iryo.eu/es/destinos (28-11-2026).

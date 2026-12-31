@@ -384,38 +384,8 @@ function capitalPairs(all,stOut,stIdx,WD){
   }
   return {pares:[...best.values()],trenes:[...count].map(([k,n])=>[...k.split('>'),n]).sort((x,y)=>x[0].localeCompare(y[0])||x[1].localeCompare(y[1]))};
 }
-/* Erratas del PDF «Horarios OUIGO 2026-2027» (y de su lectura en capas/horarios.json, cuyo generador no está en este repo).
-   Se aplican a los registros antes de reconstruir los trenes. Cada una identifica su registro por [origen, hora de salida,
-   destino] (códigos oficiales de estación); si no lo encuentra (o, al añadir, ya existe), el script falla: señal de que el
-   PDF o horarios.json han cambiado y hay que revisar la lista.
-   · cal: calendario completo que sustituye al del registro. dias = letras LMXJVSD; desde/hasta = fechas ISO (inclusive);
-     cerrado = fechas sueltas 'MM-DD'; cierre = {dias, desde, hasta} (esos días de la semana cerrados en ese intervalo).
-   · paradas: [[código, llegada, salida], …] con horas 'hh:mm' (null en la llegada del origen y en la salida del destino).
-   Estaciones: 60000 Madrid-Atocha, 17000 Madrid-Chamartín, 04040 Zaragoza, 50500 Córdoba, 51003 Sevilla, 60600 Albacete,
-   60911 Alicante, 03410 Elche, 61200 Murcia, 03208 Cuenca, 03216 València, 08004 Segovia. */
-const OUIGO_ERRATAS=[
-  // p. 27 · Zaragoza>Madrid 09:19 «Lunes, Viernes y Sábados¹» (¹ = disponible desde el 13-12): horarios.json perdió los sábados.
-  {registro:['04040','09:19','60000'],cal:{dias:'LVS',desde:'2026-12-13'},causa:'faltan los sábados'},
-  // p. 18 · Murcia>Albacete 21:00 «Todos los días¹,³» (¹ cerrada 25-12 y 1-1; ³ martes y miércoles cerrada del 11-1 al 14-3):
-  // horarios.json solo cierra los martes.
-  {registro:['61200','21:00','60600'],cal:{dias:'LMXJVSD',cerrado:['12-25','01-01'],cierre:{dias:'MX',desde:'2027-01-11',hasta:'2027-03-14'}},causa:'faltan los miércoles cerrados'},
-  // p. 16 · Madrid>Valencia 07:15: Cuenca «08:17→08.20» (punto en vez de dos puntos); horarios.json guarda 08:17→08:17.
-  {registro:['17000','07:15','03216'],paradas:[['17000',null,'07:15'],['03208','08:17','08:20'],['03216','09:16',null]],causa:'«08.20»'},
-  // Filas del PDF que horarios.json no recoge (tienen horas imposibles):
-  // p. 14 · Madrid>Elche 17:15 «Cuenca 17:45→17:48 · Albacete 17:45→17:48»: no para en Cuenca (Madrid>Albacete y Madrid>Murcia 17:15)
-  // y pasa por Albacete a las 18:45→18:48. «Todos los días», sin nota.
-  {añadir:['17000','17:15','03410'],paradas:[['17000',null,'17:15'],['60600','18:45','18:48'],['03410','19:36',null]],cal:{dias:'LMXJVSD'},causa:'Cuenca y Albacete con horas cruzadas'},
-  // p. 11 · Elche>Madrid 21:24 «Albacete 22:23→22:16»: llega a Albacete a las 22:13 (Elche>Albacete 21:24). «Todos los días²» (² cerrada 24 y 31-12).
-  {añadir:['03410','21:24','17000'],paradas:[['03410',null,'21:24'],['60600','22:13','22:16'],['17000','23:48',null]],cal:{dias:'LMXJVSD',cerrado:['12-24','12-31']},causa:'«22:23→22:16»'},
-  // p. 12 · Elche>Segovia 07:03 «Madrid 10:23→11:15»: sale de Madrid a las 10:45 (las demás secciones). «Todos los días¹» (¹ cerrada 25-12 y 1-1).
-  {añadir:['03410','07:03','08004'],paradas:[['03410',null,'07:03'],['60911','07:23','07:51'],['60600','08:39','08:42'],['03208','09:16','09:19'],['17000','10:23','10:45'],['08004','11:12',null]],
-    cal:{dias:'LMXJVSD',cerrado:['12-25','01-01']},causa:'Madrid «10:23→11:15»'},
-  // p. 27 · Zaragoza>Córdoba 17:28 «Madrid 11:19→11:55»: es 19:19→19:55 (Barcelona y Tarragona>Córdoba). «Todos los días¹» (¹ en esa
-  // página: disponible desde el 13-12).
-  {añadir:['04040','17:28','50500'],paradas:[['04040',null,'17:28'],['60000','19:19','19:55'],['50500','21:39',null]],cal:{dias:'LMXJVSD',desde:'2026-12-13'},causa:'Madrid «11:19→11:55»'}
-];
-/* OUIGO desde capas/horarios.json (PDF oficial): registros origen-destino [paradas, t0, patrón, calendario], corregidos con
-   OUIGO_ERRATAS. Cada día se unen los que comparten estación y hora de salida o de llegada (componentes conexas, como
+/* OUIGO desde capas/horarios.json (PDF oficial): registros origen-destino [paradas, t0, patrón, calendario], ya
+   corregidos en tools/visor/servicios/preparar_horarios.py. Cada día se unen los que comparten estación y hora de salida o de llegada (componentes conexas, como
    oferta.js · stationDay); un tren = una componente, identificado por su secuencia de paradas y horas para juntar los días en
    que circula igual. */
 export function ouigoFromAtlas(){
@@ -424,19 +394,6 @@ export function ouigoFromAtlas(){
   const bits=H.days.map(b=>Buffer.from(b,'base64')),runs=(cal,k)=>k>=0&&k<bits[cal].length*8&&((bits[cal][k>>3]>>(k&7))&1)===1;
   const recs=(H.ouigo||[]).map(([sids,t0,p,cal])=>{const prof=H.patterns[p],n=sids.length;
     return {on:k=>runs(cal,k),calls:sids.map((s,i)=>({code:code(s),arr:i?t0+prof[2*i-2]:null,dep:i<n-1?t0+(i?prof[2*i-1]:0):null}))};});
-  // Erratas: calendario declarativo → función del día k (días desde H.meta.start).
-  const mins=h=>h===null?null:+h.slice(0,2)*60+ +h.slice(3,5),WDAY='DLMXJVS';
-  const calOf=c=>k=>{const d=new Date(start+k*864e5),iso=d.toISOString().slice(0,10),md=iso.slice(5),wd=WDAY[d.getUTCDay()];
-    return c.dias.includes(wd)&&(!c.desde||iso>=c.desde)&&(!c.hasta||iso<=c.hasta)&&!(c.cerrado||[]).includes(md)
-      &&!(c.cierre&&c.cierre.dias.includes(wd)&&iso>=c.cierre.desde&&iso<=c.cierre.hasta);};
-  const callsOf=p=>p.map(([c,a,d])=>({code:c,arr:mins(a),dep:mins(d)}));
-  const keyOf=r=>r.calls[0].code+'@'+r.calls[0].dep+'>'+r.calls.at(-1).code;
-  for(const e of OUIGO_ERRATAS){const [o,h,d]=e.registro||e.añadir,k=o+'@'+mins(h)+'>'+d,hit=recs.filter(r=>keyOf(r)===k);
-    if(e.añadir){if(hit.length)throw new Error(`OUIGO_ERRATAS: ${o} ${h} → ${d} ya está en horarios.json; revisa la errata («${e.causa}»)`);
-      recs.push({on:calOf(e.cal),calls:callsOf(e.paradas)});continue;}
-    if(hit.length!==1)throw new Error(`OUIGO_ERRATAS: ${hit.length?'varios registros':'ningún registro'} ${o} ${h} → ${d} en horarios.json; revisa la errata («${e.causa}»)`);
-    if(e.cal)hit[0].on=calOf(e.cal);
-    if(e.paradas)hit[0].calls=callsOf(e.paradas);}
   // Paradas conocidas (estación, llegada ↔ salida) de cualquier registro que pase por ella: unen un registro que acaba en una
   // estación con otro que empieza en ella (Madrid 17:15 → Elche + Elche 19:39 → Murcia, los días en que no se vende el trayecto
   // entero), que si no quedarían como dos trenes.

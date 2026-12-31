@@ -259,7 +259,7 @@ Con `--hoy=2026-11-21` es reproducible. El lector de GTFS (`tools/rutas/gtfs.mjs
 Vienen de la auditoría del 21-11 (PR #163, cerrada). No incluyen cortes ni incidencias, que `main` resuelve con `capas/cortes.json` y `capas/incidencias.json`. Solo cambia `tools/build-rutas.mjs`; los datos los regenera la tarea semanal. Para comprobarlo, las dos versiones del script se ejecutaron sobre la misma descarga del 09-12, con `--hoy=2026-11-30`, es decir, la semana del 14-12.
 
 - **OUIGO.**
-  - `OUIGO_ERRATAS` corrige las erratas del PDF y de su lectura en `horarios.json`, cuyo generador no está en este repositorio. El script falla si una errata no encuentra su registro.
+  - `OUIGO_ERRATAS` corrige las erratas del PDF y de su lectura en `horarios.json`. El script falla si una errata no encuentra su registro. (Desde el 31-12-2026 esas correcciones están en `tools/visor/servicios/preparar_horarios.py`, y las usan Rutas y el buscador.)
   - Se unen los trenes que el PDF parte en dos, por ejemplo Madrid 19:05 → Córdoba + Córdoba 20:53 → Málaga.
   - Frente a una reconstrucción independiente del PDF, la semana del 14-12 pasa de 24 de 34 filas y 270 de 282 trenes-día a 30 de 30 y 282 de 282.
 - **Km.**

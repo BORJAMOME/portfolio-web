@@ -54,38 +54,92 @@ def parse(d):
     return date(int(d[:4]), int(d[4:6]), int(d[6:]))
 
 
-# Cierres que el PDF de OUIGO da en unas páginas y olvida en otras (nota ³, del 11-1 al 14-3-2027): horas en Córdoba de los
-# trenes cerrados y días. Comprobados en la venta de ventas.ouigo.com el 31-12-2026 (del 5 al 15 de febrero).
+# Correcciones del horario de OUIGO (fuentes/ouigo-horario-2026-2027.json), contrastadas con la venta de ventas.ouigo.com el
+# 31-12-2026. Un trayecto se identifica por (origen, hora de salida, destino).
+#
+# Trenes que no circulan ciertos días en un periodo: días, desde, hasta y horas de llegada o salida que solo tiene ese tren en
+# cada ciudad. Se cierra todo trayecto que pase por alguna de ellas.
+INVIERNO, HASTA_MARZO = (date(2027, 1, 11), date(2027, 2, 28)), (date(2027, 1, 11), date(2027, 3, 14))
 CIERRES_PDF = [
-    # Madrid 11:40 > Sevilla y Sevilla 15:07 > Madrid: cerrados lunes y sábados (así los da Córdoba>Sevilla y Córdoba>Madrid).
-    ("LS", date(2027, 1, 11), date(2027, 3, 14), {"13:24", "13:25", "13:27", "13:28", "15:48", "15:51"}),
-    # Madrid 19:05 > Málaga: cerrado martes y miércoles (así lo da Madrid>Córdoba; Córdoba>Málaga dice «todos los días»).
-    ("MX", date(2027, 1, 11), date(2027, 3, 14), {"20:50", "20:53"}),
+    # Nota ³ del PDF, que falta en algunas páginas. Vendido así del 5 al 15 de febrero.
+    # Madrid 11:40 > Sevilla y Sevilla 15:07 > Madrid: lunes y sábados (así los da Córdoba>Sevilla y Córdoba>Madrid).
+    ("LS", *HASTA_MARZO, {"CÓRDOBA": {"13:24", "13:25", "13:27", "13:28", "15:48", "15:51"}}),
+    # Madrid 19:05 > Málaga: martes y miércoles (así lo da Madrid>Córdoba; Córdoba>Málaga dice «todos los días»).
+    ("MX", *HASTA_MARZO, {"CÓRDOBA": {"20:50", "20:53"}}),
+    # La nota ³ del tren Madrid 17:15 > Murcia y su vuelta se aplica en la venta a Valladolid 12:57 > Madrid 14:15 > Alicante, a su
+    # vuelta y al Madrid 10:45 > Valladolid (el que viene de Murcia acaba en Madrid). Consultado el 12 y 13-1, 16-2, y 2, 3, 9 y 10-3;
+    # el 17-3 y el 14-4 ya circulan.
+    ("MX", *HASTA_MARZO, {"VALLADOLID": {"12:57"}, "SEGOVIA": {"13:29", "13:32"}, "MADRID": {"13:57", "14:15"}, "CUENCA": {"15:16", "15:19"},
+                          "ALBACETE": {"15:51", "15:54"}, "ALICANTE": {"16:44"}}),
+    ("MX", *HASTA_MARZO, {"ALICANTE": {"17:57"}, "CUENCA": {"19:20", "19:23"}, "MADRID": {"20:26"}}),
+    ("MX", *HASTA_MARZO, {"MADRID": {"10:45"}, "SEGOVIA": {"11:12", "11:15"}, "VALLADOLID": {"11:47"}}),
+    # No están en el PDF. Miércoles sin Madrid 08:32 > Valladolid 10:55 > Madrid 12:15 > Valencia 14:57 > Madrid: el calendario de
+    # venta no ofrece Valladolid ni Segovia ningún miércoles del 13-1 al 24-2 y el 3-3 ya sí.
+    ("X", *INVIERNO, {"MADRID": {"08:32"}, "SEGOVIA": {"08:57", "09:00"}, "VALLADOLID": {"09:33"}}),
+    ("X", *INVIERNO, {"VALLADOLID": {"10:55"}, "SEGOVIA": {"11:27", "11:30"}, "MADRID": {"11:55", "12:15"}, "VALENCIA": {"14:09"}}),
+    ("X", *INVIERNO, {"VALENCIA": {"14:57"}, "MADRID": {"16:53"}}),
+    # Sábados sin Madrid 17:15 > Murcia 21:00 > Madrid: no se vende el 16-1 ni el 13, 20 y 27-2; el 9-1 y el 6, 13 y 20-3, sí.
+    ("S", *INVIERNO, {"MADRID": {"17:15"}, "ELCHE": {"19:36", "19:39"}, "MURCIA": {"20:03"}}),
+    ("S", *INVIERNO, {"MURCIA": {"21:00"}, "ELCHE": {"21:21", "21:24"}, "ALBACETE": {"22:13", "22:16"}, "MADRID": {"23:48"}}),
+]
+# Trayectos del Madrid 17:15 > Murcia y su vuelta que llevan en el PDF la nota ³ (martes y miércoles) y se venden esos días.
+SIN_NOTA = {("MADRID", "17:15", "MURCIA"), ("ALBACETE", "18:48", "ELCHE"), ("ALBACETE", "18:48", "MURCIA"),
+            ("MURCIA", "21:00", "ALBACETE"), ("ALBACETE", "22:16", "MADRID")}
+# Trayectos del PDF que no se venden: en Madrid hay que cambiar de tren (consultado para el 13-1 y el 12-4 el primero, el 12-4 el
+# segundo y el 15 y 17-1, el 5 y 7-2 y el 12-4 el tercero). El único directo desde Barcelona o Zaragoza a Andalucía es el
+# Barcelona 15:47 (Zaragoza 17:28). Con ellos, dos trenes distintos se unían en uno.
+NO_DIRECTOS = {("ZARAGOZA", "07:55", "CÓRDOBA"), ("ZARAGOZA", "09:19", "CÓRDOBA"), ("ZARAGOZA", "09:10", "SEVILLA")}
+# Días de la semana distintos de los del PDF o de su lectura.
+DIAS_PDF = {
+    # Como dice la fila de Zaragoza 09:19 y como se vende (11, 13 a 17-1, 9, 11, 13 y 14-2, y 11, 12 y 14-4).
+    ("BARCELONA", "07:50", "MADRID"): "LVS", ("ZARAGOZA", "09:19", "MADRID"): "LVS",
+    # El PDF da también el sábado (y el jueves, a la vuelta): no se venden el 14 y 16-1 ni el 15 y 17-4, ni la vuelta el 7 y 9-1, 11-2
+    # y 18 y 20-3.
+    ("MADRID", "13:15", "VALENCIA"): "VD", ("VALENCIA", "15:57", "MADRID"): "VD",
+}
+# Horas mal impresas. Madrid > Valencia 07:15 (p. 16): Cuenca «08:17→08.20», con punto.
+PARADAS_PDF = {("MADRID", "07:15", "VALENCIA"): [["MADRID", None, "07:15"], ["CUENCA", "08:17", "08:20"], ["VALENCIA", "09:16", None]]}
+_DIARIO = {"weekdays": [0, 1, 2, 3, 4, 5, 6], "closed": [], "closed_ranges": [], "start": None}
+# Filas del PDF que el lector descarta porque tienen horas imposibles; las buenas son las de los demás trayectos del mismo tren.
+FILAS_PDF = [
+    # p. 14 · «Cuenca 17:45→17:48 · Albacete 17:45→17:48»: no para en Cuenca y pasa por Albacete a las 18:45→18:48.
+    {"paradas": [["MADRID", None, "17:15"], ["ALBACETE", "18:45", "18:48"], ["ELCHE", "19:36", None]], "estacion_madrid": "Chamartín", "calendario": _DIARIO},
+    # p. 11 · «Albacete 22:23→22:16»: llega a las 22:13. Cerrada el 24 y el 31-12.
+    {"paradas": [["ELCHE", None, "21:24"], ["ALBACETE", "22:13", "22:16"], ["MADRID", "23:48", None]], "estacion_madrid": "Chamartín",
+     "calendario": {**_DIARIO, "closed": ["2026-12-24", "2026-12-31"]}},
+    # p. 12 · «Madrid 10:23→11:15»: sale a las 10:45. Cerrada el 25-12 y el 1-1.
+    {"paradas": [["ELCHE", None, "07:03"], ["ALICANTE", "07:23", "07:51"], ["ALBACETE", "08:39", "08:42"], ["CUENCA", "09:16", "09:19"],
+                 ["MADRID", "10:23", "10:45"], ["SEGOVIA", "11:12", None]], "estacion_madrid": "Chamartín",
+     "calendario": {**_DIARIO, "closed": ["2026-12-25", "2027-01-01"]}},
+    # p. 27 · «Madrid 11:19→11:55»: es 19:19→19:55. Desde el 13-12.
+    {"paradas": [["ZARAGOZA", None, "17:28"], ["MADRID", "19:19", "19:55"], ["CÓRDOBA", "21:39", None]], "estacion_madrid": "Atocha",
+     "calendario": {**_DIARIO, "start": "2026-12-13"}},
 ]
 
 
-# Trayectos del PDF que OUIGO no vende: en Madrid hay que cambiar de tren (venta de ventas.ouigo.com, consultada el 31-12-2026,
-# para el 13-1 y el 12-4 el primero, el 12-4 el segundo y el 15 y 17-1, el 5 y 7-2 y el 12-4 el tercero). El único directo desde
-# Barcelona o Zaragoza a Andalucía es el Barcelona 15:47 (Zaragoza 17:28). Con ellos, dos trenes distintos se unían en uno.
-NO_DIRECTOS = {("ZARAGOZA", "07:55", "CÓRDOBA"), ("ZARAGOZA", "09:19", "CÓRDOBA"), ("ZARAGOZA", "09:10", "SEVILLA")}
-# Días mal leídos en el PDF. Barcelona 07:50 > Madrid circula lunes, viernes y sábados, como dice la fila de Zaragoza 09:19 y
-# como se vende (11, 13 a 17-1, 9, 11, 13 y 14-2, y 11, 12 y 14-4).
-DIAS_PDF = {("BARCELONA", "07:50", "MADRID"): "LVS", ("ZARAGOZA", "09:19", "MADRID"): "LVS"}
-
-
 def trayectos_ouigo(fuente):
-    """Trayectos del PDF (fuentes/ouigo-horario-2026-2027.json) con NO_DIRECTOS y DIAS_PDF aplicados."""
+    """Trayectos del PDF (fuentes/ouigo-horario-2026-2027.json) con las correcciones de arriba, salvo los cierres (cierres_pdf)."""
     clave = lambda r: (r["paradas"][0][0], r["paradas"][0][2], r["paradas"][-1][0])
-    presentes = {clave(r) for r in fuente["trayectos"]}
-    assert NO_DIRECTOS | DIAS_PDF.keys() <= presentes, ("corrección sin su fila en el PDF", (NO_DIRECTOS | DIAS_PDF.keys()) - presentes)
-    return [{**r, "calendario": {**r["calendario"], "weekdays": ["LMXJVSD".index(d) for d in DIAS_PDF[clave(r)]]}} if clave(r) in DIAS_PDF else r
-            for r in fuente["trayectos"] if clave(r) not in NO_DIRECTOS]
+    presentes, corregidos = {clave(r) for r in fuente["trayectos"]}, NO_DIRECTOS | SIN_NOTA | DIAS_PDF.keys() | PARADAS_PDF.keys()
+    assert corregidos <= presentes, ("corrección sin su fila en el PDF", corregidos - presentes)
+    assert not presentes & {clave(r) for r in FILAS_PDF}, "una fila de FILAS_PDF ya está en el PDF"
+    out = []
+    for r in fuente["trayectos"]:
+        k, c = clave(r), dict(r["calendario"])
+        if k in NO_DIRECTOS:
+            continue
+        if k in DIAS_PDF:
+            c["weekdays"] = ["LMXJVSD".index(d) for d in DIAS_PDF[k]]
+        if k in SIN_NOTA:
+            c["closed_ranges"] = []
+        out.append({**r, "calendario": c, "paradas": PARADAS_PDF.get(k, r["paradas"])})
+    return out + FILAS_PDF
 
 
 def cierres_pdf(paradas):
     """Rangos [días, desde, hasta] de CIERRES_PDF que tocan a un trayecto [ciudad, llegada, salida]."""
-    horas = {h for c, *hs in paradas if c == "CÓRDOBA" for h in hs if h}
-    return [({"LMXJVSD".index(d) for d in dias}, desde, hasta) for dias, desde, hasta, h in CIERRES_PDF if horas & h]
+    return [({"LMXJVSD".index(d) for d in dias}, desde, hasta) for dias, desde, hasta, tren in CIERRES_PDF
+            if any(h in tren.get(c, ()) for c, *hs in paradas for h in hs if h)]
 
 
 def suspensiones(cortes, operador):
