@@ -96,7 +96,8 @@
     },'Cambio de viajeros previsto y real en 2025: '+B.map(b=>`${ruta(b.ruta)}, previsto ${signado(b.pre)} y real ${signado(b.real)}`).join('; '));
     c.append(legend([['lg-ring','Lo que dice el modelo'],['lg-dot','Lo que pasó']]),
       el('p','an-result',`El modelo acierta el orden, pero se queda corto en todas: ${f1(medio)} puntos de mediana. Reparte los viajes que ya hay y no cuenta los nuevos.`),
-      note('Viajeros, ingreso por viajero y su cambio frente a 2024: CNMC, informe anual de 2025, trayectos de punta a punta. Al precio se le suma el 10 % de IVA. Reparto entre medios: CNMC, 2024, leído en un gráfico (±0,5 puntos). Trenes por sentido: media de 2025, con los tren-km de la CNMC. Tiempo: horario de un miércoles. '
+      note('Viajeros, ingreso por viajero y su cambio frente a 2024: CNMC, informe anual de 2025, trayectos de punta a punta. Al precio se le suma el 10 % de IVA. Reparto entre medios: CNMC, 2024, leído en un gráfico (±0,5 puntos). '
+        +'Trenes por sentido: media de 2025, con los tren-km de la CNMC. Tiempo: horario de un miércoles. '
         +'Los ingresos suponen que quien sube a mitad de camino cambia igual que quien hace el viaje entero. Usar el reparto de 2024 y esta λ con el cambio de 2025 es una prueba sencilla, no una validación completa.'),
       dataTable([{label:'Ruta',get:x=>ruta(x.ruta)},{label:'Viajeros (M)',n:true,get:x=>f1(x.viajeros)},{label:'Ingreso por viajero, sin IVA',n:true,opt:true,get:x=>f1(x.neto)+' €'},{label:'Ingresos (M€)',n:true,get:x=>fmt(x.viajeros*x.neto)},{label:'Ocupación',n:true,opt:true,
         get:x=>f1(x.ocupacion)+' %'},{label:'Trenes por sentido',n:true,key:'frecuencias',opt:true},{label:'Tiempo',n:true,get:x=>dur(x.minutos),opt:true},{label:'En tren, de cada 100',n:true,get:x=>f1(x.cuota)}],C,'Punto de partida de cada ruta'));
