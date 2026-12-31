@@ -42,6 +42,15 @@ test('el adelantamiento cae donde los dos trenes llevan los mismos km',()=>{
   const p=[['a',0,0,0],['b',100,30,50],['c',200,80,80]],a=M.adelantamientos(p,130);assert.deepEqual(a.map(x=>x.quien),['tuyo','real']);for(const x of a)cerca(M.posicion(p,x.t).km,x.km,1e-6);cerca(a[0].km,100);assert.equal(a[0].parada,1);
   assert.equal(M.adelantamientos(p,120).length,0,'igualar sin pasar no es adelantar');
 });
+test('tu tren, si para, hace las mismas paradas y los mismos minutos que el de hoy',()=>{
+  const p=[['a',0,600,600],['b',100,630,650],['c',200,680,680]],q=M.tuTren(p,120,true),d=M.tuTren(p,120,false);
+  assert.deepEqual(q,[['a',0,0,0],['b',100,50,70],['c',200,120,120]]);assert.deepEqual(d,[['a',0,0,0],['c',200,100,100]]);
+  assert.equal(M.posicion(q,60).parada,1);cerca(M.llegaA(p,50),15);cerca(M.llegaA(p,150),65);cerca(M.llegaA(q,100),50);cerca(M.llegaA(d,100),50);
+  assert.deepEqual(M.adelantamientos(p,d),M.adelantamientos(p,120).map(x=>x),'el que no para, igual que con su velocidad');
+  assert.equal(M.adelantamientos(p,q).length,0,'más lento y con las mismas paradas, nunca adelanta');
+  // Con todas las rutas reales: donde se cruzan, los dos llevan los mismos km.
+  for(const r of lee('analisis-recorridos.json').rutas){if(!r?.p)continue;for(const v of [90,160]){const t=M.tuTren(r.p,v,true);for(const x of M.adelantamientos(r.p,t))cerca(M.posicion(r.p,x.t).km,M.posicion(t,x.t).km,1e-4);}}
+});
 test('los viajeros de cada mes suman los de su trimestre, y la ocupación coincide con la de la CNMC',()=>{
   const C=lee('cnmc.json').trimestral;
   for(const k of Object.keys(C).filter(x=>x.startsWith('Madrid'))){const m=M.porMeses(C[k],D.meses.av.meses,500,2025);assert.equal(m.length,12);

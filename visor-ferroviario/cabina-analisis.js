@@ -1,5 +1,5 @@
 /* Análisis de la oferta (cabina-analisis.html): piezas comunes, simulador de capitales y arranque.
-   El resto de la página: cabina-analisis-modelo.js (cálculos sin DOM), -rutas.js (la carrera y los rodeos), -trenes.js (paradas, hora
+   El resto de la página: cabina-analisis-modelo.js (cálculos sin DOM), -geo.js (mapa gris, trazados y altitudes), -carrera.js, -rutas.js (los rodeos), -trenes.js (paradas, hora
    punta, ida y vuelta), -mapa.js (tramos y comunidades) y -demanda.js, que añaden sus secciones a AN.secciones. Datos: capas/analisis*.json (tools/build-cabina-analisis.mjs).
    Sin estilos en línea (CSP): anchos con CSSOM y SVG con atributos. */
 (function(){
@@ -114,12 +114,18 @@
     document.addEventListener('click',e=>{if(!p.hidden&&!p.contains(e.target)&&e.target!==b)pon(false);});
     card.classList.add('an-con-i');card.append(b,p);
   }
-  /* Tabla blanca con celdas que pueden llevar elementos: col.nodo(fila) devuelve un nodo. */
-  function tabla(cols,rows,{caption,alto=false,vacio='Nada cumple los filtros.'}={}){
+  /* Tabla blanca con celdas que pueden llevar elementos: col.nodo(fila) devuelve un nodo.
+     Con orden={col,baja,alCambiar}, las columnas que tienen ord(fila) se ordenan al pulsar su título. */
+  const ordena=(cols,rows,orden)=>{const c=cols.find(x=>x.label===orden.col),s=orden.baja?-1:1,nulo=v=>v===null||v===undefined;
+    return !c?rows:[...rows].sort((a,b)=>{const x=c.ord(a),y=c.ord(b);return nulo(x)||nulo(y)?nulo(x)-nulo(y):s*(typeof x==='string'?x.localeCompare(y,'es'):x-y);});};
+  function tabla(cols,rows,{caption,alto=false,vacio='Nada cumple los filtros.',orden}={}){
+    if(orden)rows=ordena(cols,rows,orden);
     const w=el('div','an-white'+(alto?' an-alta':'')),t=el('table');if(caption)t.append(el('caption','visually-hidden',caption));
     if(alto){w.tabIndex=0;w.setAttribute('role','region');w.setAttribute('aria-label',caption||'Tabla');}
     const cls=c=>[c.n?'n':'',c.opt?'opt':'',c.cls||''].join(' ').trim()||null,tr=el('tr');
-    for(const c of cols){const th=el('th',cls(c),c.label);th.scope='col';tr.append(th);}
+    for(const c of cols){const th=el('th',cls(c),orden&&c.ord?null:c.label);th.scope='col';tr.append(th);if(!orden||!c.ord)continue;
+      const mia=orden.col===c.label,b=boton(c.label,()=>{const texto=typeof c.ord(rows[0]||{n:''})==='string';orden.baja=mia?!orden.baja:!texto;orden.col=c.label;orden.alCambiar();},'an-ord');
+      b.append(el('span','fl',mia?orden.baja?'▼':'▲':'↕'));b.lastChild.setAttribute('aria-hidden','true');th.setAttribute('aria-sort',mia?orden.baja?'descending':'ascending':'none');th.append(b);}
     const h=el('thead');h.append(tr);const b=el('tbody');
     for(const r of rows){const row=el('tr',r._cls||null);for(const c of cols){const td=el('td',cls(c));if(c.nodo)td.append(c.nodo(r));else{const v=c.get?c.get(r):r[c.key];td.textContent=v===null||v===undefined?'—':(c.n&&typeof v==='number'?fmt(v):v);if(c.n)signar(td);}row.append(td);
       }b.append(row);}
