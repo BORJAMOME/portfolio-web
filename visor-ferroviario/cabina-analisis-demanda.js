@@ -88,7 +88,7 @@
     /* Prueba con el pasado */
     const B=C.map(x=>{const antes=x.precio/(1+x.di/100),pre=100*(100*MD.cuotaNueva(x.cuota/100,x.precio-antes,mod.lambda)/x.cuota-1);return {ruta:x.ruta,antes,ahora:x.precio,di:x.di,pre,real:x.dv,dif:x.dv-pre};}),medio=MD.med(B.map(b=>b.dif));
     responsive(atras,w=>{
-      const L=w<560?8:170,f=w<560?52:38,H=B.length*f+34,lo=Math.min(-15,...B.map(b=>Math.min(b.pre,b.real)))-2,hi=Math.max(...B.map(b=>Math.max(b.pre,b.real)))+3,X=v=>L+(w-L-20)*(v-lo)/(hi-lo),s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});
+      const L=w<560?8:170,f=w<560?52:38,H=B.length*f+34,lo=Math.min(-15,...B.map(b=>Math.min(b.pre,b.real)))-2,hi=Math.max(...B.map(b=>Math.max(b.pre,b.real)))+3,X=v=>L+(w-L-34)*(v-lo)/(hi-lo),s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});
       for(let t=-10;t<=20;t+=10)s.append(svg('line',{x1:X(t),x2:X(t),y1:4,y2:H-24,class:t?'grid':'axis'}),svg('text',{x:X(t),y:H-6,'text-anchor':'middle'},t?signado(t):'0 %'));
       B.forEach((b,i)=>{const y=i*f+(w<560?36:22);s.append(svg('text',{x:w<560?L:L-12,y:w<560?y-16:y+5,'text-anchor':w<560?'start':'end',class:'lab'},ruta(b.ruta)),svg('line',{x1:X(b.pre),x2:X(b.real),y1:y,y2:y,class:'an-une'}),svg('circle',{cx:X(b.pre),cy:y,r:7,class:'d-valle'}),
         svg('circle',{cx:X(b.real),cy:y,r:7,class:'dot'}),
