@@ -140,7 +140,10 @@
   function niceStep(range,count=3){const raw=range/count,p=10**Math.floor(Math.log10(raw)),n=raw/p;return (n<1.5?1:n<3.5?2:n<7.5?5:10)*p;}
   function nearestMark(profile,d){let best=null,bm=Infinity;for(const m of profile.marks){const x=Math.abs(m.d-d);if(x<bm){bm=x;best=m;}}return best&&bm<Math.max(4000,profile.total*0.03)?best:null;}
 
-  function render(profile,{title='Perfil de elevación'}={}){
+  /* opts.bands: [{label,segments:[{from,to,value}],item(value)→{name,short,color}}], franjas bajo el perfil con la misma escala
+     horizontal. opts.place(d): cómo se nombra un punto (por defecto, los km recorridos). */
+  const ROW=34;
+  function render(profile,{title='Perfil de elevación',bands=[],place}={}){
     const samples=profile.samples;
     const idx=samples.map((s,i)=>s.h!=null?i:-1).filter(i=>i>=0);
     const box=el('section','profile');
@@ -174,7 +177,8 @@
       const pad=Math.max(40,(hi-lo)*0.12);lo=Math.max(lo<0?lo:0,Math.floor((lo-pad)/50)*50);hi=Math.ceil((hi+pad)/50)*50;
       const X=d=>L+(W-L-R)*d/profile.total,Y=h=>T+(H-T-B)*(1-(h-lo)/(hi-lo));
       geom={X,Y,W,H,L,R,T,B};
-      svgEl=svg('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,class:'profile-svg',tabindex:'0',role:'slider',
+      const full=H+bands.length*ROW;
+      svgEl=svg('svg',{viewBox:`0 0 ${W} ${full}`,width:W,height:full,class:'profile-svg',tabindex:'0',role:'slider',
         'aria-label':'Perfil de elevación: recorre el perfil con las flechas','aria-valuemin':'0','aria-valuemax':String(Math.round(profile.total/1000)),'aria-valuenow':'0'});
       const gAxes=svg('g',{class:'pf-axes'});
       const ys=niceStep(hi-lo);
@@ -206,6 +210,15 @@
         svgEl.append(svg('line',{x1:x,x2:x,y1:H-B,y2:H-B+(m.major?6:3),class:m.major?'pf-mark major':'pf-mark'}));
         if(m.major)svgEl.append(svg('circle',{cx:x,cy:H-B,r:3,class:'pf-dot'}));
       }
+      bands.forEach((b,n)=>{
+        const y=H+n*ROW,t=svg('text',{x:L,y:y+9,class:'pf-tick'});t.textContent=b.label;svgEl.append(t);
+        for(const s of b.segments){
+          const x=X(s.from),w=X(s.to)-x,i=b.item(s.value);svgEl.append(svg('rect',{x:x.toFixed(2),y:y+14,width:Math.max(.5,w).toFixed(2),height:14,fill:i.color}));
+          if(w<i.short.length*6.4+6)continue;
+          const c=svg('text',{x:x+w/2,y:y+25,'text-anchor':'middle',class:'pf-band',fill:root.AtlasConfig.sobre(i.color)});c.textContent=i.short;svgEl.append(c);
+        }
+        svgEl.append(svg('rect',{x:L,y:y+14,width:W-L-R,height:14,class:'pf-frame'}));
+      });
       const g=svg('g',{class:'pf-cursor'});g.append(svg('line',{class:'pf-cline'}),svg('circle',{r:4.5,class:'pf-cdot'}));
       g.setAttribute('visibility','hidden');svgEl.append(g);
       wrap.replaceChildren(svgEl);
@@ -230,10 +243,11 @@
       if(i<0){clear();return;}
       cursor=i;const s=samples[i];if(!s||!svgEl)return;
       const g=svgEl.querySelector('.pf-cursor'),x=geom.X(s.d),y=geom.Y(s.h);
-      const l=g.querySelector('line');l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('y1',geom.T);l.setAttribute('y2',geom.H-geom.B);
+      const l=g.querySelector('line');l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('y1',geom.T);l.setAttribute('y2',bands.length?geom.H+bands.length*ROW-6:geom.H-geom.B);
       const c=g.querySelector('circle');c.setAttribute('cx',x);c.setAttribute('cy',y);g.setAttribute('visibility','visible');
       const near=nearestMark(profile,s.d);
-      const text='Km '+nf1.format(s.d/1000)+' · '+alt(s.h)+(near?' · cerca de '+near.name:'');
+      const at=place?.(s.d)||'km '+nf1.format(s.d/1000);
+      const text=at[0].toUpperCase()+at.slice(1)+' · '+alt(s.h)+bands.map(b=>{const v=b.segments.find(x=>s.d<=x.to)||b.segments.at(-1);const i=b.item(v.value);return ' · '+(v.value===null?b.label.replace(/ \(.*/,'').toLowerCase()+' sin dato':i.name);}).join('')+(near?' · cerca de '+near.name:'');
       readout.textContent=text;svgEl.setAttribute('aria-valuenow',String(Math.round(s.d/1000)));svgEl.setAttribute('aria-valuetext',text);
       mark(s.c);
     }

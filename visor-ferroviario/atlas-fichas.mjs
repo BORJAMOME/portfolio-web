@@ -79,11 +79,13 @@ export function showInfo(kind,title,fields,opts={},actions,media) {
   if(info.hidden||(info.dataset.alto==="baja"&&!opts.keepFocus))setAltura("media");
   if(!opts.keepFocus||!searchBar.contains(document.activeElement))foldSearch(true);
   if($("#info").hidden)estado.infoOpener=document.activeElement!==document.body?document.activeElement:null;
+  if($("#name").textContent!==title)info.scrollTop=0;   // otra ficha: se lee desde el principio
   $("#kind").textContent=kind;
   $("#name").textContent=title;
   const subtitle=$("#info-subtitle");subtitle.hidden=!opts.subtitle;subtitle.textContent=opts.subtitle||"";
   const chips=$("#info-chips");chips.replaceChildren();chips.hidden=!opts.chips?.length;
   for(const chip of opts.chips||[]){const li=document.createElement("li");li.textContent=chip.label;if(chip.color){CFG.muestra(li,chip.color);li.classList.add("coloured");}if(chip.title)li.title=chip.title;chips.append(li);}
+  const open=$("#info-open");open.hidden=!opts.open;open.textContent=opts.open?.label||"";open.onclick=opts.open?.action||null;
   const facts=$("#info-facts");facts.replaceChildren();facts.hidden=!opts.facts?.length;
   for(const fact of opts.facts||[]){const div=document.createElement("div"),strong=document.createElement("strong"),span=document.createElement("span");strong.textContent=fact.value;span.textContent=fact.label;div.append(strong,span);facts.append(div);}
   const extra=$("#info-extra");
@@ -261,7 +263,7 @@ export async function sectionInfo(rendered, location) {
   const axis = sharedValue("axis"), status = sharedValue("status");
   const corridors = AtlasCapas.corridorsForLine?.(identity.code) || [];
   const lineTitle = section.line_name || (identity.sections.length === 1 && endpoints) || "Línea "+identity.code;
-  finish("Tramo ferroviario · línea "+identity.code, lineTitle, base, {...opts,line:{title:"Su línea: "+identity.code,fields:{
+  finish("Tramo ferroviario · línea "+identity.code, lineTitle, base, {...opts,open:{label:"Línea "+identity.code+": ver entera",action:()=>window.AtlasLine.open(identity.code)},line:{title:"Su línea: "+identity.code,fields:{
     ...(identity.sections.length === 1 && endpoints && {"Origen y destino":endpoints}),
     ...(corridors.length && {"Corredor de alta velocidad":corridors.join(" · ")}),
     ...(axis && {"Eje en el catálogo":axis}),

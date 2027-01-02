@@ -3,6 +3,14 @@
 Última revisión: 31-12-2026. Los indicadores vigentes se generan en `capas/cabina.json` desde las mismas fuentes que el visor y la tabla de rutas.
 La tabla de rutas tiene su propio estado en `RUTAS_ESTADO.md`.
 
+## Cabina y Análisis pasan a ser Oferta y Demanda (02-01-2027)
+
+«Analizar» tiene tres páginas: `analisis-oferta.html`, `analisis-demanda.html` e Incidencias. Las secciones de más abajo hablan de las páginas antiguas: `cabina.html` y `cabina-analisis.html` ya solo redirigen, con su ancla (`cabina-traslado.js`).
+
+- **Criterio:** oferta es lo que se pone (trenes, paradas, horarios, velocidad y vía); demanda, lo que hace el viajero (viajes, ocupación, cuota, precio y elección de medio).
+- **Cómo se montan:** las dos páginas cargan los mismos scripts. Cada gráfico se registra con el id de su tarjeta y solo se pinta donde la tarjeta existe; para moverlo basta con cambiar su `<article>` de página.
+- **Reparto:** lo fija la lista `REPARTO` de `tools/visor/check-cabina.mjs`. Una tarjeta nueva se apunta ahí.
+
 ## Rediseño: solo larga y media distancia (31-12-2026)
 
 Sustituye a lo que cuentan las secciones de más abajo sobre la interfaz. Archivos: `cabina.html`, `cabina.js` (indicadores, cobertura, servicio), `cabina-red.js` (viajeros, competencia, red, método, catálogos), `cabina-piezas.js` (`window.CB`: tarjeta con «i», mandos, tablas y gráficos) y `cabina-cuadro.css` (prefijo `cq-`). `cabina.css` conserva solo lo que también usan Rutas y Análisis.

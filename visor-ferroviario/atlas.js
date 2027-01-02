@@ -4,9 +4,9 @@ import {
   UNKNOWN_GAUGE, writeHash
 } from "./atlas-estado.mjs?v=b9f8663f";
 import {baseStatus, missing, sameNetwork, toast, updateMapStatus} from "./atlas-mapa.mjs?v=96fce74f";
-import {adifLineFields, connections, loadLineCatalog, markStation, sectionInfo, showInfo, stationInfo, stationLabel} from "./atlas-fichas.mjs?v=b89d5803";
-import {applyFilters, renderLegend, syncTerrainLegend, updateStationCount} from "./atlas-filtros.mjs?v=a14c9ec2";
-import {exportSnapshot, logicalExport} from "./atlas-consultas.mjs?v=7e93d2fc";
+import {adifLineFields, connections, loadLineCatalog, markStation, sectionInfo, showInfo, stationInfo, stationLabel} from "./atlas-fichas.mjs?v=684cfd7c";
+import {applyFilters, renderLegend, syncTerrainLegend, updateStationCount} from "./atlas-filtros.mjs?v=c73f1e5c";
+import {exportSnapshot, logicalExport} from "./atlas-consultas.mjs?v=ae13d085";
 import {
   adifPromise, applyElectric, applyGauge, applyPlaces, dataPromise, ejesPromise, electricPromise, fillFromLine,
   gaugePromise, loadStarted, obrasPromise, placesPromise, velocidadesPromise
@@ -189,6 +189,7 @@ if(estado.map)estado.map.on("load",async()=>{
     window.AtlasInfrastructure?.init({map:estado.map,showInfo,onChange:()=>{if(!window.AtlasInfrastructure?.state()?.roads){failedMapSources.delete("infrastructure-roads");updateMapStatus();}renderLegend();writeHash();}});
     AtlasPopulation.init({map:estado.map,showInfo,onChange:()=>{renderLegend();writeHash();}});
     AtlasTransport.init({map:estado.map,dataset:estado.dataset,showInfo,onChange:()=>{renderLegend();writeHash();}});
+    window.AtlasLine?.init({map:estado.map,dataset:estado.dataset,showInfo,onChange:writeHash,openStation:stationInfo,toast,label:stationLabel,adif:code=>adifLineFields(estado.adifLines?.[code])});
     window.AtlasRoute?.init({map:estado.map,dataset:estado.dataset,showInfo,onChange:writeHash,openStation:stationInfo});
     window.AtlasSeleccion?.init({map:estado.map,padding,onChange:renderChips});
     applyFilters();

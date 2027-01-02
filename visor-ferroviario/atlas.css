@@ -370,6 +370,18 @@ details.it-stops ol{margin:2px 0 0;padding-left:18px;font-size:var(--fs-xs);colo
 .pf-dot{fill:var(--paper);stroke:var(--ink);stroke-width:1.6}
 .pf-cline{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
 .pf-cdot{fill:var(--ink);stroke:var(--paper);stroke-width:2}
+/* Bandas de la ficha de línea, bajo el perfil y con su misma escala. */
+.pf-band{font:600 10.5px/1 var(--font-brand);font-variant-numeric:tabular-nums;pointer-events:none}
+.pf-frame{fill:none;stroke:var(--line-strong);stroke-width:1}
+.line-segments h4{margin:10px 0 2px;font-size:var(--fs-xs);font-weight:600;color:var(--ink)}
+.line-segments ol{margin:0;padding-left:1.4em;font-size:var(--fs-xs);line-height:1.6;color:var(--muted);font-variant-numeric:tabular-nums}
+#info-open{display:inline-flex;align-items:center;min-height:36px;margin:8px 0 0;font-size:var(--fs-s);font-weight:600}
+#info-open[hidden]{display:none}
+#info-open::after{content:"→";margin-left:6px}
+@media(max-width:760px){#info-open,.line-stations .info-actions button{min-height:44px}}
+.rb-option.line .rb-ico{background:none;position:relative}
+.rb-option.line .rb-ico::before{content:"";position:absolute;inset:4px 5px;border:solid var(--ink);border-width:0 2px;transform:rotate(20deg)}
+.rb-option.line .rb-ico::after{content:"";position:absolute;inset:8px 6px;background:repeating-linear-gradient(var(--ink) 0 2px,transparent 2px 5px);transform:rotate(20deg)}
 .profile-readout{min-height:1.5em;margin:4px 0 0;font-size:var(--fs-s);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .profile-note{margin:4px 0 0}
 /* oferta de trenes en las fichas (oferta.js) */

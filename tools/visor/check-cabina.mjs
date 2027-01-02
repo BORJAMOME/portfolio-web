@@ -55,7 +55,7 @@ try {
     const filas = await p.evaluate(() => new Set([...document.querySelectorAll('#kpis .cq-kpi')].map(x => Math.round(x.getBoundingClientRect().top))).size);
     assert.equal(await p.locator('#kpis .cq-kpi').count(), 4); if (w >= 1280) assert.equal(filas, 1, 'los cuatro indicadores van en una línea');
     assert.ok(await p.locator('#alert').isHidden(), pag + ': ' + await p.locator('#alert').innerText());
-    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('main .cb-card:not(details)')].map(x => x.id)), REPARTO[pag], 'tarjetas de ' + pag);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('main .cb-card:not(details,.an-lisa)')].map(x => x.id)), REPARTO[pag], 'tarjetas de ' + pag);
     assert.deepEqual(await p.evaluate(() => { const l = [...document.querySelectorAll('[id]')].map(x => x.id); return l.filter((x, i) => l.indexOf(x) !== i); }), [], 'identificadores repetidos');
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('main a[href^="#"],.cb-toc a')].map(x => x.getAttribute('href')).filter(h => !document.querySelector(h))), [], 'enlaces internos sin destino');
     assert.deepEqual(p.errores, []); await p.close();

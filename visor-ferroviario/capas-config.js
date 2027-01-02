@@ -150,10 +150,12 @@
   const luz=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
   const contraste=(a,b)=>{const x=luz(a),y=luz(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
   function contorno(color){return !/^#[\da-f]{6}$/i.test(color)?'':contraste(color,'#24231f')<3?'oscuro':contraste(color,'#f2f1ed')<3?'claro':'';}
+  // Texto sobre un color: el claro o el oscuro, el que más contraste dé.
+  const sobre=color=>contraste(color,'#ffffff')>=contraste(color,'#1d2638')?'#ffffff':'#1d2638';
   function muestra(node,color){
     node.style.setProperty('--c',color);const tema=contorno(color);
     if(tema)node.dataset.contorno=tema;else delete node.dataset.contorno;
     return node;
   }
-  root.AtlasConfig={muestra,contorno,peninsular,bounds,maxBounds,views,trenStyles,viasColor,themes,themeGroups,themeOrder,corridors,status,classifications,transport,families,tourism,population,zoomFactor,radius,reducedMotion,compact,phoneLandscape};
+  root.AtlasConfig={muestra,contorno,sobre,peninsular,bounds,maxBounds,views,trenStyles,viasColor,themes,themeGroups,themeOrder,corridors,status,classifications,transport,families,tourism,population,zoomFactor,radius,reducedMotion,compact,phoneLandscape};
 })(window);
