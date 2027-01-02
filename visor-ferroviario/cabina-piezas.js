@@ -1,4 +1,4 @@
-/* Piezas de la Cabina: formato, tablas, controles, lectura al pasar el ratón y gráficos base. Sin datos ni textos de capítulo.
+/* Piezas de los cuadros de Análisis de la oferta y de la demanda: formato, tablas, controles, lectura al pasar el ratón y gráficos base. Sin datos ni textos de capítulo.
    Las usan cabina.js (indicadores, cobertura y servicio) y cabina-red.js (viajeros, competencia, red y catálogos).
    Sin estilos en línea (CSP): CSSOM y atributos SVG. Colores en cabina-cuadro.css, que toma los de marca de taxonomia.js. */
 (function(){
@@ -160,7 +160,7 @@
     new ResizeObserver(paint).observe(host);paint();
     host.repaint=()=>{w=0;paint();};host.relabel=t=>host.setAttribute('aria-label',t);return host;
   }
-  const lienzoSvg=(w,h,cls='')=>svg('svg',{viewBox:`0 0 ${w} ${h}`,width:w,height:h,class:'svgchart '+cls,'aria-hidden':'true'});
+  const lienzoSvg=(w,h,cls='')=>svg('svg',{viewBox:`0 0 ${w} ${h}`,width:w,height:h,class:'svgchart cq-svg '+cls,'aria-hidden':'true'});
   const paso=(max,n=5)=>{const b=10**Math.floor(Math.log10(max/n));return [1,2,2.5,5,10].map(k=>k*b).find(s=>max/s<=n)||10*b;};
   // Coloca etiquetas sin que se pisen: prueba cuatro lados y, si ninguno está libre, no la pinta.
   function etiquetas(w,h,px=13,x0=2){

@@ -1,4 +1,4 @@
-/* Cabina, segunda parte: viajeros (INE), competencia (CNMC), red (IGN y Adif), método y catálogos.
+/* Cuadros de Oferta (trenes por marca, red, catálogos) y de Demanda (viajeros del INE, competencia de la CNMC), y el método de cada página.
    Los datos salen de capas/cabina.json; las piezas, de cabina-piezas.js. cabina.js pinta estos capítulos en orden. */
 (function(){
   'use strict';
@@ -13,7 +13,7 @@
     const D=Object.fromEntries(Object.entries(val).map(([k,s])=>[k,s.meses.map(([,v])=>v)]));D.total=meses.map((_,i)=>D.av[i]+D.media[i]+D.resto[i]);
     const NOM={total:'Larga y media distancia',av:'Alta velocidad',media:'Media distancia',resto:'Resto de larga distancia'},CL={total:'sv-tot',av:'sv-tot',media:'sv-tot',resto:'sv-tot'};
     const n=meses.length,sum=(k,p,q)=>D[k].slice(p,q).reduce((x,y)=>x+y,0),i19=meses.indexOf('2019-01'),st={k:'total',ver:'mes'};
-    const c=card('c-demanda','Viajeros por servicio',null,['Encuesta mensual de transporte de viajeros del INE. Los tres servicios suman el total; Cercanías no entra.',
+    const c=card('c-viajeros','Viajeros por servicio',null,['Encuesta mensual de transporte de viajeros del INE. Los tres servicios suman el total; Cercanías no entra.',
       'Los 12 meses llegan hasta '+C.month(V.ultimo)+' y se comparan con los 12 anteriores y con el año 2019 completo.','Acumulado de 12 meses: cada punto suma ese mes y los 11 previos. Así no se nota la temporada.',
       'Las líneas verticales señalan fechas. Ni el INE ni la CNMC atribuyen los cambios a una causa.']);
     const fichas=el('div','cq-fichas'),g=el('div'),res=resultado();fichas.setAttribute('role','group');fichas.setAttribute('aria-label','Servicio');
@@ -54,7 +54,7 @@
     const cor=V.corredores_1t,pie=el('p','cb-note');
     if(cor&&V.evento){pie.append('El 18 de enero de 2026 se interrumpió la línea Madrid–Andalucía tras el ',a(V.evento.nombre,V.evento.url),'. En el primer trimestre, los viajeros cambiaron así en un año (CNMC): '+cor.map(x=>x.corredor+' '+signed(x.var)).join(', ')+'.');c.append(pie);}
     c.append(datos([{label:'Mes',get:r=>C.month(r.m),nw:1},...['total','av','media','resto'].map(k=>({label:NOM[k],get:r=>r[k],n:1,opt:k==='resto'}))],()=>meses.map((m,i)=>({m,total:D.total[i],av:D.av[i],media:D.media[i],resto:D.resto[i]})).reverse(),'Miles de viajeros al mes'),
-      link('cabina-analisis.html#meses','Ver los meses de más viajeros, en Análisis'));
+      link('#meses','Ver los meses de más viajeros'));
   }
 
   /* ════════ 4 · Competencia ════════ */
@@ -218,21 +218,36 @@
   }
 
   /* ════════ 6 · Método ════════ */
-  function renderMetodo(J){
-    const O=J.oferta,G=J.glosario,cuerpo=id=>document.querySelector('#'+id+' .cb-more-body');
-    const dl=l=>el('dl','src',...l.flatMap(([k,v])=>[el('dt',null,k),el('dd',null,v)]));
+  const cuerpo=id=>document.querySelector('#'+id+' .cb-more-body'),dl=l=>el('dl','src',...l.flatMap(([k,v])=>[el('dt',null,k),el('dd',null,v)])),lista=l=>el('ul','plain',...l.map(t=>el('li',null,t)));
+  function metodoDemanda(J){
+    const F=J.mercado?.fuentes;
     cuerpo('c-glosario').replaceChildren(dl([
-      ['Larga y media distancia','Alta velocidad (AVE, Avlo, OUIGO e iryo), Avant, Intercity y Regional. Cercanías queda fuera de toda la página, salvo del dato de accidentes, que el INE no separa.'],
+      ['Demanda','Lo que hace el viajero: cuántos viajan, cuándo, con quién, cuánto pagan y qué otro medio eligen. Cuántos trenes hay y por dónde pasan está en Análisis de la oferta.'],
+      ['Larga y media distancia','Alta velocidad (AVE, Avlo, OUIGO e iryo), Avant, Intercity y Regional. Cercanías queda fuera, salvo en los viajeros por hora, que solo se publican para ese servicio.'],
+      ['Cuota','Parte de los viajeros de los cinco corredores con competencia que lleva cada operador. Se mide en viajeros, no en trenes.'],
+      ['Ocupación','Viajeros-kilómetro entre plazas-kilómetro. Dividir viajeros entre plazas daría cifras falsas, porque un asiento se vende por trayectos.'],
+      ['Coste generalizado','Lo que paga el viajero más lo que vale su tiempo. La CNMC valora la hora en 15 € de media.']]));
+    cuerpo('c-no').replaceChildren(lista(['Viajeros por estación, línea o tren: el INE da totales nacionales y la CNMC, cinco corredores.','Ingresos de cada operador: la CNMC no los publica.','Viajeros de trenes autonómicos (FGC, Euskotren, FGV).',
+      'Por qué cambian los viajeros: ni el INE ni la CNMC atribuyen los cambios a una causa.']));
+    cuerpo('c-fuentes').replaceChildren(dl([...(F?[['Viajeros',F.ine.label+', hasta '+C.month(F.ine.hasta)]]:[]),...(J.cnmc?[['Competencia',el('span',null,J.cnmc.fuentes.join('; ')+'. '+J.cnmc.licencia)]]:[]),
+      ['Modelo de demanda',a('CNMC, INF/DTSP/269/25','https://www.cnmc.es/expedientes/infdtsp26925')],['Horarios','Los de Análisis de la oferta, del '+C.longDate(J.oferta.referencia.laborable)+'.']]));
+  }
+  function renderMetodo(J){
+    if(document.body.dataset.pagina==='demanda')return metodoDemanda(J);
+    const O=J.oferta,G=J.glosario;
+    cuerpo('c-glosario').replaceChildren(dl([
+      ['Oferta','Lo que se pone a disposición del viajero: trenes, paradas, horarios, velocidad y vía. Cuánta gente lo usa está en Análisis de la demanda.'],
+      ['Larga y media distancia','Alta velocidad (AVE, Avlo, OUIGO e iryo), Avant, Intercity y Regional. Cercanías solo entra en la comparación de comunidades y en el dato de accidentes, que el INE no separa.'],
       ['Tren','Una circulación programada de un día. Cuenta una vez en cada estación donde para. Si Renfe parte un tren en dos números o lo repite, cuenta como uno.'],
       ['Día de referencia','El miércoles de la primera semana completa que cubren todos los horarios: '+C.longDate(O.referencia.laborable)+'. Se renueva cada lunes.'],
       ['Estación','Donde para algún tren de larga o media distancia ese día: '+fmt(O.estaciones_con_tren)+'. El municipio sale del límite municipal del INE.'],
       ['Tres cifras de alta velocidad',fmt(G.km_av.prestaciones)+' km son la vía de alta velocidad; '+fmt(G.km_av.adifav)+', los que gestiona Adif Alta Velocidad, con línea convencional incluida; '+fmt(G.km_av.corredores)+', los corredores en servicio del Ministerio.']]));
-    cuerpo('c-no').replaceChildren(el('ul','plain',...['Viajeros por estación, línea o tren: el INE da totales nacionales y la CNMC, cinco corredores.','Puntualidad: los horarios son lo programado, no lo que pasó.',
-      'Ingresos de cada operador: la CNMC no los publica.','Trenes autonómicos (FGC, Euskotren, FGV) y mercancías.','Lo que se tarda en llegar a la estación: las distancias son en línea recta.'].map(t=>el('li',null,t))));
+    cuerpo('c-no').replaceChildren(lista(['Cuánta gente viaja: está en Análisis de la demanda.','Puntualidad: los horarios son lo programado, no lo que pasó.',
+      'Trenes autonómicos (FGC, Euskotren, FGV) y mercancías.','Lo que se tarda en llegar a la estación: las distancias son en línea recta.']));
     const F=J.mercado?.fuentes,U=J.urbano,lic=u=>{const d=el('span',null,u.licencia?a(u.licencia,u.licencia_url):u.nota);if(u.licencia&&u.nota)d.append('. '+u.nota);return d;};
     cuerpo('c-fuentes').replaceChildren(dl([...Object.values(O.fuentes).map(s=>[s.label,'Horarios del '+C.date(s.from)+' al '+C.date(s.to)+(s.official===false?'. No oficial.':'.')]),
       ['Licencia de los horarios','Origen de los datos: Renfe Operadora (CC BY 4.0). iryo: Clément Desouche (CC BY 4.0).'],['Red',J.fuentes.red],['Población',J.fuentes.poblacion],['Corredores y red transeuropea','Hermes, Ministerio de Transportes, '+C.date(J.corredores.fecha)],
-      ...(F?[['Viajeros',F.ine.label+', hasta '+C.month(F.ine.hasta)],['Accidentes',F.ine_seguridad.label+', hasta '+F.ine_seguridad.hasta]]:[]),...(J.cnmc?[['Competencia',el('span',null,J.cnmc.fuentes.join('; ')+'. '+J.cnmc.licencia)]]:[])]),
+      ...(F?[['Accidentes',F.ine_seguridad.label+', hasta '+F.ine_seguridad.hasta]]:[])]),
       el('p','cq-lista-t','Redes urbanas y autonómicas que dibuja el mapa ('+fmt(U.fuentes.length)+')'),
       C.table([{label:'Red',key:'nombre'},{label:'Atribución',get:u=>a(u.atribucion,u.atribucion_url)},{label:'Licencia',get:lic},{label:'Descargado',get:u=>C.date(u.descargado),muted:1,opt:1},{label:'Horario hasta',get:u=>C.date(u.hasta),muted:1,opt:1}],U.fuentes,{cls:'wrap'}),
       el('p','cb-note','Licencias consultadas el '+C.date(U.licencias_consultadas)+'.'));
@@ -289,5 +304,6 @@
     c.replaceChildren(t);t.arranca();
   }
 
-  C.capitulos.push(['viajeros',renderUso],['competencia',renderCompetencia],['trenes de alta velocidad',renderTrenesAV],['red',renderRed],['seguridad',renderSeguridad],['método',renderMetodo],['catálogos',renderCatalogos]);
+  C.capitulos.push(['viajeros',renderUso,'c-viajeros'],['competencia',renderCompetencia,'c-cuota'],['trenes de alta velocidad',renderTrenesAV,'c-competencia'],
+    ['red',renderRed,'c-ancho'],['seguridad',renderSeguridad,'c-seguridad'],['método',renderMetodo,'c-glosario'],['catálogos',renderCatalogos,'a-catalogos']);
 })();

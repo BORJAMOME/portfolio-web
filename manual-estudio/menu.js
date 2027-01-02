@@ -4,7 +4,7 @@
    Tres grupos (Estudiar, Explorar, Analizar) que se despliegan al pasar el ratón, con clic o con el teclado, y enseñan
    sus páginas. En pantallas estrechas, un botón «Menú» con todo seguido.
    · Manual (area-privada-estudio.js, dentro de su Shadow DOM): MEMenu.html(opciones) y MEMenu.bind(nav).
-   · Visor, Rutas, Cabina y Análisis: <div id="mm" data-page="…"></div>; se monta solo, en su propio Shadow DOM
+   · Visor, Rutas, Oferta y Demanda: <div id="mm" data-page="…"></div>; se monta solo, en su propio Shadow DOM
      (el visor da estilo a «nav», «button» y «h1» sin clase). Esas páginas son públicas y el Manual no: sin sesión
      en el navegador, el menú solo enseña las cuatro públicas.
    Una página nueva: una entrada en GRUPOS. Aquí no va contenido privado: los títulos de los capítulos los pasa el Manual.
@@ -23,8 +23,8 @@
       { id: 'estaciones', en: MANUAL, h: '/estaciones', n: 'Estaciones', q: 'Qué tiene y qué une cada estación', s: [['Hoja de Excel', '/estaciones/hoja', 'hoja']] },
       { id: 'rutas', en: VISOR, h: 'cabina-rutas.html', n: 'Rutas', q: 'Qué trenes unen dos ciudades y a qué hora', s: [['Viaje y vía', 'cabina-rutas.html#t=viaje'], ['Fiabilidad y precio', 'cabina-rutas.html#t=fiabilidad']] }] },
     { id: 'analizar', n: 'Analizar', p: [
-      { id: 'cabina', en: VISOR, h: 'cabina.html', n: 'Cabina', q: 'El sistema en un cuadro de mando', s: [['Dónde hay tren', 'cabina.html#cobertura'], ['Alta velocidad', 'cabina.html#competencia'], ['La red', 'cabina.html#red']] },
-      { id: 'analisis', en: VISOR, h: 'cabina-analisis.html', n: 'Análisis', q: 'Simuladores de velocidad, paradas, horas y demanda', s: [['Velocidad', 'cabina-analisis.html#velocidad'], ['Hora punta', 'cabina-analisis.html#punta'], ['Precio y demanda', 'cabina-analisis.html#demanda']] },
+      { id: 'oferta', en: VISOR, h: 'analisis-oferta.html', n: 'Análisis de la oferta', q: 'Dónde hay tren, cuántos pasan, a qué velocidad y a qué horas', s: [['Dónde hay tren', 'analisis-oferta.html#cobertura'], ['Hora punta', 'analisis-oferta.html#punta'], ['La red', 'analisis-oferta.html#red']] },
+      { id: 'demanda', en: VISOR, h: 'analisis-demanda.html', n: 'Análisis de la demanda', q: 'Cuánta gente viaja, con quién, cuánto paga y qué la haría cambiar', s: [['Viajeros', 'analisis-demanda.html#uso'], ['Competencia', 'analisis-demanda.html#competencia'], ['Precio y demanda', 'analisis-demanda.html#demanda']] },
       { id: 'incidencias', en: MANUAL, h: '/incidencias', n: 'Incidencias', q: 'Qué falla hoy y qué ha fallado' }] }
   ];
   var ANCHO = '(min-width: 900px)', ABRIR = 90, CERRAR = 240, TEMAS = 'bm_me_temas';
@@ -139,10 +139,10 @@
     l.addEventListener('load', function () { w.hidden = false; }); l.addEventListener('error', function () { w.hidden = false; });
     r.append(l, w);
     var nav = r.querySelector('.mm'); bind(nav, o);
-    // La vista del mapa viaja en el hash entre Visor, Cabina y Análisis: así «Visor» y «Volver al visor» la recuperan.
+    // La vista del mapa viaja en el hash entre Visor, Oferta y Demanda: así «Visor» y «Volver al visor» la recuperan.
     var vista = /^#(%7B|\{)/i.test(location.hash) ? location.hash : '';
     nav.addEventListener('click', function (e) {
-      var a = e.target.closest('a[data-v="visor"],a[data-v="cabina"],a[data-v="analisis"]'); if (!a) return;
+      var a = e.target.closest('a[data-v="visor"],a[data-v="oferta"],a[data-v="demanda"]'); if (!a) return;
       if (o.pagina === 'visor') { dispatchEvent(new Event('mm:sale')); vista = location.hash; }
       a.href = a.getAttribute('href').split('#')[0] + vista;
     });

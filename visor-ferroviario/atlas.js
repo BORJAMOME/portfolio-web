@@ -6,7 +6,7 @@ import {
 import {baseStatus, missing, sameNetwork, toast, updateMapStatus} from "./atlas-mapa.mjs?v=96fce74f";
 import {adifLineFields, connections, loadLineCatalog, markStation, sectionInfo, showInfo, stationInfo, stationLabel} from "./atlas-fichas.mjs?v=b89d5803";
 import {applyFilters, renderLegend, syncTerrainLegend, updateStationCount} from "./atlas-filtros.mjs?v=a14c9ec2";
-import {exportSnapshot, logicalExport} from "./atlas-consultas.mjs?v=b4f81aef";
+import {exportSnapshot, logicalExport} from "./atlas-consultas.mjs?v=7e93d2fc";
 import {
   adifPromise, applyElectric, applyGauge, applyPlaces, dataPromise, ejesPromise, electricPromise, fillFromLine,
   gaugePromise, loadStarted, obrasPromise, placesPromise, velocidadesPromise

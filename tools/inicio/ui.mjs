@@ -55,7 +55,7 @@ try{
       assert.deepEqual(await page.locator('.ferro-home__value').allTextContents(),expected);
       assert.equal(await page.locator('.ferro-home iframe').count(),0,'La portada no debe incrustar el visor');
       assert.deepEqual(await page.locator('.ferro-home__hero-actions a').evaluateAll(as=>as.map(a=>[new URL(a.href).pathname.split('/').slice(-2).join('/'),a.target])),
-        [[visorPath(mode),''],['visor-ferroviario/cabina.html',''],['visor-ferroviario/cabina-rutas.html','']]);   // misma pestaña: una nueva no tendría la sesión
+        [[visorPath(mode),''],['visor-ferroviario/analisis-oferta.html',''],['visor-ferroviario/analisis-demanda.html',''],['visor-ferroviario/cabina-rutas.html','']]);   // misma pestaña: una nueva no tendría la sesión
       assert.equal(await page.locator('.ferro-home').getByText(/Ruta de lectura|Para estudiar/).count(),0);
       if(await page.locator('.ferro-home__backdrop').count()) assert.ok(await page.locator('.ferro-home__backdrop').evaluate(img=>img.decode().then(()=>img.naturalWidth>0)),'La imagen de cabecera no carga');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Desbordamiento horizontal');

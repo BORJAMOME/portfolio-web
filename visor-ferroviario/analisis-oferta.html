@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Análisis de la oferta · Atlas ferroviario de España</title>
+<meta name="description" content="Qué tren se ofrece en España: dónde hay servicio, cuántos trenes pasan, a qué velocidad y a qué horas, y sobre qué red.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://www.ign.es;
+  connect-src 'self' https://www.ign.es https://tiles.openfreemap.org; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="./theme.js?v=81cd78d0ba"></script>
+<link rel="stylesheet" href="../css/manual-estudio-fonts.css?v=01e18f486a">
+<link rel="preload" as="style" href="../css/manual-menu.css?v=813e291fd2" data-mm-css>
+<script defer src="../manual-estudio/menu.js?v=a0365d1401"></script>
+<link rel="stylesheet" href="../css/railway-design.css?v=16503af4ca">
+<link rel="stylesheet" href="./cabina.css?v=aa0196bbb9">
+<link rel="stylesheet" href="./cabina-cuadro.css?v=38fa1d967b">
+<link rel="stylesheet" href="./cabina-analisis.css?v=dbaf750ebc">
+<script defer src="./taxonomia.js?v=c611f9fc9a"></script>
+<script defer src="./cabina-piezas.js?v=be73e356d6"></script>
+<script defer src="./cabina.js?v=5ed0232e58"></script>
+<script defer src="./cabina-red.js?v=77eae16400"></script>
+<script defer src="./cabina-analisis-modelo.js?v=e6de34d40f"></script>
+<script defer src="./cabina-analisis.js?v=c903e645cc"></script>
+<script defer src="./cabina-analisis-geo.js?v=6ebab32000"></script>
+<script defer src="./cabina-analisis-carrera.js?v=4be7a304a7"></script>
+<script defer src="./cabina-analisis-rutas.js?v=b3a56f45f6"></script>
+<script defer src="./cabina-analisis-trenes.js?v=6cce5da083"></script>
+<script defer src="./cabina-analisis-mapa.js?v=542bfcd292"></script>
+</head>
+<body data-pagina="oferta">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div id="mm" data-page="oferta"></div>
+<header class="cb-header">
+<div class="cb-wrap cb-head">
+<div>
+<p class="cb-crumbs"><a id="back" class="cb-back" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5"/></svg>Volver al visor</a></p>
+<h1 class="cb-title">Análisis de la oferta</h1>
+</div>
+<p class="cb-pill" id="ref"><span class="cb-pill-dot" aria-hidden="true"></span><span class="cb-pill-main" id="ref-date">Horarios del mié 13 ene</span><span class="cb-pill-sep" aria-hidden="true"></span><span class="cb-pill-next" id="ref-next">Próxima actualización: lun 4 ene</span></p>
+</div>
+</header>
+<div class="cb-tocbar">
+<nav class="cb-wrap cb-toc" aria-label="Capítulos de la página">
+<a href="#cobertura">Cobertura</a>
+<a href="#servicio">Servicio</a>
+<a href="#densidad">Comunidades</a>
+<a href="#capitales">Capitales</a>
+<a href="#velocidad">Carrera</a>
+<a href="#rodeo">Rodeos</a>
+<a href="#paradas">Paradas</a>
+<a href="#punta">Hora punta</a>
+<a href="#horas">Ida y vuelta</a>
+<a href="#mapa">Tramos</a>
+<a href="#red">Red</a>
+<a href="#metodo">Método</a>
+<a href="#anexo">Catálogos</a>
+</nav>
+</div>
+
+<main id="contenido" class="cb-wrap cb-main" tabindex="-1">
+<div id="alert" class="cb-alert" role="status" hidden></div>
+<div id="avisos" hidden></div>
+
+<section class="cq-kpis" aria-label="Indicadores de la oferta de larga y media distancia" id="kpis"></section>
+
+<section class="cb-section" id="esencial" aria-labelledby="esencial-t">
+<h2 id="esencial-t">Lo esencial</h2>
+<ul class="cq-esencial n3" id="hallazgos"></ul>
+</section>
+
+<section class="cb-section" id="cobertura" aria-labelledby="cobertura-t">
+<h2 id="cobertura-t"><span class="cq-n">1</span>¿Dónde hay tren y dónde no?</h2>
+<p class="cq-intro">Elige cuántos trenes al día te parecen suficientes y mira qué municipios se quedan fuera.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-cobertura"></article>
+</div>
+</section>
+
+<section class="cb-section" id="servicio" aria-labelledby="servicio-t">
+<h2 id="servicio-t"><span class="cq-n">2</span>¿Cuánto servicio hay y dónde se concentra?</h2>
+<p class="cq-intro">Trenes de larga y media distancia de una semana tipo, de lunes a domingo.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-familia"></article>
+<article class="cb-card span-12" id="c-pareto"></article>
+<article class="cb-card span-12" id="c-estaciones"></article>
+<article class="cb-card span-12" id="c-competencia"></article>
+</div>
+</section>
+
+<section class="cb-section" id="densidad" aria-labelledby="densidad-t">
+<h2 id="densidad-t"><span class="cq-n">3</span>¿Qué comunidad tiene más red y por cuál pasan más trenes?</h2>
+<p class="an-intro">Cruza dos medidas, elige una comunidad y mira en qué se separa del conjunto.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-densidad"></article>
+</div>
+</section>
+
+<section class="cb-section" id="capitales" aria-labelledby="capitales-t">
+<h2 id="capitales-t"><span class="cq-n">4</span>¿Qué capitales tienen buen tren con tu ciudad?</h2>
+<p class="an-intro">Elige de dónde sales y decide qué es «buen tren»: cuántos al día y a qué velocidad. Cada capital cae en uno de cuatro grupos.</p>
+<div class="an-panel an-fila" id="s1-panel"></div>
+<article class="cb-card an-chart" id="s1-chart"></article>
+<div class="cb-grid an-bajo">
+<article class="cb-card span-12" id="c-velocidad"></article>
+</div>
+</section>
+
+<section class="cb-section" id="velocidad" aria-labelledby="velocidad-t">
+<h2 id="velocidad-t"><span class="cq-n">5</span>¿Qué trenes ganarían una carrera al tuyo?</h2>
+<p class="an-intro">Elige a cuánto va tu tren y si para o no, ponlo a correr contra uno de verdad y mira en el mapa dónde se adelantan.</p>
+<div class="an-panel an-fila" id="s2-panel"></div>
+<article class="cb-card an-chart" id="s2-chart"></article>
+<article class="cb-card an-chart an-bajo" id="s2-todas"></article>
+</section>
+
+<section class="cb-section" id="rodeo" aria-labelledby="rodeo-t">
+<h2 id="rodeo-t"><span class="cq-n">6</span>¿Qué rutas dan más rodeo?</h2>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-rodeo"></article>
+<article class="cb-card span-12" id="c-rodeo-tabla"></article>
+</div>
+</section>
+
+<section class="cb-section" id="paradas" aria-labelledby="paradas-t">
+<h2 id="paradas-t"><span class="cq-n">7</span>¿Cuánto cuesta cada parada?</h2>
+<p class="an-intro">Parar acerca el tren a más gente y alarga el viaje de quien ya va dentro. Pon y quita paradas para ver cuánto.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-paradas-fam"></article>
+<article class="cb-card span-12" id="c-paradas-sim"></article>
+</div>
+</section>
+
+<section class="cb-section" id="punta" aria-labelledby="punta-t">
+<h2 id="punta-t"><span class="cq-n">8</span>¿Cuándo es hora punta y cuándo hora valle?</h2>
+<p class="an-intro">En hora punta salen más trenes y en hora valle, menos. Elige un viaje de larga o media distancia y mira a qué horas se concentran.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-punta"></article>
+</div>
+</section>
+
+<section class="cb-section" id="horas" aria-labelledby="horas-t">
+<h2 id="horas-t"><span class="cq-n">9</span>¿A qué capitales se puede ir y volver en el día?</h2>
+<p class="an-intro">No basta con que haya muchos trenes: tienen que salir pronto y volver tarde. Elige desde dónde y cuántas horas necesitas allí.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-horas"></article>
+</div>
+</section>
+
+<section class="cb-section" id="mapa" aria-labelledby="mapa-t">
+<h2 id="mapa-t"><span class="cq-n">10</span>¿Qué tramos soportan más trenes?</h2>
+<p class="an-intro">Cuanto más clara y gruesa es la línea, más trenes pasan por ella en un día laborable, sumando los dos sentidos.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-tramos"></article>
+<article class="cb-card span-12" id="c-tramos-top"></article>
+</div>
+</section>
+
+<section class="cb-section" id="red" aria-labelledby="red-t">
+<h2 id="red-t"><span class="cq-n">11</span>¿Sobre qué red circulan?</h2>
+<p class="cq-intro">Cuánta vía hay de cada clase y cuántos trenes de larga y media distancia pasan por ella.</p>
+<div class="cb-grid">
+<article class="cb-card span-6" id="c-ancho"></article>
+<article class="cb-card span-6" id="c-electrica"></article>
+<article class="cb-card span-12" id="c-corredores"></article>
+<article class="cb-card span-12" id="c-red-mas"></article>
+<article class="cb-card span-12" id="c-seguridad"></article>
+</div>
+</section>
+
+<section class="cb-section" id="metodo" aria-labelledby="metodo-t">
+<h2 id="metodo-t"><span class="cq-n">12</span>¿De dónde salen los datos?</h2>
+<p class="cq-intro">Cada tarjeta explica su cálculo en el botón «i». Aquí, lo común a todas.</p>
+<div class="cb-annex">
+<details class="cb-card" id="c-glosario"><summary>Definiciones</summary><div class="cb-more-body"></div></details>
+<details class="cb-card" id="c-no"><summary>Qué no responde</summary><div class="cb-more-body"></div></details>
+<details class="cb-card" id="c-fuentes"><summary>Fuentes y licencias</summary><div class="cb-more-body"></div></details>
+</div>
+</section>
+
+<section class="cb-section" id="anexo" aria-labelledby="anexo-t">
+<h2 id="anexo-t">Catálogos del atlas</h2>
+<p class="cq-intro">Para consultar: aeropuertos y puertos, provincias, trenes turísticos y marcas de Renfe.</p>
+<article class="cb-card" id="a-catalogos"></article>
+</section>
+</main>
+
+<footer class="cb-wrap cb-foot an-pie"><p>Horarios: <a href="https://data.renfe.com/">Renfe</a> (CC BY 4.0), OUIGO (PDF oficial) e iryo
+  (GTFS comunitario, no oficial; CC BY). Vía: IGN (CC BY 4.0) y OpenStreetMap (ODbL). Población: INE. Carretera y a pie: OSRM sobre OpenStreetMap.
+  Avión: Eurostat. Foto aérea y relieve: © IGN. Mapa gris: OpenFreeMap y OpenMapTiles sobre OpenStreetMap.</p><a id="back-foot" href="index.html">Volver al visor</a></footer>
+<noscript><p class="cb-wrap">Activa JavaScript para ver los gráficos y los simuladores.</p></noscript>
+</body>
+</html>

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Análisis de la Cabina (cabina-analisis.html): precalcula las lecturas de la página en
+/* Simuladores de Análisis de la oferta y de la demanda (analisis-oferta.html y analisis-demanda.html): precalcula las lecturas de la página en
    visor-ferroviario/capas/analisis.json, el mapa de trenes por tramo en capas/analisis-mapa.json, los trenes con sus paradas
    en capas/analisis-trenes.json
    y los recorridos que usa el mapa de la página Rutas en capas/rutas-tramos.json.

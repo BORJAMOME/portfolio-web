@@ -1,4 +1,4 @@
-/* Cálculos de Análisis de la oferta (cabina-analisis.html), sin DOM: se prueban en tools/analisis/test-modelo.mjs.
+/* Cálculos de Análisis de la oferta y de la demanda, sin DOM: se prueban en tools/analisis/test-modelo.mjs.
    Reciben capas/analisis-trenes.json (tools/analisis/trenes.mjs) o la clave «demanda» de capas/analisis.json. */
 (function(g){
   'use strict';

@@ -1,4 +1,5 @@
-/* Análisis de la oferta (cabina-analisis.html): piezas comunes, simulador de capitales y arranque.
+/* Análisis de la oferta y de la demanda (analisis-oferta.html y analisis-demanda.html): piezas comunes de los simuladores, capitales y arranque.
+   Cada sección se registra en AN.secciones como [función, nombre, id de su tarjeta] y solo se pinta en la página que tiene esa tarjeta.
    El resto de la página: cabina-analisis-modelo.js (cálculos sin DOM), -geo.js (mapa gris, trazados y altitudes), -carrera.js, -rutas.js (los rodeos), -trenes.js (paradas, hora
    punta, ida y vuelta), -mapa.js (tramos y comunidades) y -demanda.js, que añaden sus secciones a AN.secciones. Datos: capas/analisis*.json (tools/build-cabina-analisis.mjs).
    Sin estilos en línea (CSP): anchos con CSSOM y SVG con atributos. */
@@ -12,14 +13,13 @@
   const pad=n=>String(n).padStart(2,'0'),hm=m=>m===null||m===undefined?'—':pad(Math.floor(m/60)%24)+':'+pad(Math.round(m)%60);
   const dur=m=>{if(m===null||m===undefined)return '—';m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+' h'+(r?' '+pad(r):''):r+' min';};
   const mill=n=>n>=1e5?pf.format(Math.round(n/1e5)/10)+' M':fmt(n);
-  const longDate=iso=>new Date(iso+'T12:00:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const plural=(n,a,b)=>fmt(n)+' '+(Math.round(n)===1?a:b);
   const TIPO={'Alta velocidad':'av','Mixta':'mx','Convencional':'cv'};
 
   const visorHash=/^#(%7B|\{)/i.test(location.hash)?location.hash:'';   // solo el estado del mapa; «#red» es una sección de esta página
   for(const a of [$('#back'),$('#back-foot')])a.href='index.html'+visorHash;
 
-  /* ── piezas (las mismas de la Cabina) ── */
+  /* ── piezas ── */
   const note=t=>el('p','cb-note',t);
   function hbars(items,{format=fmt,classes=[],max}={}){
     const M=max||Math.max(1,...items.map(i=>i.values.reduce((a,b)=>a+b,0))),ul=el('ul','hb');
@@ -174,7 +174,7 @@
   window.AN={$,el,svg,fmt,f1,p0,pf,nf,dur,hm,mill,plural,pct,signo,signar,ciudad,estacion,rutaCorta,TIPO,note,legend,hbars,dataTable,responsive,niceMax,ticks,range,aviso,tip,conTip,lista,buscador,segmentos,boton,cifras,info,tabla,barra,SERV,
     capa,recorridos:()=>capa('analisis-recorridos'),
     trenes(){return trenesP||(trenesP=capa('analisis-trenes').then(T=>{const t=AN_MODELO.abrir(T);return {T,trenes:t,coste:AN_MODELO.aprende(t)};}));},
-    secciones:[[s1,'capitales']],fail};
+    secciones:[[s1,'capitales','s1-chart']],fail};
 
   /* Un enlace directo a una sección llega antes que los gráficos, que la empujan hacia abajo: se recoloca al pintarlos, salvo que ya se esté leyendo. */
   let tocado=false;for(const e of ['wheel','touchmove','keydown','pointerdown'])addEventListener(e,()=>{tocado=true;},{once:true,passive:true});
@@ -182,12 +182,8 @@
   function fail(msg){const a=$('#alert');a.hidden=false;a.textContent=msg;}
   document.addEventListener('DOMContentLoaded',()=>{   // los demás archivos (defer) ya han añadido sus secciones
     fetch('capas/analisis.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(async D=>{
-      $('#ref').textContent='Un día laborable: '+longDate(D.referencia.laborable)+'. Trenes de viajeros con horario público.';
-      // La semana de referencia puede caer en un periodo con menos trenes (capas/cortes.json · servicio_reducido).
-      AN.capa('cortes').then(c=>{const S=D.referencia.semana,F=D.referencia.domingo;for(const x of c.cortes){const r=x.servicio_reducido;if(r&&r.desde<=F&&r.hasta>=S)
-        $('main').prepend(el('p','an-corte',r.titulo+' '+r.texto.replace(/ En esas rutas.*$/,'')+' Aquí, esas rutas salen con menos trenes de lo habitual.'));}}).catch(()=>{});
       const tareas=[],caidas=[];
-      for(const [f,n] of AN.secciones){const mal=e=>{console.error(n,e);caidas.push(n);fail('No se ha podido pintar «'+caidas.join('», «')+'». El resto de la página funciona.');};
+      for(const [f,n,id] of AN.secciones){if(!document.getElementById(id))continue;const mal=e=>{console.error(n,e);caidas.push(n);fail('No se ha podido pintar «'+caidas.join('», «')+'». El resto de la página funciona.');};
         try{const p=f(D);if(p&&p.catch)tareas.push(p.catch(mal));}catch(e){mal(e);}}
       aSeccion();await Promise.all(tareas);aSeccion();
     }).catch(()=>fail('No se han podido cargar los datos del análisis. Recarga la página para reintentar.'));

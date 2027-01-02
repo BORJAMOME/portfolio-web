@@ -2,148 +2,17 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Análisis de la oferta · Atlas ferroviario de España</title>
-<meta name="description" content="Simuladores de la oferta y la demanda ferroviaria de España con los horarios publicados: capitales, velocidad, rodeos, paradas, hora punta, ida y vuelta en el día, carga de la red, precios y estacionalidad.">
+<title>Análisis se ha dividido en Oferta y Demanda · Atlas ferroviario de España</title>
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://www.ign.es;
-  connect-src 'self' https://www.ign.es https://tiles.openfreemap.org; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
-<script src="theme.js?v=ee86cc8fc5"></script>
-<link rel="stylesheet" href="../css/manual-estudio-fonts.css?v=01e18f486a">
-<link rel="preload" as="style" href="../css/manual-menu.css?v=813e291fd2" data-mm-css>
-<script defer src="../manual-estudio/menu.js?v=8e288f3927"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="./cabina-traslado.js?v=db89edd090"></script>
 <link rel="stylesheet" href="../css/railway-design.css?v=16503af4ca">
-<link rel="stylesheet" href="./cabina.css?v=2a56b3c9a3">
-<link rel="stylesheet" href="./cabina-analisis.css?v=b9cecd1218">
-<script defer src="./cabina-analisis-modelo.js?v=7b518e88d8"></script>
-<script defer src="./cabina-analisis.js?v=6d3b3ee85e"></script>
-<script defer src="./cabina-analisis-geo.js?v=6ebab32000"></script>
-<script defer src="./cabina-analisis-carrera.js?v=bc61c0f6f1"></script>
-<script defer src="./cabina-analisis-rutas.js?v=d9143ca1f1"></script>
-<script defer src="./cabina-analisis-trenes.js?v=08ac04db54"></script>
-<script defer src="./cabina-analisis-mapa.js?v=31649ecd8e"></script>
-<script defer src="./cabina-analisis-demanda.js?v=6858dc516f"></script>
+<link rel="stylesheet" href="./cabina.css?v=aa0196bbb9">
 </head>
 <body>
-<a class="skip" href="#contenido">Saltar al contenido</a>
-<div id="mm" data-page="analisis"></div>
-<header class="cb-header">
-<div class="cb-wrap cb-head">
-<div>
-<p class="cb-crumbs"><a id="back" class="cb-back" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5"/></svg>Volver al visor</a></p>
-<h1>Análisis de la oferta</h1>
-</div>
-<p id="ref" class="cb-ref">Un día laborable de los horarios publicados.</p>
-</div>
-</header>
-<div class="cb-tocbar">
-<nav class="cb-wrap cb-toc" aria-label="Capítulos del análisis">
-<a href="#capitales">Capitales</a><a href="#velocidad">Carrera</a><a href="#rodeo">Rodeos</a><a href="#paradas">Paradas</a><a
-  href="#punta">Hora punta</a><a href="#horas">Ida y vuelta</a><a href="#mapa">Mapa</a><a href="#densidad">Comunidades</a><a
-  href="#demanda">Precio y demanda</a><a href="#meses">Meses punta</a><a href="#coche">Tren o coche</a>
-</nav>
-</div>
-
-<main id="contenido" class="cb-wrap" tabindex="-1">
-<div id="alert" class="cb-alert" role="status" hidden></div>
-
-<section class="cb-section" id="capitales" aria-labelledby="capitales-t">
-<h2 id="capitales-t"><span class="an-n">1</span>¿Qué capitales tienen buen tren con tu ciudad?</h2>
-<p class="an-intro">Elige de dónde sales y decide qué es «buen tren»: cuántos al día y a qué velocidad. Cada capital cae en uno de cuatro grupos.</p>
-<div class="an-panel an-fila" id="s1-panel"></div>
-<article class="cb-card an-chart" id="s1-chart"></article>
-</section>
-
-<section class="cb-section" id="velocidad" aria-labelledby="velocidad-t">
-<h2 id="velocidad-t"><span class="an-n">2</span>¿Qué trenes ganarían una carrera al tuyo?</h2>
-<p class="an-intro">Elige a cuánto va tu tren y si para o no, ponlo a correr contra uno de verdad y mira en el mapa dónde se adelantan.</p>
-<div class="an-panel an-fila" id="s2-panel"></div>
-<article class="cb-card an-chart" id="s2-chart"></article>
-<article class="cb-card an-chart an-bajo" id="s2-todas"></article>
-</section>
-
-<section class="cb-section" id="rodeo" aria-labelledby="rodeo-t">
-<h2 id="rodeo-t"><span class="an-n">3</span>¿Qué rutas dan más rodeo?</h2>
-<div class="cb-grid">
-<article class="cb-card span-12" id="c-rodeo"></article>
-<article class="cb-card span-12" id="c-rodeo-tabla"></article>
-</div>
-</section>
-
-<section class="cb-section" id="paradas" aria-labelledby="paradas-t">
-<h2 id="paradas-t"><span class="an-n">4</span>¿Cuánto cuesta cada parada?</h2>
-<p class="an-intro">Parar acerca el tren a más gente y alarga el viaje de quien ya va dentro. Pon y quita paradas para ver cuánto.</p>
-<div class="cb-grid">
-<article class="cb-card span-12" id="c-paradas-fam"></article>
-<article class="cb-card span-12" id="c-paradas-sim"></article>
-<article class="cb-card span-12" id="c-paradas-vale"></article>
-</div>
-</section>
-
-<section class="cb-section" id="punta" aria-labelledby="punta-t">
-<h2 id="punta-t"><span class="an-n">5</span>¿Cuándo es hora punta y cuándo hora valle?</h2>
-<p class="an-intro">En hora punta viaja más gente, y por eso salen más trenes; en hora valle, al revés. Elige un viaje de larga o media distancia y mira a qué horas se concentran.</p>
-<div class="cb-grid">
-<article class="cb-card span-12" id="c-punta"></article>
-<article class="cb-card span-12" id="c-punta-dem"></article>
-</div>
-</section>
-
-<section class="cb-section" id="horas" aria-labelledby="horas-t">
-<h2 id="horas-t"><span class="an-n">6</span>¿A qué capitales se puede ir y volver en el día?</h2>
-<p class="an-intro">No basta con que haya muchos trenes: tienen que salir pronto y volver tarde. Elige desde dónde y cuántas horas necesitas allí.</p>
-<div class="cb-grid">
-<article class="cb-card span-12" id="c-horas"></article>
-</div>
-</section>
-
-<section class="cb-section" id="mapa" aria-labelledby="mapa-t">
-<h2 id="mapa-t"><span class="an-n">7</span>¿Qué tramos soportan más trenes?</h2>
-<p class="an-intro">Cuanto más clara y gruesa es la línea, más trenes pasan por ella en un día laborable, sumando los dos sentidos.</p>
-<div class="cb-grid">
-<article class="cb-card span-12" id="c-mapa"></article>
-<article class="cb-card span-12" id="c-mapa-top"></article>
-</div>
-</section>
-
-<section class="cb-section" id="densidad" aria-labelledby="densidad-t">
-<h2 id="densidad-t"><span class="an-n">8</span>¿Qué comunidad tiene más red y cuál la usa más?</h2>
-<p class="an-intro">Y, sobre todo, cuál la aprovecha. Cruza dos medidas, elige una comunidad y mira en qué se separa del conjunto.</p>
-<div class="cb-grid">
-<article class="cb-card span-12" id="c-densidad"></article>
-</div>
-</section>
-
-<section class="cb-section" id="demanda" aria-labelledby="demanda-t">
-<h2 id="demanda-t"><span class="an-n">9</span>¿Qué pasa si cambio el precio, el tiempo o la frecuencia?</h2>
-<p class="an-intro">Tres palancas y una ruta. Los viajeros, los ingresos y la ocupación responden cada uno a su manera.</p>
-<div class="cb-grid">
-<article class="cb-card span-12" id="c-demanda"></article>
-</div>
-</section>
-
-<section class="cb-section" id="meses" aria-labelledby="meses-t">
-<h2 id="meses-t"><span class="an-n">10</span>¿Cuántos trenes hacen falta en el mes punta?</h2>
-<p class="an-intro">En unos meses viaja más gente que en otros. La cuenta es sencilla: viajeros de cada día entre viajeros que caben en un tren.</p>
-<div class="cb-grid">
-<article class="cb-card span-12" id="c-meses"></article>
-</div>
-</section>
-
-<section class="cb-section" id="coche" aria-labelledby="coche-t">
-<h2 id="coche-t"><span class="an-n">11</span>¿Tren o coche?</h2>
-<p class="an-intro">El billete se paga por persona; la gasolina, entre todos los que van en el coche. Elige ruta y mira qué te sale a cuenta.</p>
-<div class="cb-grid">
-<article class="cb-card span-12" id="c-coche"></article>
-</div>
-</section>
+<main class="cb-wrap">
+<h1>Análisis se ha dividido en dos páginas</h1>
+<ul class="plain"><li><a href="analisis-oferta.html">Análisis de la oferta</a></li><li><a href="analisis-demanda.html">Análisis de la demanda</a></li></ul>
 </main>
-
-<footer class="cb-wrap cb-foot an-pie"><p>Horarios: <a href="https://data.renfe.com/">Renfe</a> (CC BY 4.0), OUIGO (PDF oficial) e iryo
-  (GTFS comunitario, no oficial; CC BY). Vía: IGN (CC BY 4.0) y OpenStreetMap (ODbL). Población y viajeros: INE. Precios, ocupación y modelo
-  de demanda: <a href="https://www.cnmc.es/expedientes/infdtsp26925">CNMC</a> (CC BY-SA 4.0). Carretera y a pie: OSRM sobre OpenStreetMap. Avión: Eurostat.
-  Autobús: Ministerio de Transportes. Combustible: Comisión Europea y Geoportal de gasolineras. Cercanías por horas: Renfe Data, 2018. Foto aérea y relieve: © IGN.
-  Mapa gris: OpenFreeMap y OpenMapTiles sobre OpenStreetMap.</p><a id="back-foot" href="index.html">Volver
-  al visor</a></footer>
-<noscript><p class="cb-wrap">Activa JavaScript para ver los gráficos y los simuladores.</p></noscript>
 </body>
 </html>

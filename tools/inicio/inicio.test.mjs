@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(import.meta.url);
 const home = require('../../ferro-home.js');
-const options = {viewerUrl:'visor-ferroviario/index.html',routesUrl:'visor-ferroviario/cabina-rutas.html',cabinaUrl:'visor-ferroviario/cabina.html'};
+const options = {viewerUrl:'visor-ferroviario/index.html',routesUrl:'visor-ferroviario/cabina-rutas.html',supplyUrl:'visor-ferroviario/analisis-oferta.html',demandUrl:'visor-ferroviario/analisis-demanda.html'};
 
 test('Un cero real se conserva; ausentes, strings y números no finitos no se inventan', () => {
   assert.equal(home.formatMetric({value:0,unit:'km'}).value, '0');
