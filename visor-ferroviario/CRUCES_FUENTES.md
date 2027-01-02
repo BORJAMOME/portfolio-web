@@ -39,7 +39,7 @@ contra sus coordenadas.
   Un tren que para en varias estaciones del mismo término cuenta en cada una;
   no se presenta esa suma como trenes únicos. Pasar por el municipio sin parar
   no genera servicio.
-- **Paradas por 10.000 habitantes:** paradas de la semana publicada / población
+- **Paradas por 10.000 habitantes:** paradas del día elegido / población
   del año del INE seleccionado × 10.000.
 - **Estaciones con servicio:** estaciones con alguna parada el día elegido.
 - **Distancia:** kilómetros en línea recta desde el centroide del polígono mayor
