@@ -987,7 +987,8 @@
   root.AtlasCapas={init,scene3d,hasStation,loadServices,legendSections,legendItems,transitLegend,getState,getCanonical,restore,result,selection,clearSelection,bandsReady:()=>!S.tren.on||!bandCount||!bandsUpdating,
     // Trazado de Tren con toda su geometría, para la escena 3D: en el mapa van sin los puntos que no se distinguen a su escala.
     overlay3d:()=>bandCount?engine.draw({...viewNow(),detail:true}):Promise.resolve([]),
-    setState:(next,o)=>setState(next,o),setWidth,loadCuts,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,velocidadFecha,setElectrificacion,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
+    setState:(next,o)=>setState(next,o),setWidth,loadCuts,
+      cutsReady:()=>loads.cuts?.state==='ok',checkNetwork,cutOnEdge,cutAtStation,cutNotice,bySchedule,syncCuts,trafficOn,trafficFor,velocidadFecha,setElectrificacion,width:()=>S.grosor,stationInfo,servicesOnEdge,corridorsForLine,railStyle:applyRailStyle,
     filteredFeatures,viasExpression,applyVias:()=>applyVias(),variant:id=>variantById(id),select:id=>selectVariant(id),prepareSegment,canonical,checkNetwork,setEjes,setVelocidades,setObras,retry:()=>ensureData(true),loadState,routes,variantStatus,familyOfVariant,
     hitLayers:()=>['cx-stops','cx-hit','vias-extra-hit'].filter(id=>map?.getLayer(id)),current:()=>[S.tren.on&&'tren',S.vias.on&&'vias'].filter(Boolean).join('+')||'none'};
 })(window);

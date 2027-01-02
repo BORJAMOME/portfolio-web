@@ -116,6 +116,9 @@ jobs:
       - name: Visor ferroviario · tramos sin trenes y ubicaciones corregidas
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-sin-tren.mjs && node tools/visor/build-sin-tren.mjs --check
+      - name: Visor ferroviario · líneas de Adif (recorrido, puntos kilométricos, bandas y búsqueda)
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-linea.mjs && node tools/visor/build-lineas.mjs --check
       - name: Visor ferroviario · vías sin abrir, estaciones corregidas, semana de referencia, calendarios vencidos y enlaces
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-fiabilidad.mjs tools/visor/test-red-conectada.mjs && node tools/visor/build-en-obras.mjs --check && node tools/visor/build-red.mjs --check && node tools/visor/build-previa.mjs --check
@@ -190,6 +193,9 @@ jobs:
       - name: Visor · leyenda sin cortes, fecha de cada cifra y muestras de color en claro y oscuro
         if: ${{ !cancelled() }}
         run: node tools/visor/check-leyenda.mjs
+      - name: Visor · ficha de línea (buscador, perfil con bandas, estaciones, enlace y móvil)
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-linea.mjs --out "$RUNNER_TEMP/evidencia-linea"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
