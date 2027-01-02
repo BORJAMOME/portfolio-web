@@ -502,7 +502,12 @@
     for(const e of out){e.search??=norm(e.name+' '+(e.place||''));e.nname=norm(e.name);}
     index=out;
   }
-  function suggest(q){
+  // Estaciones y, en Origen, hasta tres líneas de Adif: primero si se escribe un código o «línea…»; si no, detrás.
+  function suggest(q,role){
+    const lines=role==='origin'?root.AtlasLine?.suggest(q)||[]:[],stations=suggestStations(q);
+    return /^(linea( |$)|\d+$)/.test(norm(q))?[...lines,...stations]:[...stations,...lines];
+  }
+  function suggestStations(q){
     const query=norm(q);if(query.length<2)return [];
     const words=query.split(' ');
     const scored=[];
@@ -527,17 +532,17 @@
     const ul=list(),input=fields[role];ul.replaceChildren();active=role;
     ul.dataset.for=role;
     if(!dataset){const li=document.createElement('li');li.className='rb-empty';li.textContent='Preparando el catálogo de estaciones…';ul.append(li);ul.hidden=false;return;}
-    options=suggest(input.value);cursor=options.length?0:-1;
+    options=suggest(input.value,role);cursor=options.length?0:-1;
     if(!options.length){
       if(norm(input.value).length<2){closeList();return;}
-      const li=document.createElement('li');li.className='rb-empty';li.textContent='Sin coincidencias en el catálogo de estaciones.';ul.append(li);
+      const li=document.createElement('li');li.className='rb-empty';li.textContent=role==='origin'&&root.AtlasLine?.emptyText()||'Sin coincidencias en las estaciones.';ul.append(li);
     }
     options.forEach((e,n)=>{
       const li=document.createElement('li'),ic=document.createElement('i'),txt=document.createElement('span'),name=document.createElement('span'),meta=document.createElement('small');
-      li.id='rb-opt-'+n;li.setAttribute('role','option');li.className='rb-option'+(e.served?'':' unserved');
+      li.id='rb-opt-'+n;li.setAttribute('role','option');li.className='rb-option'+(e.line?' line':e.served?'':' unserved');
       ic.className='rb-ico';ic.setAttribute('aria-hidden','true');
       name.className='rb-name';highlight(name,e.name,input.value);
-      meta.textContent=[e.place,e.served||e.urban||!graph?null:'sin servicio integrado'].filter(Boolean).join(' · ')||'Estación';
+      meta.textContent=[e.place,e.line||e.served||e.urban||!graph?null:'sin servicio integrado'].filter(Boolean).join(' · ')||'Estación';
       txt.append(name,meta);li.append(ic,txt);
       li.addEventListener('pointerdown',ev=>{ev.preventDefault();choose(role,e);});
       ul.append(li);
@@ -556,7 +561,9 @@
     $('#rb-go').disabled=!(sel.origin||fields.origin.value.trim());
     const h=bar.getBoundingClientRect().height;document.querySelector('main')?.style.setProperty('--rb-h',Math.round(h)+'px');
   }
+  function openLine(role,code){sel[role]=null;fields[role].value='';closeList();syncBar();root.AtlasLine.open(code);}
   function choose(role,entry){
+    if(entry.line)return openLine(role,entry.line);
     sel[role]=entry;fields[role].value=entry.name;closeList();syncBar();
     if(sel.origin&&sel.destination)run();
     else focusStation(entry);
@@ -854,7 +861,7 @@
       paint:{'text-color':'#1d2638','text-halo-color':'#fbfbfb','text-halo-width':2.2}});
   }
   function draw(r){
-    ensureLayers();
+    root.AtlasLine?.forget();
     const features=[];
     for(const l of r.legs)features.push({type:'Feature',geometry:{type:'LineString',coordinates:l.coords},properties:{kind:l.type,color:l.product?.color||'#1d2638'}});
     const S=graph.services;
@@ -870,10 +877,14 @@
       if(k<r.rides.length-1&&!seen.has(l.to)){seen.add(l.to);features.push(pt(l.toCoords,'transfer',l.to));}
     });
     features.push(pt(last.type==='ride'?last.toCoords:last.coords.at(-1),'dest',last.to));
+    paint(features,r.legs.flatMap(l=>l.coords));
+  }
+  // Trazo y encuadre de una ruta o de una línea entera (linea.js).
+  function paint(features,all){
+    ensureLayers();
     map.getSource('route').setData({type:'FeatureCollection',features});
     map.setLayoutProperty('route-veil','visibility','visible');
     routeOn=true;
-    const all=r.legs.flatMap(l=>l.coords);
     const lons=all.map(p=>p[0]),lats=all.map(p=>p[1]);
     const barra=Math.round($('#route-bar').getBoundingClientRect().height);
     const pad=CFG.phoneLandscape()?{top:barra+20,bottom:16,left:16,right:Math.round($('#info').hidden?Math.min(360,window.innerWidth*.48):window.innerWidth-$('#info').getBoundingClientRect().left+16)}:
@@ -886,10 +897,11 @@
   }
   let savedBounds=null;
   const pt=(c,role,name,color)=>({type:'Feature',geometry:{type:'Point',coordinates:c},properties:{role,name,color:color||'#1d2638'}});
+  // Una búsqueda de ruta que aún no ha terminado deja de contar.
+  function cancel(){runRevision++;const go=$('#rb-go');go?.classList.remove('busy');go?.removeAttribute('aria-busy');}
   function clearMap(){
-    runRevision++;
-    const go=$('#rb-go');go?.classList.remove('busy');go?.removeAttribute('aria-busy');
-    window.AtlasProfile?.clear();
+    cancel();
+    window.AtlasProfile?.clear();root.AtlasLine?.forget();
     if(!routeOn)return;routeOn=false;
     map?.getSource('route')?.setData({type:'FeatureCollection',features:[]});
     if(map?.getLayer('route-veil'))map.setLayoutProperty('route-veil','visibility','none');
@@ -910,7 +922,9 @@
   /* ── teclado y eventos de la barra ── */
   function wire(role){
     const input=fields[role];
-    input.addEventListener('focus',()=>{ensureGraph().catch(()=>{});if(input.value&&!sel[role])renderList(role);});
+    input.addEventListener('focus',()=>{ensureGraph().catch(()=>{});
+      if(role==='origin')root.AtlasLine?.load().catch(e=>console.warn(e)).then(()=>{if(active===role&&!list().hidden&&document.activeElement===input)renderList(role);});
+      if(input.value&&!sel[role])renderList(role);});
     input.addEventListener('input',()=>{sel[role]=null;syncBar();renderList(role);});
     input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==input&&active===role)closeList();},120));
     input.addEventListener('keydown',ev=>{
@@ -919,11 +933,11 @@
       else if(ev.key==='ArrowUp'&&open){ev.preventDefault();cursor=(cursor-1+options.length)%options.length;mark();}
       else if(ev.key==='Enter'){
         ev.preventDefault();
-        if(open&&cursor>=0){choose(role,options[cursor]);if(role==='origin'&&!sel.destination&&!CFG.compact())fields.destination.focus();}
+        if(open&&cursor>=0){choose(role,options[cursor]);if(role==='origin'&&sel.origin&&!sel.destination&&!CFG.compact())fields.destination.focus();}
         else if(sel.origin&&sel.destination)run();
       }
       else if(ev.key==='Escape'&&open){ev.preventDefault();ev.stopPropagation();closeList();}
-      else if(ev.key==='Tab'&&open&&cursor>=0&&input.value&&!sel[role]){sel[role]=options[cursor];input.value=options[cursor].name;closeList();syncBar();}
+      else if(ev.key==='Tab'&&open&&cursor>=0&&input.value&&!sel[role]&&!options[cursor].line){sel[role]=options[cursor];input.value=options[cursor].name;closeList();syncBar();}
     });
   }
   function init(o){
@@ -934,7 +948,7 @@
     wire('origin');wire('destination');
     $('#route-bar').addEventListener('submit',ev=>{
       ev.preventDefault();
-      for(const role of ['origin','destination'])if(!sel[role]&&fields[role].value.trim()){const s=suggest(fields[role].value)[0];if(s){sel[role]=s;fields[role].value=s.name;}}
+      for(const role of ['origin','destination'])if(!sel[role]&&fields[role].value.trim()){const s=suggest(fields[role].value,sel.destination||fields.destination.value.trim()?null:role)[0];if(s?.line)return openLine(role,s.line);if(s){sel[role]=s;fields[role].value=s.name;}}
       syncBar();
       if(sel.origin&&sel.destination)run();else if(sel.origin)focusStation(sel.origin);else if(sel.destination)focusStation(sel.destination);
     });
@@ -945,13 +959,13 @@
     });
     for(const b of document.querySelectorAll('#route-bar [data-clear]'))b.addEventListener('click',()=>{
       const role=b.dataset.clear;sel[role]=null;fields[role].value='';closeList();syncBar();
-      if(routeOn){clearMap();if(!$('#info').hidden&&$('#info').dataset.route)$('#close').click();}
+      if(routeOn&&!root.AtlasLine?.state()){clearMap();if(!$('#info').hidden&&$('#info').dataset.route)$('#close').click();}
       fields[role].focus();onChange?.();
     });
     if('ResizeObserver' in root)new ResizeObserver(syncBar).observe($('#route-bar'));
     syncBar();
   }
-  function state(){if(!(sel.origin&&sel.destination&&routeOn))return undefined;return sel.origin.key+'>'+sel.destination.key+(shown?.timed?'@'+sel.date+'T'+hmInput(sel.time):'');}
+  function state(){const line=root.AtlasLine?.state();if(line)return line;if(!(sel.origin&&sel.destination&&routeOn))return undefined;return sel.origin.key+'>'+sel.destination.key+(shown?.timed?'@'+sel.date+'T'+hmInput(sel.time):'');}
   // Enlace desde el catálogo de estaciones del inicio: «e:código~nombre~lon~lat». Se busca por código; si no casa,
   // por la estación con servicio más cercana a menos de 400 m y, por último, por el nombre exacto.
   async function restoreStation(value){
@@ -964,6 +978,7 @@
     await focusStation(entry);
   }
   async function restore(value){
+    if(typeof value==='string'&&value.startsWith('l:'))return root.AtlasLine.restore(value);
     if(typeof value==='string'&&value.startsWith('e:'))return restoreStation(value);
     if(typeof value!=='string'||!value.includes('>'))return;
     const revision=runRevision;
@@ -976,5 +991,5 @@
     sel.origin=o;sel.destination=d;fields.origin.value=o.name;fields.destination.value=d.name;syncBar();
     await run();sel.pinned=false;
   }
-  root.AtlasRoute={init,clearMap,reset,state,restore,active:()=>routeOn};
+  root.AtlasRoute={init,paint,cancel,clearMap,reset,state,restore,active:()=>routeOn};
 })(typeof window!=='undefined'?window:globalThis);

@@ -9,6 +9,7 @@ export const POR_POSICION = {
   'servicios.json': 'tools/visor/servicios/preparar_capa_servicios.py',
   'turismo.json': 'preparar_capa_turismo.py (repositorio privado) y `network` de tools/rutas/huella-red.mjs en su meta',
   'ejes.json': 'tools/visor/build-ejes.mjs',
+  'lineas.json': 'tools/visor/build-lineas.mjs',
   'velocidades.json': 'tools/visor/build-velocidades.mjs',
   'electrificacion.json': 'tools/visor/build-electrificacion.mjs',
   'en-obras.json': 'tools/visor/build-en-obras.mjs',
