@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Versiones de caché (?v=) del visor ferroviario: tools/version-assets.mjs solo versiona rutas con ./, ../ o /,
    y el visor usa rutas relativas simples. Hash = sha256 del contenido (finales de línea LF), 8 caracteres.
-   node tools/visor/versionar.mjs          → actualiza visor-ferroviario/index.html, cabina.html y los imports de los módulos (atlas-*.mjs y 3D)
+   node tools/visor/versionar.mjs          → actualiza visor-ferroviario/index.html y los imports de los módulos (atlas-*.mjs y 3D)
    node tools/visor/versionar.mjs --check  → falla si alguno está desactualizado */
 import {readFileSync, writeFileSync, existsSync} from "node:fs";
 import {createHash} from "node:crypto";
@@ -22,8 +22,8 @@ for (const name of ORDER) {
   const out = src.replace(IMPORT, (all, pre, path, quote) => existsSync(join(VISOR, path)) ? `${pre}${path}?v=${hash(join(VISOR, path))}${quote}` : all);
   if (out !== src) { changed++; console.log(`${CHECK ? "✗" : "✓"} ${name}`); if (!CHECK) { writeFileSync(file, out); delete memo[file]; } }
 }
-// Páginas con rutas relativas simples (cabina-rutas.html usa ./ y la versiona tools/version-assets.mjs).
-for (const name of ["index.html", "cabina.html"]) {
+// Página con rutas relativas simples (las demás del visor usan ./ y las versiona tools/version-assets.mjs).
+for (const name of ["index.html"]) {
   const page = join(VISOR, name), html = readFileSync(page, "utf8");
   const next = html.replace(/((?:href|src)=")((?!https?:|\.|\/|vendor\/)[^"?#]+\.(?:css|m?js))(?:\?v=[0-9a-f]+)?"/g, (all, pre, path) => {
     const file = resolve(VISOR, path);

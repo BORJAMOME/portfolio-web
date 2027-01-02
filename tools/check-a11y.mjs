@@ -62,6 +62,9 @@ for (const p of pages) {
     const r = await axe.run(ctx, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } });
     return r.violations.map((v) => `${v.id} ×${v.nodes.length} · ${v.help} · ${v.nodes[0].target.join(' ')}`);
   }, ctx);
+  // El índice fijo de los análisis taparía a medias, por azar, la fila que quede debajo (target-size). Se deja en su sitio
+  // mientras se mide: se siguen revisando él y todos los enlaces.
+  await page.evaluate(() => document.querySelector('.cb-tocbar')?.style.setProperty('position', 'static'));
   const violations = await run({ exclude: [['body > nav']] });
   // Subida instantánea y comprobada: con scroll-behavior:smooth, en páginas largas (descargas.html) 300 ms no bastaban
   // y el nav se medía sobre el contenido a medio camino (fallos intermitentes de color-contrast en .nav-links).

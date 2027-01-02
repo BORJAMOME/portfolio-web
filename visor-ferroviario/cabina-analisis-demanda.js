@@ -1,4 +1,4 @@
-/* Análisis de la oferta: precio y demanda, trenes del mes punta y tren o coche. Datos: capas/cnmc.json, analisis-mercado.json y
+/* Análisis de la demanda: precio y demanda, trenes del mes punta y tren o coche. Datos: capas/cnmc.json, analisis-mercado.json y
    carburante.json, y la clave «demanda» de analisis.json (INE). Modelo de la CNMC (INF/DTSP/269/25), en cabina-analisis-modelo.js. */
 (function(){
   'use strict';
@@ -14,7 +14,7 @@
 
   /* ══ 9 · Precio, tiempo y frecuencia ══ */
   function palancas({D,mercado,cnmc}){
-    const mod=D.demanda.modelo,P=mercado.p2p,IVA=1+P.iva/100,c=$('#c-demanda');
+    const mod=D.demanda.modelo,P=mercado.p2p,IVA=1+P.iva/100,c=$('#c-palancas');
     // De punta a punta: los viajeros del trayecto entero, no los del corredor, que incluyen a quien baja antes y paga menos.
     // Los trenes también son los de 2025: el horario de la semana de referencia puede llevar un corte o un servicio reducido.
     const trenes25=r=>{const k=Object.keys(cnmc.trimestral).find(x=>x===r||x.startsWith(r+'/')),q=MD.porMeses(cnmc.trimestral[k],D.demanda.meses.av.meses,kmCorredor(D,k),2025);
@@ -44,7 +44,7 @@
       const H=240,L=46,B=30,T=16,s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});if(!R.p)return s;
       const pts=curva(),hoy=esc({}),a=act(),yo=esc(a),max=Math.max(...pts.map(p=>p[1]),hoy.ingresos)*1.1,X=p=>L+(w-L-12)*(p-10)/120,Y=v=>H-B-(H-B-T)*v/max,mej=pts.reduce((m,p)=>p[1]>m[1]?p:m);
       for(const t of ticks(max,4))if(t<=max)s.append(svg('line',{x1:L,x2:w-12,y1:Y(t),y2:Y(t),class:t?'grid':'axis'}),svg('text',{x:L-6,y:Y(t)+4,'text-anchor':'end'},fmt(t)));
-      for(let p=10;p<=130;p+=w<460?40:20)s.append(svg('text',{x:X(p),y:H-8,'text-anchor':'middle'},p+' €'));
+      for(let p=10;p<=130;p+=w<460?40:20)s.append(svg('text',{x:X(p),y:H-8,'text-anchor':p===130?'end':'middle'},p+' €'));
       s.append(linea(pts.map(p=>[X(p[0]),Y(p[1])]),'fit'),svg('line',{x1:X(mej[0]),x2:X(mej[0]),y1:T,y2:H-B,class:'goal'}),svg('text',{x:X(mej[0])+(mej[0]>100?-6:6),y:T+10,'text-anchor':mej[0]>100?'end':'start',class:'v an-halo'},mej[0]+' €'),
         svg('circle',{cx:X(k.precio),cy:Y(hoy.ingresos),r:7,class:'d-valle'}),svg('circle',{cx:X(a.precio),cy:Y(yo.ingresos),r:6,class:'dot'}));
       const an=X(11)-X(10);for(const p of pts)s.append(tip(svg('rect',{x:X(p[0])-an/2,y:T,width:an+.5,height:H-B-T,class:'an-toca'}),[`Billete a ${p[0]} €`,`Ingresos: ${fmt(p[1])} M€`,`Viajeros: ${f1(p[2])} M`]));return s;
@@ -88,7 +88,7 @@
     /* Prueba con el pasado */
     const B=C.map(x=>{const antes=x.precio/(1+x.di/100),pre=100*(100*MD.cuotaNueva(x.cuota/100,x.precio-antes,mod.lambda)/x.cuota-1);return {ruta:x.ruta,antes,ahora:x.precio,di:x.di,pre,real:x.dv,dif:x.dv-pre};}),medio=MD.med(B.map(b=>b.dif));
     responsive(atras,w=>{
-      const L=w<560?8:170,f=w<560?52:38,H=B.length*f+34,lo=Math.min(-15,...B.map(b=>Math.min(b.pre,b.real)))-2,hi=Math.max(...B.map(b=>Math.max(b.pre,b.real)))+3,X=v=>L+(w-L-20)*(v-lo)/(hi-lo),s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});
+      const L=w<560?8:170,f=w<560?52:38,H=B.length*f+34,lo=Math.min(-15,...B.map(b=>Math.min(b.pre,b.real)))-2,hi=Math.max(...B.map(b=>Math.max(b.pre,b.real)))+3,X=v=>L+(w-L-34)*(v-lo)/(hi-lo),s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});
       for(let t=-10;t<=20;t+=10)s.append(svg('line',{x1:X(t),x2:X(t),y1:4,y2:H-24,class:t?'grid':'axis'}),svg('text',{x:X(t),y:H-6,'text-anchor':'middle'},t?signado(t):'0 %'));
       B.forEach((b,i)=>{const y=i*f+(w<560?36:22);s.append(svg('text',{x:w<560?L:L-12,y:w<560?y-16:y+5,'text-anchor':w<560?'start':'end',class:'lab'},ruta(b.ruta)),svg('line',{x1:X(b.pre),x2:X(b.real),y1:y,y2:y,class:'an-une'}),svg('circle',{cx:X(b.pre),cy:y,r:7,class:'d-valle'}),
         svg('circle',{cx:X(b.real),cy:y,r:7,class:'dot'}),
@@ -130,7 +130,7 @@
       return s;
     },'Trenes diarios por sentido que pide cada mes');
     const chart2=responsive(fig2,w=>{
-      const H=220,L=42,B=26,T=20,s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});if(!Q.length)return s;
+      const H=220,L=50,B=26,T=20,s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart','aria-hidden':'true'});if(!Q.length)return s;
       const n=+r3.inp.value,o=Q.map(q=>100*q.v/(n*q.plazas)),max=Math.max(110,Math.min(180,Math.max(...o)*1.08)),bw=(w-L-6)/12,Y=v=>H-B-(H-B-T)*Math.min(v,max)/max;
       for(const t of [0,50,100])s.append(svg('line',{x1:L,x2:w-6,y1:Y(t),y2:Y(t),class:t?'grid':'axis'}),svg('text',{x:L-6,y:Y(t)+4,'text-anchor':'end'},t+' %'));
       const nums=[];Q.forEach((q,i)=>{const x=L+i*bw,a=Math.min(100,o[i]);s.append(svg('rect',{x:x+bw*.12,y:Y(a),width:bw*.76,height:Y(0)-Y(a),class:'marcha'}));if(o[i]>100)s.append(svg('rect',{x:x+bw*.12,y:Y(o[i]),width:bw*.76,height:Y(100)-Y(o[i]),class:'parada'}));
@@ -233,6 +233,6 @@
       +'En Madrid–Valladolid y en las demás de larga distancia convencional no cuenta a quien va en Avant o en regional. ≈ marca las estimaciones. La antelación en la estación y el aeropuerto es la que supone la CNMC; los tiempos de avión y autobús son estimados.'));
   }
 
-  AN.secciones.push([D=>Promise.all([AN.capa('analisis-mercado'),AN.capa('cnmc')]).then(([mercado,cnmc])=>palancas({D,mercado,cnmc})),'precio y demanda'],[D=>AN.capa('cnmc').then(cnmc=>meses({D,cnmc})),'mes punta'],
-    [D=>Promise.all([AN.trenes(),AN.capa('cnmc'),AN.capa('analisis-mercado'),AN.capa('carburante')]).then(([X,cnmc,mercado,carb])=>coche({...X,D,cnmc,mercado,carb})),'tren o coche']);
+  AN.secciones.push([D=>Promise.all([AN.capa('analisis-mercado'),AN.capa('cnmc')]).then(([mercado,cnmc])=>palancas({D,mercado,cnmc})),'precio y demanda','c-palancas'],[D=>AN.capa('cnmc').then(cnmc=>meses({D,cnmc})),'mes punta','c-meses'],
+    [D=>Promise.all([AN.trenes(),AN.capa('cnmc'),AN.capa('analisis-mercado'),AN.capa('carburante')]).then(([X,cnmc,mercado,carb])=>coche({...X,D,cnmc,mercado,carb})),'tren o coche','c-coche']);
 })();

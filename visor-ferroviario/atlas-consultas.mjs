@@ -57,7 +57,7 @@ $("#web-view").addEventListener("click",persistHash);
 $("#web-view").addEventListener("auxclick",persistHash);
 // Otro enlace compartido abierto en esta misma pestaña: la vista propia se escribe con replaceState, que no lanza hashchange.
 addEventListener("hashchange",()=>{if(/^#(%7B|\{)/i.test(location.hash))location.reload();});
-addEventListener("mm:sale",persistHash);   // el menú principal lleva a la Cabina y al Análisis con esta vista
+addEventListener("mm:sale",persistHash);   // el menú principal lleva a Oferta y Demanda con esta vista
 $("#share").onclick=async()=>{
   persistHash();
   try{await navigator.clipboard.writeText(location.href);$("#action-message").textContent="Enlace copiado con el tema, los filtros, la cámara, el fondo, el relieve y las capas.";}

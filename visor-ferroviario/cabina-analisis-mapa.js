@@ -8,7 +8,7 @@
   const nombre=n=>ciudad(estacion(n));
 
   function shell(){
-    const c=$('#c-mapa'),caja=el('div','an-map');caja.append(el('p','an-carga','Cargando el mapa…'));c.replaceChildren(caja);
+    const c=$('#c-tramos'),caja=el('div','an-map');caja.append(el('p','an-carga','Cargando el mapa…'));c.replaceChildren(caja);
     let hecho=false;const io=new IntersectionObserver(es=>{if(hecho||!es.some(e=>e.isIntersecting))return;hecho=true;io.disconnect();
       Promise.all([AN.capa('analisis-mapa'),AN.recorridos().catch(()=>({provincias:[]}))]).then(([m,r])=>mapa(m,c,caja,r.provincias)).catch(e=>{
         console.error('mapa',e);
@@ -157,7 +157,7 @@
             ArrowRight:()=>{cx+=m1;aplica();},ArrowUp:()=>{cy-=m1;aplica();},ArrowDown:()=>{cy+=m1;aplica();},Escape:cierra};
       if(!A[e.key]||e.ctrlKey||e.metaKey||e.altKey||z<=1.001&&e.key.startsWith('Arrow'))return;e.preventDefault();A[e.key]();});
     /* tramos más cargados: el mayor de cada zona, separados al menos 25 km */
-    const top=$('#c-mapa-top');
+    const top=$('#c-tramos-top');
     function tablaTop(max){
       const ord=val.map((n,i)=>[n,i]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]),out=[];
       for(const [n,i] of ord){const p=medio(geo[i]);if(out.some(o=>dist(o.p,p)<25))continue;out.push({n,i,p,donde:junto(geo[i])});if(out.length===10)break;}
@@ -261,5 +261,5 @@
       dataTable([{label:'Comunidad',key:'nom'},...['km','uso','oferta','hab','sup','elec','doble','est'].map((k,i)=>({label:{km:'Km de vía',uso:'Trenes por km',oferta:'Km de tren por 1.000 hab.',hab:'Km por 100.000 hab.',sup:'m por km²',elec:'Electrif. %',doble:'Doble %',
         est:'Pob. con estación %'}[k],n:true,opt:i>1,get:x=>f1(M[k].f(x))}))],C,'Medidas de cada comunidad'));
   }
-  AN.secciones.push([shell,'mapa'],[densidad,'comunidades']);
+  AN.secciones.push([shell,'mapa','c-tramos'],[densidad,'comunidades','c-densidad']);
 })();

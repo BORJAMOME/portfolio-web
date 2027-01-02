@@ -1145,7 +1145,8 @@ window.APEstudio = (function () {
         delaysUrl: 'visor-ferroviario/capas/retrasos.json',
         viewerUrl: 'visor-ferroviario/index.html',
         routesUrl: 'visor-ferroviario/cabina-rutas.html',
-        cabinaUrl: 'visor-ferroviario/cabina.html',
+        supplyUrl: 'visor-ferroviario/analisis-oferta.html',
+        demandUrl: 'visor-ferroviario/analisis-demanda.html',
         summaryUrl: 'visor-ferroviario/capas/inicio-resumen.json',
         // Teleindicador en directo a la derecha del hook (Edge Function `teleindicador`, con la sesión del área privada)
         teleindicador: { url: assetUrl('tl-panel', './teleindicador/panel.js'), api: function (path) { return ctx.api(path); } }

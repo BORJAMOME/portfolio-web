@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Análisis de la demanda · Atlas ferroviario de España</title>
+<meta name="description" content="Cuánta gente viaja en tren en España, cuándo, con qué operador, cuánto paga y qué haría si cambiaran el precio, el tiempo o la frecuencia.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<script src="./theme.js?v=81cd78d0ba"></script>
+<link rel="stylesheet" href="../css/manual-estudio-fonts.css?v=01e18f486a">
+<link rel="preload" as="style" href="../css/manual-menu.css?v=813e291fd2" data-mm-css>
+<script defer src="../manual-estudio/menu.js?v=a0365d1401"></script>
+<link rel="stylesheet" href="../css/railway-design.css?v=16503af4ca">
+<link rel="stylesheet" href="./cabina.css?v=aa0196bbb9">
+<link rel="stylesheet" href="./cabina-cuadro.css?v=38fa1d967b">
+<link rel="stylesheet" href="./cabina-analisis.css?v=dbaf750ebc">
+<script defer src="./taxonomia.js?v=c611f9fc9a"></script>
+<script defer src="./cabina-piezas.js?v=be73e356d6"></script>
+<script defer src="./cabina.js?v=5ed0232e58"></script>
+<script defer src="./cabina-red.js?v=77eae16400"></script>
+<script defer src="./cabina-analisis-modelo.js?v=e6de34d40f"></script>
+<script defer src="./cabina-analisis.js?v=c903e645cc"></script>
+<script defer src="./cabina-analisis-trenes.js?v=6cce5da083"></script>
+<script defer src="./cabina-analisis-demanda.js?v=f660f2a9df"></script>
+</head>
+<body data-pagina="demanda">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div id="mm" data-page="demanda"></div>
+<header class="cb-header">
+<div class="cb-wrap cb-head">
+<div>
+<p class="cb-crumbs"><a id="back" class="cb-back" href="index.html"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3 5 8l5 5"/></svg>Volver al visor</a></p>
+<h1 class="cb-title">Análisis de la demanda</h1>
+</div>
+<p class="cb-pill" id="ref"><span class="cb-pill-dot" aria-hidden="true"></span><span class="cb-pill-main" id="ref-viajeros">Viajeros</span><span class="cb-pill-sep" aria-hidden="true"></span><span class="cb-pill-next" id="ref-cnmc">Competencia</span></p>
+</div>
+</header>
+<div class="cb-tocbar">
+<nav class="cb-wrap cb-toc" aria-label="Capítulos de la página">
+<a href="#uso">Viajeros</a>
+<a href="#meses">Meses punta</a>
+<a href="#franjas">Horas</a>
+<a href="#competencia">Competencia</a>
+<a href="#demanda">Precio y demanda</a>
+<a href="#parada">Parada nueva</a>
+<a href="#coche">Tren o coche</a>
+<a href="#metodo">Método</a>
+</nav>
+</div>
+
+<main id="contenido" class="cb-wrap cb-main" tabindex="-1">
+<div id="alert" class="cb-alert" role="status" hidden></div>
+<div id="avisos" hidden></div>
+
+<section class="cq-kpis" aria-label="Indicadores de la demanda de larga y media distancia" id="kpis"></section>
+
+<section class="cb-section" id="uso" aria-labelledby="uso-t">
+<h2 id="uso-t"><span class="cq-n">1</span>¿Cuánta gente viaja?</h2>
+<p class="cq-intro">Viajeros de larga y media distancia que publica el INE cada mes. Elige un servicio.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-viajeros"></article>
+</div>
+</section>
+
+<section class="cb-section" id="meses" aria-labelledby="meses-t">
+<h2 id="meses-t"><span class="cq-n">2</span>¿Cuántos trenes hacen falta en el mes punta?</h2>
+<p class="an-intro">En unos meses viaja más gente que en otros. La cuenta es sencilla: viajeros de cada día entre viajeros que caben en un tren.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-meses"></article>
+</div>
+</section>
+
+<section class="cb-section" id="franjas" aria-labelledby="franjas-t">
+<h2 id="franjas-t"><span class="cq-n">3</span>¿A qué horas viaja la gente?</h2>
+<p class="an-intro">Viajeros de Cercanías de cada hora frente a los trenes que salen. Cambia trenes de hora y mira si se reparten mejor.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-punta-dem"></article>
+</div>
+</section>
+
+<section class="cb-section" id="competencia" aria-labelledby="competencia-t">
+<h2 id="competencia-t"><span class="cq-n">4</span>¿Con quién viaja la gente en alta velocidad y cuánto paga?</h2>
+<p class="cq-intro">Renfe, OUIGO e iryo en los cinco corredores donde hay más de un operador, según la CNMC.</p>
+<div class="cb-grid">
+<article class="cb-card span-6" id="c-cuota"></article>
+<article class="cb-card span-6" id="c-cuota-t"></article>
+<article class="cb-card span-6" id="c-ocupacion"></article>
+<article class="cb-card span-6" id="c-precio"></article>
+</div>
+</section>
+
+<section class="cb-section" id="demanda" aria-labelledby="demanda-t">
+<h2 id="demanda-t"><span class="cq-n">5</span>¿Qué pasa si cambio el precio, el tiempo o la frecuencia?</h2>
+<p class="an-intro">Tres palancas y una ruta. Los viajeros, los ingresos y la ocupación responden cada uno a su manera.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-palancas"></article>
+</div>
+</section>
+
+<section class="cb-section" id="parada" aria-labelledby="parada-t">
+<h2 id="parada-t"><span class="cq-n">6</span>¿Habría viajeros para una parada más?</h2>
+<p class="an-intro">Elige un tren y mira cuántos viajeros harían falta en cada ciudad. Lo que tarda el tren al parar está en <a href="analisis-oferta.html#paradas">Análisis de la oferta</a>.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-paradas-vale"></article>
+</div>
+</section>
+
+<section class="cb-section" id="coche" aria-labelledby="coche-t">
+<h2 id="coche-t"><span class="cq-n">7</span>¿Tren o coche?</h2>
+<p class="an-intro">El billete se paga por persona; la gasolina, entre todos los que van en el coche. Elige ruta y mira qué te sale a cuenta.</p>
+<div class="cb-grid">
+<article class="cb-card span-12" id="c-coche"></article>
+</div>
+</section>
+
+<section class="cb-section" id="metodo" aria-labelledby="metodo-t">
+<h2 id="metodo-t"><span class="cq-n">8</span>¿De dónde salen los datos?</h2>
+<p class="cq-intro">Cada tarjeta explica su cálculo en el botón «i». Aquí, lo común a todas.</p>
+<div class="cb-annex">
+<details class="cb-card" id="c-glosario"><summary>Definiciones</summary><div class="cb-more-body"></div></details>
+<details class="cb-card" id="c-no"><summary>Qué no responde</summary><div class="cb-more-body"></div></details>
+<details class="cb-card" id="c-fuentes"><summary>Fuentes y licencias</summary><div class="cb-more-body"></div></details>
+</div>
+</section>
+</main>
+
+<footer class="cb-wrap cb-foot an-pie"><p>Viajeros: INE. Precios, ocupación, cuota y modelo de demanda: <a href="https://www.cnmc.es/expedientes/infdtsp26925">CNMC</a> (CC BY-SA 4.0).
+  Horarios: <a href="https://data.renfe.com/">Renfe</a> (CC BY 4.0), OUIGO (PDF oficial) e iryo (GTFS comunitario, no oficial; CC BY). Cercanías por horas: Renfe Data, 2018.
+  Carretera: OSRM sobre OpenStreetMap. Avión: Eurostat. Autobús: Ministerio de Transportes. Combustible: Comisión Europea y Geoportal de gasolineras.</p><a id="back-foot" href="index.html">Volver al visor</a></footer>
+<noscript><p class="cb-wrap">Activa JavaScript para ver los gráficos y los simuladores.</p></noscript>
+</body>
+</html>

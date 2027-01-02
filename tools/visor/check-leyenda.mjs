@@ -96,7 +96,7 @@ try{
   assert.equal(await page.evaluate(()=>{const d=[...document.querySelectorAll('.rt-prods')].find(e=>/OUIGO/.test(e.textContent)&&!/AVE|Avlo/.test(e.textContent))?.querySelector('.rt-dot');return d?getComputedStyle(d).backgroundColor:'rgb(0, 150, 202)';}),'rgb(0, 150, 202)','OUIGO lleva su color también en las rutas');
   ok('Fechas: la ruta dice si es hoy o mañana y que la fecha es la elegida; OUIGO con su color');ok('Muestras de color: 3:1 en claro y oscuro en leyenda, paneles y rutas');
 
-  await page.goto(url.replace('index.html','cabina.html'));await page.locator('#kpis .cq-kpi').first().waitFor({timeout:60000});await page.waitForTimeout(800);
+  await page.goto(url.replace('index.html','analisis-oferta.html'));await page.locator('#kpis .cq-kpi').first().waitFor({timeout:60000});await page.waitForTimeout(800);
   const kpi=await page.evaluate(()=>[...document.querySelectorAll('#kpis > *')].find(e=>/Trenes/.test(e.innerText))?.innerText||'');assert(kpi.includes(corta),'Cabina: '+kpi);
   // Color de servicios y operadores frente al fondo de la tarjeta: 3:1 en los dos temas (WCAG 1.4.11).
   const marcasFlojas=()=>page.evaluate(()=>{

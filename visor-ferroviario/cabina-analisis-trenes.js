@@ -1,4 +1,4 @@
-/* Análisis de la oferta: los simuladores que miran cada tren (capas/analisis-trenes.json): paradas, hora punta e ida y vuelta en el
+/* Análisis de la oferta y de la demanda: los simuladores que miran cada tren (capas/analisis-trenes.json): paradas, hora punta e ida y vuelta en el
    día. Los cálculos están en cabina-analisis-modelo.js. */
 (function(){
   'use strict';
@@ -29,7 +29,7 @@
     c.replaceChildren(el('h3',null,'Minutos que añade cada parada intermedia, por servicio'),
       el('p','sub','Cada punto es una estación: cuánto más tarda el tren que para en ella que el que pasa de largo. La raya es lo habitual.'),fig);
     responsive(fig,w=>{
-      const est=w<620,L=est?6:128,D=est?6:214,X=v=>L+(w-L-D)*v/TOPE,paso=R*2+1;
+      const est=w<620,L=est?6:128,D=est?6:236,X=v=>L+(w-L-D)*v/TOPE,paso=R*2+1;
       const filas=C.map(f=>{const col=new Map(),pts=f.est.filter(x=>x.total<=TOPE).map(x=>{const k=Math.round((X(x.total)-L)/paso),n=col.get(k)||0;col.set(k,n+1);return {...x,k,n};});return {...f,pts,alto:Math.max(est?0:44,Math.max(...col.values(),1)*paso)};});
       const cab=est?46:14,H=filas.reduce((a,f)=>a+f.alto+cab+18,0)+30,s=svg('svg',{viewBox:`0 0 ${w} ${H}`,width:w,height:H,class:'svgchart an-enjambre','aria-hidden':'true'});
       for(const t of ticks(TOPE,4))s.append(svg('line',{x1:X(t),x2:X(t),y1:6,y2:H-24,class:t?'grid':'axis'}),svg('text',{x:X(t),y:H-6,'text-anchor':t===0?'start':t===TOPE?'end':'middle'},t?'+'+t+' min':'0'));
@@ -61,6 +61,7 @@
         {label:'Tramo comparado',opt:true,get:r=>nomE(r.ej.a)+' → '+nomE(r.ej.b)}],C.flatMap(f=>f.est.map(x=>({...x,fam:f.fam}))).sort((a,b)=>b.total-a.total),'Lo que cuesta parar en cada estación'));
   }
 
+  /* Dos tarjetas con los mismos mandos: en Oferta, lo que tarda el tren (c-paradas-sim); en Demanda, si habría viajeros para esa parada (c-paradas-vale). */
   function simulador(X){
     const {T,trenes,coste}=X,c=$('#c-paradas-sim'),v=$('#c-paradas-vale'),E=T.estaciones,nomE=s=>estacion(E[s][0]);
     let V=[],base=null,P=null,on=new Set(),anden=new Map();
@@ -68,10 +69,10 @@
     const st=lista('p-t','Tren de partida',[]);st.box.classList.add('an-ancho');
     const tools=el('div','an-tools');tools.append(...od.cajas,st.box);
     const kp=el('div'),fig=conTip(el('div')),acc=el('div','an-tools'),tb=el('div'),res=el('p','an-read'),real=el('p','an-read');res.setAttribute('aria-live','polite');
-    c.replaceChildren(el('h3',null,'Simulador: quita y pon paradas'),tools,kp,fig,legend([['c-navy','En marcha'],['c-parada','Frenar y arrancar'],['c-anden','Quieto en el andén']]),res,real,acc,tb);
+    if(c)c.replaceChildren(el('h3',null,'Simulador: quita y pon paradas'),tools,kp,fig,legend([['c-navy','En marcha'],['c-parada','Frenar y arrancar'],['c-anden','Quieto en el andén']]),res,real,acc,tb);
     acc.append(boton('Como hoy',()=>{on=new Set(P.paradas.filter(p=>p.hoy).map(p=>p.s));anden.clear();draw();}),boton('Sin paradas',()=>{on.clear();draw();}),boton('Parar en todas',()=>{on=new Set(P.paradas.map(p=>p.s));draw();}));
     const activas=()=>P.paradas.filter(p=>on.has(p.s)).map(p=>({...p,anden:anden.get(p.s)??p.anden}));
-    const chart=responsive(fig,w=>{
+    const chart=c&&responsive(fig,w=>{
       if(!P)return svg('svg',{width:w,height:10});
       const hoy=MD.recorrido(P.limpio,P.paradas.filter(p=>p.hoy)),cero=MD.recorrido(P.limpio,[]),tuyo=MD.recorrido(P.limpio,activas()),filas=[['Tu tren',tuyo,1],['Hoy',hoy],['Sin paradas',cero]];
       const L=w<520?0:96,Rm=w<520?4:74,max=Math.max(hoy.total,tuyo.total)*1.01,Xx=m=>L+(w-L-Rm)*m/max,alt=28,arriba=74,paso=w<520?74:52,H=arriba+3*paso+22,sale=base.sale;
@@ -99,6 +100,7 @@
         d?`. El simulador se desvía ${Math.abs(d)} min.`:'. El simulador acierta.');
     };
     const draw=()=>{
+      if(v)vale();if(!c)return;
       const hoy=P.total,r=MD.recorrido(P.limpio,activas()),d=Math.round(r.total)-hoy,sale=base.sale,cu=new Map(r.paradas.map(p=>[p.s,p])),h0=new Map(MD.recorrido(P.limpio,P.paradas.filter(p=>p.hoy)).paradas.map(p=>[p.s,p]));
       kp.replaceChildren(cifras([{v:dur(hoy),t:'hoy'},{v:dur(P.limpio),t:'sin paradas'},{v:dur(r.total),t:'tu tren',cls:'k-g0'},{v:Math.abs(d)+' min',t:d?`${d>0?'más lento':'más rápido'} que hoy (${pct(100*Math.abs(d)/hoy)})`:'de diferencia con hoy'}]));
       chart.repaint();
@@ -132,12 +134,13 @@
           }},
         {label:'Frenar y arrancar',n:true,opt:true,get:p=>p.fijo?'—':(p.medido?'':'≈ ')+min1(p.frenar)},{label:'Cuesta en total',n:true,get:p=>p.fijo?'—':(p.medido?'':'≈ ')+min1(p.frenar+p.anden)}],rows,{caption:'Paradas del tren simulado',alto:rows.length>14}));
       if(foco)document.getElementById(foco)?.focus();
-      vale();
     };
 
     /* ¿Compensa? A bordo, cuota y precio de la CNMC; el patrón para saber si una ciudad daría esos viajeros es Madrid–Zaragoza. */
-    const vb=el('div'),vt=el('div'),vf=conTip(el('div')),N={},CORR={Barcelona:'Madrid-Barcelona',València:'Madrid-Valencia','Alacant/Alicante':'Madrid-Alicante',Sevilla:'Madrid-Sevilla',Málaga:'Madrid-Málaga'},PROD={Avant:'MD AV',Intercity:'LD Convencional',Regional:'MD Convencional'};
-    v.replaceChildren(el('h3',null,'¿Compensa añadir una parada?'),el('p','sub','Una parada nueva alarga el viaje de todos los de a bordo y algunos se van. Compensa si en esa ciudad suben o bajan bastantes para cubrirlos. Los datos de partida son reales; el resultado es una estimación.'),vb);
+    const nada=note('Entre estas dos ciudades no hay trenes directos ese día.'),vb=el('div'),vt=el('div'),vf=conTip(el('div')),N={},
+      CORR={Barcelona:'Madrid-Barcelona',València:'Madrid-Valencia','Alacant/Alicante':'Madrid-Alicante',Sevilla:'Madrid-Sevilla',Málaga:'Madrid-Málaga'},PROD={Avant:'MD AV',Intercity:'LD Convencional',Regional:'MD Convencional'};
+    if(v)v.replaceChildren(el('h3',null,'¿Compensa añadir una parada?'),
+      el('p','sub','Una parada nueva alarga el viaje de todos los de a bordo y algunos se van. Compensa si en esa ciudad suben o bajan bastantes para cubrirlos. Los datos de partida son reales; el resultado es una estimación.'),...(c?[]:[tools,nada]),vb);
     const QUE={dato:'Dato publicado',calc:'Calculado con datos',est:'Estimación',sup:'Supuesto nuestro'},origen=d=>[
       ['Viajeros a bordo y ocupación','calc',`Viajeros, plazas y trenes por km de la CNMC, de ${d.desde.replace('T',' T')} a ${d.hasta.replace('T',' T')}. Es la media de ${d.de}, no la de este tren.`],
       ...(d.precio?[['Ingreso por viajero','dato','CNMC, media de 2025 en la ruta.']]:[]),['Habitantes','dato','INE, el municipio de la estación.'],
@@ -179,7 +182,7 @@
             alto:rows.length>14}),el('h4','an-h4 an-sep','Qué es real y qué es estimado'),
           tabla([{label:'Cifra',get:x=>x[0]},{label:'Qué es',cls:'an-que',nodo:x=>el('span','q-'+x[1],QUE[x[1]])},{label:'De dónde sale',get:x=>x[2]}],origen(d),{caption:'Qué cifras son reales y cuáles estimadas'}));
     };
-    info(v,'De dónde sale cada número',[(()=>{const u=el('ul','plain'),Z=patron();for(const t of [
+    if(v)info(v,'De dónde sale cada número',[(()=>{const u=el('ul','plain'),Z=patron();for(const t of [
       'A bordo: viajeros-km entre tren-km de los cuatro últimos trimestres (CNMC). Es la carga media de todo el recorrido.',
       'Se van: la CNMC calcula que cada euro de más en el coste del viaje quita viajeros al tren, y valora la hora en 15 €. Se aplica a los minutos que alarga la parada.',
       'Cuota: qué parte de los viajes va en tren. Es teórica: la calcula el modelo de la CNMC para 2024, porque no hay datos reales del coche. Solo existe en cinco rutas. En las demás se supone que todos podrían irse, que es el caso peor.',
@@ -188,14 +191,14 @@
       note('Los datos de partida son publicados; el resultado es una estimación. Parte de esos viajeros vendría de otros trenes que ya paran allí. No cuenta la energía ni el canon de parar.')]);
 
     const pone=k=>{base=V[k];P=MD.plan(T,trenes,coste,base);on=new Set(P.paradas.filter(p=>p.hoy).map(p=>p.s));anden.clear();draw();};
-    const carga=()=>{V=od.viajes();const vacio=!V.length;for(const x of [kp,fig,acc,tb,res,real])x.hidden=vacio;v.hidden=vacio;
+    const carga=()=>{V=od.viajes();const vacio=!V.length;for(const x of [kp,fig,acc,tb,res,real,vb])x.hidden=vacio;nada.hidden=!vacio;
       if(vacio){st.pon([['','Sin trenes directos']]);return;}
       // De partida, un tren con pocas paradas y, entre ellas, la más habitual de la ruta: así se ve qué pasa al quitarla.
       const veces=new Map(),medias=x=>x.t.est.slice(x.i+1,x.j);for(const x of V)for(const e of medias(x))veces.set(e,(veces.get(e)||0)+1);const comun=x=>Math.max(...medias(x).map(e=>veces.get(e)));
       const bueno=V.map((x,i)=>[x,i]).filter(([x])=>x.paradas>0&&!x.t.sinLlegada).sort((a,b)=>a[0].paradas-b[0].paradas||comun(b[0])-comun(a[0])||a[0].min-b[0].min)[0]?.[1]??0;
       st.pon(V.map((x,i)=>[i,`${hm(x.sale)} · ${x.t.marca}${x.t.num?' '+x.t.num:''} · ${dur(x.min)} · ${plural(x.paradas,'parada','paradas')}`]),bueno);pone(bueno);};
     st.sel.addEventListener('change',()=>pone(+st.valor));carga();
-    c.append(note('Las horas de hoy son las publicadas. Lo que cuesta cada parada sale de comparar trenes que hacen el mismo tramo parando y sin parar; con ≈ no hay con qué comparar y se usa el valor habitual. '
+    if(c)c.append(note('Las horas de hoy son las publicadas. Lo que cuesta cada parada sale de comparar trenes que hacen el mismo tramo parando y sin parar; con ≈ no hay con qué comparar y se usa el valor habitual. '
       +'Probado con trenes reales, se equivoca 1,5 minutos en alta velocidad y unos 5 en Regional e Intercity (error mediano). No mira si hay hueco en la vía para el nuevo horario.'));
   }
 
@@ -323,6 +326,7 @@
     sm.inp.addEventListener('input',()=>{min=+sm.inp.value;draw();});draw();
   }
 
-  AN.secciones.push([D=>AN.trenes().then(X=>{const Y={...X,D};for(const f of [medianas,punta,jornada])f(Y);
-    return Promise.all([AN.capa('cnmc'),AN.capa('analisis-mercado')]).then(([cnmc,mercado])=>{for(const f of [simulador,cercanias])f({...Y,cnmc,mercado});});}),'simuladores por tren']);
+  const con=f=>D=>AN.trenes().then(X=>f({...X,D})),conMercado=f=>D=>Promise.all([AN.trenes(),AN.capa('cnmc'),AN.capa('analisis-mercado')]).then(([X,cnmc,mercado])=>f({...X,D,cnmc,mercado}));
+  AN.secciones.push([con(medianas),'minutos por parada','c-paradas-fam'],[con(simulador),'simulador de paradas','c-paradas-sim'],[con(punta),'hora punta','c-punta'],[con(jornada),'ida y vuelta','c-horas'],
+    [conMercado(simulador),'parada nueva','c-paradas-vale'],[conMercado(cercanias),'viajeros por hora','c-punta-dem']);
 })();

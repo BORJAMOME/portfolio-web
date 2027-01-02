@@ -1,4 +1,4 @@
-/* Datos de los simuladores de Análisis (cabina-analisis.html) que necesitan cada tren y no solo su ruta:
+/* Datos de los simuladores de Análisis (analisis-oferta.html y analisis-demanda.html) que necesitan cada tren y no solo su ruta:
    - trenesParadas(): capas/analisis-trenes.json, los trenes de media y larga distancia de la semana de referencia con todas
      sus paradas y horas. Renfe y OUIGO salen de capas/horarios.json e iryo de rutas-actividad.json (tools/build-rutas.mjs);
    - cargaPorFranja(): trenes de cada eje IGN por marca y franja del día, para los filtros del mapa;

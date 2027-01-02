@@ -12,7 +12,7 @@ const pv = await createPreview({ axePath }), otro = await createPreview({ title:
 const MANUAL = '/portfolio/area-privada.html#/estudio', VISOR = '/portfolio/visor-ferroviario/';
 const browser = await chromium.launch();
 let bien = 0, mal = 0;
-const TODAS = ['temas', 'indicadores', 'glosario', 'repaso', 'visor', 'estaciones', 'rutas', 'cabina', 'analisis', 'incidencias'], PUBLICAS = ['visor', 'rutas', 'cabina', 'analisis'];
+const TODAS = ['temas', 'indicadores', 'glosario', 'repaso', 'visor', 'estaciones', 'rutas', 'oferta', 'demanda', 'incidencias'], PUBLICAS = ['visor', 'rutas', 'oferta', 'demanda'];
 
 async function paso(nombre, url, { ancho = 1280, alto = 800, tema = 'light', sesion = false, base = pv.base, prepara } = {}, fn) {
   if (solo && !new RegExp(solo).test(nombre)) return;
@@ -46,10 +46,10 @@ await paso('Manual · se despliega al pasar el ratón, cambia de grupo y se cier
   assert.deepEqual(await paginas(p), TODAS); assert.equal(await a(p, 'temas').isVisible(), false);
   await t(p, 'estudiar').hover(); await a(p, 'temas').waitFor(); assert.deepEqual(await abierto(p), ['estudiar']);
   await p.locator('.mm-caps a').first().waitFor(); assert.match(await p.locator('.mm-caps').innerText(), /Capítulo de prueba/);
-  await t(p, 'analizar').hover(); await a(p, 'cabina').waitFor(); assert.deepEqual(await abierto(p), ['analizar']); assert.equal(await a(p, 'temas').isVisible(), false);
+  await t(p, 'analizar').hover(); await a(p, 'oferta').waitFor(); assert.deepEqual(await abierto(p), ['analizar']); assert.equal(await a(p, 'temas').isVisible(), false);
   await a(p, 'incidencias').hover(); await p.waitForTimeout(500); assert.deepEqual(await abierto(p), ['analizar'], 'sigue abierto dentro del panel');
   assert.match(await p.locator('.mm-panel').evaluate((e) => getComputedStyle(e).backdropFilter), /blur/);
-  await p.mouse.move(640, 790); await a(p, 'cabina').waitFor({ state: 'hidden' }); assert.deepEqual(await abierto(p), []);
+  await p.mouse.move(640, 790); await a(p, 'oferta').waitFor({ state: 'hidden' }); assert.deepEqual(await abierto(p), []);
 });
 await paso('Manual · el clic fija el panel, el segundo lo cierra y fuera también', MANUAL, {}, async (p) => {
   await t(p, 'explorar').click(); await a(p, 'visor').waitFor(); await p.mouse.move(640, 790); await p.waitForTimeout(500); assert.deepEqual(await abierto(p), ['explorar']);
@@ -68,7 +68,7 @@ await paso('Manual · la página actual queda marcada y el enlace cierra el pane
   await p.locator('.mm-i.on[data-i="glosario"]').waitFor({ state: 'attached' }); assert.deepEqual(await abierto(p), []);
 });
 for (const tema of ['light', 'dark']) await paso('Manual · axe con el panel abierto · ' + tema, MANUAL, { tema }, async (p) => {
-  await t(p, 'analizar').click(); await a(p, 'cabina').waitFor(); await p.waitForTimeout(300); if (out) await p.screenshot({ path: resolve(out, 'menu-' + tema + '.png') }); await axe(p, '.me-host');
+  await t(p, 'analizar').click(); await a(p, 'oferta').waitFor(); await p.waitForTimeout(300); if (out) await p.screenshot({ path: resolve(out, 'menu-' + tema + '.png') }); await axe(p, '.me-host');
 });
 for (const ancho of [390, 320]) await paso('Manual · móvil de ' + ancho + ' px: todas las páginas tras «Menú»', MANUAL, { ancho, alto: 740 }, async (p) => {
   await p.locator('.mm-btn').click(); for (const id of TODAS) assert.ok(await a(p, id).isVisible(), id);
@@ -77,7 +77,7 @@ for (const ancho of [390, 320]) await paso('Manual · móvil de ' + ancho + ' px
   await a(p, 'incidencias').click(); await p.waitForFunction(() => location.hash === '#/estudio/incidencias');
 });
 await paso('Otro manual · solo enseña sus tres páginas', MANUAL, { base: otro.base }, async (p) => { assert.deepEqual(await paginas(p), ['temas', 'indicadores', 'glosario']); });
-for (const [pag, id] of [['index.html', 'visor'], ['cabina.html', 'cabina'], ['cabina-rutas.html', 'rutas'], ['cabina-analisis.html', 'analisis']]) {
+for (const [pag, id] of [['index.html', 'visor'], ['analisis-oferta.html', 'oferta'], ['cabina-rutas.html', 'rutas'], ['analisis-demanda.html', 'demanda']]) {
   await paso(pag + ' · sin sesión solo las cuatro públicas y ningún enlace al Manual', VISOR + pag, {}, async (p) => {
     assert.deepEqual(await paginas(p), PUBLICAS); assert.equal(await p.locator('.mm a[href*="area-privada"],.mm-brand[href*="area-privada"]').count(), 0);
     assert.equal(await p.locator('.mm-i.on').getAttribute('data-i'), id);
@@ -95,10 +95,13 @@ await paso('cabina-rutas.html · un subenlace del menú elige la pestaña y llev
   await p.waitForFunction(() => window.RutasHeatmapSelection?.rows.length > 0); await t(p, 'explorar').click(); await p.locator('.mm-sl', { hasText: 'Viaje y vía' }).click();
   await p.waitForFunction(() => document.querySelector('[name=rt-tab]:checked').value === 'viaje' && document.querySelector('#rt-tabs').getBoundingClientRect().top < innerHeight);
 });
-await paso('cabina.html · abrir una sección la deja a la vista y no estropea «Volver al visor»', VISOR + 'cabina.html#cobertura', {}, async (p) => {
+await paso('analisis-oferta.html · abrir una sección la deja a la vista y no estropea «Volver al visor»', VISOR + 'analisis-oferta.html#cobertura', {}, async (p) => {
   await p.waitForFunction(() => Math.abs(document.getElementById('cobertura').getBoundingClientRect().top - 64) < 40); assert.equal(await p.getAttribute('#back', 'href'), 'index.html');
 });
-await paso('cabina.html · «Visor» del menú vuelve con la vista del mapa', VISOR + 'cabina.html#' + encodeURIComponent('{"v":2}'), {}, async (p) => {
+for (const [de, a] of [['cabina.html', 'analisis-oferta.html'], ['cabina.html#competencia', 'analisis-demanda.html#competencia'], ['cabina-analisis.html#demanda', 'analisis-demanda.html#demanda'], ['cabina-analisis.html#c-mapa', 'analisis-oferta.html#c-tramos']]) {
+  await paso('Dirección antigua · ' + de + ' → ' + a, VISOR + de, {}, async (p) => { await p.waitForURL((u) => u.href.endsWith('/' + a)); });
+}
+await paso('analisis-oferta.html · «Visor» del menú vuelve con la vista del mapa', VISOR + 'analisis-oferta.html#' + encodeURIComponent('{"v":2}'), {}, async (p) => {
   await t(p, 'explorar').click(); await a(p, 'visor').click(); await p.waitForURL(/index\.html#%7B/);
 });
 /* Navegación del Manual: un capítulo largo con apartados y los estilos tardando en llegar. */
@@ -121,14 +124,14 @@ await paso('Manual · «Atrás» y recargar vuelven al punto de lectura; una vis
   await p.mouse.move(640, 500); await p.mouse.wheel(0, 1400); await y(1400); await p.waitForTimeout(150);
   await t(p, 'estudiar').click(); await a(p, 'indicadores').click(); await p.waitForURL(/indicadores$/); await y(0);
   await p.goBack(); await y(1400); await p.reload(); await y(1400);
-  await t(p, 'analizar').click(); await a(p, 'cabina').click(); await p.waitForURL(/cabina\.html/); await p.goBack(); await y(1400);
+  await t(p, 'analizar').click(); await a(p, 'oferta').click(); await p.waitForURL(/analisis-oferta\.html/); await p.goBack(); await y(1400);
   await t(p, 'estudiar').click(); await a(p, 'temas').click(); await p.waitForURL(/temas$/); await p.locator('#tcards a.card').first().click(); await p.waitForURL(/tema\//); await y(0);
 });
 await paso('Manual · Ctrl K encuentra todas las páginas del menú y las abre', MANUAL + '/temas', {}, async (p) => {
-  for (const q of ['Capítulos', 'Indicadores', 'Glosario', 'Siglas y abreviaturas', 'Repaso', 'Mis fallos', 'Exámenes', 'Visor', 'Estaciones', 'Hoja de Excel', 'Rutas', 'Cabina', 'Análisis', 'Incidencias']) {
+  for (const q of ['Capítulos', 'Indicadores', 'Glosario', 'Siglas y abreviaturas', 'Repaso', 'Mis fallos', 'Exámenes', 'Visor', 'Estaciones', 'Hoja de Excel', 'Rutas', 'Análisis de la oferta', 'Análisis de la demanda', 'Incidencias']) {
     await p.keyboard.press('Control+k'); await p.locator('.qk input').fill(q); assert.match(await p.locator('.qk-it').first().innerText(), new RegExp('^Sección\\s+' + q, 'i')); await p.keyboard.press('Escape');
   }
-  await p.keyboard.press('Control+k'); await p.locator('.qk input').fill('cabina'); await p.keyboard.press('Enter'); await p.waitForURL(/cabina\.html$/);
+  await p.keyboard.press('Control+k'); await p.locator('.qk input').fill('oferta'); await p.keyboard.press('Enter'); await p.waitForURL(/analisis-oferta\.html$/);
 });
 /* Volver, enlaces raros y buscador, con dos indicadores y un glosario de prueba. */
 const LISTAS = (ctx) => ctx.route('**/__inicio_docs*', async (r) => {
@@ -140,7 +143,7 @@ await paso('Manual · «Atrás» recupera la Chuleta de Indicadores, también de
   const modo = (m) => p.locator('#imode [data-m="' + m + '"][aria-pressed="true"]').waitFor();
   await p.locator('#imode [data-m="chuleta"]').click(); await p.locator('.ichu a').first().click(); await p.waitForURL(/indicadores\/uno$/); await modo('fichas');
   await p.goBack(); await modo('chuleta');
-  await t(p, 'analizar').click(); await a(p, 'cabina').click(); await p.waitForURL(/cabina\.html/); await p.goBack(); await modo('chuleta');
+  await t(p, 'analizar').click(); await a(p, 'oferta').click(); await p.waitForURL(/analisis-oferta\.html/); await p.goBack(); await modo('chuleta');
 });
 await paso('Manual · búsqueda del glosario → ficha → capítulo, y «Atrás» hasta la búsqueda', MANUAL + '/glosario', { prepara: LISTAS }, async (p) => {
   await p.locator('#gq').fill('retraso'); await p.locator('#gres .gent-a').click(); await p.locator('.gmodal .gm a').click(); await p.waitForURL(/tema\//); await p.locator('#detail h1').waitFor();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* Cabina del visor ferroviario: precalcula TODOS sus indicadores en visor-ferroviario/capas/cabina.json y escribe
-   las fechas de la cabecera en cabina.html, así la página no calcula nada en el navegador ni enseña «Calculando…».
+/* Análisis de la oferta y de la demanda del visor ferroviario: precalcula los indicadores de sus cuadros en visor-ferroviario/capas/cabina.json y escribe
+   las fechas de la cabecera en analisis-oferta.html, así la página no calcula nada en el navegador ni enseña «Calculando…».
 
    - Red: reglas del visor (filtros.js, cartography.js, «peninsular» de capas-config.js) y las mismas correcciones que
      aplica atlas.js al cargar: ancho completado (capas/ancho.json) y electrificación y ancho de la línea de Adif
@@ -482,7 +482,7 @@ if (fs.existsSync(CN)) {
 
 const out = JSON.stringify({version: 2, generado_con: 'tools/build-cabina.mjs', fuentes, red, estaciones, corredores, tenT, territorio, intermodal, turismo, urbano, servicios, oferta, cobertura, glosario, mercado, cnmc}) + '\n';
 // Escribe en el HTML la fecha de los horarios y la de la próxima actualización (los títulos de cada capítulo son fijos).
-const HTML = path.join(V, 'cabina.html');
+const HTML = path.join(V, 'analisis-oferta.html');
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const html0 = fs.readFileSync(HTML, 'utf8');
 let html = html0;
@@ -491,7 +491,7 @@ let html = html0;
 
 if (process.argv.includes('--check')) {
   const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
-  if (cur !== out || html !== html0) { console.error('capas/cabina.json o las fechas de cabina.html no están al día: node tools/build-cabina.mjs'); process.exit(1); }
+  if (cur !== out || html !== html0) { console.error('capas/cabina.json o las fechas de analisis-oferta.html no están al día: node tools/build-cabina.mjs'); process.exit(1); }
   console.log('capas/cabina.json y fechas al día');
 } else {
   fs.writeFileSync(OUT, out);

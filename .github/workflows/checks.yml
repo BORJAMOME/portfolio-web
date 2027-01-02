@@ -251,11 +251,11 @@ jobs:
       - name: Ficha de tramo, filtros de Vías, procedencia en la exportación, perfil y censo de Población
         if: ${{ !cancelled() }}
         run: node tools/visor/check-fichas.mjs
-      - name: Cabina (cuadro, móvil y accesibilidad)
+      - name: Análisis de la oferta y de la demanda (reparto, móvil y accesibilidad)
         if: ${{ !cancelled() }}
         run: |
           node tools/visor/check-cabina.mjs
-          node tools/check-a11y.mjs visor-ferroviario/cabina.html visor-ferroviario/cabina-analisis.html
+          node tools/check-a11y.mjs visor-ferroviario/analisis-oferta.html visor-ferroviario/analisis-demanda.html
       # Cada suite de interfaz corre aunque falle la anterior (if: !cancelled()); el job sigue en rojo si falla alguna
       - name: Briefing de entrevista (dos A4, móvil y axe-core)
         if: ${{ !cancelled() }}

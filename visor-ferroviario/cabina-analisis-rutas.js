@@ -128,5 +128,5 @@
       +'Avión: 40 minutos más la distancia a 780 km/h, solo donde vuelan más de 20.000 personas al año. Autobús: el coche más un 8 % y 15 minutos de paradas. La antelación es la que supone la CNMC. No cuenta llegar a la estación o al aeropuerto.'));
     c.append(note('Km de más: los que hace el tren por encima de la línea recta. «Un 83 %» quiere decir que, por cada 100 km en recta, hace 183. Rutas de 50 km en recta o más. Un rodeo grande suele ser un tren que pasa antes por otra ciudad.'));
   }
-  AN.secciones.splice(2,0,[rodeo,'rodeos']);
+  AN.secciones.splice(2,0,[rodeo,'rodeos','c-rodeo']);
 })();

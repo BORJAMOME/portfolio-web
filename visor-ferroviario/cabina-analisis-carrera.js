@@ -231,5 +231,5 @@
       dataTable([{label:'Ruta',get:x=>rutaCorta(x.n)},{label:'Marca',key:'marca',opt:true},{label:'Vía',key:'tipo',opt:true},{label:'Km',key:'km',n:true},{label:'Duración',n:true,get:x=>dur(x.min),opt:true},{label:'Km/h',key:'kmh',n:true},{label:'Trenes al día',key:'trenes',n:true,
         opt:true}],TODAS,'Velocidad media de cada ruta (un sentido)'));
   }
-  AN.secciones.splice(1,0,[s2,'velocidad']);
+  AN.secciones.splice(1,0,[s2,'velocidad','s2-chart']);
 })();

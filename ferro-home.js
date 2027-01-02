@@ -1265,7 +1265,8 @@
       '<p class="ferro-home__lead">Explora la red, consulta la oferta y conecta cada cifra con el sistema ferroviario.</p>' +
       '<div class="ferro-home__hero-actions">' +
       '<a class="ferro-home__button ferro-home__button--primary" href="' + esc(opts.viewerUrl) + '">Explorar el visor</a>' +
-      '<a class="ferro-home__button" href="' + esc(opts.cabinaUrl) + '">Abrir cabina</a>' +
+      '<a class="ferro-home__button" href="' + esc(opts.supplyUrl) + '">Analizar la oferta</a>' +
+      '<a class="ferro-home__button" href="' + esc(opts.demandUrl) + '">Analizar la demanda</a>' +
       '<a class="ferro-home__button" href="' + esc(opts.routesUrl) + '">Tabla de rutas</a>' +
       '</div></div>' +
       // Hueco del teleindicador (teleindicador/panel.js): columna derecha del hook, solo en el área privada.
