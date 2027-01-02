@@ -22,6 +22,19 @@
       water:'#d4deda',river:'#a8bfba',road:'#cbc9bf',major:'#b8b5aa',boundary:'#b7bcaf',text:'#35473d',muted:'#7c8474',shadow:'#7f8b78',
       highlight:'#fffef7',accent:'#cbd2c0',strength:.68}
   };
+  /* De noche los seis diseños comparten esta base oscura, con un matiz del color de cada uno. Las superficies quedan todas en
+     la misma franja de luminosidad para que una vía que se lee sobre una se lea sobre las demás. La luz del relieve no aclara
+     por encima de ellas: el terreno se dibuja con la sombra. */
+  const night={paper:'#14181d',surface:'#1b2026',forest:'#17201b',grass:'#1a2120',crop:'#191e20',built:'#1b2026',water:'#0d2029',river:'#28505f',
+    road:'#252b32',major:'#303841',boundary:'#4b5560',text:'#d6d4cb',muted:'#a3a59f',shadow:'#06080a',highlight:'#1a1f25',accent:'#161a1f'};
+  const TINTED=['paper','surface','forest','grass','crop','built','road','major','highlight','accent'],SURFACES=['paper','forest','grass','crop','built','water'];
+  const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+  function nightStyle(style){
+    const out={...style,...night,sky:'#0b1016',fog:night.paper},tone=rgb(style.forest),mean=(tone[0]+tone[1]+tone[2])/3;
+    // El matiz solo resta: nunca aclara un canal, así que tampoco baja el contraste de las vías.
+    for(const key of TINTED)out[key]='#'+rgb(night[key]).map((v,i)=>Math.round(v*Math.min(1,1+1.5*(tone[i]/mean-1))).toString(16).padStart(2,'0')).join('');
+    return out;
+  }
   const ids=Object.keys(styles),defaultStyle='terracotta';
   const references=['simple','positron','ign-gris','versatiles-gris','versatiles-color','ign','pnoa','topographic'];
   const contextDefaults={places:true,roads:true,water:true,vegetation:true,boundaries:true};
@@ -79,7 +92,7 @@
     }
     return result;
   }
-  const api={styles,ids,defaultStyle,references,contextDefaults,validStyle,isStyle,defaults,profile,profiles,context,territory,role,paint};
+  const api={styles,night:nightStyle,surfaces:SURFACES,ids,defaultStyle,references,contextDefaults,validStyle,isStyle,defaults,profile,profiles,context,territory,role,paint};
   if(typeof module!=='undefined')module.exports=api;
   root.AtlasTerritoryDesign=api;
 })(typeof window==='undefined'?globalThis:window);

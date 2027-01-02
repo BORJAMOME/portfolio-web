@@ -590,37 +590,75 @@ main{flex:1;min-height:0}
 #demo-opacity-options label{display:flex;justify-content:space-between;gap:8px}#demo-opacity{width:100%;accent-color:#28695f}
 #roads-options select,#freight-options select{width:100%;margin-top:7px}
 
-/* Filtros activos en una sola fila bajo la leyenda. El margen interior deja sitio al foco de teclado. */
-main{--chips-bottom:36px;--chips-height:52px}
-.active-chips{position:absolute;bottom:var(--chips-bottom);left:12px;right:52px;height:var(--chips-height);z-index:4;pointer-events:none}
-.tools:not([hidden])~.active-chips{left:328px}
-.active-chips ul{list-style:none;margin:0;padding:4px;box-sizing:border-box;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;pointer-events:auto;width:max-content;max-width:100%;height:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#273a5f40 transparent}
+/* Barra de consulta: vistas, color, capas y filtros. En escritorio, bajo la cabecera; en móvil, al pie del mapa. */
+.consulta{flex:none;position:relative;z-index:7;display:flex;align-items:center;box-sizing:border-box;height:56px;padding:6px 16px;gap:16px;
+  background:var(--paper);border-bottom:1px solid var(--line);font-size:var(--fs-s);color:var(--ink)}
+.qb-slot{position:relative;display:flex;align-items:center;gap:6px;flex:none;min-width:0}
+.qb-slot+.qb-slot{padding-left:16px;border-left:1px solid var(--line)}
+.qb-name{color:var(--muted);white-space:nowrap;margin-right:2px}
+.consulta button,.consulta select{min-height:36px;padding:0 10px;white-space:nowrap;font-size:var(--fs-s);color:var(--ink);background-color:var(--surface-card);border:1px solid var(--line-strong)}
+.consulta select{font-weight:600;max-width:220px}
+.consulta select:disabled{opacity:.6}
+.consulta button:hover{background-color:var(--wash)}
+.consulta [data-view][aria-pressed=true]{background-color:var(--ink);color:var(--paper);border-color:var(--ink)}
+.qb-pills{list-style:none;display:flex;gap:6px;margin:0;padding:0}
+.qb-pills button{display:flex;align-items:center;gap:8px;max-width:230px;font-weight:600}
+.qb-pills button span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.qb-pills button::after{content:"×";font-weight:400;font-size:17px;line-height:1}
+.consulta #qb-add.is-many{border-color:#b07a14;box-shadow:inset 0 0 0 1px #b07a14}
+.qb-menu{position:absolute;top:calc(100% + 7px);left:0;z-index:20;box-sizing:border-box;width:330px;max-height:min(70dvh,560px);overflow:auto;padding:8px;
+  background:var(--paper);border:1px solid var(--line-strong);border-radius:8px;box-shadow:var(--shadow-popover)}
+.qb-menu[hidden],.qb-many[hidden]{display:none}
+.qb-menu fieldset{margin:0;padding:0;border:0}
+.qb-menu legend{padding:8px 8px 2px;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
+.qb-menu label{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 8px;border-radius:4px;cursor:pointer}
+.qb-menu label:hover{background:var(--wash)}
+.qb-menu input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--ink)}
+.qb-many{margin:4px;padding:8px 10px;border:1px solid #b07a14;border-radius:4px;font-size:var(--fs-xs);line-height:1.5}
+.qb-filters{flex:1 1 0}
+.active-chips{min-width:0}
+.active-chips ul{list-style:none;margin:0;padding:3px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .active-chips li{flex:none}
-.active-chips .chip,.active-chips .chip-clear{background:var(--chip-surface,rgba(251,251,251,.72));border:1px solid #273a5f2e;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-.active-chips .chip{display:flex;align-items:center;border-radius:4px;font-size:var(--fs-s);color:var(--ink);overflow:hidden}
-.active-chips .chip-label{padding:0 4px 0 12px;min-height:32px;display:flex;align-items:center;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:none;border-radius:0;color:inherit}
-.active-chips .chip-theme{background:var(--navy);border-color:var(--navy)}
-.active-chips .chip-theme .chip-label{color:var(--surface-page);padding-right:12px;font-weight:600}
-.active-chips .chip-remove{border:0;border-left:1px solid #273a5f24;border-radius:0;background:none;min-width:32px;min-height:32px;padding:0;font-size:17px;line-height:1;color:var(--ink)}
-.active-chips .chip-remove:hover,.active-chips .chip-clear:hover{background:var(--surface-card);color:var(--ink)}
-.active-chips .chip-clear{border-radius:4px;min-height:34px;padding:0 12px;font-size:var(--fs-s);color:var(--ink)}
-.active-chips:not([hidden])~#legend{bottom:calc(var(--chips-bottom) + var(--chips-height) + 8px);max-height:min(70%,460px,calc(100% - var(--chips-bottom) - var(--chips-height) - var(--rb-h,60px) - 42px))}
-@media(min-width:761px) and (min-height:521px){
-  .tools:not([hidden])~.active-chips{left:calc(var(--rail) + var(--panel) + 12px)}
-  .tools[hidden]~.active-chips{left:calc(var(--rail) + 12px)}
+.active-chips .chip{display:flex;align-items:center;border:1px solid var(--line-strong);border-radius:4px;background:var(--surface-card);color:var(--ink);overflow:hidden}
+.active-chips .chip-label{padding:0 4px 0 10px;min-height:34px;display:flex;align-items:center;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.active-chips .chip-remove{border:0;border-left:1px solid var(--line);border-radius:0;background:none;min-width:34px;min-height:34px;padding:0;font-size:17px;line-height:1}
+.active-chips .chip-remove:focus-visible{outline-offset:-2px}
+/* Con la barra llena o poco ancho, primero se van los nombres de los grupos; «+ Filtro» no sale nunca de la pantalla. */
+@media(max-width:1760px){
+  .consulta:is(:has(.qb-pills li+li),:has(.active-chips:not([hidden]))) .qb-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .consulta:has(.qb-pills li+li) .qb-pills button{max-width:150px}
 }
+@media(min-width:761px) and (max-width:1320px) and (min-height:521px){
+  .consulta{gap:10px}.qb-slot+.qb-slot{padding-left:10px}.consulta select{max-width:170px}.consulta .qb-pills button{max-width:120px}
+  .active-chips .chip-label{max-width:120px;display:block;line-height:34px}
+  .qb-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media(min-width:761px) and (max-width:920px) and (min-height:521px){.consulta{padding:6px 10px}.consulta select{max-width:150px}.consulta .active-chips{display:none}}
 @media(max-width:760px),(max-height:520px){
-  main{--chips-bottom:30px;--chips-height:64px}
-  .active-chips,.tools[hidden]~.active-chips{left:4px;right:46px}
-  .active-chips .chip-label{min-height:44px;max-width:min(280px,calc(100vw - 132px))}.active-chips .chip-remove{min-width:44px;min-height:44px}.active-chips .chip-clear{min-height:46px}
-  .tools:not([hidden])~.active-chips{display:none}
-  main:has(#info:not([hidden])) .active-chips{display:none}
+  .consulta{position:absolute;bottom:26px;left:4px;right:46px;z-index:4;height:auto;padding:4px;gap:6px;border:0;background:none;overflow-x:auto;scrollbar-width:none}
+  .consulta:has(#qb-menu:not([hidden])){z-index:8}
+  .consulta :is(.qb-slot,.qb-pills,.active-chips,.active-chips ul){display:contents}
+  .consulta .active-chips[hidden],.consulta .active-chips[hidden] ul{display:none}
+  .qb-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .consulta button,.consulta select{min-height:44px}
+  .consulta select{max-width:150px}
+  .consulta>*,.qb-pills li,.active-chips li,#qb-add,#qb-filter,#qb-color{flex:none}
+  .active-chips .chip{background:var(--paper)}
+  .active-chips .chip-label{min-height:42px;max-width:min(280px,calc(100vw - 132px))}.active-chips .chip-remove{min-width:44px;min-height:42px}
+  #qb-color{order:1}#qb-add{order:2}#qb-filter{order:3}.qb-pills li{order:4}.active-chips li{order:5}.consulta [data-view]{order:6}
+  .qb-menu{position:fixed;top:auto;bottom:8px;left:8px;right:8px;width:auto;max-height:46dvh}
+  .qb-menu label{min-height:44px}
+  main #legend,main .tools[hidden]~#legend{bottom:86px;max-height:min(45%,calc(100% - var(--rb-h,52px) - 126px))}
+  main:has(.tools:not([hidden])) .consulta,main:has(#info:not([hidden])) .consulta{display:none}
 }
-@media(max-width:760px){
-  .active-chips:not([hidden])~#legend{max-height:min(45%,calc(100% - var(--chips-bottom) - var(--chips-height) - var(--rb-h,52px) - 32px))}
+@media(max-height:520px) and (orientation:landscape){
+  .consulta{bottom:6px;right:52px}main #legend,main .tools[hidden]~#legend{bottom:66px}
 }
-@media(max-height:520px) and (orientation:landscape){main{--chips-bottom:8px}}
-@media(prefers-reduced-transparency:reduce){.active-chips .chip,.active-chips .chip-clear{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Mapa nocturno: los mandos y los puntos de estación que van encima del mapa. */
+[data-map-night="1"] .maplibregl-ctrl-group:not(.basemap-ctrl) button .maplibregl-ctrl-icon{background-color:transparent;filter:invert(1)}
+[data-map-night="1"] .station-cartela-dot{border-color:var(--ink)}
+[data-map-night="1"] .station-cartela[aria-current=true]{border-color:var(--ink)}
 
 /* Cabecera: «Plano / Inclinado» son dos vistas del mismo mapa; el explorador 3D es otra herramienta. */
 .explorer-launch{display:inline-flex;align-items:center;gap:6px;border-color:var(--line-strong)}
@@ -629,9 +667,6 @@ main{--chips-bottom:36px;--chips-height:52px}
 
 /* Vista aérea: leyenda y fichas un punto más opacas para leer sobre la imagen. */
 [data-basemap=pnoa] #legend{background:var(--surface-card)}
-[data-basemap=pnoa] .active-chips{--chip-surface:#fbfbfbe6}
-[data-theme=dark] .active-chips{--chip-surface:var(--surface-card)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .active-chips{--chip-surface:var(--surface-card)}}
 
 /* Transiciones de orientación al cambiar de vista o selección (sin movimiento si se pide). */
 @media(prefers-reduced-motion:no-preference){

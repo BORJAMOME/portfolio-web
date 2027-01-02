@@ -163,7 +163,7 @@
         map.setLayoutProperty('terrain-altitude','visibility',tint?'visible':'none');
         // Sobre un fondo completo (IGN, Positron…) la tinta es más ligera para que se lean sus rótulos.
         const backdrop=options.getBasemap?.()||'simple';
-        if(tint){map.setPaintProperty('terrain-altitude','color-relief-color',['interpolate',['linear'],['elevation'],...tint.stops]);map.setPaintProperty('terrain-altitude','color-relief-opacity',backdrop==='simple'?tint.opacity:tint.opacity*.55);}
+        if(tint){map.setPaintProperty('terrain-altitude','color-relief-color',['interpolate',['linear'],['elevation'],...tint.stops]);map.setPaintProperty('terrain-altitude','color-relief-opacity',(backdrop==='simple'?tint.opacity:tint.opacity*.55)*(root.AtlasNight?.active()?.35:1));}
       }
       if(sliders.key){
         const tint=PALETTES[palette];sliders.key.hidden=!tint;sliders.key.dataset.palette=palette;
@@ -181,7 +181,7 @@
       if(sliders.strength){sliders.strength.input.disabled=!shade;sliders.strength.output.textContent=Math.round(strength*100)+'%';sliders.strength.input.setAttribute('aria-valuetext',Math.round(strength*100)+' por ciento');}
       for(const key of ['lighting','reliefStyle'])if(sliders[key])for(const button of Object.values(sliders[key]))button.disabled=!shade;
       if(sliders.shade)sliders.shade.checked=shade;
-      if(typeof map.setSky==='function')map.setSky({'sky-color':light.sky,'horizon-color':light.highlight,'fog-color':light.fog,
+      if(typeof map.setSky==='function')map.setSky({'sky-color':design.sky||light.sky,'horizon-color':light.highlight,'fog-color':design.fog||light.fog,
         'sky-horizon-blend':0.8,'horizon-fog-blend':0.5,'fog-ground-blend':0.12});
     }
     appearance();

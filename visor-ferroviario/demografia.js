@@ -67,7 +67,7 @@
     for(const kind of ['municipalities','provinces','communities']){
       const id='demo-selection-'+kind,on=selection?.kind===kind&&kind===visibleKind&&kinds.some(k=>state[k]);
       map.setLayoutProperty(id,'visibility',on?'visible':'none');
-      map.setFilter(id,['==',['get','id'],on?selection.id:'']);map.setPaintProperty(id,'line-color',colors()[5]);
+      map.setFilter(id,['==',['get','id'],on?selection.id:'']);root.AtlasNight.setDay(map,id,'line-color',colors()[5]);
     }
   }
   function ranges(key){const d=definitions[key];return d.stops.map((v,i)=>i===0?'< '+n.format(v):n.format(d.stops[i-1])+'–< '+n.format(v)).concat('≥ '+n.format(d.stops.at(-1)));}

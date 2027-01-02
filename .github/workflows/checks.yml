@@ -119,6 +119,9 @@ jobs:
       - name: Visor ferroviario · líneas de Adif (recorrido, puntos kilométricos, bandas y búsqueda)
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-linea.mjs && node tools/visor/build-lineas.mjs --check
+      - name: Visor ferroviario · contraste del mapa nocturno
+        if: ${{ !cancelled() }}
+        run: node --test tools/visor/test-noche.mjs
       - name: Visor ferroviario · vías sin abrir, estaciones corregidas, semana de referencia, calendarios vencidos y enlaces
         if: ${{ !cancelled() }}
         run: node --test tools/visor/test-fiabilidad.mjs tools/visor/test-red-conectada.mjs && node tools/visor/build-en-obras.mjs --check && node tools/visor/build-red.mjs --check && node tools/visor/build-previa.mjs --check
@@ -196,6 +199,9 @@ jobs:
       - name: Visor · ficha de línea (buscador, perfil con bandas, estaciones, enlace y móvil)
         if: ${{ !cancelled() }}
         run: node tools/visor/check-linea.mjs --out "$RUNNER_TEMP/evidencia-linea"
+      - name: Visor · barra de consulta y mapa nocturno (capas, filtros, 3D, fichas, exportación, móvil y accesibilidad)
+        if: ${{ !cancelled() }}
+        run: node tools/visor/check-consulta.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

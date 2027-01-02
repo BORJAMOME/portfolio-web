@@ -203,6 +203,8 @@
    setBusy(true);let originalRatio,frame;
    try{
      if(!map?.getStyle()?.layers?.length)throw new Error('Espera a que se abra el mapa.');
+     // El papel es claro: se exporta siempre el mapa de día, también desde el tema oscuro.
+     root.AtlasNight?.pause(true);
      map.stop();const initial=JSON.stringify(snapshot().view);message.textContent='Esperando a que terminen las capas del mapa…';
      await waitMap(map,{signal,ready});checkAbort(signal);
      if(initial!==JSON.stringify(snapshot().view))throw new Error('La vista ha cambiado durante la preparación. Vuelve a descargar el mapa con la nueva selección.');
@@ -237,7 +239,7 @@
      if(pdf)blobs.push({blob:pdf.output('blob'),name:name+'.pdf'});checkAbort(signal);deliver(blobs);
      message.textContent=options.format+' preparado · '+dim.W+' × '+dim.H+' px · '+dim.dpi+' ppp'+(total>1?' · '+total+' hojas':'')+'. Si la descarga no comienza, utiliza '+(blobs.length>1?'los enlaces de los archivos.':'el enlace del archivo.')+(shot.warnings.length?' '+shot.warnings.join(' '):'');
    }catch(error){message.textContent=error.name==='AbortError'?'Exportación cancelada.':'No se ha exportado: '+error.message;root.AtlasExport.lastError=error.message;}
-   finally{try{if(originalRatio!==undefined)map.setPixelRatio(originalRatio);}finally{if(frame)frame.canvas.width=frame.canvas.height=1;currentJob=null;setBusy(false);}}
+   finally{try{if(originalRatio!==undefined)map.setPixelRatio(originalRatio);}finally{root.AtlasNight?.pause(false);if(frame)frame.canvas.width=frame.canvas.height=1;currentJob=null;setBusy(false);}}
  }
  root.AtlasExport={run,deliver,cancel:()=>currentJob?.abort(),busy:()=>Boolean(currentJob)};
  root.addEventListener?.('pagehide',e=>{currentJob?.abort();if(!e.persisted)releaseFiles();});

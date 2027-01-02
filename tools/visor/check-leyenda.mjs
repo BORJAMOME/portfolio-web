@@ -75,7 +75,7 @@ try{
   const temas=async t=>{for(const scheme of ['light','dark']){await page.emulateMedia({colorScheme:scheme});await page.waitForTimeout(250);await abrirTodo();assert.deepEqual(await flojas(),[],t+', tema '+scheme);await foto(t+'-'+scheme);}await page.emulateMedia({colorScheme:'light'});};
   await temas('capas');
   await page.emulateMedia({colorScheme:'dark'});
-  assert(await page.evaluate(()=>{const c=document.querySelector('.active-chips .chip');const n=getComputedStyle(c).backgroundColor.match(/[\d.]+/g).map(Number);return n.slice(0,3).every(x=>x<90);}),'las etiquetas de capa activa siguen el tema oscuro del sistema');await page.emulateMedia({colorScheme:'light'});
+  assert(await page.evaluate(()=>{const c=document.querySelector('#qb-layers button');const n=getComputedStyle(c).backgroundColor.match(/[\d.]+/g).map(Number);return n.slice(0,3).every(x=>x<90);}),'las etiquetas de capa activa siguen el tema oscuro del sistema');await page.emulateMedia({colorScheme:'light'});
 
   // ── fechas: cada cifra de oferta dice de qué día es y por qué
   const ficha=()=>page.evaluate(()=>({hechos:[...document.querySelectorAll('#info-facts span')].map(e=>e.textContent),texto:document.querySelector('#info').textContent,sub:document.querySelector('#info-subtitle').textContent}));

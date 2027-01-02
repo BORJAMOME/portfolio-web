@@ -38,18 +38,19 @@
    }
   }
   apply();
-  var header=document.querySelector('.atlas-header'),footer=document.querySelector('body>footer'),mm=document.getElementById('mm');
+  var header=document.querySelector('.atlas-header'),footer=document.querySelector('body>footer'),mm=document.getElementById('mm'),bar=document.getElementById('consulta');
   if(header&&document.getElementById('map')){
    var last=-1;
    var resize=()=>{
      var h=Math.ceil((getComputedStyle(header).position==='absolute'?0:header.getBoundingClientRect().height)
-       +(mm?mm.getBoundingClientRect().height:0)+(footer?footer.getBoundingClientRect().height:0));
+       +(mm?mm.getBoundingClientRect().height:0)+(footer?footer.getBoundingClientRect().height:0)
+       +(bar&&bar.parentElement===document.body?bar.getBoundingClientRect().height:0));
      if(h===last)return;
      last=h;
      root.style.setProperty('--atlas-chrome-height',h+'px');
      requestAnimationFrame(()=>dispatchEvent(new Event('resize')));
    };
-   new ResizeObserver(resize).observe(header);resize();
+   var watch=new ResizeObserver(resize);watch.observe(header);if(bar)watch.observe(bar);resize();
   }
  });
 }());

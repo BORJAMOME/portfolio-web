@@ -1,12 +1,12 @@
 /* Creación del mapa, avisos de lo que no ha cargado y mandos de cámara. */
-import {estado, $, bounds, CFG, failedMapSources, loading, motion, number, padding, setTerrain, statusText} from "./atlas-estado.mjs?v=b9f8663f";
+import {estado, $, bounds, CFG, failedMapSources, loading, motion, number, padding, setTerrain, statusText} from "./atlas-estado.mjs?v=bfe2bb6f";
 
 try {
   estado.map = new maplibregl.Map({
     container:"map", bounds, fitBoundsOptions:{padding:padding()},
     maxBounds:CFG.maxBounds, minZoom:3, maxZoom:17, attributionControl:false,
     style:{version:8,glyphs:"fonts/{fontstack}/{range}.pbf",sources:{},
-      layers:[{id:"background",type:"background",paint:{"background-color":"#FBFBFB"}}]}
+      layers:[{id:"background",type:"background",paint:{"background-color":window.AtlasNight?.wanted(estado.pendingHash?.b)?"#14181d":"#FBFBFB"}}]}
   });
 } catch(error) {
   loading.textContent = "El navegador no ha podido iniciar WebGL. Abre este atlas en Chrome, Edge o Firefox con aceleración gráfica.";

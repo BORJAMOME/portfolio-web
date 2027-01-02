@@ -1,5 +1,5 @@
 /* Fichas de estaciones y tramos. */
-import {estado, $, CFG, fecha, number, writeHash} from "./atlas-estado.mjs?v=b9f8663f";
+import {estado, $, CFG, fecha, number, writeHash} from "./atlas-estado.mjs?v=bfe2bb6f";
 
 /* ── ficha (hoja inferior en móvil) ── */
 export function clearSelection(){

@@ -18,7 +18,7 @@
     let mode=D.defaultStyle,designId=D.defaultStyle,context=D.context(),revision=0,disposed=false;
     const installed={},pending={},sources=new Set(['topography']),failed=new Set(),listeners=new Set();
     const key=id=>D.isStyle(id)?'design':id;
-    const theme=()=>D.styles[designId];
+    const N=root.AtlasNight,theme=()=>N?.active()?D.night(D.styles[designId]):D.styles[designId];
     function message(text,warning=false){if(note){note.textContent=text;note.dataset.warning=warning?'1':'0';}if(retry)retry.hidden=!warning;}
     async function install(id){
       const k=key(id),def=MODES[id];if(installed[k]||!def.style&&!def.raster)return;
@@ -39,6 +39,7 @@
       return pending[k];
     }
     function sync(){
+      N?.apply(map,N.wanted(mode));
       const t=theme(),def=MODES[mode],covers=mode!=='simple',active=key(mode);
       document.documentElement.dataset.basemap=mode;document.documentElement.dataset.mapDesign=designId;
       for(const [id,layers]of Object.entries(installed))for(const layer of layers){
@@ -100,12 +101,13 @@
       input.onchange=()=>{context[id]=input.checked;sync();onChange(mode);};
     }
     const back=document.querySelector('#territory-return-design');if(back)back.onclick=()=>set(designId);
+    const unwatch=N?.watch(()=>{sync();onChange(mode);});
     sync();
     return{set,sync,state:()=>mode,design:()=>({...theme(),id:designId,reference:D.isStyle(mode)?null:mode,photo:!!MODES[mode].photo}),
       designState:()=>({style:designId,context:{...context}}),restoreTerritory:raw=>{const state=D.territory(raw);designId=state.style||D.defaultStyle;context=D.context(state.context);sync();},
       resetContext:()=>{context=D.context();sync();},ignores:id=>sources.has(id)&&!activeSources().has(id),
       onSync:fn=>{listeners.add(fn);return()=>listeners.delete(fn);},
-      destroy(){disposed=true;revision++;listeners.clear();select?.removeEventListener('change',change);retry?.removeEventListener('click',fallback);map.off('error',error);map.off('sourcedata',recovered);}};
+      destroy(){disposed=true;revision++;unwatch?.();listeners.clear();select?.removeEventListener('change',change);retry?.removeEventListener('click',fallback);map.off('error',error);map.off('sourcedata',recovered);}};
   }
   function control(controller){
     let container,button,panel,detach,outside;

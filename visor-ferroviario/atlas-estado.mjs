@@ -86,7 +86,7 @@ function activeChips(){
   }
   for(const input of document.querySelectorAll('#tools .cat[data-cat]:not([data-cat="vias"]):not([data-cat="tren"]) input[role=switch][id]:checked:not(#urban-stops-toggle)')){
     const name=input.closest(".layer")?.querySelector(".layer-name")?.textContent.trim();
-    if(name)chips.push({label:name,title:"Capa",remove:()=>{input.checked=false;input.dispatchEvent(new Event("change",{bubbles:true}));}});
+    if(name)chips.push({label:name,title:"Capa",capa:true,remove:()=>{input.checked=false;input.dispatchEvent(new Event("change",{bubbles:true}));}});
   }
   const base=estado.basemapController?.state();
   if(base&&base!=="terracotta")chips.push({label:"Fondo "+window.AtlasBasemap.label(base),title:"Mapa base",remove:()=>estado.basemapController.set("terracotta")});
@@ -98,18 +98,20 @@ function activeChips(){
 export function renderChips(){
   const host=$("#active-chips");if(!host||!estado.ready)return;
   const chips=activeChips(),ul=host.querySelector("ul");ul.replaceChildren();
-  for(const chip of chips){
+  // Las capas salen en «Superponer» (consulta.js); aquí, los filtros, el fondo, la vista 3D y la selección del Manual.
+  const own=chips.filter(c=>!c.capa);
+  for(const chip of own){
     const li=document.createElement("li");li.className="chip"+(chip.kind?" chip-"+chip.kind:"");
     if(chip.open){const b=document.createElement("button");b.type="button";b.className="chip-label";b.textContent=chip.label;b.title=chip.title+": cambiar";b.onclick=chip.open;li.append(b);}
     else{const span=document.createElement("span");span.className="chip-label";span.textContent=chip.label;span.title=chip.title;li.append(span);}
     if(chip.remove){const x=document.createElement("button");x.type="button";x.className="chip-remove";x.setAttribute("aria-label","Quitar "+chip.label);x.textContent="×";
-      x.onclick=async()=>{await chip.remove();renderChips();const next=$("#active-chips:not([hidden]) .chip-remove")||$("#map");next.focus({preventScroll:true});};li.append(x);}
+      x.onclick=async()=>{await chip.remove();renderChips();const next=$("#active-chips:not([hidden]) .chip-remove")||$("#qb-filter");next.focus({preventScroll:true});};li.append(x);}
     ul.append(li);
   }
   const removable=chips.filter(c=>c.remove);
-  if(removable.length>1){const li=document.createElement("li"),b=document.createElement("button");b.type="button";b.className="chip-clear";b.textContent="Quitar todo";
+  if(removable.length>1&&own.length){const li=document.createElement("li"),b=document.createElement("button");b.type="button";b.className="chip-clear";b.textContent="Quitar todo";
     b.onclick=async()=>{for(const c of removable)await c.remove();renderChips();};li.append(b);ul.append(li);}
-  host.hidden=!removable.length;
+  host.hidden=!own.length;window.AtlasConsulta?.sync();
 }
 $("#active-chips ul")?.addEventListener("focusin",ev=>ev.target.scrollIntoView({block:"nearest",inline:"nearest"}));
 export function writeHash() {

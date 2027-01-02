@@ -458,7 +458,7 @@
   const colorDim=()=>CFG.viasColor[S.color]||CFG.viasColor.prestaciones;
   function viasColorExpr(){
     const d=colorDim(),pairs=[];for(const it of d.items)pairs.push(it.id,it.color);
-    return ['case',['boolean',['feature-state','selected'],false],'#101e36',['match',['coalesce',['get',d.prop],'unknown'],...pairs,'#A0A7B2']];
+    return ['case',['boolean',['feature-state','selected'],false],root.AtlasNight?.active()?root.AtlasNight.INK:'#101e36',['match',['coalesce',['get',d.prop],'unknown'],...pairs,'#A0A7B2']];
   }
 
   /* ── fichas ───────────────────────────────────────────── */
@@ -826,15 +826,16 @@
     const width=['interpolate',['linear'],['zoom'],5,['case',DOUBLE,1.3,.8],12,['case',DOUBLE,3.6,2.2],16,['case',DOUBLE,5,3]];
     map.setPaintProperty('rail','line-color',color);
     map.setPaintProperty('rail','line-width',flow?FLOW_WIDTH:width);
+    root.AtlasNight?.rail(colorDim(),flow?FLOW_WIDTH:null);
     map.setPaintProperty('rail','line-opacity',flow?['case',['>',TRAINS,0],opacity,.35]:['step',['zoom'],opacity,10,['case',DOUBLE,0,opacity]]);
     for(const [id,show] of [['rail-double',!flow],['rail-electric',!flow]])if(map.getLayer(id)){
       map.setPaintProperty(id,'line-color',color);map.setLayoutProperty(id,'visibility',show&&railOn()&&S.vias.on?'visible':'none');}
     if(map.getLayer('rail-unknown'))map.setLayoutProperty('rail-unknown','visibility',S.color==='ancho'&&S.vias.on&&railOn()?'visible':'none');
     for(const id of ['vias-extra-construction','vias-extra-project'])
       if(map.getLayer(id))
-        map.setPaintProperty(id,'line-color',
+        map.setPaintProperty(id,'line-color',(root.AtlasNight?.dashed||(c=>c))(
           S.color==='estado'?colorDim().items.find(i=>i.id===(id.endsWith('project')?'project':'construction')).color
-            :['match',['get','cor1'],...CFG.corridors.flatMap(c=>[c.id,c.color]),'#586278']);
+            :['match',['get','cor1'],...CFG.corridors.flatMap(c=>[c.id,c.color]),'#586278']));
   }
   async function loadTraffic(){
     if(traffic)return traffic;

@@ -40,7 +40,7 @@ main:has(#info:not([hidden])) .cross-chart{display:none}
   .cross-head{padding:10px 12px 8px}.cross-head h2{font-size:22px}.cross-head button{min-width:44px;min-height:44px}
   #cross-canvas{height:clamp(120px,23vh,190px)}.cross-actions button,.cross-log,.cross-pagination button{min-height:44px}.cross-chart-body{padding:0 10px 10px}
   .tools:not([hidden])~.cross-chart{display:none}
-  main:has(.cross-chart:not([hidden])) #legend,main:has(.cross-chart:not([hidden])) .active-chips{display:none}
+  main:has(.cross-chart:not([hidden])) #legend,main:has(.cross-chart:not([hidden])) .consulta{display:none}
   main:has(.tools:not([hidden])) #legend{display:none}
 }
 @media(max-height:520px) and (orientation:landscape){
