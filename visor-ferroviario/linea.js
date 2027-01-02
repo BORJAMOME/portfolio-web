@@ -78,14 +78,16 @@
   const nf=new Intl.NumberFormat('es-ES'),nf1=new Intl.NumberFormat('es-ES',{minimumFractionDigits:1,maximumFractionDigits:1}),pct=new Intl.NumberFormat('es-ES',{maximumFractionDigits:0});
   const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
   const km=m=>(m<100000?nf1:nf).format(m<100000?m/1000:Math.round(m/1000))+' km';
-  let env=null,data=null,pending=null,list=null,current=null,revision=0;
+  let env=null,data=null,pending=null,list=null,current=null,revision=0,failed=false;
   function load(){
     pending??=fetch('capas/lineas.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(async j=>{
       await root.AtlasCapas.checkNetwork(j,'capas/lineas.json');   // señala tramos por su posición
       data=j;list=index(j);return j;
-    }).catch(e=>{pending=null;throw e;});
+    }).catch(e=>{pending=null;failed=true;throw e;});
     return pending;
   }
+  // Lo que dice el buscador si no encuentra nada: sin las líneas cargadas no se puede afirmar que no haya ninguna.
+  const emptyText=()=>list?'Sin coincidencias en las estaciones ni en las líneas.':'Sin coincidencias en las estaciones. '+(failed&&!pending?'Las líneas no se han podido cargar.':'Cargando las líneas…');
   const label=code=>'Línea '+code;
   // Para el buscador: vacío hasta que se han cargado las líneas.
   const suggest=q=>list?search(list,q).slice(0,3).map(l=>({key:'l:'+l.code,line:l.code,name:label(l.code),place:env.label(l.name)})):[];
@@ -132,7 +134,7 @@
     if(bad)out.push('No se da en '+(bad===1?'una sección':bad+' secciones')+': el que publica Adif no cuadra con la longitud de la vía.');
     return out.join(' ')||undefined;
   }
-  function card(line,cutsOk){
+  function card(line,cutsOk,allStations){
     const total=line.length,bands=bandsOf(line,cutsOk),B=id=>bands.find(b=>b.id===id),stations=stationsOn(line,env.dataset.stations.features),box=el('div','line-card');
     const main=[...B('ancho').totals].filter(x=>x[0]!==null).sort((x,y)=>y[1]-x[1])[0],yes=B('electrificacion').totals.get('yes')||0,noData=B('electrificacion').totals.get(null)||0;
     // Solo los cortes que salen en la banda: un tramo que roza la línea en un cruce no la corta.
@@ -148,7 +150,7 @@
       'Velocidad máxima de la vía':speedText(B('velocidad'),total),
       'Electrificación':share(B('electrificacion'),total),
       'Cortes de servicio':!cutsOk?'No se han podido cargar.':cuts.length?km(names.reduce((n,x)=>n+S.totals.get(x),0))+' sin trenes de viajeros':'Ninguno en la lista de tramos sin trenes del visor',
-      'Estaciones junto al trazado':stations.length?nf.format(stations.length):'Ninguna',
+      'Estaciones junto al trazado':(stations.length?nf.format(stations.length):'Ninguna')+(allStations?'':' en el catálogo de Renfe. Faltan las que solo figuran en los horarios: no se han podido cargar.'),
       'Punto kilométrico':pkText(line),
       'Estado en el catálogo de Adif':'En servicio',
       'Eje en el catálogo':line.axis,
@@ -171,9 +173,9 @@
     if(mine!==revision)return;
     if(!Object.hasOwn(data.lineas,code)){env.toast('La línea '+code+' no está en el catálogo de Adif.');return;}
     const cutsOk=await root.AtlasCapas.loadCuts().then(()=>root.AtlasCapas.cutsReady(),()=>false);
-    await root.AtlasOffer?.loadStations().catch(()=>{});   // añade al mapa las estaciones que no trae el catálogo de Renfe (Sitges, Sol…)
+    const allStations=await root.AtlasOffer.loadStations().then(()=>true,()=>false);   // añade al mapa las estaciones que no trae el catálogo de Renfe (Sitges, Sol…)
     if(mine!==revision)return;
-    const line=decode(code,data.lineas[code]),{slot,bands,stations}=card(line,cutsOk),ink='#1d2638',pt=(s,role)=>({type:'Feature',geometry:{type:'Point',coordinates:s.feature.geometry.coordinates},properties:{role,name:env.label(s.feature.properties.DESCRIPCION),color:ink}});
+    const line=decode(code,data.lineas[code]),{slot,bands,stations}=card(line,cutsOk,allStations),ink='#1d2638',pt=(s,role)=>({type:'Feature',geometry:{type:'Point',coordinates:s.feature.geometry.coordinates},properties:{role,name:env.label(s.feature.properties.DESCRIPCION),color:ink}});
     root.AtlasRoute.paint([...line.parts.map(c=>({type:'Feature',geometry:{type:'LineString',coordinates:c},properties:{kind:'ride',color:ink}})),
       ...stations.map((s,i)=>pt(s,line.loose?'stop':i===0?'origin':i===stations.length-1?'dest':'stop'))],line.parts.flat());
     current=code;env.onChange?.();
@@ -186,5 +188,5 @@
       if(slot.isConnected){if(block)slot.replaceWith(block);else slot.append(el('p','muted','No hay relieve para dibujar el perfil de esta línea.'));}
     }catch(e){console.warn(e);}
   }
-  root.AtlasLine={...core,init(o){env=o;},load,suggest,open,restore:v=>open(String(v).slice(2)),state:()=>current?'l:'+current:undefined,forget(){revision++;current=null;}};
+  root.AtlasLine={...core,init(o){env=o;},load,suggest,emptyText,open,restore:v=>open(String(v).slice(2)),state:()=>current?'l:'+current:undefined,forget(){revision++;current=null;}};
 })(typeof window==='undefined'?globalThis:window);

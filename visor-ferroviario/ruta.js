@@ -535,7 +535,7 @@
     options=suggest(input.value,role);cursor=options.length?0:-1;
     if(!options.length){
       if(norm(input.value).length<2){closeList();return;}
-      const li=document.createElement('li');li.className='rb-empty';li.textContent='Sin coincidencias en las estaciones'+(role==='origin'?' ni en las líneas.':'.');ul.append(li);
+      const li=document.createElement('li');li.className='rb-empty';li.textContent=role==='origin'&&root.AtlasLine?.emptyText()||'Sin coincidencias en las estaciones.';ul.append(li);
     }
     options.forEach((e,n)=>{
       const li=document.createElement('li'),ic=document.createElement('i'),txt=document.createElement('span'),name=document.createElement('span'),meta=document.createElement('small');
@@ -923,7 +923,7 @@
   function wire(role){
     const input=fields[role];
     input.addEventListener('focus',()=>{ensureGraph().catch(()=>{});
-      if(role==='origin')root.AtlasLine?.load().then(()=>{if(active===role&&!list().hidden&&document.activeElement===input)renderList(role);}).catch(e=>console.warn(e));
+      if(role==='origin')root.AtlasLine?.load().catch(e=>console.warn(e)).then(()=>{if(active===role&&!list().hidden&&document.activeElement===input)renderList(role);});
       if(input.value&&!sel[role])renderList(role);});
     input.addEventListener('input',()=>{sel[role]=null;syncBar();renderList(role);});
     input.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==input&&active===role)closeList();},120));

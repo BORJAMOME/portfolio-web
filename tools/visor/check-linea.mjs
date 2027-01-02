@@ -100,5 +100,15 @@ try{
   const mm=await m.evaluate(()=>{const i=document.querySelector('#info').getBoundingClientRect();return {mapa:i.top/innerHeight,ancho:document.documentElement.scrollWidth<=innerWidth,svg:document.querySelector('#info .profile-svg').getBoundingClientRect().right<=innerWidth};});
   assert(mm.mapa>=.5,'el mapa ocupa al menos la mitad: '+mm.mapa);assert(mm.ancho&&mm.svg);
   ok('Enlace, tema oscuro y móvil: la misma ficha, con el mapa en media pantalla y sin desbordar');
+  // ── con los ficheros lentos o caídos no se afirma lo que no se sabe
+  const c=await abrir();let soltar;const espera=new Promise(r=>soltar=r);let modo='lento';
+  await c.route('**/capas/lineas.json*',async r=>{if(modo==='lento')await espera;return modo==='roto'?r.abort():r.continue();});
+  await c.locator('#rb-origin').focus();await c.locator('#rb-origin').fill('02200');assert.match(await c.locator('.rb-empty').textContent(),/Cargando las líneas…$/);
+  modo='roto';soltar();await c.waitForFunction(()=>/no se han podido cargar/.test(document.querySelector('.rb-empty')?.textContent),null,{timeout:10000});
+  modo='bien';await c.locator('#rb-destination').focus();await c.locator('#rb-origin').focus();await c.locator('#rb-list .rb-option.line').first().waitFor({timeout:20000});
+  await c.locator('#rb-origin').fill('zzzz');assert.match(await c.locator('.rb-empty').textContent(),/ni en las líneas\.$/);
+  await c.evaluate(()=>{AtlasOffer.loadStations=()=>Promise.reject(new Error('caído'));});await c.evaluate(()=>AtlasLine.open('02200'));
+  assert.match((await ficha(c)).datos['Estaciones junto al trazado'],/^\d+ en el catálogo de Renfe\. Faltan/);
+  ok('Ficheros lentos o caídos: el buscador y la ficha lo dicen, y volver al campo lo reintenta');
   assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close();}
